@@ -1,6 +1,6 @@
 # Fase 72: a rede, as ferramentas e os pequenos (D-320, grupo E da `0.7.0`)
 
-**Estado (26/11/2026):** planejada, não iniciada. É a **primeira** fase da `0.7.0` (D-320), e a auditoria a fecha com o pacote real antes de a Fase 73 abrir.
+**Estado (28/11/2026):** entregue em `develop` (#541, squash `727c224`; #540, squash `c947a57`; #542, squash `cc72f49`), registrada na D-326 e **fechada pela auditoria**, que refez o núcleo fixo com o pacote `0.7.0-audit.2`. Onze dos doze itens entraram, e o 63 ficou fora pelo ponto de parada da 72.3(b). A Fase 73 só abre quando o dono retomar.
 
 A `0.6.0` terminou com um aprendizado: três furos (a Arquitetura da demo, o `Activity.Current` preso no `SqlClient`, o
 `comparison` sem ler o `CHANGELOG`) ficaram fora do diff de qualquer PR do ciclo, e só uma passada pelo sistema os achou

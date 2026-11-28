@@ -202,6 +202,10 @@ O `tests/real-package/expected-differences.json` guarda, em cada linha, uma fras
 
 Um PR que só mexe no `CHANGELOG.md` conta como só de documentação para o `detect-changes` do `ci.yml`, mas liga o `real-package` e o `comparison`, como um PR que mexe nos READMEs. A saída do `detect-changes` que diz isso é a `contract_docs_changed`. Até a Fase 72, só os READMEs ligavam os dois jobs, e a falha aparecia no PR seguinte que não era só de documentação. A prova viva da mudança foi a #543, um PR só de `CHANGELOG` que rodou os dois jobs. Antes de editar uma entrada do `[Unreleased]`, conferir as frases de `expected-differences.json` contra o texto novo. Hoje a lista está vazia, desde que a versão-base passou para a `0.6.0` (#531).
 
+## A sonda de `Host` vai com `curl`, não com o `fetch` do Node (D-326)
+
+O `fetch` do Node descarta o cabeçalho `Host` sem avisar e manda o do endereço. No fechamento da Fase 72, a auditoria mediu com ele um 200 falso para um `Host` alheio, nas três versões que comparava, e o `curl -H "Host: ..."` deu o 403 esperado. O 403 do `Host` alheio só vale medido com um cliente que manda o cabeçalho de verdade.
+
 ## Regras
 
 - SUT sempre nomeado `_subject`.
