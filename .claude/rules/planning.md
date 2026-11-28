@@ -89,7 +89,9 @@ sistema achou. Para cada minor:
 2. Um núcleo fixo, refeito inteiro com o pacote real antes de cada release, mudando ou não: o quick start
    no `net10.0` e no `net8.0` colado na ordem; todas as telas do painel e da demo num navegador, nos dois
    temas e em 390 px; `Host` e `Origin`, os cabeçalhos e o 404 em `Production`; um banco real
-   (PostgreSQL e SQL Server) com o filtro e o reinício; e a comparação com a versão publicada.
+   (PostgreSQL e SQL Server) com o filtro e o reinício; e a comparação com a versão publicada. Desde a Fase 72, o banco
+   real é o job `real-package`, que roda os dois bancos no build novo e na versão publicada, só em `net10.0` e no ubuntu
+   (D-326).
 3. O inventário completo, o README frase a frase e o mapa inteiro, antes da `1.0` e sempre que uma minor
    mudar a API pública. Uma linha nova ou removida no `PublicAPI.Shipped.txt` ou no `PublicAPI.Unshipped.txt`
    já conta como mudança, e quem decide é a auditoria.

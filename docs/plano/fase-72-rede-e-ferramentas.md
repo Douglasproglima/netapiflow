@@ -1,11 +1,11 @@
 # Fase 72: a rede, as ferramentas e os pequenos (D-320, grupo E da `0.7.0`)
 
-**Estado (26/11/2026):** planejada, não iniciada. É a **primeira** fase da `0.7.0` (D-320), e a auditoria a fecha com o pacote real antes de a Fase 73 abrir.
+**Estado (28/11/2026):** entregue em `develop` (#541, squash `727c224`; #540, squash `c947a57`; #542, squash `cc72f49`), registrada na D-326 e **fechada pela auditoria**, que refez o núcleo fixo com o pacote `0.7.0-audit.2`. Onze dos doze itens entraram, e o 63 ficou fora pelo ponto de parada da 72.3(b). A Fase 73 só abre quando o dono retomar.
 
 A `0.6.0` terminou com um aprendizado: três furos (a Arquitetura da demo, o `Activity.Current` preso no `SqlClient`, o
 `comparison` sem ler o `CHANGELOG`) ficaram fora do diff de qualquer PR do ciclo, e só uma passada pelo sistema os achou
 (D-318). Esta fase é o que ensina o CI a pegar esse tipo de furo sozinho, mais as ferramentas pequenas que ficaram para
-trás e dois ajustes pequenos no produto. Onze itens do roadmap, em três partes.
+trás e dois ajustes pequenos no produto. Doze itens do roadmap, em três partes.
 
 A `0.7.0` **não quebra a API pública** (D-320). Nenhuma tarefa daqui pode acrescentar ou remover uma linha do
 `PublicAPI.Shipped.txt` ou do `PublicAPI.Unshipped.txt`. Se uma precisar, a Executora **para** e relata.
@@ -23,6 +23,7 @@ A `0.7.0` **não quebra a API pública** (D-320). Nenhuma tarefa daqui pode acre
 | 64 | A checagem de citações (`scripts/check-citations.mjs`) cobre `src/` e `tests/`. Os comentários dos workflows e dos scripts ainda citam tarefa, PR e decisão (por exemplo `tarefa 7.7` no `release.yml`) | Li o item e a D-300 |
 | 68 | O `verify.sh` do `OptionsFromConfigVerification` grava `app-<tfm>-<modo>.log` dentro da própria pasta, e o `.gitignore` não os cobre | Achado da `EXECUTORA-RELEASE`, D-311 |
 | 70 | `NetApiFlow*` no `ignore` do `dependabot.yml`, para o Dependabot não subir o `NetApiFlow` `0.5.3` que o `Fase59DesempenhoVerification` fixa de propósito. O arquivo só vale a partir da `main` | Li o item e `dependencies.md` |
+| 73 | `SQLitePCLRaw*` no `ignore` do `dependabot.yml`, só a major (`update-types: ["version-update:semver-major"]`). Entrou depois da abertura, por exceção do dono ao congelamento (D-325) | Li a #477 e os `.nuspec` do EF Core Sqlite `8.0.10` e `9.0.22` (D-323) |
 | 66 | O aviso do `FallbackPolicy` diz que o middleware de autorização "answers 401", e com autenticação por cookie ele responde um 302 | Medido pela auditoria na 59.5 (D-309). O arquivo é `src/NetApiFlow.Dashboard/DashboardFallbackPolicyWarning.cs` |
 | 63 | Um aviso em código para o `OpenTelemetry.Instrumentation.AspNetCore` 1.21.0 ou posterior num app `net8.0` (puxa o `System.Diagnostics.DiagnosticSource` 11.0.0 e o app deixa de responder com `MissingMethodException`) | Achado da Executora na 59.0 (D-298). É do ecossistema, não do produto |
 
@@ -88,7 +89,7 @@ como manda `testing.md` (D-324).
 **(e) Item 54.** A espera em `TraceIdentityHost.SpansOfAsync` sai, e o teste continua verde, 50 de 50 execuções em cada
 TFM.
 
-## Tarefa 72.2: as ferramentas (itens 61, 64, 68, 70)
+## Tarefa 72.2: as ferramentas (itens 61, 64, 68, 70, 73)
 
 - **61.** O gerador lê a escala de tipografia do `docs/brand/tokens.md`. A saída tem de **bater com o `DESIGN.md` de hoje**,
   e a Executora mostra o `diff` vazio, ou explica cada linha que mudar. Um teste do script cobre o formato da seção.
@@ -99,6 +100,9 @@ TFM.
 - **70.** `NetApiFlow*` entra no `ignore` do `dependabot.yml`. O arquivo só vale a partir da `main`, então a mudança
   chega com a próxima release. Até lá, a PR do Dependabot que subir esse pacote se fecha sem merge. `dependencies.md` é da
   Planejadora, e a Executora não o edita.
+- **73.** No mesmo bloco do `nuget`, a entrada `SQLitePCLRaw*` com `update-types: ["version-update:semver-major"]`, sem
+  comentário de citação. O patch e o minor continuam no grupo. Não há prova vermelha possível, pelo mesmo motivo do item 70
+  (D-325).
 
 ## Tarefa 72.3: os pequenos no produto (itens 66 e 63)
 

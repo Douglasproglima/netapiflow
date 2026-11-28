@@ -200,7 +200,11 @@ O passo de teste do `ci.yml` roda os projetos com `set -e` e para no primeiro qu
 
 O `tests/real-package/expected-differences.json` guarda, em cada linha, uma frase que tem de aparecer **palavra por palavra** no `CHANGELOG.md`, na seção `[Unreleased]` e nas seções de versão acima da versão-base de `tests/real-package/previous-published-version.txt` (o espaço em branco é normalizado, D-315). Uma frase que só aparece na versão-base ou abaixo não conta, e a seção da versão-base ausente é erro. O job `comparison` falha com `NOT ANNOUNCED` quando a frase some. Reescrever uma entrada do `CHANGELOG`, mesmo só para dizer melhor, pode tirar a frase, e foi o que aconteceu com "Each request is now its own trace" na D-304. O renome do release (`[Unreleased]` vira `[0.6.0]`) é seguro por causa da leitura das seções acima da base (D-315).
 
-Um PR que só mexe no `CHANGELOG.md` conta como só de documentação para o `detect-changes` do `ci.yml`, que só liga o `real-package` para os READMEs, então o job não roda e a falha aparece no PR seguinte que não é só de documentação. Antes de editar uma entrada do `[Unreleased]`, conferir as frases de `expected-differences.json` contra o texto novo. Hoje são nove linhas e cinco frases distintas.
+Um PR que só mexe no `CHANGELOG.md` conta como só de documentação para o `detect-changes` do `ci.yml`, mas liga o `real-package` e o `comparison`, como um PR que mexe nos READMEs. A saída do `detect-changes` que diz isso é a `contract_docs_changed`. Até a Fase 72, só os READMEs ligavam os dois jobs, e a falha aparecia no PR seguinte que não era só de documentação. A prova viva da mudança foi a #543, um PR só de `CHANGELOG` que rodou os dois jobs. Antes de editar uma entrada do `[Unreleased]`, conferir as frases de `expected-differences.json` contra o texto novo. Hoje a lista está vazia, desde que a versão-base passou para a `0.6.0` (#531).
+
+## A sonda de `Host` vai com `curl`, não com o `fetch` do Node (D-326)
+
+O `fetch` do Node descarta o cabeçalho `Host` sem avisar e manda o do endereço. No fechamento da Fase 72, a auditoria mediu com ele um 200 falso para um `Host` alheio, nas três versões que comparava, e o `curl -H "Host: ..."` deu o 403 esperado. O 403 do `Host` alheio só vale medido com um cliente que manda o cabeçalho de verdade.
 
 ## Regras
 
@@ -214,14 +218,16 @@ Um PR que só mexe no `CHANGELOG.md` conta como só de documentação para o `de
   não só o valor de retorno.
 - Teste de glob (`IncludePaths`/`ExcludePaths`) e de sanitização usa `[Theory]` com `[InlineData]`
   ou `[MemberData]`, nunca um `[Fact]` por combinação.
-- Nunca usar banco real fora de `NetApiFlow.Storage.Tests`, `NetApiFlow.Npgsql.IntegrationTests` e
-  `NetApiFlow.SqlClient.IntegrationTests`.
+- Nunca usar banco real fora de `NetApiFlow.Storage.Tests`, `NetApiFlow.Npgsql.IntegrationTests`,
+  `NetApiFlow.Npgsql8.IntegrationTests`, `NetApiFlow.Npgsql10.IntegrationTests` e `NetApiFlow.SqlClient.IntegrationTests`,
+  e do job do pacote real, que sobe um PostgreSQL e um SQL Server como serviços para o app de `tests/real-package/database-app`
+  (Fase 72, D-326).
 - Todo projeto de teste do `.slnx`, exceto o de Benchmarks, roda no `ci.yml` e no `release.yml`
   (D-183, D-193). Paridade entre as duas listas não basta: conferir que a lista cobre o `.slnx`.
   Projeto de teste novo entra nos dois na mesma PR. O do SqlClient ficou fora do CI, o do Npgsql
   fora do `release.yml`, e três projetos (Mcp, OpenTelemetry e o spike de pré-pipeline) fora dos
   dois, por falta dessa regra.
-- O passo do runtime 11 (D-267) roda a mesma lista de nove projetos, na build de `net10.0`, com `DOTNET_ROLL_FORWARD=LatestMajor` e
+- O passo do runtime 11 (D-267) roda a mesma lista de onze projetos, na build de `net10.0`, com `DOTNET_ROLL_FORWARD=LatestMajor` e
   `NETAPIFLOW_EXPECT_RUNTIME_MAJOR=11`, só no `ubuntu-latest`, no `ci.yml` e no `release.yml`. Projeto de teste novo entra nele na
   mesma PR em que entra na lista normal. O README diz "no Linux" porque é o que o passo prova, e o texto muda junto no dia em que
   ele rodar no Windows.
