@@ -215,7 +215,9 @@ Um PR que só mexe no `CHANGELOG.md` conta como só de documentação para o `de
 - Teste de glob (`IncludePaths`/`ExcludePaths`) e de sanitização usa `[Theory]` com `[InlineData]`
   ou `[MemberData]`, nunca um `[Fact]` por combinação.
 - Nunca usar banco real fora de `NetApiFlow.Storage.Tests`, `NetApiFlow.Npgsql.IntegrationTests`,
-  `NetApiFlow.Npgsql8.IntegrationTests`, `NetApiFlow.Npgsql10.IntegrationTests` e `NetApiFlow.SqlClient.IntegrationTests`.
+  `NetApiFlow.Npgsql8.IntegrationTests`, `NetApiFlow.Npgsql10.IntegrationTests` e `NetApiFlow.SqlClient.IntegrationTests`,
+  e do job do pacote real, que sobe um PostgreSQL e um SQL Server como serviços para o app de `tests/real-package/database-app`
+  (Fase 72, D-326).
 - Todo projeto de teste do `.slnx`, exceto o de Benchmarks, roda no `ci.yml` e no `release.yml`
   (D-183, D-193). Paridade entre as duas listas não basta: conferir que a lista cobre o `.slnx`.
   Projeto de teste novo entra nos dois na mesma PR. O do SqlClient ficou fora do CI, o do Npgsql
