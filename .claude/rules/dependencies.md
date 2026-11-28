@@ -54,7 +54,7 @@ O princípio é o do D-172: o pacote pede a **menor versão que funciona**.
   `Microsoft.Data.SqlClient` `6.1.8` só em `NetApiFlow.SqlClient.IntegrationTests` (D-172). A exceção
   são os pacotes de teste que dividem família com um piso (`Microsoft.EntityFrameworkCore.Sqlite`,
   por exemplo): ficam fora do Dependabot junto com a família e sobem à mão.
-- **Segundo precedente (D-285):** `Npgsql.EntityFrameworkCore.PostgreSQL` tem duas linhas `PackageVersion`, escolhidas por `$(MSBuildProjectName)`: `9.0.4` para os projetos de sempre e `10.0.0` para `NetApiFlow.Npgsql10.IntegrationTests`, que só existe em `net10.0` porque o provider 10 não tem `net8.0`. O `Npgsql` `10.0.0` chega pelo provider, sem referência direta e com a pinagem transitiva desligada, e a linha do `Npgsql` `8.0.5`, piso do `NetApiFlow.Storage.PostgreSql`, fica como está. Sem `VersionOverride`.
+- **Segundo precedente (D-285, ampliado na Fase 72):** `Npgsql.EntityFrameworkCore.PostgreSQL` tem três linhas `PackageVersion`, escolhidas por `$(MSBuildProjectName)`: `9.0.4` para os projetos de sempre, `8.0.10` para `NetApiFlow.Npgsql8.IntegrationTests` e `10.0.0` para `NetApiFlow.Npgsql10.IntegrationTests`. O de `8.0.10` resolve o `Npgsql` `8.0.5` e o EF Core `8.0.10`, os pisos publicados, nos dois TFMs (medido pela auditoria na #540). O de `10.0.0` só existe em `net10.0`, porque o provider 10 não tem `net8.0`, e o `Npgsql` `10.0.0` chega por ele, sem referência direta e com a pinagem transitiva desligada. A linha do `Npgsql` `8.0.5`, piso do `NetApiFlow.Storage.PostgreSql`, fica como está. Sem `VersionOverride`.
 
 ## Atualização
 
