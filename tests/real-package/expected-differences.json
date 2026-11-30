@@ -1,1 +1,86 @@
-[]
+[
+  {
+    "scenario": "status-page-reexecution-recorded-path",
+    "aspect": "traces after",
+    "old": [
+      "GET /error/{code} 404"
+    ],
+    "new": [
+      "GET (unmatched) 404"
+    ],
+    "reason": "No endpoint matched the original URL. The request is recorded as (unmatched), not with the route of the error page.",
+    "changelog": "is recorded with the route of the original request"
+  },
+  {
+    "scenario": "status-page-reexecution-excluded-error-path",
+    "aspect": "traces after",
+    "old": [
+      "GET /error/{code} 404"
+    ],
+    "new": [
+      "GET (unmatched) 404"
+    ],
+    "reason": "No endpoint matched the original URL. The request is recorded as (unmatched), not with the route of the error page.",
+    "changelog": "is recorded with the route of the original request"
+  },
+  {
+    "scenario": "status-page-reexecution-of-an-endpoint-that-answered-404",
+    "aspect": "traces after",
+    "old": [
+      "GET /error/{code} 404"
+    ],
+    "new": [
+      "GET /gone 404"
+    ],
+    "reason": "The endpoint matched the original request and answered 404. The page that re-executes it no longer replaces its route.",
+    "changelog": "is recorded with the route of the original request"
+  },
+  {
+    "scenario": "exception-handler-reexecution-recorded-path",
+    "aspect": "traces after",
+    "old": [
+      "GET /error-handler 500"
+    ],
+    "new": [
+      "GET (unmatched) 500"
+    ],
+    "reason": "The failure happened before routing, so no endpoint matched the original request. The request is recorded as (unmatched), not with the route of the error page.",
+    "changelog": "is recorded with the route of the original request"
+  },
+  {
+    "scenario": "exception-handler-reexecution-excluded-error-path",
+    "aspect": "traces after",
+    "old": [
+      "GET /error-handler 500"
+    ],
+    "new": [
+      "GET (unmatched) 500"
+    ],
+    "reason": "The failure happened before routing, so no endpoint matched the original request. The request is recorded as (unmatched), not with the route of the error page.",
+    "changelog": "is recorded with the route of the original request"
+  },
+  {
+    "scenario": "exception-handler-reexecution-of-an-endpoint-that-threw",
+    "aspect": "traces after",
+    "old": [
+      "GET /error-handler 500"
+    ],
+    "new": [
+      "GET /boom 500"
+    ],
+    "reason": "The endpoint that threw is the route of the request. The page that the exception handler re-executes no longer replaces it.",
+    "changelog": "is recorded with the route of the original request"
+  },
+  {
+    "scenario": "unhandled-exception-in-production",
+    "aspect": "traces after",
+    "old": [
+      "GET /boom 200"
+    ],
+    "new": [
+      "GET /boom 500"
+    ],
+    "reason": "Nothing handles the exception in Production, so Kestrel answers 500 after the middleware has read the status. The trace now records the 500 the server sends. The response the client receives did not change.",
+    "changelog": "is recorded with the status the server sends"
+  }
+]

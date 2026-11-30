@@ -15,6 +15,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   The `EventName` of the log entry is now `DashboardWouldBeChallenged` and its `EventId` changes with it, so a
   filter or an alert that matches the old name or id has to be updated.
 
+### Fixed
+
+- `NetApiFlow`: a request that `UseExceptionHandler` or `UseStatusCodePagesWithReExecute` answers is recorded with the route of the original request, and no longer with the route of the error page. A `GET /boom` that throws is recorded as `GET /boom` with its 500, not as `GET /error`. A URL that no endpoint matches is recorded as `(unmatched)`, not as `GET /error/{code}`. Traces that are already stored keep the route they have.
+- `NetApiFlow`: an exception that nothing handles, before the response has started, is recorded with the status the server sends: 500, or the status code of a `BadHttpRequestException`. Before, the trace had the status `Error` and an `HttpStatus` of 200, because the middleware read the status before the server set the 500. The response that the client receives is the same as before.
+
 ## [0.6.0] - 2026-11-25
 
 ### Added

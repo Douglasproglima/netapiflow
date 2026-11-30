@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -9,7 +8,6 @@ using Microsoft.Extensions.Options;
 using NetApiFlow.Domain;
 using NetApiFlow.Instrumentation;
 using NetApiFlow.Recording;
-using NetApiFlow.Routing;
 using NetApiFlow.Storage;
 
 namespace NetApiFlow.Middleware;
@@ -158,12 +156,6 @@ internal sealed partial class NetApiFlowMiddleware(
         var stepFailure = caughtException ?? context.Features.Get<IExceptionHandlerFeature>()?.Error;
         CloseStepsLeftOpen(context, traceId, stepFailure);
 
-        var routeTemplate = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText;
-        if (routeTemplate is not null)
-        {
-            recorder.UpdateRouteTemplate(traceId, RouteTemplateNormalizer.Normalize(routeTemplate));
-        }
-
         var status = caughtException switch
         {
             OperationCanceledException when context.RequestAborted.IsCancellationRequested => FlowStatus.Cancelled,
@@ -173,7 +165,19 @@ internal sealed partial class NetApiFlowMiddleware(
             _ => FlowStatus.Success,
         };
 
-        recorder.CompleteTrace(traceId, context.Response.StatusCode, status, caughtException?.Message);
+        recorder.CompleteTrace(traceId, HttpStatusSentFor(context, status, caughtException), status, caughtException?.Message);
+    }
+
+    private static int HttpStatusSentFor(HttpContext context, FlowStatus status, Exception? caughtException)
+    {
+        if (caughtException is null || status == FlowStatus.Cancelled || context.Response.HasStarted)
+        {
+            return context.Response.StatusCode;
+        }
+
+        return caughtException is BadHttpRequestException badRequest
+            ? badRequest.StatusCode
+            : StatusCodes.Status500InternalServerError;
     }
 
     private static void CloseStepsLeftOpen(HttpContext context, string traceId, Exception? failure)

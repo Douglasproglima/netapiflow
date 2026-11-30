@@ -153,15 +153,6 @@ internal sealed class FlowRecorder
         }
     }
 
-    /// <summary>Updates the route template for an open trace, once routing has resolved the matched endpoint.</summary>
-    public void UpdateRouteTemplate(string traceId, string routeTemplate)
-    {
-        if (_activeTraces.TryGetValue(traceId, out var trace))
-        {
-            trace.RouteTemplate = routeTemplate;
-        }
-    }
-
     /// <summary>Attaches an explicit tag (e.g. the resolved tenant) to an open trace.</summary>
     public void SetTraceTag(string traceId, string key, string value)
     {
