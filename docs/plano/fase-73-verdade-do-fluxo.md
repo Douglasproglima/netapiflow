@@ -1,7 +1,8 @@
 # Fase 73: a verdade do fluxo (D-320, grupo A da `0.7.0`)
 
 **Estado (30/11/2026):** liberada pelo dono, depois de a auditoria fechar a Fase 72 (D-326, D-329). A Executora parte do `develop`
-em `f38c899`.
+em `f38c899`. A 73.1 e a 73.2 entraram no `develop` pela #551 (`0826758`), e o tempo do caminho quente delas se mede na
+PR da 73.3 (D-331).
 
 O NetApiFlow existe para mostrar o caminho certo de cada requisição. Oito defeitos antigos, todos de antes da `0.6.0`
 (nenhum é regressão dela), fazem a tela mostrar algo errado: a rota do `/boom` aparece como `GET /error 500`, o 500 de
@@ -99,8 +100,12 @@ roteamento diz que não casou nada.
      completar sem gravar serve.
 5. **O middleware terminal antes de um `UseRouting` explícito** não emite a métrica. Continua aparecendo só no fim, e o
    README diz isso.
-6. **O custo.** O `EnabledOverheadBenchmarks` contra a `0.6.0` publicada, com e sem um ouvinte de métricas do usuário, porque
-   ligar o contador é trabalho por requisição. Dentro do ruído, nos dois TFMs.
+6. **O custo, em três pontos** (D-331). O `EnabledOverheadBenchmarks` numa máquina quieta, nos dois TFMs, em rodadas
+   alternadas, pelo menos duas por lado: a `0.6.0` publicada, o `develop` em `0826758` (a #551, itens 52 e 45) e a branch
+   desta tarefa. A branch roda com e sem um ouvinte de métricas do usuário, porque ligar o contador é trabalho por
+   requisição. O primeiro par dá o custo dos itens 52 e 45, e o segundo, o do 51. O ruído é a diferença entre duas rodadas
+   do mesmo lado, e cada par fica dentro dele. A #551 entrou com a alocação por requisição igual à da `0.6.0` nas oito
+   execuções da Executora, mas com o tempo inconclusivo: duas rodadas do mesmo lado variaram até 2x, com a máquina ocupada.
 7. **O contrato de terceiro.** O nome do instrumento e o da tag são do ASP.NET Core. Um teste nos dois TFMs e no job do
    runtime 11 falha se a medição de `failure` parar de chegar.
 8. **O README, nos dois idiomas:** a frase do limite diz que a requisição sem endpoint aparece ao vivo assim que o roteamento
@@ -111,8 +116,8 @@ roteamento diz que não casou nada.
     chega e a trace sai como `(unmatched)`), e a seção "Components" muda.
 
 **Ponto de parada desta tarefa:** a Executora para e relata se a guarda de um host só não tiver uma API pública em que se
-apoiar, se o caso 4(b) precisar de um evento novo no SSE (é contrato), se o custo passar do ruído, ou se precisar de um tipo
-ou membro público novo (o `PublicAPI` não muda na `0.7.0`).
+apoiar, se o caso 4(b) precisar de um evento novo no SSE (é contrato), se o custo de um dos dois pares do passo 6 passar do
+ruído, ou se precisar de um tipo ou membro público novo (o `PublicAPI` não muda na `0.7.0`).
 
 O comportamento muda contra a `0.6.0` publicada, que hoje só mostra a requisição quando ela termina. Entra em `### Changed`
 do `CHANGELOG.md`, e em `tests/real-package/expected-differences.json` se um cenário do `comparison` observar a mudança
@@ -156,7 +161,9 @@ versão da API.
 - Cada defeito **visto falhando** antes e passando depois, nos dois TFMs, e cada um com a linha no
   `tests/regression-guards/guards.json`.
 - O caminho quente (itens 52, 45 e 51): o roteiro de `EnabledOverheadBenchmarks` contra o pacote publicado `0.6.0`, e a
-  comparação do `comparison` do pacote real, com cada diferença nova anunciada.
+  comparação do `comparison` do pacote real, com cada diferença nova anunciada. O tempo dos itens 52 e 45 se mede na PR da
+  73.3, nos três pontos do passo 6 dela (D-331). Se a 73.3 parar antes disso, a medida da `0.6.0` contra o `0826758`
+  continua devida antes de a fase fechar.
 - Nenhuma linha nova ou removida no `PublicAPI`.
 - O board da Miro é consumidor do `docs/architecture.md` desde 30/11/2026 (D-328). As tarefas 73.1, 73.2 e 73.3 mexem no
   caminho da requisição: se a PR muda um passo, um evento ou uma seta do diagrama de sequência, ela atualiza o
@@ -173,5 +180,5 @@ versão da API.
 
 ## Relatório final
 
-Para cada item: o comando e a saída antes e depois, nos dois TFMs. O custo do caminho quente antes e depois (item 51 em
-especial). O relatório do item 46. Os itens que não reproduziram ou que fecharam como "aceito e documentado".
+Para cada item: o comando e a saída antes e depois, nos dois TFMs. O custo do caminho quente nos três pontos do passo 6 da
+73.3 (D-331). O relatório do item 46. Os itens que não reproduziram ou que fecharam como "aceito e documentado".
