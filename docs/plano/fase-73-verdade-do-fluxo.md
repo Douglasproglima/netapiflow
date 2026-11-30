@@ -1,6 +1,7 @@
 # Fase 73: a verdade do fluxo (D-320, grupo A da `0.7.0`)
 
-**Estado (26/11/2026):** planejada, não iniciada. Abre **depois** de a auditoria fechar a Fase 72 (D-320).
+**Estado (30/11/2026):** liberada pelo dono, depois de a auditoria fechar a Fase 72 (D-326, D-329). A Executora parte do `develop`
+em `f38c899`.
 
 O NetApiFlow existe para mostrar o caminho certo de cada requisição. Oito defeitos antigos, todos de antes da `0.6.0`
 (nenhum é regressão dela), fazem a tela mostrar algo errado: a rota do `/boom` aparece como `GET /error 500`, o 500 de
