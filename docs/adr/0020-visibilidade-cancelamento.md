@@ -100,6 +100,10 @@ confirmado pela tarefa 27.1. Nenhuma migração de schema.
   Afeta só quem já tem `TailSampling.Enabled = true`.
 - Span individual continua sem a distinção (só `Success`/`Error`), assimetria deliberada entre
   trace e span que fica registrada aqui, não descoberta por acidente numa fase futura.
+  **Nota de 30/11/2026:** a decisão nova que este item previa é a D-332, da `0.7.0`. O span ganha
+  `Cancelled` só quando a exceção é um cancelamento e o cliente abortou a requisição, a mesma regra
+  da trace. O span não ganha `Timeout`, e um span de `HttpClient` cancelado pelo cliente também
+  passa a sair `Cancelled`.
 - `ExternalActivitySource`/OTLP (`NetApiFlow.OpenTelemetry`) não são tocados por esta ADR: a
   classificação acontece só na trace HTTP principal, nenhum span de driver externo carrega
   `Cancelled`/`Timeout`.
