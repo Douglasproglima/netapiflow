@@ -2511,5 +2511,16 @@
       "test": "NetApiFlow.Tests.Instrumentation.FlowTraceResolverDetachTests.Detach_ForAContextCapturedDuringTheRequest_StopsHoldingTheServerActivity"
     },
     "job": "build-test"
+  },
+  {
+    "id": "73-request-without-endpoint-live",
+    "defect": "A request that no endpoint matches (a terminal middleware, a WebSocket) was listed only when it ended, and what it did while it ran, such as an EF Core or HttpClient call, showed up only then",
+    "fixedIn": "#556",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.RequestWithoutEndpointLiveTests.RequestNoEndpointMatches_AfterRoutingFailed_IsVisibleWhileItRuns"
+    },
+    "job": "build-test"
   }
 ]

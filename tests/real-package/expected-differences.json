@@ -82,5 +82,25 @@
     ],
     "reason": "Nothing handles the exception in Production, so Kestrel answers 500 after the middleware has read the status. The trace now records the 500 the server sends. The response the client receives did not change.",
     "changelog": "is recorded with the status the server sends"
+  },
+  {
+    "scenario": "slow-request-in-a-terminal-middleware",
+    "aspect": "traces during",
+    "old": [],
+    "new": [
+      "GET (unmatched) Running steps=1"
+    ],
+    "reason": "A request that no endpoint matches is published as soon as routing fails, so it is listed as running while a terminal middleware holds it, with the steps it opened. The published package listed it only when it ended.",
+    "changelog": "is listed as running, as `(unmatched)`, as soon as routing fails"
+  },
+  {
+    "scenario": "slow-request-of-an-excluded-endpoint-in-a-nested-routing",
+    "aspect": "traces during",
+    "old": [],
+    "new": [
+      "GET (unmatched) Running steps=1"
+    ],
+    "reason": "A branch with its own UseRouting fails the routing of the app first, so the request is listed as (unmatched) while it runs, even when the endpoint of the branch is excluded. The trace is not recorded in the end: the traces after the request are the same in both versions.",
+    "changelog": "the request can show up while it runs, and the trace and its steps are never recorded"
   }
 ]
