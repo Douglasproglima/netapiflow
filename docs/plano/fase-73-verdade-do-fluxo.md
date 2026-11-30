@@ -2,7 +2,7 @@
 
 **Estado (30/11/2026):** liberada pelo dono, depois de a auditoria fechar a Fase 72 (D-326, D-329). A Executora parte do `develop`
 em `f38c899`. A 73.1 e a 73.2 entraram no `develop` pela #551 (`0826758`), e o tempo do caminho quente delas se mede na
-PR da 73.3 (D-331). A 73.4 está na #554, em auditoria, e o item 44 fechou como aceito e documentado (D-333). O relatório da
+PR da 73.3 (D-331). A 73.4 entrou no `develop` pela #554 (`d47223f`), e o item 44 fechou como aceito e documentado (D-333). O relatório da
 73.5 chegou, e o item 46 entra na `0.7.0` como Tarefa 73.6 (D-332).
 
 O NetApiFlow existe para mostrar o caminho certo de cada requisição. Oito defeitos antigos, todos de antes da `0.6.0`
