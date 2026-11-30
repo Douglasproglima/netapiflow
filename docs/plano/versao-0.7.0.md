@@ -126,7 +126,7 @@ Relato da auditoria, que apresentou as recomendações ao dono. Ele concordou co
 
 1. **O tamanho.** A `0.7.0` leva os grupos A, C, D, E e F, sem quebra de API pública. O grupo B fica para a versão seguinte, com a migração toda de uma vez.
 2. **A divulgação do `NetApiFlow.Testing` (item 1).** **Ainda aberta.** A auditoria não recomendou nada, porque canal e data são decisão de produto. Não está respondida, e a auditoria repassa se o dono responder.
-3. **A política de depreciação (item 22).** A Planejadora escreve o ADR agora, para a versão da API já nascer com ele. O ADR-0029 está escrito como `Proposto`: o dono autorizou escrevê-lo, e o aceite vem depois de ele ler o conteúdo.
+3. **A política de depreciação (item 22).** A Planejadora escreve o ADR agora, para a versão da API já nascer com ele. O ADR-0029 foi escrito como `Proposto`: o dono autorizou escrevê-lo, e o aceite veio depois de ele ler o conteúdo. Aceito em 30/11/2026 (D-327, Discussion #548).
 4. **O congelamento.** Vale desde a abertura: só entra segurança, regressão de uma PR da própria `0.7.0` e o que o dono decidir de forma explícita. Achado novo vai para o roadmap.
 
 A ordem sugerida (E, A, C, D, com F em paralelo) ficou como a Planejadora propôs, sem objeção da auditoria. Ela audita cada grupo com o pacote real antes de o próximo abrir.

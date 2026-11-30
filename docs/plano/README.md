@@ -218,7 +218,7 @@ nenhum pacote.
 | em paralelo | 76 | O site com uma rede, no repositório `netapiflow-site`. Não espera nenhuma outra |
 | 5 | | A auditoria do D-318 e a `0.7.0` |
 
-O ADR-0029 (a política de depreciação) não é passo da execução: espera o aceite do dono e vale para a versão da API.
+O ADR-0029 (a política de depreciação) não é passo da execução. O dono o aceitou em 30/11/2026 (D-327), e ele vale para a versão da API.
 
 ## Regra de avanço
 
