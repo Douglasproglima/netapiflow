@@ -54,7 +54,9 @@ número depende de os passos serem gravados.
 
 Os nove README de pacote, o `CHANGELOG.md` e a página do Release `v0.6.0` não têm número de custo. O `docs/benchmarks/0.6.0.md`
 fica como histórico, e o arquivo novo da 74.0 diz o que mudou na régua. Um dado para a 74.1: dentro da requisição o passo aloca
-350 B, e fora 320 B, e se o de dentro não gravava, os dois mediram quase o mesmo caminho.
+350 B, e fora 320 B, e se o de dentro não gravava, os dois mediram quase o mesmo caminho. **Um indício para a 74.0**
+(D-344): nas execuções secas da #566, com os passos gravados, a linha Enabled aloca cerca de 12 KB no `Simple` e 20 KB no
+`Nested`, contra cerca de 7,9 KB e 9,6 KB do host antigo. Execução seca não é medida, e o número de verdade é o da 74.0.
 
 **Esta fase é de medida primeiro.** Nenhuma otimização entra sem o número que a justifique (KISS e YAGNI, `CLAUDE.md`).
 
@@ -110,7 +112,9 @@ por passo de autorização, a 73.3 liga o ouvinte da métrica do roteamento e a 
 no fechamento de todo `Flow.Step`, que é o caminho exato que o item 65 mede. A bisseção pode parar na Fase 73.
 
 1. **Antes de reproduzir, saber o que cada lado grava** (D-340). A 74.1 também diz se a medida antiga que a linha 51 do
-   `docs/benchmarks/0.6.0.md` corrigiu (o "32 μs") tinha o `ClearProviders()` (D-342). O `Fase59DesempenhoVerification` compila o mesmo
+   `docs/benchmarks/0.6.0.md` corrigiu (o "32 μs") tinha o `ClearProviders()` (D-342). **O que a #566 já mostrou** (D-344):
+   com o host consertado, a `0.5.3` grava os 250 passos do `/steps`, sem o `Endpoint` automático, que ela não tem. Com o host
+   antigo, ainda não se sabe. O `Fase59DesempenhoVerification` compila o mesmo
    `BenchmarkHost.cs`, com o `ClearProviders()`, contra a `0.5.3` publicada. Do lado da `0.6.0`, o `Flow.Step` medido não
    gravava passo. Do lado da `0.5.3`, ninguém sabe: antes do `FlowTraceResolver` (D-269) a trace podia ser achada por outro
    caminho. Se um lado grava e o outro não, o +41 ns compara coisas diferentes. A Executora confere os dois lados, com o
