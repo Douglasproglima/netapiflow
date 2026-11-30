@@ -58,7 +58,7 @@ public class DisposedListenerTests
         using var _ = listener;
         using var __ = root;
 
-        var subject = new FlowAuthorizationFilterListener(NullLogger<FlowAuthorizationFilterListener>.Instance);
+        var subject = new FlowAuthorizationFilterListener(recorder, NullLogger<FlowAuthorizationFilterListener>.Instance);
         var liveFilter = new StubFilter();
         subject.OnNext(new KeyValuePair<string, object?>(BeforeOnAuthorization, BeforeEvent(liveFilter)));
         subject.OnNext(new KeyValuePair<string, object?>(AfterOnAuthorization, AfterEvent(liveFilter)));
@@ -86,7 +86,7 @@ public class DisposedListenerTests
         using var _ = listener;
         using var __ = root;
 
-        var subject = new FlowAuthorizationFilterListener(NullLogger<FlowAuthorizationFilterListener>.Instance);
+        var subject = new FlowAuthorizationFilterListener(recorder, NullLogger<FlowAuthorizationFilterListener>.Instance);
         var filter = new StubFilter();
         subject.OnNext(new KeyValuePair<string, object?>(BeforeOnAuthorization, BeforeEvent(filter)));
 

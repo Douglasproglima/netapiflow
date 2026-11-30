@@ -40,7 +40,7 @@ public class FlowAuthorizationFilterListenerPendingStepTests
         using var root = new Activity("PendingStepRoot");
         root.Start();
         var traceId = FlowTestRequest.Begin(recorder, root);
-        using var subject = new FlowAuthorizationFilterListener(NullLogger<FlowAuthorizationFilterListener>.Instance);
+        using var subject = new FlowAuthorizationFilterListener(recorder, NullLogger<FlowAuthorizationFilterListener>.Instance);
 
         var trackedFilter = new StubFilter();
         subject.OnNext(BeforeEvent(trackedFilter));

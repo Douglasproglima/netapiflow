@@ -21,9 +21,8 @@ public sealed class SqlServerTraceStoreTests(MsSqlContainerFixture fixture) : Tr
     /// <summary>
     /// The sibling test in <see cref="TraceStoreTestsBase"/> passes on a default SQL Server
     /// install either way, because the default collation is case-insensitive and hides the
-    /// difference. This one forces the column to a case-sensitive collation, which is what the
-    /// `UPPER(method) = UPPER(@method)` comparison is there for: the store has to behave the same
-    /// on a server somebody installed with a different collation.
+    /// difference. This one forces the column to a case-sensitive collation: the store has to behave
+    /// the same on a server somebody installed with a different collation.
     /// </summary>
     [Fact]
     public async Task QueriesFilteringByMethod_MatchRegardlessOfCasing_UnderACaseSensitiveCollation()

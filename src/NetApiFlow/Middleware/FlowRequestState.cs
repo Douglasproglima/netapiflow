@@ -53,6 +53,8 @@ internal sealed class FlowRequestState
 
     public bool HasW3CTraceId => W3CTraceId != default;
 
+    public bool RecordsTo(FlowRecorder recorder) => ReferenceEquals(_recorder, recorder);
+
     public bool Opened { get; private set; }
 
     public bool IsRecording => !_finished && (Opened || _reservationHeld);
