@@ -108,3 +108,32 @@ confirmação de quem pediu.
 
 O `release.yml` rodando com os serviços de banco, que só roda na tag. O workflow do site, que ainda não existe (Fase 76). A
 política do Trusted Publishing. Os portões 1, 2, 3 e 8, que dependem de fases abertas.
+
+## Anexo: o que cada PR da `0.7.0` muda nas matrizes do D-318
+
+Pedido da auditoria (30/11/2026), para o portão 2. Para cada PR de código que entrou no `develop` depois da `0.6.0`: o que ela
+muda em autorização, em integrações, em `PathBase` e proxy e no mapa de cobertura do CI, ou "nada". A Planejadora tirou cada
+linha do corpo da PR e, para as três da Fase 72, cujo corpo ficou como "Work in progress", do fechamento da fase (D-326) e
+da lista de arquivos. É o regime mínimo (D-272): ninguém leu o diff para escrever esta tabela. A auditoria confere cada linha
+com sonda onde precisar. **A lista cresce a cada merge:** a Planejadora acrescenta a linha da PR quando recebe o recado de
+merge.
+
+| PR | Squash | Autorização | Integrações | `PathBase` e proxy | Mapa de cobertura do CI |
+|---|---|---|---|---|---|
+| #531 | `da11427` | Nada | Nada | Nada | A base do `comparison` passa para a `0.6.0`, o `PublicAPI` da `0.6.0` vai para o `Shipped`, e a supressão do `NetApiFlow.Mcp` sai. É o passo 19 do release da `0.6.0` (D-317) |
+| #537 | `72e1a07` | Nada | Nada | Nada | Nada. O painel passa para o Angular `22.3.0` (17 pacotes npm), com o `visual-quality` verde (D-326) |
+| #476 | `02544ae` | Nada | Nada | Nada | O analisador do `PublicAPI` sobe de `4.14.0` para `5.6.0`. É ele que derruba o build quando a PR não traz o diff do `Unshipped` (D-265) |
+| #540 | `c947a57` | Nada | **O Npgsql 8.** O `NetApiFlow.Npgsql8.IntegrationTests` roda o `Npgsql` `8.0.5` e o EF Core `8.0.10`, o piso do `Storage.PostgreSql`, em `net8.0`, em `net10.0` e no runtime 11 (item 55, D-324). O núcleo ganhou um `InternalsVisibleTo` para esse projeto de teste | Nada | O tipo `node-test` no registro de guardas (item 71), o teste do gerador do `DESIGN.md` (61), a checagem de citações em `scripts/` e `.github/` (64), e o `CHANGELOG.md` ligando o `real-package` e o `comparison` (67). O projeto do Npgsql 8 entra nas listas do `ci.yml` e do `release.yml`, que passam a ter onze projetos. Seis guardas novas. As linhas `NetApiFlow*` e `SQLitePCLRaw*` do `dependabot.yml` só valem a partir da `main` |
+| #541 | `727c224` | **O `FallbackPolicy`.** O aviso de partida diz que o middleware responde com o desafio do esquema da aplicação (302 com cookie, 401 com JWT), e não "answers 401". O comportamento não muda. O `EventName` vira `DashboardWouldBeChallenged` e o `EventId` muda (item 66) | Nada | Nada | A guarda `72-fallback-policy-warning-challenge`. Nenhum cenário do `comparison` observa o log |
+| #542 | `cc72f49` | Nada | **O PostgreSQL e o SQL Server com o pacote real.** Quatro cenários por banco (`several-commands`, `filters`, `restart` e `schema-script`), contra o build novo e contra a `0.6.0` (item 56). Ficam fora o runner do windows e o `net8.0`, porque o app é `net10.0` | Nada | O job `real-package` sobe `postgres:16-alpine` e `mssql/server:2022-latest`, e é o banco real do núcleo fixo (D-326). Três guardas novas. O job foi de 114 s para 167 s |
+| #545 | `f38c899` | Nada | Nada | Nada | Nada. O `eslint` do painel sobe para `10.16.0` |
+| #546 | `c220b38` | Nada | O `SQLitePCLRaw.bundle_e_sqlite3` dos testes do EF Core 8 sobe para `2.1.14`. Não é piso, porque só existe em teste | Nada | Nada |
+| #551 | `0826758` | Nada. A resposta ao usuário não muda (D-241) | **O `UseExceptionHandler` e o `UseStatusCodePagesWithReExecute`.** A reexecução grava a rota da requisição original, e o 500 sem tratador em `Production` grava o status que o servidor envia (itens 52 e 45). O MCP muda só no valor (`routeTemplate` e `httpStatus`), com a mesma forma | **O `PathBase` com reexecução.** A PR não o comparou com a `0.6.0`. A auditoria mediu com o `0.7.0-audit.4`, sem regressão. Ficaram sem comparação o IIS in-process, o HTTP.sys e o `UseRouting` repetido | Três cenários e uma variante novos no `comparison`: o `/boom` sob o tratador de exceção, o `/gone` sob a página de status e o 500 sem tratador, na variante `production-open-dashboard`. Sete diferenças no `expected-differences.json` e três guardas |
+| #554 | `d47223f` | **O `/flow/mcp` em `Production`.** O item 44 fechou sem código (D-333). A auditoria mediu só o MCP, sem o painel, com o `0.7.0-audit.6`: igual à `0.6.0` e ao README (D-335) | **Dois hosts no mesmo processo** (`WebApplicationFactory` e `NetApiFlow.Testing`): o listener do `SqlClient` e o do filtro de autorização agem só na requisição do próprio host (item 47), medido pela auditoria com o `0.7.0-audit.5`. **Os storages:** o filtro por método, o último sucesso de uma rota e o mapa de arquitetura comparam o método por uma lista de três formas e usam o índice (item 48). Um método gravado em caixa mista deixa de casar com um filtro em outra caixa | Nada | Testes de dois hosts, de `WeakReference` (item 53) e dos storages. Três guardas novas, e o 48 sem guarda, por ser defeito de desempenho (D-266). Nenhum cenário novo no `comparison`, que roda um processo por app |
+
+**As PRs só de documentação não mudam nenhuma das quatro:** #530, #532 a #536, #539, #544, #547, #549, #550, #552, #553,
+#555, #557 a #560.
+
+**O que vem:** a 73.3 (a métrica do roteamento, o roteamento aninhado e dois hosts), a 73.6 (o span `Cancelled`, o SSE, a
+contagem por componente e o MCP), as Fases 74 e 75 (os cenários de benchmark, o sample e as fixtures da demo) e a 76 (o CI do
+site, em outro repositório).
