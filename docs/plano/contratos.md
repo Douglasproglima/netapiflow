@@ -695,7 +695,11 @@ roteamento de fora e sai como `(unmatched)`. Se o branch casa um endpoint rastre
 vivo passa a mostrar o template real, e o `TraceCompleted` o traz. O `TraceStarted` já enviado fica com `(unmatched)`, e não
 há evento novo de correção. Se o branch casa um endpoint excluído por identidade (`.WithoutNetApiFlowTracking()`), a trace é
 descartada no instante do casamento: nenhum passo dele começa, nada é gravado, e não há `TracePersisted`. O stream recebe um
-`TraceCompleted` dela com `status` `Success` e zero spans, e ao vivo ela só apareceu como `(unmatched)`. O painel usa o
+`TraceCompleted` dela com `status` `Success` e zero spans, e ao vivo ela só apareceu como `(unmatched)`. O `TraceCompleted` é
+o único jeito de fechar no stream uma trace que já saiu como `TraceStarted`: sem ele, um cliente a deixaria em `Running` para
+sempre, e um evento novo seria mudança do contrato do SSE. O `Success` com zero spans é neutro de propósito, para não revelar
+nada de um endpoint que o usuário excluiu. **Um `TraceCompleted` sem `TracePersisted` pode ser uma trace descartada**, e quem
+conta execuções conta pelo `TracePersisted` ou pela API REST, não pelo `TraceCompleted`. O painel já faz assim: usa o
 `TraceCompleted` só para recarregar as listas pela API REST, então não mostra essa trace.
 
 Regras do stream:
