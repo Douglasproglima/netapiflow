@@ -1,8 +1,17 @@
 # Fase 76: o site com uma rede (D-320, grupo F da `0.7.0`)
 
-**Estado (30/11/2026):** planejada, pode começar já (D-334). Corre **em paralelo** às Fases 72 a 75 e não espera nenhuma
-delas: o trabalho é no repositório do site (`netapiflow-site`), que é outro (D-320). A auditoria encaixa a Executora, de
-preferência na janela em que ela mede a 73.3, sem build nesta máquina.
+**Estado (30/11/2026): entregue e auditada** (D-338). A `netapiflow-site#3` (squash `1306c3c`) foi auditada e mergeada pela
+auditoria. O workflow `quick-start` do site monta um projeto novo por página e por TFM (português e inglês, `net10.0` e
+`net8.0`), instala os pacotes sem versão, como o leitor, cola o código na ordem e compila. As actions estão fixadas por SHA, e
+a auditoria conferiu pela API que batem com as tags `v7.0.1` e `v6.1.0`. As permissões são só de leitura, sem segredo, e o
+script recusa uma linha de pacote com versão. A sonda com o nome obsoleto `UseNetApiFlowDashboard` deu vermelho só na página
+em inglês, nos dois TFMs (run `46526650557`), e o verde veio com a sonda desfeita (run `46526819770`). Na `main`, o primeiro
+run do `push` passou (run `46527314392`).
+**Fica de fora:** o agendamento semanal (segunda, 06:17 UTC) só roda a partir da `main` e ainda não rodou, e o check não é
+obrigatório, porque a `main` do site não tem proteção. O passo compila e não sobe o app.
+
+Corria **em paralelo** às Fases 72 a 75 e não esperava nenhuma delas: o trabalho é no repositório do site
+(`netapiflow-site`), que é outro (D-320).
 
 O quick start do site já quebrou uma vez (Fase 62) e foi refeito à mão na `0.6.0` (Tarefa 62.4, `netapiflow-site#2`).
 Nada o confere sozinho: o README do repositório principal tem um job que o cola e compila num app novo (Fase 70), e o
