@@ -17,7 +17,7 @@ precisar (o item 46 é o candidato), a Executora **para** e relata.
 |---|---|---|
 | 52 | A requisição tratada por `UseExceptionHandler` ou por `UseStatusCodePagesWithReExecute` é gravada com a rota da página de erro: o `/boom` vira `GET /error 500`, e um 404 vira `GET /error/{code}`. O template sai do `GetEndpoint()` do fim, que depois da reexecução é o endpoint de erro. A `0.5.3` faz igual | Li a D-258, que registra a causa e que a decisão de rastrear já segue a requisição original. Não li o código |
 | 45 | No 500 que o Kestrel monta em `Production` sem tratador de exceção, o trace sai com `Status = Error` e `HttpStatus = 200`, porque o middleware lê `Response.StatusCode` antes de o servidor atribuir o 500. O Runner e o grafo mostram esse valor | Li a D-241. A Executora mediu em Kestrel real na 50.13 |
-| 51 | A visão ao vivo de uma requisição sem endpoint casado (middleware terminal, WebSocket, e os spans de EF e de `HttpClient` dela) só aparece quando termina. Na `0.5.3` aparecia `Running` | Li a D-256: a opção A foi escolhida, e a D (publicar depois de uma janela curta por uma varredura única em segundo plano) ficou para esta versão, com medição, limite no README e o caso do WebSocket à mão |
+| 51 | A visão ao vivo de uma requisição sem endpoint casado (middleware terminal, WebSocket, e os spans de EF e de `HttpClient` dela) só aparece quando termina. Na `0.5.3` aparecia `Running` | Li a D-256: a opção A foi escolhida, e a D (publicar depois de uma janela curta por uma varredura única em segundo plano) ficou para esta versão. A D saiu na D-330, trocada pela métrica do roteamento que a Executora mediu em Kestrel real. Não li o código nem a sonda |
 | 46 | Um status `Cancelled` de verdade para o span. Hoje todo cancelamento num step fecha o span como `Error` com o `ErrorType` da exceção, e só o trace tem `FlowStatus.Cancelled` | Li a D-242. Um status novo mexe no listener, no painel, no MCP, no `ErrorCount`, na propagação de erro para os ancestrais e no tail sampling |
 | 47 | `SqlClientCommandListener` e `FlowAuthorizationFilterListener` assinam por `DiagnosticListener.AllListeners` e não conferem de quem é a requisição. Com dois hosts no mesmo processo (o caso do `WebApplicationFactory`), o listener de um age na requisição do outro. O `EndpointMatchedListener` já confere pelo `RequestServices` | Li a D-243. Num app de produção há um host por processo, então o efeito é de teste |
 | 53 | O `Detach` do `FlowTraceResolver` solta o estado no holder, mas `RequestHolder.ServerActivity` é só de leitura: um `ExecutionContext` capturado (um `Timer`, um `Task.Run` longo) segue segurando o objeto `Activity` do servidor | Vi a linha em `src/NetApiFlow/Instrumentation/FlowTraceResolver.cs` (`ServerActivity { get; }`). Achado da auditoria na #464 (D-271) |
@@ -29,9 +29,10 @@ precisar (o item 46 é o candidato), a Executora **para** e relata.
 - **Rota sempre como template.** Se a única forma de achar a rota original (item 52) for gravar o caminho cru, a Executora
   **para**: o princípio do projeto é nunca capturar o caminho com valores. Uma requisição sem endpoint casado grava
   `(unmatched)`, como já grava no ao vivo (D-246).
-- **Item 51: nenhuma publicação no começo.** Se a medição mostrar que a varredura custa mais que o ruído no caminho quente,
-  ou se um endpoint excluído (`.WithoutNetApiFlowTracking()`, `ExcludePaths`) puder aparecer por um instante, para e relata.
-  O requisito 3 da Fase 53 (nada excluído aparece como `Running`) vale mais que o ao vivo.
+- **Item 51: nenhuma publicação antes de o roteamento falhar** (D-330). Se um endpoint excluído (`.WithoutNetApiFlowTracking()`,
+  `ExcludePaths`) puder aparecer por um instante fora do roteamento aninhado, se a trace de um excluído for gravada, ou se a
+  métrica custar mais que o ruído no caminho quente, para e relata. O requisito 3 da Fase 53 (nada excluído aparece como
+  `Running`) vale mais que o ao vivo.
 - **Item 46: desenho primeiro, e para.** A 73.5 entrega um relatório e **não implementa** antes de a Planejadora responder.
   Se o desenho mexer em tipo público (um `enum`, um membro), o item vai para a versão da API.
 - **Item 48: sem mudança de schema.** Se a solução exigir índice novo, coluna nova ou migração, para: quem roda com
@@ -74,19 +75,48 @@ O teste mora ao lado do teste do limite conhecido da 50.13, em Kestrel real. Nã
 
 ## Tarefa 73.3: a requisição sem endpoint aparece ao vivo (item 51)
 
-A opção D da D-256, com as três condições de lá: medição, limite no README e o caso do WebSocket feito à mão.
+A opção D da D-256 saiu (D-330). No lugar dela, a trace reservada é publicada como `(unmatched)` no instante em que o
+roteamento diz que não casou nada.
 
-1. **O desenho:** uma varredura única em segundo plano (um timer só, sem trabalho por requisição) publica a trace
-   reservada que passou da janela e ainda não casou endpoint. A janela sai da medição, não de um número escolhido.
-2. **A medição:** o custo por requisição no caminho quente, contra a `0.6.0`, dentro do ruído nos dois TFMs. O custo da
-   varredura com 0, 100 e 1000 traces reservadas.
-3. **O requisito 3:** nenhum endpoint excluído aparece, nem por um instante, com `ExcludePaths`,
-   `.WithoutNetApiFlowTracking()` e `PathBase`. Teste de host real para cada um.
-4. **O README, nos dois idiomas:** a frase do limite diz depois de quanto tempo a requisição sem endpoint aparece.
-5. **O WebSocket, à mão:** a Executora abre um e mostra a captura de tela do painel.
+1. **O desenho.** O `Meter` `"Microsoft.AspNetCore.Routing"` do ASP.NET Core tem o instrumento
+   `aspnetcore.routing.match_attempts`. Ele dispara síncrono, na thread da requisição, com a tag
+   `aspnetcore.routing.match_status` igual a `failure` quando o roteamento não casa nada e `success` quando casa. Um
+   `MeterListener` do NetApiFlow ouve esse instrumento, acha o estado da requisição pelo `AsyncLocal` do `FlowTraceResolver`
+   e publica a trace reservada. Sem janela, sem timer e sem trabalho por requisição além da própria métrica. A Executora
+   mediu isso numa sonda com Kestrel real, em `net8.0` e `net10.0`.
+2. **Um host só.** O `MeterListener` enxerga os meters do processo inteiro. Só vale o instrumento cujo `Meter.Scope` é o
+   `IMeterFactory` do próprio host, ou uma guarda equivalente. Teste de host real com dois hosts no mesmo processo, que é o
+   caso do `WebApplicationFactory` e do `NetApiFlow.Testing`: um com o NetApiFlow e outro sem, e dois com.
+3. **As mesmas portas do `OpenWhenNoEndpointWasMatched`.** `Enabled`, `IncludePaths` e `ExcludePaths` pelo caminho completo,
+   a reexecução seguindo a requisição original (a R1 da D-256) e uma publicação só. O callback nunca lança dentro do
+   roteamento: o erro é logado e engolido.
+4. **O roteamento aninhado** (um `Map` ou um branch com `UseRouting` próprio) não é caso raro só para documentar. Num app
+   assim, toda requisição do branch falha antes no roteamento de fora. Medir com o pacote real, nos dois TFMs:
+   - (a) um endpoint rastreado no branch: a trace termina com o template real, e não com `(unmatched)`. Isso precisa de um
+     caminho que acerte a rota depois da publicação, porque a #551 tira a troca do template no fim;
+   - (b) um endpoint excluído por identidade no branch: aparecer ao vivo por um instante é o limite, dito no README. Mas a
+     trace **não** é gravada, nem os spans dela (EF, `HttpClient`). Se for gravada, é bloqueio. Um caminho interno de
+     completar sem gravar serve.
+5. **O middleware terminal antes de um `UseRouting` explícito** não emite a métrica. Continua aparecendo só no fim, e o
+   README diz isso.
+6. **O custo.** O `EnabledOverheadBenchmarks` contra a `0.6.0` publicada, com e sem um ouvinte de métricas do usuário, porque
+   ligar o contador é trabalho por requisição. Dentro do ruído, nos dois TFMs.
+7. **O contrato de terceiro.** O nome do instrumento e o da tag são do ASP.NET Core. Um teste nos dois TFMs e no job do
+   runtime 11 falha se a medição de `failure` parar de chegar.
+8. **O README, nos dois idiomas:** a frase do limite diz que a requisição sem endpoint aparece ao vivo assim que o roteamento
+   falha, que o middleware terminal antes de um `UseRouting` explícito continua aparecendo só no fim, e qual é o limite do
+   roteamento aninhado.
+9. **O WebSocket, à mão:** a Executora abre um e mostra a captura de tela do painel.
+10. **O board da Miro: afetado** (D-328). A sequência do `docs/architecture.md` ganha o passo (o roteamento falha, a métrica
+    chega e a trace sai como `(unmatched)`), e a seção "Components" muda.
 
-O comportamento muda contra a `0.6.0` publicada (hoje só aparece quando termina): entra em `### Changed` do `CHANGELOG.md`
-e em `tests/real-package/expected-differences.json`, com a frase que o `comparison` exige (D-310 e D-315).
+**Ponto de parada desta tarefa:** a Executora para e relata se a guarda de um host só não tiver uma API pública em que se
+apoiar, se o caso 4(b) precisar de um evento novo no SSE (é contrato), se o custo passar do ruído, ou se precisar de um tipo
+ou membro público novo (o `PublicAPI` não muda na `0.7.0`).
+
+O comportamento muda contra a `0.6.0` publicada, que hoje só mostra a requisição quando ela termina. Entra em `### Changed`
+do `CHANGELOG.md`, e em `tests/real-package/expected-differences.json` se um cenário do `comparison` observar a mudança
+(D-310 e D-315). A linha do `tests/regression-guards/guards.json` cita o teste visto vermelho.
 
 ## Tarefa 73.4: os quatro pequenos (itens 47, 53, 48, 44)
 
