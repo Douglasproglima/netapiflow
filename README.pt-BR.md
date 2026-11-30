@@ -1151,8 +1151,8 @@ O NetApiFlow nunca captura, em nenhuma configuração:
 > Dois casos não funcionam assim. Um middleware terminal que roda antes de um `UseRouting` explícito
 > nunca chega ao roteamento, então essa requisição continua aparecendo só quando termina. E um
 > branch com `UseRouting` próprio falha antes o roteamento do app, porque os endpoints do branch não
-> estão mapeados lá: as requisições dele aparecem como `(unmatched)` enquanto rodam e terminam com o
-> template do endpoint do branch. Se esse endpoint estiver excluído com `WithoutNetApiFlowTracking()`,
+> estão mapeados lá: as requisições dele aparecem como `(unmatched)` por um instante, até o
+> roteamento do branch casar, e daí em diante com o template do endpoint do branch. Se esse endpoint estiver excluído com `WithoutNetApiFlowTracking()`,
 > a requisição pode aparecer como `(unmatched)` por um instante, entre os dois roteamentos, sem
 > nenhuma etapa dela. Ela nunca é gravada: a trace é descartada quando o roteamento do branch a casa.
 

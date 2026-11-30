@@ -1133,8 +1133,8 @@ NetApiFlow never captures, under any configuration:
 > Two cases do not work that way. A terminal middleware that runs before an explicit `UseRouting`
 > never reaches routing, so that request still appears only when it ends. And a branch with its own
 > `UseRouting` fails the routing of the app first, because the branch endpoints are not mapped
-> there: its requests are listed as `(unmatched)` while they run and end with the template of the
-> endpoint of the branch. If that endpoint is excluded with `WithoutNetApiFlowTracking()`, the
+> there: its requests show as `(unmatched)` for an instant, until the routing of the branch
+> matches, and from then on with the template of the branch endpoint. If that endpoint is excluded with `WithoutNetApiFlowTracking()`, the
 > request can show up as `(unmatched)` for an instant, between the two routings, with none of its
 > steps. It is never recorded: the trace is dropped when the branch routing matches it.
 
