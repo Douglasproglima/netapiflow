@@ -28,6 +28,8 @@ internal sealed record PathBaseSetup
 
     public Action<IApplicationBuilder>? BeforeRouting { get; init; }
 
+    public Action<IApplicationBuilder>? AfterRouting { get; init; }
+
     public Action<IEndpointRouteBuilder>? Map { get; init; }
 
     public bool Dashboard { get; init; }
@@ -117,6 +119,7 @@ internal sealed class PathBaseApp : IAsyncDisposable
                     }
 
                     app.UseRouting();
+                    setup.AfterRouting?.Invoke(app);
                     app.UseEndpoints(endpoints =>
                     {
                         endpoints.MapGet(ControlRoute, () => "control");
