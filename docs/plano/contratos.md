@@ -677,6 +677,10 @@ Eventos de `TraceStarted` e `TraceCompleted` trazem a chave `trace` (forma de `F
 de `span`. Os seis tipos de evento são os da seção 6.5 do prompt: `TraceStarted`, `SpanStarted`,
 `SpanCompleted`, `SpanFailed`, `TraceCompleted`, `TracePersisted`.
 
+**Um span com status `Cancelled` sai como `SpanCompleted`** (D-332, a partir da `0.7.0`). O `SpanFailed` é só para o status
+`Error`, e o status vem no corpo do span. Um span vira `Cancelled` só quando a exceção dele é um cancelamento e o cliente
+abortou a requisição. Até a `0.6.0`, esse span saía `Error`, como `SpanFailed`.
+
 O `TraceStarted` de uma requisição que casa um endpoint traz a rota real. Uma requisição que não casa nenhum endpoint emite o `TraceStarted`, e os eventos dos spans dela, só quando termina (D-256).
 
 Regras do stream:

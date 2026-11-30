@@ -2,7 +2,8 @@
 
 **Estado (30/11/2026):** liberada pelo dono, depois de a auditoria fechar a Fase 72 (D-326, D-329). A Executora parte do `develop`
 em `f38c899`. A 73.1 e a 73.2 entraram no `develop` pela #551 (`0826758`), e o tempo do caminho quente delas se mede na
-PR da 73.3 (D-331).
+PR da 73.3 (D-331). A 73.4 entrou no `develop` pela #554 (`d47223f`), e o item 44 fechou como aceito e documentado
+(D-333). O relatório da 73.5 chegou, e o item 46 entra na `0.7.0` como Tarefa 73.6 (D-332).
 
 O NetApiFlow existe para mostrar o caminho certo de cada requisição. Oito defeitos antigos, todos de antes da `0.6.0`
 (nenhum é regressão dela), fazem a tela mostrar algo errado: a rota do `/boom` aparece como `GET /error 500`, o 500 de
@@ -35,7 +36,8 @@ precisar (o item 46 é o candidato), a Executora **para** e relata.
   métrica custar mais que o ruído no caminho quente, para e relata. O requisito 3 da Fase 53 (nada excluído aparece como
   `Running`) vale mais que o ao vivo.
 - **Item 46: desenho primeiro, e para.** A 73.5 entrega um relatório e **não implementa** antes de a Planejadora responder.
-  Se o desenho mexer em tipo público (um `enum`, um membro), o item vai para a versão da API.
+  Se o desenho mexer em tipo público (um `enum`, um membro), o item vai para a versão da API. A Planejadora respondeu em
+  30/11/2026, com o aceite da auditoria (D-332): não precisa de tipo público novo, e a implementação é a Tarefa 73.6.
 - **Item 48: sem mudança de schema.** Se a solução exigir índice novo, coluna nova ou migração, para: quem roda com
   `AutoCreateSchema = false` não receberia a mudança sozinho.
 - **Item 44: sem mexer no roteamento por dentro.** Se a correção exigir uma política de matcher ou tipo interno do ASP.NET
@@ -134,6 +136,11 @@ do `CHANGELOG.md`, e em `tests/real-package/expected-differences.json` se um cen
   mista, o relatório diz o que acontece com ela.
 - **44.** `DELETE` e `PUT` em `/flow/mcp` respondem 404 em `Production`, em todos os modos. Se não couber no ponto de parada,
   o item fecha como "aceito e documentado".
+  **Fechado em 30/11/2026 como aceito e documentado, sem código** (D-333). A Executora mediu a matriz em `Production` na
+  #554. O 405 vem do roteamento do ASP.NET Core, que o devolve para um método sem endpoint num caminho que tem outros. As
+  rotas do painel e da API REST também respondem 405 (`POST`, `PUT` e `PATCH` em `/flow/api/traces`, por exemplo), então a
+  premissa do item, de que o resto do produto responde 404, não vale. Trocar por 404 exigiria uma política de matcher, que é
+  o ponto de parada. O README fica como está.
 
 ## Tarefa 73.5: o status `Cancelled` do span (item 46), só o desenho
 
@@ -147,6 +154,70 @@ Um relatório, sem código de produto:
 
 A Executora **para** aqui. A Planejadora decide se a implementação entra na `0.7.0` (sem tipo público novo) ou vai para a
 versão da API.
+
+**Entregue em 30/11/2026.** O relatório da Executora, resumido:
+
+- **Sem tipo público novo.** `FlowStatus.Cancelled` já é público (`PublicAPI.Shipped.txt`, linha 171), e `FlowSpan.Status` já
+  é do tipo `FlowStatus` (linha 105). Conferi as duas linhas.
+- **Hoje.** `FlowStep.MarkError` (`FlowStep.cs:68-87`) grava `ErrorType`, `ErrorMessage` e `ErrorOrigin` e põe
+  `ActivityStatusCode.Error`. `FlowActivityListener.CompleteFlowSpan` (`FlowActivityListener.cs:282-287`) escolhe entre `Error`
+  e `Success`. Só a trace tem `Cancelled` (`NetApiFlowMiddleware.cs:161`).
+- **O que muda.** Uma tag interna nova em `FlowTagNames`, que marca o cancelamento. O `CompleteFlowSpan` e os spans de
+  `HttpClient` (linhas 347-360) e de comando do Npgsql (linha 394). O `PropagateErrorToAncestors` (linhas 431-445). O
+  `FlowRecorder.CompleteSpan` (linha 251) e o `PublishReserved` (linha 135), que escolhem entre `SpanFailed` e
+  `SpanCompleted`. O painel: `stateFromSpanStatus` (`graph-builder.ts:251`), a cascata (`details/waterfall.ts`) e o
+  `aggregatedState` (`trace-diff-builder.ts:71`). O tipo (`core/models.ts:6`) e o rótulo (`shared/status-label.ts:8`) já
+  têm `Cancelled`. O MCP já aceita e devolve `Cancelled` sem código novo.
+- **O que não muda.** O tail sampling (`TailSampleDecision.cs:22`) olha o status da trace. As fixtures da demo não têm span
+  cancelado.
+- **A recomendação** é a opção (b): o span só vira `Cancelled` quando o `RequestAborted` da requisição está cancelado. A
+  opção (a), todo `OperationCanceledException`, chamaria de cancelamento do cliente o `Timeout` estourado de um `HttpClient`.
+- **Uma correção da Planejadora ao relatório.** O relatório diz que o `ErrorCount` só conta status de trace. Isso vale para o
+  `RouteStat` e para o total. O `ComponentStat` agrupa spans (`InMemoryTraceStore.cs:83` conta os spans `Error` e `Timeout`),
+  então um passo cancelado pelo cliente sai da contagem de erro do componente. É o que o ADR-0020 já faz com a trace.
+
+## Tarefa 73.6: o status `Cancelled` do span (item 46)
+
+A decisão é a D-332, com o aceite da auditoria. Cabe na `0.7.0` porque não precisa de tipo público novo, e o item já era do
+grupo A. Começa depois da 73.3, porque as duas mexem no `FlowRequestState`.
+
+1. **A regra.** Um span vira `Cancelled` só quando duas coisas valem no fechamento dele: a exceção é um
+   `OperationCanceledException` (o `TaskCanceledException` incluído), e o `RequestAborted` da requisição dele está cancelado. É
+   a regra que a trace já usa (`NetApiFlowMiddleware.cs:161`). Em qualquer outro caso o span fica `Error`, como hoje: um
+   `HttpClient` que estoura o próprio `Timeout` continua `Error`. O span não ganha `Timeout`.
+2. **Onde vale.** Nos spans que o NetApiFlow fecha sabendo o tipo da exceção: o `Flow.Step` e o `FlowStep.MarkError`, o
+   `CompleteFlowSpan` e o span de `HttpClient`. Um listener que não recebe o tipo da exceção, como o do comando do Npgsql,
+   continua `Error`, e a PR diz quais ficaram assim. A marca do cancelamento é uma tag interna em `FlowTagNames`, nunca uma
+   tag pública nem um membro novo.
+3. **Os ancestrais.** A propagação segue a ordem `Error`, `Cancelled`, `Success`. Um filho cancelado leva os ancestrais a
+   `Cancelled`, e um ancestral que já é `Error` nunca desce para `Cancelled`.
+4. **O SSE não ganha evento.** O span `Cancelled` sai como `SpanCompleted`, com o status no corpo, e o `SpanFailed` fica só
+   para `Error` (`contratos.md`). Na `0.6.0` o cancelamento pelo cliente saía como `SpanFailed`.
+5. **As contagens.** O `ErrorCount` do `ComponentStat` conta os spans `Error` e `Timeout`, e um passo cancelado pelo cliente
+   sai dele. A tela de Componentes, o `/metrics/components` e a tool `get_component_stats` mudam para quem tem cancelamento de
+   cliente. O tail sampling olha a trace e não muda.
+6. **O painel.** Um estado visual `cancelled`, neutro e sem vermelho, no nó do grafo (`stateFromSpanStatus`), na cascata e no
+   `aggregatedState` do diff, com cor, ícone e texto juntos e o rótulo que já existe (`status.cancelled`). O ícone já existe
+   (`docs/brand/node-states/cancelled.svg`, na cor `--naf-idle`), mas a tabela "Estados de nó" do `docs/brand/tokens.md` não
+   tem a linha dele. A PR acrescenta a linha (`Cancelado`, `cancelled.svg`, `--naf-idle`) e regenera o `DESIGN.md` pelo
+   script. O detector roda nas telas de Fluxo e de Histórico, nos dois temas e em 390 px.
+7. **A captura de um host real** com um passo cancelado pelo cliente, nos dois temas, feita com a sonda do
+   `.claude/rules/design-quality.md`: a largura, o tema e o `appHtmlLength` de cada execução. A demo e as fixtures ficam como
+   estão.
+8. **O MCP.** As tools `get_trace`, `list_recent_traces` e `get_component_stats` devolvem o status do span ou contam com ele.
+   A PR diz o que cada uma mostra para um span `Cancelled` e prova com uma chamada.
+9. **O `comparison`.** Um cenário novo: um endpoint que espera dentro de um step e um cliente que aborta. Na `0.6.0` o step
+   sai `Error`, e agora sai `Cancelled`. A diferença entra no `tests/real-package/expected-differences.json`.
+10. **O board da Miro: não afetado**, e a PR diz isso com o motivo. A seta `SpanCompleted or SpanFailed` do `sequenceDiagram`
+    continua verdadeira, e nenhum componente nasce. Se a PR mudar um passo, um evento ou uma seta, a linha vira afetada e o
+    `docs/architecture.md` muda junto.
+11. **A guarda e o registro.** O teste visto vermelho antes (um step cancelado pelo cliente que hoje sai `Error`), nos dois
+    TFMs, e a linha do `tests/regression-guards/guards.json`. `### Changed` no `CHANGELOG.md`, com a mudança do SSE e da
+    contagem por componente. Nenhuma linha no `PublicAPI`. O dado antigo no banco continua `Error`, sem migração.
+
+**Ponto de parada desta tarefa:** a Executora para e relata se precisar de um tipo ou membro público novo, de um evento SSE
+novo ou de um tipo de evento diferente do passo 4, se a alocação por requisição mudar contra o `develop` de antes da 73.6, ou
+se o `RequestAborted` só for alcançável no fechamento do span com trabalho novo por requisição.
 
 ## Fora de escopo
 
@@ -168,8 +239,10 @@ versão da API.
 - O board da Miro é consumidor do `docs/architecture.md` desde 30/11/2026 (D-328). As tarefas 73.1, 73.2 e 73.3 mexem no
   caminho da requisição: se a PR muda um passo, um evento ou uma seta do diagrama de sequência, ela atualiza o
   `sequenceDiagram` do `docs/architecture.md` e marca **afetado** na linha do board da seção "Consumidores do contrato".
-  A Planejadora sincroniza o board depois do merge.
-- `CHANGELOG.md`, em inglês: `### Fixed` para os itens 52, 45, 47, 53, 48 e 44, e `### Changed` para o 51.
+  A Planejadora sincroniza o board depois do merge. A 73.6 passa pela mesma regra, e o esperado dela é não afetado (o passo
+  10 dela).
+- `CHANGELOG.md`, em inglês: `### Fixed` para os itens 52, 45, 47, 53 e 48, e `### Changed` para o 51 e o 46. O item 44
+  fecha sem código e sem linha no `CHANGELOG.md` (D-333).
 
 ## Versionamento e fluxo
 
@@ -181,4 +254,4 @@ versão da API.
 ## Relatório final
 
 Para cada item: o comando e a saída antes e depois, nos dois TFMs. O custo do caminho quente nos três pontos do passo 6 da
-73.3 (D-331). O relatório do item 46. Os itens que não reproduziram ou que fecharam como "aceito e documentado".
+73.3 (D-331). O relatório do item 46 e a entrega da 73.6. Os itens que não reproduziram ou que fecharam como "aceito e documentado".
