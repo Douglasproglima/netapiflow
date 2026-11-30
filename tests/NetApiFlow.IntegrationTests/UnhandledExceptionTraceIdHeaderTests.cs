@@ -17,6 +17,7 @@ public class UnhandledExceptionTraceIdHeaderTests
     private const string TraceIdHeader = "X-NetApiFlow-TraceId";
     private const string ThrowingRoute = "/api/boom";
     private const string WorkingRoute = "/api/ok";
+    private const string ThrowingAfterTheResponseStartedRoute = "/api/boom-after-start";
 
     [Fact]
     public async Task UnhandledException_InDevelopmentWithTheHeaderOn_IsAnswered500CarryingTheTraceIdOfItsTrace()
@@ -57,6 +58,34 @@ public class UnhandledExceptionTraceIdHeaderTests
         response.Headers.Server.ToString().ShouldBe("Kestrel");
         response.Content.Headers.ContentLength.ShouldBe(0);
         (await app.CompletedTraceAsync()).Status.ShouldBe(FlowStatus.Error);
+    }
+
+    [Theory]
+    [InlineData("Development")]
+    [InlineData("Production")]
+    public async Task UnhandledException_BeforeTheResponseStarted_RecordsTheStatusTheServerSends(string environment)
+    {
+        await using var app = await RunningApp.StartAsync(environment, emitTraceIdHeader: false);
+
+        var response = await app.Client.GetAsync(ThrowingRoute);
+
+        var trace = await app.CompletedTraceAsync();
+        response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+        trace.HttpStatus.ShouldBe((int)response.StatusCode);
+        trace.Status.ShouldBe(FlowStatus.Error);
+    }
+
+    [Fact]
+    public async Task UnhandledException_AfterTheResponseStarted_RecordsTheStatusAlreadySent()
+    {
+        await using var app = await RunningApp.StartAsync(Environments.Production, emitTraceIdHeader: false);
+
+        using var response = await app.Client.GetAsync(ThrowingAfterTheResponseStartedRoute, HttpCompletionOption.ResponseHeadersRead);
+
+        var trace = await app.CompletedTraceAsync();
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        trace.HttpStatus.ShouldBe(200);
+        trace.Status.ShouldBe(FlowStatus.Error);
     }
 
     [Theory]
@@ -121,6 +150,12 @@ public class UnhandledExceptionTraceIdHeaderTests
 
             app.MapGet(WorkingRoute, () => "ok");
             app.MapGet(ThrowingRoute, () => Throw());
+            app.MapGet(ThrowingAfterTheResponseStartedRoute, async (HttpContext context) =>
+            {
+                await context.Response.WriteAsync("started");
+                await context.Response.Body.FlushAsync();
+                throw new InvalidOperationException("boom after the response started");
+            });
             await app.StartAsync();
 
             return new RunningApp(app, new HttpClient { BaseAddress = new Uri(app.Urls.Single()) });
