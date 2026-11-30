@@ -140,7 +140,9 @@ do `CHANGELOG.md`, e em `tests/real-package/expected-differences.json` se um cen
   #554. O 405 vem do roteamento do ASP.NET Core, que o devolve para um método sem endpoint num caminho que tem outros. As
   rotas do painel e da API REST também respondem 405 (`POST`, `PUT` e `PATCH` em `/flow/api/traces`, por exemplo), então a
   premissa do item, de que o resto do produto responde 404, não vale. Trocar por 404 exigiria uma política de matcher, que é
-  o ponto de parada. O README fica como está.
+  o ponto de parada. O README fica como está. A auditoria conferiu o README com uma sonda em 30/11/2026 (D-335): em
+  `Production`, só o MCP, sem o painel, no modo padrão, dá `GET` 405, `POST` 404, `PUT` 405 e `DELETE` 405, na `0.6.0` e no
+  pacote `0.7.0-audit.6`, como o README diz.
 
 ## Tarefa 73.5: o status `Cancelled` do span (item 46), só o desenho
 
