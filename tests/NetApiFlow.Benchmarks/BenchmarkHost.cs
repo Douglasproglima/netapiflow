@@ -17,7 +17,11 @@ internal static class BenchmarkHost
     public static TestServer Start(Action<NetApiFlowOptions>? configureNetApiFlow, string pathBase)
     {
         var host = Host.CreateDefaultBuilder()
-            .ConfigureLogging(logging => logging.ClearProviders())
+            .ConfigureLogging(logging =>
+            {
+                logging.ClearProviders();
+                logging.AddProvider(new CriticalOnlyLoggerProvider());
+            })
             .ConfigureWebHost(webBuilder =>
             {
                 webBuilder.UseTestServer();
@@ -43,6 +47,42 @@ internal static class BenchmarkHost
             .Start();
 
         return host.GetTestServer();
+    }
+
+    public static void FailUnlessTheStepsAreRecorded(TestServer server, string path, int expectedSteps)
+    {
+        var store = server.Services.GetRequiredService<ITraceStore>();
+        var tracesBefore = CountTraces(store);
+        using var client = server.CreateClient();
+        using var response = client.GetAsync(path).GetAwaiter().GetResult();
+        var recorded = WaitForTheStepsOfTheNewTrace(store, tracesBefore);
+        if (recorded < expectedSteps)
+        {
+            throw new InvalidOperationException(
+                $"GET {path} recorded {recorded} steps and at least {expectedSteps} were expected. " +
+                "A host that does not record the steps measures a cost that leaves out recording them.");
+        }
+    }
+
+    private static int CountTraces(ITraceStore store) =>
+        store.QueryAsync(new TraceQuery { PageSize = 1 }, CancellationToken.None).AsTask().GetAwaiter().GetResult().TotalCount;
+
+    private static int WaitForTheStepsOfTheNewTrace(ITraceStore store, int tracesBefore)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (DateTime.UtcNow < deadline)
+        {
+            var page = store.QueryAsync(new TraceQuery { PageSize = 1 }, CancellationToken.None).AsTask().GetAwaiter().GetResult();
+            if (page.TotalCount > tracesBefore)
+            {
+                var detail = store.GetAsync(page.Items[0].TraceId, CancellationToken.None).AsTask().GetAwaiter().GetResult();
+                return detail?.Spans.Count ?? 0;
+            }
+
+            Thread.Sleep(50);
+        }
+
+        return 0;
     }
 
     private static void MapEndpoints(IEndpointRouteBuilder endpoints)
