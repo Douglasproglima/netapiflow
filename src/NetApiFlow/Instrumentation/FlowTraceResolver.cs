@@ -21,6 +21,7 @@ internal static class FlowTraceResolver
         {
             holder.ServerActivity?.SetCustomProperty(RequestStateProperty, null);
             holder.State = null;
+            holder.ServerActivity = null;
         }
 
         AmbientRequest.Value = null;
@@ -67,6 +68,6 @@ internal static class FlowTraceResolver
     {
         public FlowRequestState? State { get; set; } = state;
 
-        public Activity? ServerActivity { get; } = serverActivity;
+        public Activity? ServerActivity { get; set; } = serverActivity;
     }
 }
