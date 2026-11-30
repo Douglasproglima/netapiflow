@@ -5,7 +5,8 @@ em `f38c899`. A 73.1 e a 73.2 entraram no `develop` pela #551 (`0826758`), e o t
 PR da 73.3 (D-331). A 73.4 entrou no `develop` pela #554 (`d47223f`), e o item 44 fechou como aceito e documentado
 (D-333). O relatório da 73.5 chegou, e o item 46 entra na `0.7.0` como Tarefa 73.6 (D-332). A Planejadora revisou a #551 e a
 #554 no regime mínimo, a pedido da auditoria, e aprovou a 73.1, a 73.2 e a 73.4 (D-339). O `/revisar-fase 73` do fim olha só
-a 73.3 e a 73.6, mais o critério da fase inteira.
+a 73.3 e a 73.6, mais o critério da fase inteira. A #556 (73.3) voltou à Executora com uma mudança pedida pela auditoria:
+uma trace descartada para de gravar passos, porque no caso 4(b) o passo do endpoint excluído saía ao vivo no SSE (D-340).
 
 O NetApiFlow existe para mostrar o caminho certo de cada requisição. Oito defeitos antigos, todos de antes da `0.6.0`
 (nenhum é regressão dela), fazem a tela mostrar algo errado: a rota do `/boom` aparece como `GET /error 500`, o 500 de
@@ -183,7 +184,9 @@ versão da API.
 ## Tarefa 73.6: o status `Cancelled` do span (item 46)
 
 A decisão é a D-332, com o aceite da auditoria. Cabe na `0.7.0` porque não precisa de tipo público novo, e o item já era do
-grupo A. Começa depois da 73.3, porque as duas mexem no `FlowRequestState`.
+grupo A. Começa depois da 73.3, porque as duas mexem no `FlowRequestState`, e depois da PR só de teste que conserta o
+harness de benchmark (D-340). O harness não gravava passo nenhum, e a 73.6 mexe no fechamento de todo passo: a alocação do
+ponto de parada abaixo se mede com passos gravados de verdade.
 
 1. **A regra.** Um span vira `Cancelled` só quando duas coisas valem no fechamento dele: a exceção é um
    `OperationCanceledException` (o `TaskCanceledException` incluído), e o `RequestAborted` da requisição dele está cancelado. É
@@ -238,7 +241,10 @@ se o `RequestAborted` só for alcançável no fechamento do span com trabalho no
 - O caminho quente (itens 52, 45 e 51): o roteiro de `EnabledOverheadBenchmarks` contra o pacote publicado `0.6.0`, e a
   comparação do `comparison` do pacote real, com cada diferença nova anunciada. O tempo dos itens 52 e 45 se mede na PR da
   73.3, nos três pontos do passo 6 dela (D-331). Se a 73.3 parar antes disso, a medida da `0.6.0` contra o `0826758`
-  continua devida antes de a fase fechar.
+  continua devida antes de a fase fechar. **Medido pela auditoria em 30/11/2026** (D-340): os três pontos, nos dois TFMs,
+  com e sem ouvinte de métricas, em duas rodadas alternadas. A alocação é igual, e o tempo mínimo por iteração não mostra
+  regressão, com um ruído de até 2x entre rodadas do mesmo lado. A medida vale para o que a 73.1 a 73.3 acrescentam por
+  requisição (o middleware e o roteamento), e não para o fechamento de passo, porque o harness não gravava passos.
 - Nenhuma linha nova ou removida no `PublicAPI`.
 - O board da Miro é consumidor do `docs/architecture.md` desde 30/11/2026 (D-328). As tarefas 73.1, 73.2 e 73.3 mexem no
   caminho da requisição: se a PR muda um passo, um evento ou uma seta do diagrama de sequência, ela atualiza o
