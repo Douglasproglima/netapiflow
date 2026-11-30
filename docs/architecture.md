@@ -4,29 +4,80 @@ NetApiFlow instruments a request once, at the ASP.NET Core middleware pipeline, 
 result out to two independent consumers: a persistent store and a live SSE stream. Neither
 consumer blocks the request thread.
 
+Solid arrows run while the request is in flight or right after it. Dashed arrows are readers that only
+exist when the optional package is installed.
+
 ```mermaid
 flowchart TD
-    User[User's API] --> MW[NetApiFlowMiddleware]
-    MW --> AL[FlowActivityListener]
-    MW --> REC[FlowRecorder]
-    STEPS[Steps: NetApiFlow.Step, MediatR behavior,<br/>EF Core interceptor] --> AL
-    DRV[Native sources: HttpClient · Npgsql<br/>SqlClient listener] --> AL
-    AL --> REC
-    REC -- TraceReadyForPersistence --> PW[PersistenceWriter<br/>Channel + BackgroundService]
-    REC -- IFlowEventListener --> EP[Event Publisher]
-    EP --> SSE[SSE: GET /flow/api/stream]
-    PW --> STORE[(ITraceStore<br/>in-memory · PostgreSQL · SQL Server)]
-    STORE --> DASH[NetApiFlow.Dashboard<br/>REST /flow/api/* + embedded Angular UI]
+    USER("User's API<br/>incoming HTTP request") --> MW["NetApiFlowMiddleware<br/>reserves the trace"]
+    MW -- routing matches an endpoint --> EML["EndpointMatchedListener<br/>publishes it if the route is traced"]
+    MW -- TryReserveTrace --> REC["FlowRecorder<br/>active and recently completed traces"]
+    EML -- PublishReserved --> REC
+    DRV["Native sources (ExternalSources)<br/>HttpClient, Npgsql, SqlClient"] -- Activity --> AL["FlowActivityListener<br/>samples each span"]
+    STEPS["Steps<br/>NetApiFlow.Step, MediatR behavior, EF Core interceptor"] -- Activity --> AL
+    AL -- TryAddSpan, CompleteSpan --> REC
+    STEPS -. ActivitySource NetApiFlow .-> OTEL("NetApiFlow.OpenTelemetry<br/>OTLP export")
+    REC -. recently completed buffer .-> TEST("NetApiFlow.Testing<br/>assertions in integration tests")
+    REC -- TraceReadyForPersistence --> PW["PersistenceWriter<br/>bounded Channel + BackgroundService"]
+    REC -- trace and span events --> EP["FlowEventPublisher<br/>BackgroundService"]
+    REC -. active traces .-> DASH("NetApiFlow.Dashboard<br/>REST + embedded Angular UI")
+    PW -- SaveAsync --> STORE[("ITraceStore<br/>in-memory, PostgreSQL, SQL Server")]
+    EP --> SSE["SseBroadcaster<br/>GET /flow/api/stream"]
+    STORE --> MCP("NetApiFlow.Mcp<br/>read-only MCP tools")
+    STORE --> DASH
     SSE --> DASH
-    STORE --> MCP[NetApiFlow.Mcp<br/>read-only MCP tools]
-    AL -. ActivitySource NetApiFlow .-> OTEL[NetApiFlow.OpenTelemetry<br/>OTLP export]
-    REC -. recently completed trace .-> TEST[NetApiFlow.Testing<br/>assertions in integration tests]
 ```
 
-The same architecture is drawn on a [Miro board](https://miro.com/app/board/uXjVEIPM8uk=/),
-in English and Portuguese. It has the request path above and a sequence diagram of one request,
-step by step. The board is a read-only copy of this file at commit `fc94b90`. When the two
-disagree, this file is right.
+One traced request, step by step:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Client
+    participant MW as NetApiFlowMiddleware
+    participant EML as EndpointMatchedListener
+    participant Code as Your code<br/>(Step, MediatR, EF Core)
+    participant AL as FlowActivityListener
+    participant REC as FlowRecorder
+    participant PW as PersistenceWriter
+    participant Store as ITraceStore
+    participant EP as FlowEventPublisher
+    participant Dash as Dashboard (SSE)
+
+    Client->>MW: HTTP request
+    MW->>REC: TryReserveTrace(traceId)
+    Note over MW,REC: Reserved but not visible yet. Route is "(unmatched)"
+    MW->>EML: next(), routing matches an endpoint
+    opt RequestTracingDecider accepts the route
+        EML->>REC: PublishReserved(traceId, routeTemplate)
+        REC-->>EP: TraceStarted
+    end
+    EML->>Code: the endpoint runs
+    loop each step
+        Code->>AL: StartActivity on source NetApiFlow
+        AL->>REC: Sample accepts, TryAddSpan
+        REC-->>EP: SpanStarted
+        Code->>AL: Activity stopped
+        AL->>REC: CompleteSpan
+        REC-->>EP: SpanCompleted or SpanFailed
+    end
+    Code-->>MW: response starts: OnStarting adds X-NetApiFlow-TraceId if EmitTraceIdHeader
+    Code-->>MW: returns or throws
+    Note over MW: finally block. Any instrumentation error is logged and swallowed
+    MW->>REC: CompleteTrace(httpStatus, status)
+    Note over MW,REC: Status is Success, Error (exception or 5xx), Cancelled or Timeout
+    REC-->>EP: TraceCompleted
+    REC-->>PW: TraceReadyForPersistence
+    Note over PW: Enqueue: tail sampling, then Channel.TryWrite (dropped if full)
+    MW-->>Client: response completes (exception rethrown unchanged)
+    Note over PW,Dash: Background services, off the request thread
+    PW->>Store: SaveAsync(trace, spans)
+    EP->>Dash: SseBroadcaster, GET /flow/api/stream
+```
+
+The same two diagrams are drawn on a [Miro board](https://miro.com/app/board/uXjVEIPM8uk=/), in English and
+Portuguese. The board is a read-only copy of the two diagrams in this file. Its subtitle names the `develop` commit
+it was drawn from. When the two disagree, this file is right.
 
 ## Components
 
