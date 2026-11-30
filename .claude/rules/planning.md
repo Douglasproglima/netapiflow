@@ -91,7 +91,9 @@ sistema achou. Para cada minor:
    temas e em 390 px; `Host` e `Origin`, os cabeçalhos e o 404 em `Production`; um banco real
    (PostgreSQL e SQL Server) com o filtro e o reinício; e a comparação com a versão publicada. Desde a Fase 72, o banco
    real é o job `real-package`, que roda os dois bancos no build novo e na versão publicada, só em `net10.0` e no ubuntu
-   (D-326).
+   (D-326). Desde 30/11/2026, o núcleo fixo inclui o board da Miro: ele bate com os diagramas do
+   `docs/architecture.md` da versão, nos dois idiomas, aberto sem login. A auditoria confere também no fechamento de cada
+   fase (`board-miro.md`, D-328).
 3. O inventário completo, o README frase a frase e o mapa inteiro, antes da `1.0` e sempre que uma minor
    mudar a API pública. Uma linha nova ou removida no `PublicAPI.Shipped.txt` ou no `PublicAPI.Unshipped.txt`
    já conta como mudança, e quem decide é a auditoria.

@@ -13,6 +13,7 @@ Em 21/11/2026, quatro regressões passaram por revisão e CI verde porque ningu�
 - Um bloco de código do README, em especial o Quick start.
 - O formato do `schema.sql`, dos eventos e do documento OpenAPI que o app do usuário expõe.
 - O que um pacote declara como dependência (o piso, D-181).
+- Os diagramas e a seção "Components" do `docs/architecture.md`, que o board da Miro copia (D-328).
 
 ## Quem consome
 
@@ -26,6 +27,7 @@ Em 21/11/2026, quatro regressões passaram por revisão e CI verde porque ningu�
 | O app do usuário | O documento OpenAPI do app sem rota nossa; um storage escrito para uma versão anterior continua carregando (membro novo de interface com implementação padrão, D-246) |
 | A API pública | O diff do `PublicAPI.Unshipped.txt` do pacote na PR, e o build falha sem ele (D-265) |
 | O site | A demo publicada em outro repositório usa as mesmas fixtures: a regeneração do release as refaz |
+| O board da Miro | **Afetado** quando a PR muda um diagrama ou a seção "Components" do `docs/architecture.md`, faz entrar ou sair um pacote, componente, consumidor ou storage, acrescenta um passo ou um evento ao caminho da requisição, ou renomeia um tipo que aparece num diagrama. Afetado quer dizer que o `docs/architecture.md` muda nesta PR e o board se sincroniza depois do merge, pela Planejadora (`board-miro.md`, D-328). "Não afetado" leva uma frase com o motivo |
 
 ## O que a PR faz
 
