@@ -90,9 +90,25 @@ confirmação de quem pediu.
       storages com um método gravado em caixa mista; e o `EventName` e o `EventId` do aviso do `FallbackPolicy` do painel,
       que viraram `DashboardWouldBeChallenged` (#541); e **o custo publicado na `0.6.0` estava subestimado**, porque o
       harness de benchmark não gravava os passos, e a tabela nova da `0.7.0` grava (D-340); e quem tinha o log calado
-      (`ClearProviders()`, sem OpenTelemetry) passa a ver os passos, que antes não eram gravados (item 78, D-341);
+      (`ClearProviders()`, sem OpenTelemetry) passa a ver os passos, que antes não eram gravados (item 78, D-341). Para quem
+      tem teste, com o texto aceito pela auditoria (D-342): "If your integration tests clear the logging providers
+      (`ClearProviders()`) and use no OpenTelemetry, NetApiFlow now records the steps of their requests. An assertion that
+      passed because nothing was recorded, such as `ShouldNeverCall`, `ShouldCallAtMost` or `ShouldHaveNoErrors`, can fail
+      now, and that failure is real.";
     - depois, a seção `[0.7.0]` do `CHANGELOG.md`.
     **O texto de abertura passa pelo dono antes de publicar.** Sem advisory, a página sai logo depois do passo 16.
+    **Rascunho do parágrafo de abertura, para o dono aprovar** (D-342). Cada frase depende de a tarefa dela entrar, e a
+    Planejadora o reescreve se uma fase mudar:
+
+    > NetApiFlow 0.7.0 changes no public API. It makes the flow you see match what the request did. A request answered by
+    > an exception handler or a status code page keeps its own route, and an exception that nothing handles in Production
+    > is recorded with the status the client gets. A request that no endpoint matches shows up live as soon as routing
+    > fails, and a step the client cancels is shown as cancelled, not as an error. Steps are now recorded even when the app
+    > clears its logging providers. The cost of tracing was measured again with the steps recorded, which the 0.6.0
+    > numbers left out.
+
+    As frases vêm da 73.1 e da 73.2, da 73.3, da 73.6, da 73.7 e da Fase 74, nessa ordem. A Fase 75 (o teclado e a demo) não
+    está no parágrafo, e entra se o dono quiser.
 18. **O site, no mesmo dia,** numa PR no `netapiflow-site` que a auditoria mergeia. O passo da Fase 76 roda verde contra a `0.7.0`
     recém-publicada. O texto do custo muda se a Fase 74 mudou a frase do README (D-334). A demo do site é refeita das fixtures
     da tag, que a 75.3 mudou, como na Tarefa 62.4.
@@ -137,6 +153,6 @@ merge.
 **As PRs só de documentação não mudam nenhuma das quatro:** #530, #532 a #536, #539, #544, #547, #549, #550, #552, #553,
 #555, #557 a #560.
 
-**O que vem:** a 73.3 (a métrica do roteamento, o roteamento aninhado e dois hosts), a 73.6 (o span `Cancelled`, o SSE, a
-contagem por componente e o MCP), as Fases 74 e 75 (os cenários de benchmark, o sample e as fixtures da demo) e a 76 (o CI do
-site, em outro repositório).
+**O que vem:** a 73.3 (a métrica do roteamento, o roteamento aninhado e dois hosts), a PR só de teste do harness, a 73.7 (os
+passos sem a `Activity` do servidor e o cenário com o log calado no `comparison`), a 73.6 (o span `Cancelled`, o SSE, a
+contagem por componente e o MCP) e as Fases 74 e 75 (os cenários de benchmark, o sample e as fixtures da demo).

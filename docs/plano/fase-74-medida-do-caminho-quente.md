@@ -16,6 +16,46 @@ custo de gravar os passos. A auditoria pediu à Executora uma PR só de teste qu
 requisição `/nested` gravou os passos, antes da 73.6. Esta fase mede de novo com o harness consertado e reescreve a frase do
 README e a do site (D-334).
 
+**A régua da medida nova (D-342):**
+
+- **A linha principal mede o caso típico**, com a `Activity` do servidor, que é o de um app de produção com o log ligado. Para
+  não pagar o I/O do console, que foi o motivo do `ClearProviders()` (linha 19 do `docs/benchmarks/0.6.0.md`), o harness usa
+  um provedor de log que diz `Enabled` no `Critical` e não escreve nada. O logger ligado faz o ASP.NET Core criar a
+  `Activity`, sem custo de escrita.
+- **O caminho da 73.7**, sem a `Activity` do servidor (um app com o log calado), vira uma linha à parte.
+- **A PR do harness**, que vem antes da 73.7, prova os passos pelo caso típico. A checagem confere o `Simple` com 1 passo (o
+  `Endpoint` automático do Minimal API, que o `CaptureMinimalApiEndpoints` grava por padrão) e o `Nested` com 5 (os quatro
+  `Flow.Step` e o `Endpoint`). O `Simple` não é "sem passo": ele também deixou de gravar a etapa automática na `0.6.0`.
+
+**O que a 74.0 reescreve**, levantado pela Planejadora no `develop` `2229ed7` e no site `1306c3c` (D-342). Cada linha diz se o
+número depende de os passos serem gravados.
+
+| Onde | O quê | Depende |
+|---|---|---|
+| `README.md` 1186-1190 e `README.pt-BR.md` 1205-1209 | O método: `Simple` "no steps marked" e `Nested` com quatro `Flow.Step` | Sim, os dois cenários |
+| `README.md` 1194-1196 e `README.pt-BR.md` 1213-1215 | A tabela. A linha Enabled (18.7, 19.6, 29.9 e 23.1 μs) | Sim. As linhas Absent e Disabled, não |
+| `README.md` 1198-1201 e `README.pt-BR.md` 1217-1220 | "the enabled `Simple` request took between 15.7 and 23.5 μs on .NET 10" | Sim |
+| `README.md` 1203-1204 e `README.pt-BR.md` 1222-1224 | "about 13 to 14 μs to an endpoint with no steps marked, and about 16 to 23 μs to the endpoint with four nested steps" | Sim |
+| `README.md` 1204-1205 e `README.pt-BR.md` 1224-1225 | `Enabled = false`, de 0.4 a 1.7 μs | Não |
+| `README.md` 1206-1207 e `README.pt-BR.md` 1225-1226 | "With 16 requests in flight ... about 4 to 5 μs per request" | Sim |
+| `README.md` 1211-1212 e `README.pt-BR.md` 1230-1231 | O passo com `Enabled = false`: 0.5 ns e nenhuma alocação, contra 68 a 84 ns e 232 bytes na `0.5.3` | Não |
+| `README.md` 1213-1215 e `README.pt-BR.md` 1232-1234 | O passo com `Enabled = true` dentro de uma requisição: +41 ns contra a `0.5.3` no .NET 8, ruído no .NET 10 | Sim, e do lado da `0.5.3` não se sabe (a 74.1) |
+| `README.md` 1216 e `README.pt-BR.md` 1235 | "The memory allocated per step is the same" | Sim |
+| `docs/benchmarks/0.6.0.md` 19 | "Logging providers are cleared": a causa, no próprio método | A frase muda |
+| `docs/benchmarks/0.6.0.md` 23 e 26 | A definição dos cenários e do `Flow.Step` "inside a request that is being traced" | Sim |
+| `docs/benchmarks/0.6.0.md` 33-37 e 43-47 | As tabelas por TFM. A linha Enabled, com a alocação (8.13 e 9.91 KB; 7.85 e 9.62 KB) | Sim. Absent e Disabled, não |
+| `docs/benchmarks/0.6.0.md` 39 e 49 | "adds 12.8 μs to `Simple` and 22.6 μs to `Nested`" e "14.2 μs ... 15.7 μs" | Sim. Os números do `Enabled = false`, não |
+| `docs/benchmarks/0.6.0.md` 51 | "The old README said ... 32 μs ... was wrong" | Não se sabe: a 74.1 diz se a medida antiga tinha o `ClearProviders()` |
+| `docs/benchmarks/0.6.0.md` 57-64 e 66-73 | As tabelas do `Flow.Step`. "Enabled = true, inside a request" (+46.8 ns e +15.1 ns; 350 e 353 B) | Sim. "Outside any request" e as de `Enabled = false`, não |
+| `docs/benchmarks/0.6.0.md` 77-81 | As conclusões: 79 (+41 ns), 80 (+9 ns) e 81 (alocação por passo) | Sim. A 77 e a 78, não |
+| `docs/benchmarks/0.6.0.md` 85-90 | "What this does not show" | Ganha a ressalva |
+| `docs/benchmarks/0.6.0.md` 106 em diante | O apêndice das rodadas "Enabled = true, inside a request" | Sim |
+| Site, `index.html` 81 e `en/index.html` 82 | "13 a 14 microssegundos ... 16 a 23 com quatro etapas aninhadas" | Sim. O "0,4 a 1,7" do `Enabled = false`, não |
+
+Os nove README de pacote, o `CHANGELOG.md` e a página do Release `v0.6.0` não têm número de custo. O `docs/benchmarks/0.6.0.md`
+fica como histórico, e o arquivo novo da 74.0 diz o que mudou na régua. Um dado para a 74.1: dentro da requisição o passo aloca
+350 B, e fora 320 B, e se o de dentro não gravava, os dois mediram quase o mesmo caminho.
+
 **Esta fase é de medida primeiro.** Nenhuma otimização entra sem o número que a justifique (KISS e YAGNI, `CLAUDE.md`).
 
 A `0.7.0` **não quebra a API pública** (D-320). Nenhuma tarefa daqui acrescenta ou remove uma linha do `PublicAPI`.
@@ -69,7 +109,8 @@ A medição pede isolar **uma mudança por vez**. As mudanças do caminho quente
 por passo de autorização, a 73.3 liga o ouvinte da métrica do roteamento e a 73.6 mexe no `CompleteFlowSpan`. Este último roda
 no fechamento de todo `Flow.Step`, que é o caminho exato que o item 65 mede. A bisseção pode parar na Fase 73.
 
-1. **Antes de reproduzir, saber o que cada lado grava** (D-340). O `Fase59DesempenhoVerification` compila o mesmo
+1. **Antes de reproduzir, saber o que cada lado grava** (D-340). A 74.1 também diz se a medida antiga que a linha 51 do
+   `docs/benchmarks/0.6.0.md` corrigiu (o "32 μs") tinha o `ClearProviders()` (D-342). O `Fase59DesempenhoVerification` compila o mesmo
    `BenchmarkHost.cs`, com o `ClearProviders()`, contra a `0.5.3` publicada. Do lado da `0.6.0`, o `Flow.Step` medido não
    gravava passo. Do lado da `0.5.3`, ninguém sabe: antes do `FlowTraceResolver` (D-269) a trace podia ser achada por outro
    caminho. Se um lado grava e o outro não, o +41 ns compara coisas diferentes. A Executora confere os dois lados, com o
