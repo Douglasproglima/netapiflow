@@ -1,6 +1,7 @@
 # Fase 75: o painel, o teclado e a demo (D-320, grupo D da `0.7.0`)
 
-**Estado (26/11/2026):** planejada, não iniciada. Abre **depois** de a auditoria fechar a Fase 74 (D-320).
+**Estado (30/11/2026):** planejada, não iniciada. Abre **depois** de a auditoria fechar a Fase 74 (D-320). A D-334 acrescentou
+o estado "cancelado", que a Tarefa 73.6 cria, à passada do teclado e à demo.
 
 A Fase 68 fez só o essencial do teclado: foco visível, a gaveta como diálogo e o foco que caía no `body`. Esta fase faz o
 resto, mais três ajustes do painel e um buraco da demo pública: ela não tem nenhuma execução que pule um passo, então o nó
@@ -40,11 +41,13 @@ reproduzir com um backend real (D-320).
 Em navegador de verdade, só com o teclado, nos dois temas, no desktop e no `390x844`, no painel e na demo estática:
 
 1. **39.** Hoje, para cada um dos quatro pontos: o que o `Tab` e as setas fazem no `radiogroup`, se existe o link de pular,
-   o que o `Esc` faz no painel da etapa, e se a mudança de estado (uma trace nova, um erro) chega a um leitor de tela.
+   o que o `Esc` faz no painel da etapa, e se a mudança de estado (uma trace nova, um erro, um passo cancelado) chega a um
+   leitor de tela. O estado "cancelado" do grafo e da cascata (73.6) entra na passada (D-334).
 2. **60.** Onde o foco está depois de cada troca de rota (Histórico para o trace, "Ver todas", e os links entre as quatro
    telas).
 3. **40.** Um host com `AutoCreateSchema = false` e sem o schema: o que o painel mostra e o que só o log diz.
-4. **72.** Todo contador do painel que usa plural, nos dois idiomas: a lista dos que erram com 0 e com 1.
+4. **72.** Todo contador do painel que usa plural, nos dois idiomas, inclusive os que mostram passos cancelados depois da
+   73.6 (D-334): a lista dos que erram com 0 e com 1.
 5. **49.** Em `tests/` e nas fixtures da demo: quantas traces, quantas com blueprint anterior, e que nenhuma pula um passo.
 
 ## Tarefa 75.1: o teclado (itens 39 e 60)
@@ -52,8 +55,8 @@ Em navegador de verdade, só com o teclado, nos dois temas, no desktop e no `390
 - **Setas no `radiogroup`:** as setas movem a seleção, `Tab` entra e sai do grupo, no padrão WAI-ARIA do `radiogroup`.
 - **Link de pular:** o primeiro elemento focável da página leva ao conteúdo principal, visível só no foco.
 - **`Esc` no painel da etapa:** fecha o painel e devolve o foco a quem o abriu, como a gaveta da Fase 68.
-- **Região `live`:** o que muda sem ação do usuário (uma trace nova, um erro, "Aguardando") é anunciado, sem repetir a cada
-  evento do stream. Um teste prova que a região não anuncia a cada tick.
+- **Região `live`:** o que muda sem ação do usuário (uma trace nova, um erro, um passo cancelado, "Aguardando") é
+  anunciado, sem repetir a cada evento do stream. Um teste prova que a região não anuncia a cada tick.
 - **Foco na troca de rota (item 60):** depois de cada troca de rota, o foco vai ao título da tela nova. Na carga inicial, nada
   muda.
 
@@ -64,13 +67,19 @@ Em navegador de verdade, só com o teclado, nos dois temas, no desktop e no `390
 - **72.** O plural em português segue a regra do singular nos dois idiomas, em **todos** os contadores que a 75.0 listou,
   e não só na Arquitetura. Teste de componente com 0, 1 e 2.
 
-## Tarefa 75.3: a demo que pula um passo (item 49)
+## Tarefa 75.3: a demo que pula um passo (item 49) e o passo cancelado (D-334)
 
 1. Um endpoint de retorno antecipado no sample (por exemplo, "cliente não encontrado" antes de chamar o repositório), de
    modo que o blueprint tenha um passo que a trace não executa.
-2. As fixtures da demo regeneradas por esse endpoint. A visão de fluxo da demo mostra o nó "Não executado".
-3. O roteiro de verificação das fixtures atualizado, e a prova no navegador (captura de tela) nos dois temas.
-4. A demo publicada só muda no release (a Tarefa 62.4 refaz a demo da tag). A Executora diz isso no relatório.
+2. **Um endpoint irmão, em que o cliente aborta a requisição durante um passo** (D-334), para a demo gravar um passo
+   cancelado pelo cliente com o estado da 73.6. Sem ele, o estado "cancelado" nunca aparece na demo nem na passada da
+   auditoria por todas as telas. Se o gerador das fixtures não conseguir abortar uma requisição, a Executora para e relata.
+3. As fixtures da demo regeneradas pelos dois endpoints. A visão de fluxo da demo mostra o nó "Não executado" e o nó
+   "Cancelado".
+4. O roteiro de verificação das fixtures atualizado, e a prova no navegador (captura de tela) nos dois temas.
+5. **Os consumidores.** A demo construída diz o novo número de traces (D-251). O site usa as mesmas fixtures e é refeito na
+   regeneração do release.
+6. A demo publicada só muda no release (a Tarefa 62.4 refaz a demo da tag). A Executora diz isso no relatório.
 
 ## Fora de escopo
 

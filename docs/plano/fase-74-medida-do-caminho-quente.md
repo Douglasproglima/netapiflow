@@ -1,6 +1,7 @@
 # Fase 74: a medida e o caminho quente (D-320, grupo C da `0.7.0`)
 
-**Estado (26/11/2026):** planejada, não iniciada. Abre **depois** de a auditoria fechar a Fase 73 (D-320).
+**Estado (30/11/2026):** planejada, não iniciada. Abre **depois** de a auditoria fechar a Fase 73 (D-320). A D-334 a
+ajustou ao que a Fase 73 mudou no caminho quente.
 
 O README publica um custo por requisição, e a `0.6.0` mediu duas coisas que ele não explica. Uma: ninguém mediu esse custo
 com várias requisições ao mesmo tempo, que é onde o `ConcurrentDictionary` e o `Channel` do `FlowRecorder` apareceriam.
@@ -39,11 +40,16 @@ A `0.7.0` **não quebra a API pública** (D-320). Nenhuma tarefa daqui acrescent
 
 1. Cenários novos em `tests/NetApiFlow.Benchmarks`, com **requisições em paralelo** (por exemplo 1, 4, 16 e 64) contra o
    mesmo host: com `Enabled = true`, com `Enabled = false` e sem o NetApiFlow. `ThreadingDiagnoser` ligado (contenção de
-   lock e itens na fila do thread pool) e o `MemoryDiagnoser`.
+   lock e itens na fila do thread pool) e o `MemoryDiagnoser`. Dois cenários existem por causa da Fase 73 (D-334): uma
+   requisição sem endpoint casado, porque a 73.3 publica a trace na falha do roteamento, e a variante com um ouvinte de
+   métricas do usuário ligado, porque a 73.3 liga o contador do roteamento. A D-331 mediu os dois só com uma requisição por
+   vez.
 2. O que se mede: o custo por requisição e a vazão com N em paralelo, a contenção do `FlowRecorder`
    (`ConcurrentDictionary` e `Channel`) e se a fila de gravação (1000) enche e descarta a partir de que carga.
 3. **O mesmo roteiro contra o pacote publicado `0.6.0`** (e contra a `0.5.3` quando a comparação ajudar), para a Planejadora
-   e a auditoria verem se a concorrência piorou algo, e não só o número isolado.
+   e a auditoria verem se a concorrência piorou algo, e não só o número isolado. A linha com uma requisição só confere o
+   ponto final da D-331 (a branch da 73.3 no `EnabledOverheadBenchmarks`). Se não bater em ordem de grandeza, a máquina mudou,
+   e o relatório diz isso. Essa linha é conferência, e não uma afirmação nova.
 4. O resultado vai para `docs/benchmarks/` num arquivo novo, com a máquina, a carga, os runtimes, o commit e o método.
 5. **O README, nos dois idiomas:** a frase do custo ganha, em ordem de grandeza, o que a concorrência mostrou, ou diz com
    clareza o que **não** foi medido. Uma afirmação numérica sem a condição dela não fica.
@@ -51,7 +57,9 @@ A `0.7.0` **não quebra a API pública** (D-320). Nenhuma tarefa daqui acrescent
 ## Tarefa 74.1: a causa do custo do `Flow.Step` (item 65)
 
 A medição pede isolar **uma mudança por vez**. As mudanças do caminho quente desde a `0.5.3` são as Fases 53, 55, 57 e 65 e a
-60.9b.
+60.9b, e a Fase 73 (D-334). Na 73, a #551 mexe no fim da requisição, a #554 resolve o estado da requisição por comando SQL e
+por passo de autorização, a 73.3 liga o ouvinte da métrica do roteamento e a 73.6 mexe no `CompleteFlowSpan`. Este último roda
+no fechamento de todo `Flow.Step`, que é o caminho exato que o item 65 mede. A bisseção pode parar na Fase 73.
 
 1. Reproduzir os números da D-313 (`net8.0`, 8 rodadas pareadas contra a `0.5.3`) no mesmo harness
    (`Fase59DesempenhoVerification`), para saber se o +41 ns aparece de novo na máquina de hoje.

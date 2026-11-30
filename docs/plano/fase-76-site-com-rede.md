@@ -1,7 +1,8 @@
 # Fase 76: o site com uma rede (D-320, grupo F da `0.7.0`)
 
-**Estado (26/11/2026):** planejada, não iniciada. Corre **em paralelo** às Fases 72 a 75 e não espera nenhuma delas: o
-trabalho é no repositório do site (`netapiflow-site`), que é outro (D-320).
+**Estado (30/11/2026):** planejada, pode começar já (D-334). Corre **em paralelo** às Fases 72 a 75 e não espera nenhuma
+delas: o trabalho é no repositório do site (`netapiflow-site`), que é outro (D-320). A auditoria encaixa a Executora, de
+preferência na janela em que ela mede a 73.3, sem build nesta máquina.
 
 O quick start do site já quebrou uma vez (Fase 62) e foi refeito à mão na `0.6.0` (Tarefa 62.4, `netapiflow-site#2`).
 Nada o confere sozinho: o README do repositório principal tem um job que o cola e compila num app novo (Fase 70), e o
@@ -35,10 +36,24 @@ As duas páginas (inglês e português): onde mora o bloco do quick start, em qu
 nota do `net8.0`. A Executora diz se dá para **extrair** o código do bloco sem ele estar duplicado em outro lugar. Se o
 código estiver só na página, o passo lê a página.
 
+O que a Planejadora viu em 30/11/2026, sem clonar (D-334):
+
+- O site é HTML e CSS estático, publicado pelo GitHub Pages no modo legacy (Jekyll), da `main`, na raiz. Não tem nenhum
+  workflow nem proteção na `main`: o passo é o primeiro workflow do repositório.
+- O código está só na página, em blocos `pre` com ids estáveis nas duas páginas (`index.html` e `en/index.html`):
+  `quick-start-packages`, `quick-start-program` e `quick-start-net8`, com spans de realce. O passo tira as tags e desfaz as
+  entidades.
+- **A página não declara versão.** Os blocos são `dotnet add package NetApiFlow` e `dotnet add package NetApiFlow.Dashboard`,
+  sem `--version`.
+- **O bloco do `net8.0` não é um `Program.cs` inteiro.** A página manda manter o que o modelo gerou, deixar `AddOpenApi` e
+  `MapOpenApi` de fora e trocar o `AddNetApiFlow` pela linha com `OpenApiDocumentPath`. A 76.0 diz como o passo monta esse
+  `Program.cs` do jeito que o leitor monta. É o trecho com mais chance de dar errado.
+
 ## Tarefa 76.1: o passo que cola e compila
 
 1. Um workflow no repositório do site que, para cada idioma, **extrai o código do quick start da página**, cria um
-   `dotnet new webapi` novo, instala os pacotes do **nuget.org** na versão que a própria página declara, cola os blocos
+   `dotnet new webapi` novo, instala os pacotes do **nuget.org** como o leitor instala, sem versão, e imprime a versão que
+   o restore resolveu (D-334), cola os blocos
    **na ordem em que o leitor os cola** (a lição da #409) e compila.
 2. `net10.0` e `net8.0`. A nota do `net8.0` da página é o que o passo segue para esse TFM.
 3. Roda em toda PR do site, **e em agenda** (uma vez por semana): o nuget.org pode publicar uma versão que quebre o quick start
@@ -46,6 +61,10 @@ código estiver só na página, o passo lê a página.
 4. O passo falha com uma mensagem que diz qual idioma, qual TFM e o erro do compilador.
 5. **Provado vermelho:** uma sonda com o quick start quebrado de propósito (um nome antigo, como
    `UseNetApiFlowDashboard`) deixa o passo vermelho, e depois verde com o texto certo.
+6. **As ferramentas.** `actions/checkout` e `actions/setup-dotnet` fixados por SHA, os SDKs 8 e 10, sem segredo. O script de
+   extração fica em `.github/`, porque o Jekyll não publica pasta que começa com ponto: em qualquer outro lugar ele vira
+   página pública. A validação roda no Actions do site. Durante a janela de medição da auditoria, a Executora não compila
+   nada nesta máquina.
 
 ## Fora de escopo
 

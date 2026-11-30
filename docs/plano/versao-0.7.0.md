@@ -153,4 +153,11 @@ Isto pesa no desenho da `0.7.0`. Se ela não mudar a API pública, o terceiro it
 
 ## O que a Planejadora fez e o que falta
 
-Escreveu os arquivos das Fases 72 a 76 e o ADR-0029 como `Proposto` (D-320), e marcou no roadmap o que entrou em cada fase e o que passou para a versão da API. Atualiza o `README.md` do plano conforme a auditoria fecha cada grupo. Não abre branch de código, não conduz nenhum passo público e não fecha nenhum grupo no lugar da auditoria. Falta o aceite do ADR-0029 pelo dono, com a Discussion que o acompanha, e a resposta da pergunta 2.
+Escreveu os arquivos das Fases 72 a 76 e o ADR-0029 como `Proposto` (D-320), e marcou no roadmap o que entrou em cada fase e o que passou para a versão da API. Atualiza o `README.md` do plano conforme a auditoria fecha cada grupo. Não abre branch de código, não conduz nenhum passo público e não fecha nenhum grupo no lugar da auditoria. O aceite do ADR-0029 veio em 30/11/2026 (D-327, Discussion #548), e a pergunta 2 foi respondida no mesmo dia (D-329).
+
+## Para o release
+
+- **O texto do custo no site.** O site cita o custo medido na `0.6.0` ("cerca de 13 a 14 microssegundos" para uma requisição
+  sem etapa marcada). Se a Fase 74 mudar a frase do custo no README, o texto do site muda junto, no release, como a demo da
+  tag (Tarefa 62.4). A Fase 76 só confere o quick start, e não o texto. Está também na lista do release da auditoria
+  (D-334).
