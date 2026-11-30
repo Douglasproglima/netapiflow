@@ -1,10 +1,10 @@
 # ADR-0029: política de depreciação, um ciclo publicado antes de remover, e o caminho para a 1.0
 
 ## Status
-Proposto
+Aceito (30/11/2026, D-327)
 
 ## Discussion
-A criar quando o ADR for aceito, na mesma PR que o aceita.
+[#548](https://github.com/Douglasproglima/netapiflow/discussions/548)
 
 ## Contexto
 
