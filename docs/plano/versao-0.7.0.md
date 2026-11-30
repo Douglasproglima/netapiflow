@@ -1,6 +1,6 @@
 # A `0.7.0`: o que o roadmap oferece e o que a Planejadora recomenda (D-317 e D-318)
 
-**Confirmada pelo dono em 26/11/2026 (relato da auditoria, D-320).** Os grupos A, C, D, E e F entram na `0.7.0`, sem quebra de API pública. O grupo B fica para a versão seguinte. A divulgação do `NetApiFlow.Testing` (item 1) segue em aberto. Esta página guarda o raciocínio: o que o `roadmap-valor.md` oferecia, agrupado por tema, e por que a recomendação ficou assim. As fases estão em `fase-72-rede-e-ferramentas.md`, `fase-73-verdade-do-fluxo.md`, `fase-74-medida-do-caminho-quente.md`, `fase-75-painel-teclado-e-demo.md` e `fase-76-site-com-rede.md`.
+**Confirmada pelo dono em 26/11/2026 (relato da auditoria, D-320).** Os grupos A, C, D, E e F entram na `0.7.0`, sem quebra de API pública. O grupo B fica para a versão seguinte. A divulgação não é passo do plano, e o dono a faz (D-329). Esta página guarda o raciocínio: o que o `roadmap-valor.md` oferecia, agrupado por tema, e por que a recomendação ficou assim. As fases estão em `fase-72-rede-e-ferramentas.md`, `fase-73-verdade-do-fluxo.md`, `fase-74-medida-do-caminho-quente.md`, `fase-75-painel-teclado-e-demo.md` e `fase-76-site-com-rede.md`.
 
 ## De onde a `0.7.0` parte
 
@@ -125,7 +125,7 @@ A `0.6.0` cresceu até o congelamento (D-232 e D-236). A recomendação é conge
 Relato da auditoria, que apresentou as recomendações ao dono. Ele concordou com elas.
 
 1. **O tamanho.** A `0.7.0` leva os grupos A, C, D, E e F, sem quebra de API pública. O grupo B fica para a versão seguinte, com a migração toda de uma vez.
-2. **A divulgação do `NetApiFlow.Testing` (item 1).** **Ainda aberta.** A auditoria não recomendou nada, porque canal e data são decisão de produto. Não está respondida, e a auditoria repassa se o dono responder.
+2. **A divulgação do `NetApiFlow.Testing` (item 1).** **Respondida pelo dono em 30/11/2026 (D-329):** o NetApiFlow já foi divulgado no LinkedIn, a `0.7.0` não foi porque nem está pronta, e o plano não precisa se preocupar com data de divulgação. Os itens 1, 20 e 21 não entram na `0.7.0`, porque o escopo está congelado.
 3. **A política de depreciação (item 22).** A Planejadora escreve o ADR agora, para a versão da API já nascer com ele. O ADR-0029 foi escrito como `Proposto`: o dono autorizou escrevê-lo, e o aceite veio depois de ele ler o conteúdo. Aceito em 30/11/2026 (D-327, Discussion #548).
 4. **O congelamento.** Vale desde a abertura: só entra segurança, regressão de uma PR da própria `0.7.0` e o que o dono decidir de forma explícita. Achado novo vai para o roadmap.
 

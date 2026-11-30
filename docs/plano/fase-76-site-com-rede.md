@@ -16,9 +16,10 @@ site não tem nenhum. Esta fase dá ao site o mesmo.
 ## O que a divulgação deixa de fora
 
 Os itens 1 (divulgar o `NetApiFlow.Testing` como coisa separada), 20 (a seção "Why not OpenTelemetry?") e 21 (o
-`NetApiFlow.Testing` como porta de entrada) **não estão nesta fase**. O dono ainda não decidiu canal e data da divulgação
-(a pergunta 2 do `versao-0.7.0.md` segue aberta, D-320), e isso é decisão de produto, não de código. Quando ele responder,
-a Planejadora escreve o que for preciso.
+`NetApiFlow.Testing` como porta de entrada) **não estão nesta fase**. Até 30/11/2026, o plano dizia que eles esperavam o
+dono decidir canal e data da divulgação. O dono respondeu que o NetApiFlow já foi divulgado no LinkedIn, que a `0.7.0` não
+foi divulgada porque nem está pronta, e que o plano não precisa se preocupar com data de divulgação (D-329). Os três
+continuam fora porque o escopo da `0.7.0` está congelado, e só entram se o dono decidir.
 
 ## Ponto de parada
 
