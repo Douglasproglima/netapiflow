@@ -23,6 +23,11 @@ flowchart TD
     REC -. recently completed trace .-> TEST[NetApiFlow.Testing<br/>assertions in integration tests]
 ```
 
+The same architecture is drawn on a [Miro board](https://miro.com/app/board/uXjVEIPM8uk=/),
+in English and Portuguese. It has the request path above and a sequence diagram of one request,
+step by step. The board is a read-only copy of this file at commit `fc94b90`. When the two
+disagree, this file is right.
+
 ## Components
 
 - **`NetApiFlowMiddleware`**: opens a `FlowTrace` per request via `FlowRecorder`, closes it when
