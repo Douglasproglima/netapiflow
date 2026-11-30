@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NetApiFlow.Recording;
 
 namespace NetApiFlow.Instrumentation;
 
@@ -22,6 +23,7 @@ internal sealed partial class SqlClientCommandListener
     : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>, IDisposable
 {
     private readonly ConcurrentDictionary<Guid, FlowStep> _pendingSteps = new();
+    private readonly FlowRecorder _recorder;
     private readonly IOptions<NetApiFlowOptions> _options;
     private readonly ILogger<SqlClientCommandListener> _logger;
     private IDisposable? _allListenersSubscription;
@@ -30,8 +32,9 @@ internal sealed partial class SqlClientCommandListener
 
     internal bool IsSubscribed => _allListenersSubscription is not null;
 
-    public SqlClientCommandListener(IOptions<NetApiFlowOptions> options, ILogger<SqlClientCommandListener> logger)
+    public SqlClientCommandListener(FlowRecorder recorder, IOptions<NetApiFlowOptions> options, ILogger<SqlClientCommandListener> logger)
     {
+        _recorder = recorder;
         _options = options;
         _logger = logger;
     }
@@ -122,7 +125,9 @@ internal sealed partial class SqlClientCommandListener
 
     private void OnCommandBefore(IReadOnlyList<KeyValuePair<string, object>> payload)
     {
-        if (!_options.Value.ExternalSources.HasFlag(ExternalActivitySource.SqlClient) || ExistingDatabaseStep.Covers(Activity.Current))
+        if (!_options.Value.ExternalSources.HasFlag(ExternalActivitySource.SqlClient)
+            || !InARequestOfThisHost
+            || ExistingDatabaseStep.Covers(Activity.Current))
         {
             return;
         }
@@ -147,6 +152,8 @@ internal sealed partial class SqlClientCommandListener
 
         _pendingSteps[operationId] = step;
     }
+
+    private bool InARequestOfThisHost => FlowTraceResolver.ForCurrentActivity()?.RecordsTo(_recorder) == true;
 
     private static FlowStep OpenStepLeavingTheCallerActivityCurrent(string operation)
     {

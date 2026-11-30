@@ -23,7 +23,7 @@ public class SqlClientCommandListenerTwoHostsTests
             var options = Options.Create(new NetApiFlowOptions { ExternalSources = externalSources });
             Recorder = new FlowRecorder(options);
             _activityListener = new FlowActivityListener(Recorder, options, NullLoggerFactory.Instance);
-            SqlClient = new SqlClientCommandListener(options, NullLogger<SqlClientCommandListener>.Instance);
+            SqlClient = new SqlClientCommandListener(Recorder, options, NullLogger<SqlClientCommandListener>.Instance);
         }
 
         public FlowRecorder Recorder { get; }
