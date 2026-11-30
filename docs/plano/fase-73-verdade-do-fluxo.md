@@ -127,6 +127,10 @@ versão da API.
 - O caminho quente (itens 52, 45 e 51): o roteiro de `EnabledOverheadBenchmarks` contra o pacote publicado `0.6.0`, e a
   comparação do `comparison` do pacote real, com cada diferença nova anunciada.
 - Nenhuma linha nova ou removida no `PublicAPI`.
+- O board da Miro é consumidor do `docs/architecture.md` desde 30/11/2026 (D-328). As tarefas 73.1, 73.2 e 73.3 mexem no
+  caminho da requisição: se a PR muda um passo, um evento ou uma seta do diagrama de sequência, ela atualiza o
+  `sequenceDiagram` do `docs/architecture.md` e marca **afetado** na linha do board da seção "Consumidores do contrato".
+  A Planejadora sincroniza o board depois do merge.
 - `CHANGELOG.md`, em inglês: `### Fixed` para os itens 52, 45, 47, 53, 48 e 44, e `### Changed` para o 51.
 
 ## Versionamento e fluxo

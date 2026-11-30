@@ -68,7 +68,10 @@ em `src/*/PublicAPI.*.txt`, que a Planejadora não escreve.
 10. Depois do merge em `main` (squash): **só na `0.6.0`, a `AUDITORIA` torna `real-package / real-package`, `real-package /
     comparison` e `built-demo` checks obrigatórios na `main`** (D-261, D-262, D-270). Os três já são obrigatórios no `develop`. A
     `main` ficou de fora até aqui de propósito: o `ci.yml` dela ainda é o antigo, sem os jobs, e um `hotfix/*` nasce da `main` e
-    nunca produziria os checks, então torná-los obrigatórios antes travaria qualquer `0.5.x`. A configuração é da auditoria, com a autorização do dono. Depois disso,
+    nunca produziria os checks, então torná-los obrigatórios antes travaria qualquer `0.5.x`. A configuração é da auditoria, com a autorização do dono. **Antes da tag, a `AUDITORIA` confere o board da Miro
+    (D-328, `.claude/rules/board-miro.md`):** o `git diff` do `docs/architecture.md` entre o commit do subtítulo do board e o
+    commit do release, sem mudança nos blocos Mermaid nem na seção "Components", e um print de cada idioma num navegador sem
+    login, com os nós e as setas comparados com o Mermaid. Se falhar, a tag espera a Planejadora sincronizar o board. Depois disso,
     criar a tag `v<versao>` (**só com confirmação explícita**),
     que dispara `release.yml` (Trusted Publishing, sem API key guardada). Confirme antes de criar
     a tag que a política de Trusted Publishing já foi configurada no nuget.org (tarefa 7.7 em
