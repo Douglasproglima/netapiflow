@@ -19,6 +19,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 - `NetApiFlow`: a request that `UseExceptionHandler` or `UseStatusCodePagesWithReExecute` answers is recorded with the route of the original request, and no longer with the route of the error page. A `GET /boom` that throws is recorded as `GET /boom` with its 500, not as `GET /error`. A URL that no endpoint matches is recorded as `(unmatched)`, not as `GET /error/{code}`. Traces that are already stored keep the route they have.
 - `NetApiFlow`: an exception that nothing handles, before the response has started, is recorded with the status the server sends: 500, or the status code of a `BadHttpRequestException`. Before, the trace had the status `Error` and an `HttpStatus` of 200, because the middleware read the status before the server set the 500. The response that the client receives is the same as before.
+- `NetApiFlow`: with two hosts in the same process (the case of `WebApplicationFactory` and of `NetApiFlow.Testing`), the SqlClient command listener and the authorization filter listener of one host no longer act on the requests of the other. Before, a SQL command or an authorization filter step was recorded twice when both hosts recorded it, and was recorded in a host that had the option off when the other had it on.
 
 ## [0.6.0] - 2026-11-25
 

@@ -2478,5 +2478,27 @@
       "test": "NetApiFlow.IntegrationTests.UnhandledExceptionTraceIdHeaderTests.UnhandledException_BeforeTheResponseStarted_RecordsTheStatusTheServerSends"
     },
     "job": "build-test"
+  },
+  {
+    "id": "73-sqlclient-listener-other-host",
+    "defect": "With two hosts in one process, the SqlClient listener of each host recorded the commands of the other host's requests, so a command was recorded twice, or in a host that does not record the driver",
+    "fixedIn": "#554",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Instrumentation.SqlClientCommandListenerTwoHostsTests.OnNext_WithTwoHostsThatRecordTheDriver_RecordsTheCommandOfARequestOnce"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-authorization-listener-other-host",
+    "defect": "With two hosts in one process, the authorization filter listener of each host opened a step in the requests of the other host, so the step was recorded twice, or in a host with CapturePrePipelineSteps off",
+    "fixedIn": "#554",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.TwoHostsInOneProcessTests.AuthorizationFilterStep_WithTwoHostsThatRecordIt_IsRecordedOncePerRequest"
+    },
+    "job": "build-test"
   }
 ]
