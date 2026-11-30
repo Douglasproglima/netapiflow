@@ -10,7 +10,7 @@ exist when the optional package is installed.
 ```mermaid
 flowchart TD
     USER("User's API<br/>incoming HTTP request") --> MW["NetApiFlowMiddleware<br/>reserves the trace"]
-    MW -- routing matches an endpoint --> EML["EndpointMatchedListener<br/>publishes it if the route is traced"]
+    MW -- routing raises EndpointMatched --> EML["EndpointMatchedListener<br/>publishes it if the route is traced"]
     MW -- TryReserveTrace --> REC["FlowRecorder<br/>active and recently completed traces"]
     EML -- PublishReserved --> REC
     DRV["Native sources (ExternalSources)<br/>HttpClient, Npgsql, SqlClient"] -- Activity --> AL["FlowActivityListener<br/>samples each span"]
@@ -22,6 +22,7 @@ flowchart TD
     REC -- trace and span events --> EP["FlowEventPublisher<br/>BackgroundService"]
     REC -. active traces .-> DASH("NetApiFlow.Dashboard<br/>REST + embedded Angular UI")
     PW -- SaveAsync --> STORE[("ITraceStore<br/>in-memory, PostgreSQL, SQL Server")]
+    PW -- TraceSaved --> EP
     EP --> SSE["SseBroadcaster<br/>GET /flow/api/stream"]
     STORE --> MCP("NetApiFlow.Mcp<br/>read-only MCP tools")
     STORE --> DASH
@@ -47,12 +48,13 @@ sequenceDiagram
     Client->>MW: HTTP request
     MW->>REC: TryReserveTrace(traceId)
     Note over MW,REC: Reserved but not visible yet. Route is "(unmatched)"
-    MW->>EML: next(), routing matches an endpoint
+    MW->>EML: next(), routing raises EndpointMatched
     opt RequestTracingDecider accepts the route
         EML->>REC: PublishReserved(traceId, routeTemplate)
         REC-->>EP: TraceStarted
+        Note over EML: For a Minimal API endpoint, it also opens the Endpoint step
     end
-    EML->>Code: the endpoint runs
+    MW->>Code: next() reaches the endpoint
     loop each step
         Code->>AL: StartActivity on source NetApiFlow
         AL->>REC: Sample accepts, TryAddSpan
@@ -72,7 +74,8 @@ sequenceDiagram
     MW-->>Client: response completes (exception rethrown unchanged)
     Note over PW,Dash: Background services, off the request thread
     PW->>Store: SaveAsync(trace, spans)
-    EP->>Dash: SseBroadcaster, GET /flow/api/stream
+    PW-->>EP: TraceSaved, published as TracePersisted
+    EP->>Dash: every event, through SseBroadcaster, GET /flow/api/stream
 ```
 
 The same two diagrams are drawn on a [Miro board](https://miro.com/app/board/uXjVEIPM8uk=/), in English and
@@ -81,9 +84,16 @@ it was drawn from. When the two disagree, this file is right.
 
 ## Components
 
-- **`NetApiFlowMiddleware`**: opens a `FlowTrace` per request via `FlowRecorder`, closes it when
-  the response finishes. Decides whether a route is traced via `IncludePaths`/`ExcludePaths`
-  (route glob matching).
+- **`NetApiFlowMiddleware`**: reserves a trace at the start of each request
+  (`FlowRecorder.TryReserveTrace`). A reserved trace is not visible yet. In its `finally` block it
+  publishes the trace with the route `(unmatched)` when no endpoint matched and the full request
+  path is traced, releases a reservation that was never used, closes the steps left open, and
+  completes the trace with its status. `RequestTracingDecider` decides whether a request is traced,
+  from `IncludePaths`, `ExcludePaths` and the matched endpoint.
+- **`EndpointMatchedListener`**: observes the `Microsoft.AspNetCore.Routing.EndpointMatched` event
+  of the `"Microsoft.AspNetCore"` `DiagnosticListener`. When `RequestTracingDecider` accepts the
+  matched endpoint, it publishes the reserved trace with the route template (`PublishReserved`).
+  For a Minimal API endpoint, it also opens the `Endpoint` step.
 - **`FlowActivityListener`**: bridges `System.Diagnostics.Activity` into `FlowRecorder`. Every
   `NetApiFlow.Step(...)` call becomes an `Activity`; this listener is the only place that decides,
   per span, whether to record it (`ActivityListener.Sample`). It takes no OpenTelemetry SDK
@@ -95,9 +105,12 @@ it was drawn from. When the two disagree, this file is right.
   source of truth both the dashboard's live view and the persistence path read from.
 - **`PersistenceWriter`**: a `BackgroundService` draining a bounded `Channel` of completed traces.
   Nothing calls `ITraceStore.SaveAsync` from the request thread, so persistence I/O never adds
-  request latency.
-- **Event Publisher** (`IFlowEventListener`, `SseBroadcaster`): turns the same completed-trace and
-  span events into the wire format served by `GET /flow/api/stream`.
+  request latency. After each save it raises `TraceSaved`.
+- **`FlowEventPublisher`**: a `BackgroundService`. It subscribes to the trace and span events of
+  `FlowRecorder` and to `PersistenceWriter.TraceSaved`, published as `TracePersisted`, and queues
+  each one as a `FlowEvent` for every `IFlowEventListener`. Each listener's queue holds at most
+  5000 events, and dropped events are counted. `SseBroadcaster` is the dashboard's listener and
+  serves `GET /flow/api/stream`.
 - **`ITraceStore`**: the one interface every storage package implements. Default is in-memory;
   `NetApiFlow.Storage.PostgreSql` and `NetApiFlow.Storage.SqlServer` persist the same shape via
   raw ADO.NET (see [ADR-0004](adr/0004-storages-ado-net-direto.md)).
