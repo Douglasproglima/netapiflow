@@ -168,10 +168,17 @@ internal sealed partial class NetApiFlowMiddleware(
         recorder.CompleteTrace(traceId, HttpStatusSentFor(context, status, caughtException), status, caughtException?.Message);
     }
 
-    private static int HttpStatusSentFor(HttpContext context, FlowStatus status, Exception? caughtException) =>
-        caughtException is not null && status != FlowStatus.Cancelled && !context.Response.HasStarted
-            ? StatusCodes.Status500InternalServerError
-            : context.Response.StatusCode;
+    private static int HttpStatusSentFor(HttpContext context, FlowStatus status, Exception? caughtException)
+    {
+        if (caughtException is null || status == FlowStatus.Cancelled || context.Response.HasStarted)
+        {
+            return context.Response.StatusCode;
+        }
+
+        return caughtException is BadHttpRequestException badRequest
+            ? badRequest.StatusCode
+            : StatusCodes.Status500InternalServerError;
+    }
 
     private static void CloseStepsLeftOpen(HttpContext context, string traceId, Exception? failure)
     {

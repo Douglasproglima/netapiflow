@@ -18,6 +18,8 @@ public class UnhandledExceptionTraceIdHeaderTests
     private const string ThrowingRoute = "/api/boom";
     private const string WorkingRoute = "/api/ok";
     private const string ThrowingAfterTheResponseStartedRoute = "/api/boom-after-start";
+    private const string ThrowingBadRequestRoute = "/api/bad-request";
+    private const string ThrowingCancellationRoute = "/api/cancelled";
 
     [Fact]
     public async Task UnhandledException_InDevelopmentWithTheHeaderOn_IsAnswered500CarryingTheTraceIdOfItsTrace()
@@ -73,6 +75,19 @@ public class UnhandledExceptionTraceIdHeaderTests
         response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
         trace.HttpStatus.ShouldBe((int)response.StatusCode);
         trace.Status.ShouldBe(FlowStatus.Error);
+    }
+
+    [Theory]
+    [InlineData(ThrowingBadRequestRoute)]
+    [InlineData(ThrowingCancellationRoute)]
+    public async Task UnhandledException_OtherThanAFailure_RecordsTheStatusTheClientReceives(string route)
+    {
+        await using var app = await RunningApp.StartAsync(Environments.Production, emitTraceIdHeader: false);
+
+        var response = await app.Client.GetAsync(route);
+
+        var trace = await app.CompletedTraceAsync();
+        trace.HttpStatus.ShouldBe((int)response.StatusCode);
     }
 
     [Fact]
@@ -150,6 +165,8 @@ public class UnhandledExceptionTraceIdHeaderTests
 
             app.MapGet(WorkingRoute, () => "ok");
             app.MapGet(ThrowingRoute, () => Throw());
+            app.MapGet(ThrowingBadRequestRoute, string () => throw new BadHttpRequestException("too large", StatusCodes.Status413PayloadTooLarge));
+            app.MapGet(ThrowingCancellationRoute, string () => throw new OperationCanceledException("cancelled by the endpoint"));
             app.MapGet(ThrowingAfterTheResponseStartedRoute, async (HttpContext context) =>
             {
                 await context.Response.WriteAsync("started");

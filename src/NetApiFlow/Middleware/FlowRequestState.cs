@@ -79,13 +79,14 @@ internal sealed class FlowRequestState
         _decided = true;
         try
         {
-            if (!AcceptsTheMatchedEndpoint(context))
+            var reExecution = IsReExecution(context);
+            if (!AcceptsTheMatchedEndpoint(context, reExecution))
             {
                 ReleaseReservation();
                 return;
             }
 
-            Open(context, RouteTemplateOf(context));
+            Open(context, RouteTemplateOf(context, reExecution));
         }
         catch (Exception exception)
         {
@@ -94,8 +95,8 @@ internal sealed class FlowRequestState
         }
     }
 
-    private static string RouteTemplateOf(HttpContext context) =>
-        !IsReExecution(context) && context.GetEndpoint() is RouteEndpoint { RoutePattern.RawText: { } rawText }
+    private static string RouteTemplateOf(HttpContext context, bool reExecution) =>
+        !reExecution && context.GetEndpoint() is RouteEndpoint { RoutePattern.RawText: { } rawText }
             ? RouteTemplateNormalizer.Normalize(rawText)
             : NetApiFlowMiddleware.UnmatchedRouteTemplate;
 
@@ -103,8 +104,8 @@ internal sealed class FlowRequestState
         context.Features.Get<IStatusCodeReExecuteFeature>() is not null
         || context.Features.Get<IExceptionHandlerFeature>() is not null;
 
-    private bool AcceptsTheMatchedEndpoint(HttpContext context) =>
-        IsReExecution(context)
+    private bool AcceptsTheMatchedEndpoint(HttpContext context, bool reExecution) =>
+        reExecution
             ? _traceByFullPath
             : _decider.ShouldTraceMatchedEndpoint(context.GetEndpoint(), context.Request.Path.Value ?? "/");
 
@@ -118,7 +119,7 @@ internal sealed class FlowRequestState
         _decided = true;
         try
         {
-            Open(context, RouteTemplateOf(context));
+            Open(context, RouteTemplateOf(context, IsReExecution(context)));
         }
         catch (Exception exception)
         {
