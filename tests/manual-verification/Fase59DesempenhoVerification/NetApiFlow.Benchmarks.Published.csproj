@@ -27,6 +27,7 @@
   <ItemGroup>
     <Compile Include="..\..\NetApiFlow.Benchmarks\Program.cs" Link="Program.cs" />
     <Compile Include="..\..\NetApiFlow.Benchmarks\BenchmarkHost.cs" Link="BenchmarkHost.cs" />
+    <Compile Include="..\..\NetApiFlow.Benchmarks\CriticalOnlyLoggerProvider.cs" Link="CriticalOnlyLoggerProvider.cs" />
     <Compile Include="..\..\NetApiFlow.Benchmarks\StepOverheadBenchmarksBase.cs" Link="StepOverheadBenchmarksBase.cs" />
     <Compile Include="..\..\NetApiFlow.Benchmarks\StepEnabledBenchmarks.cs" Link="StepEnabledBenchmarks.cs" />
     <Compile Include="..\..\NetApiFlow.Benchmarks\StepDisabledBenchmarks.cs" Link="StepDisabledBenchmarks.cs" />

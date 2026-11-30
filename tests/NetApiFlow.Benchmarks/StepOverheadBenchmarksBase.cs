@@ -11,7 +11,16 @@ public abstract class StepOverheadBenchmarksBase
     protected abstract Action<NetApiFlowOptions> ConfigureNetApiFlow { get; }
 
     [GlobalSetup]
-    public void Setup() => _server = BenchmarkHost.Start(ConfigureNetApiFlow, string.Empty);
+    public void Setup()
+    {
+        _server = BenchmarkHost.Start(ConfigureNetApiFlow, string.Empty);
+        if (ExpectedStepsOfARequest > 0)
+        {
+            BenchmarkHost.FailUnlessTheStepsAreRecorded(_server, "/steps", ExpectedStepsOfARequest);
+        }
+    }
+
+    protected virtual int ExpectedStepsOfARequest => BenchmarkHost.StepsPerRequest;
 
     [Benchmark(OperationsPerInvoke = BenchmarkHost.StepsPerRequest)]
     public void StepsOutsideAnyRequest() => BenchmarkHost.RunSequentialSteps();

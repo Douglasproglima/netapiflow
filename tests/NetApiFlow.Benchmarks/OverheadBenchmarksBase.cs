@@ -7,6 +7,8 @@ namespace NetApiFlow.Benchmarks;
 public abstract class OverheadBenchmarksBase
 {
     private const int ConcurrentRequests = 16;
+    protected const int EndpointStep = 1;
+    protected const int NestedSteps = 4;
 
     private TestServer _server = null!;
 
@@ -14,8 +16,25 @@ public abstract class OverheadBenchmarksBase
 
     protected virtual string PathBase => string.Empty;
 
+    protected virtual int ExpectedStepsOfASimpleRequest => ConfigureNetApiFlow is null ? 0 : EndpointStep;
+
+    protected virtual int ExpectedStepsOfANestedRequest => ConfigureNetApiFlow is null ? 0 : EndpointStep + NestedSteps;
+
     [GlobalSetup]
-    public void Setup() => _server = BenchmarkHost.Start(ConfigureNetApiFlow, PathBase);
+    public void Setup()
+    {
+        _server = BenchmarkHost.Start(ConfigureNetApiFlow, PathBase);
+        FailUnlessTheStepsAreRecorded("/simple", ExpectedStepsOfASimpleRequest);
+        FailUnlessTheStepsAreRecorded("/nested", ExpectedStepsOfANestedRequest);
+    }
+
+    private void FailUnlessTheStepsAreRecorded(string path, int expectedSteps)
+    {
+        if (expectedSteps > 0)
+        {
+            BenchmarkHost.FailUnlessTheStepsAreRecorded(_server, PathBase + path, expectedSteps);
+        }
+    }
 
     protected Task Send(string path) => _server.SendAsync(context =>
     {
