@@ -307,7 +307,7 @@ NetApiFlow. Duas requisições com o mesmo W3C trace id são duas traces.
 
 **Exclusão por metadado (ADR-0027, Fase 53).** `WithoutNetApiFlowTracking()` grava um metadado interno no endpoint, e o núcleo decide no `EndpointMatched`, que é onde o `Request.Path` já é relativo ao `PathBase`. O painel (REST, SSE, estáticos) e o MCP a chamam nos grupos deles, e é por isso que as rotas do NetApiFlow nunca são rastreadas. A extensão é genérica sobre `IEndpointConventionBuilder` (cobre `MapGet`, grupo, `MapControllers()` e `MapHealthChecks()`), o tipo do metadado é `internal`, e o metadado **vence** `ExcludePaths`, `IncludePaths` e `WithNetApiFlowTracking()` no mesmo endpoint. Controller por atributo não existe.
 
-**O que a Fase 53 entregou, no contrato (#420, D-258).** `ExcludePaths`, `IncludePaths` e `OpenApiDocumentPath` valem contra o caminho relativo ao `PathBase` quando há endpoint casado, e contra o caminho cheio quando nenhum endpoint casa (um arquivo estático, um 404), que é o limite dito no README. A decisão de uma requisição reexecutada (`UseStatusCodePagesWithReExecute`, `UseExceptionHandler`) segue a da requisição original, como na `0.5.3`. **Duas mudanças visíveis:** (1) a trace de uma requisição que casa um endpoint abre já com a rota conhecida, então `TraceStarted`, a lista ao vivo e a lista REST mostram `/orders/{id}` onde mostravam `(unmatched)` até o fim; (2) uma requisição que não casa nenhum endpoint (middleware terminal, WebSocket) é gravada **só quando termina**, junto com os spans dela, e não aparece em `/traces/live`, no stream nem em `GET /traces/{traceId}` enquanto roda (D-256). A API pública nova é só a extensão acima.
+**O que a Fase 53 entregou, no contrato (#420, D-258).** `ExcludePaths`, `IncludePaths` e `OpenApiDocumentPath` valem contra o caminho relativo ao `PathBase` quando há endpoint casado, e contra o caminho cheio quando nenhum endpoint casa (um arquivo estático, um 404), que é o limite dito no README. A decisão de uma requisição reexecutada (`UseStatusCodePagesWithReExecute`, `UseExceptionHandler`) segue a da requisição original, como na `0.5.3`. A partir da `0.7.0`, a rota gravada também segue a original (#551): o `/boom` tratado por `UseExceptionHandler` grava `GET /boom`, e uma URL que nenhum endpoint casa grava `(unmatched)`. **Duas mudanças visíveis:** (1) a trace de uma requisição que casa um endpoint abre já com a rota conhecida, então `TraceStarted`, a lista ao vivo e a lista REST mostram `/orders/{id}` onde mostravam `(unmatched)` até o fim; (2) uma requisição que não casa nenhum endpoint (middleware terminal, WebSocket) é gravada **só quando termina**, junto com os spans dela, e não aparece em `/traces/live`, no stream nem em `GET /traces/{traceId}` enquanto roda (D-256). **O item (2) mudou na `0.7.0`** (D-330, #556): a requisição aparece assim que o roteamento falha, como diz o parágrafo do `TraceStarted` na seção do stream. A API pública nova é só a extensão acima.
 
 **Nome da etapa `Endpoint` de um Minimal API (Tarefa 51.9).** O par `(component, operation)` sai de
 metadados do endpoint, nunca do `DisplayName`, e é o mesmo para a etapa de `WithNetApiFlowTracking()` e
@@ -681,7 +681,22 @@ de `span`. Os seis tipos de evento são os da seção 6.5 do prompt: `TraceStart
 `Error`, e o status vem no corpo do span. Um span vira `Cancelled` só quando a exceção dele é um cancelamento e o cliente
 abortou a requisição. Até a `0.6.0`, esse span saía `Error`, como `SpanFailed`.
 
-O `TraceStarted` de uma requisição que casa um endpoint traz a rota real. Uma requisição que não casa nenhum endpoint emite o `TraceStarted`, e os eventos dos spans dela, só quando termina (D-256).
+O `TraceStarted` de uma requisição que casa um endpoint traz a rota real. **Uma requisição que não casa nenhum endpoint**
+(middleware terminal, WebSocket) emite o `TraceStarted` como `(unmatched)` no instante em que o roteamento diz que não casou
+nada, e os eventos dos spans dela saem enquanto ela roda (D-330, a partir da `0.7.0`). O aviso vem da métrica
+`aspnetcore.routing.match_attempts` do ASP.NET Core, com `aspnetcore.routing.match_status` igual a `failure`, e cada host só
+ouve a do próprio `IMeterFactory`. Até a `0.6.0`, essa requisição só aparecia quando terminava (D-256).
+
+Dois casos continuam aparecendo só no fim: um middleware terminal antes de um `UseRouting` explícito, que não emite a métrica,
+e um host sem `IMeterFactory`, que não a assina.
+
+**No roteamento aninhado** (um `Map` ou um branch com `UseRouting` próprio), toda requisição do branch falha antes no
+roteamento de fora e sai como `(unmatched)`. Se o branch casa um endpoint rastreado, a rota é corrigida em memória: a lista ao
+vivo passa a mostrar o template real, e o `TraceCompleted` o traz. O `TraceStarted` já enviado fica com `(unmatched)`, e não
+há evento novo de correção. Se o branch casa um endpoint excluído por identidade (`.WithoutNetApiFlowTracking()`), a trace é
+descartada no instante do casamento: nenhum passo dele começa, nada é gravado, e não há `TracePersisted`. O stream recebe um
+`TraceCompleted` dela com `status` `Success` e zero spans, e ao vivo ela só apareceu como `(unmatched)`. O painel usa o
+`TraceCompleted` só para recarregar as listas pela API REST, então não mostra essa trace.
 
 Regras do stream:
 
@@ -784,6 +799,8 @@ Resposta `200`, forma de `PagedResult<FlowTraceSummary>`:
 
 Traces em andamento (`FlowStatus.Running`), direto do `FlowRecorder` em memória, nunca do
 `ITraceStore`. Sem paginação: o teto é o próprio limite de 500 traces simultâneos (seção 6.7).
+A partir da `0.7.0`, a lista inclui a requisição que não casou nenhum endpoint, como `(unmatched)`, desde a falha do
+roteamento (D-330). Os limites estão no parágrafo do `TraceStarted`, na seção do stream.
 
 Resposta `200`, `FlowTraceSummary[]` (mesma forma da lista acima; `httpStatus` e
 `durationMicros` vêm `null` enquanto o trace não termina).
