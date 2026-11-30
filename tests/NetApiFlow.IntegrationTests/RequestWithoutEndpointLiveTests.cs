@@ -1,7 +1,10 @@
 using System.Diagnostics.Metrics;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Shouldly;
 using Xunit;
@@ -182,6 +185,36 @@ public class RequestWithoutEndpointLiveTests
         otherResponse.Headers.Contains(PathBaseApp.TraceIdHeader).ShouldBeTrue();
         held.Release.TrySetResult();
         (await request).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task RoutingFailureOfAHostWithoutNetApiFlow_InTheFlowOfARequest_DoesNotPublishTheRequestOfAnotherHost()
+    {
+        using var plainHost = await new HostBuilder()
+            .ConfigureWebHost(web => web
+                .UseTestServer(options => options.PreserveExecutionContext = true)
+                .ConfigureServices(services => services.AddRouting())
+                .Configure(app =>
+                {
+                    app.UseRouting();
+                    app.UseEndpoints(_ => { });
+                }))
+            .StartAsync();
+        using var plainClient = plainHost.GetTestClient();
+        await using var app = await PathBaseApp.StartAsync(new PathBaseSetup
+        {
+            BeforeRouting = application => application.Use(async (context, next) =>
+            {
+                using var ignored = await plainClient.GetAsync("/nothing-matches-this");
+                await next();
+            }),
+            Map = endpoints => endpoints.MapGet("/healthz", () => "ok").WithoutNetApiFlowTracking(),
+        });
+
+        using var response = await app.GetAsync("/healthz");
+
+        response.Headers.Contains(PathBaseApp.TraceIdHeader).ShouldBeFalse();
+        app.StartedTraces.ShouldBeEmpty();
     }
 
     [Fact]
