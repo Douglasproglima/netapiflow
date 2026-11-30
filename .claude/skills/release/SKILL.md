@@ -4,7 +4,7 @@ description: Calcula a próxima versão SemVer, abre release/<versao> a partir d
 argument-hint: "[major|minor|patch]"
 ---
 
-Para a `0.6.0`, a checklist passo a passo, com os portões e a conferência do `release.yml`, está em `docs/plano/release-0.6.0.md`.
+Para a `0.6.0`, a checklist passo a passo, com os portões e a conferência do `release.yml`, está em `docs/plano/release-0.6.0.md`. Para a `0.7.0`, em `docs/plano/release-0.7.0.md` (D-337).
 
 Prepare a release: $ARGUMENTS (padrão: `minor`, a menos que haja breaking change na API pública
 listada em `docs/plano/contratos.md` desde a última release, caso em que é `major`, mas
