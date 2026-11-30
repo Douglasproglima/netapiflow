@@ -2500,5 +2500,16 @@
       "test": "NetApiFlow.IntegrationTests.TwoHostsInOneProcessTests.AuthorizationFilterStep_WithTwoHostsThatRecordIt_IsRecordedOncePerRequest"
     },
     "job": "build-test"
+  },
+  {
+    "id": "73-detach-server-activity",
+    "defect": "The holder of the request kept the server Activity after the request ended, so an ExecutionContext captured during the request kept the Activity alive",
+    "fixedIn": "#554",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Instrumentation.FlowTraceResolverDetachTests.Detach_ForAContextCapturedDuringTheRequest_StopsHoldingTheServerActivity"
+    },
+    "job": "build-test"
   }
 ]
