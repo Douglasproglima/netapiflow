@@ -1,6 +1,7 @@
 # A `0.8.0`: a versão da API (proposta)
 
-**Proposta da Planejadora em 30/11/2026, para a auditoria revisar e levar ao dono. Nada aqui está decidido.** O molde é o
+**Proposta da Planejadora em 30/11/2026, aprovada como proposta pela auditoria no mesmo dia, com dois acréscimos já feitos. A
+auditoria leva as cinco perguntas ao dono. Nada aqui está decidido antes da resposta dele.** O molde é o
 `versao-0.7.0.md`. A `0.8.0` é a "versão da API" que o D-320 deixou para depois da `0.7.0`: o grupo B, com a migração toda de
 uma vez e a política de depreciação do ADR-0029. Os números de fase (77 a 80) são uma proposta, e a numeração dos itens do
 roadmap é outra: o item 77 do roadmap não é a Fase 77.
@@ -55,8 +56,8 @@ reprodução). Os itens 1, 20 e 21 continuam com o dono (D-329).
 
 | Fase | O que faz | Por que nesta ordem |
 |---|---|---|
-| 77 | **A rede antes da migração.** O item 74 (o `EventId` fixo), o 77 (o `detect-changes`), o 75 (a frase do README) e o 11 | O 74 tem de vir antes de qualquer renome. O resto é barato e protege o que vem |
-| 78 | **O desenho da API, sem código de produto.** A lista dos renomes do 32 com o nome novo de cada um, a superfície do 57 e do 58, o formato do `LimitsOptions` (34), o modelo do papel só leitura (41) e o que um cliente do MCP recebe com o `enum` (38). Sai no `contratos.md`, com ADR onde for superfície nova de extensão (o 58, provavelmente) | A `0.8.0` é a única migração de uma vez. Desenhar antes evita que uma fase renomeie e a seguinte renomeie de novo |
+| 77 | **A rede antes da migração.** O item 74 (o `EventId` fixo), o 77 (o `detect-changes`), o 75 (a frase do README) e o 11. Mais um teste de guarda do ADR-0029, pedido da auditoria: todo `[Obsolete]` do `src` diz na mensagem a versão em que o membro sai. Hoje os três da `0.6.0` dizem só "Use ...", e o teste nasce com eles corrigidos | O 74 tem de vir antes de qualquer renome. Com a guarda do `[Obsolete]`, cada depreciação da Fase 79 nasce conferida. O resto é barato e protege o que vem |
+| 78 | **O desenho da API, sem código de produto.** A lista dos renomes do 32 com o nome novo de cada um, a superfície do 57 e do 58, o formato do `LimitsOptions` (34), o modelo do papel só leitura (41) e o que um cliente do MCP recebe com o `enum` (38). Sai no `contratos.md`. O desenho do 57 e do 58, a superfície nova no lugar do `InternalsVisibleTo`, vem com ADR. **O desenho passa pela leitura da auditoria antes de qualquer código da 79 e da 80**, e cada linha nova no `PublicAPI` dispara o inventário do D-319 | A `0.8.0` é a única migração de uma vez. Desenhar antes evita que uma fase renomeie e a seguinte renomeie de novo |
 | 79 | **Os nomes e as depreciações.** O 32, o 42 (os dois atributos), o 33 e os três `[Obsolete]` da `0.6.0`, conforme a pergunta 2 | Tudo o que entra em `### Deprecated` e `### Removed` fica numa fase, e o `CHANGELOG` conta a migração num lugar só |
 | 80 | **As superfícies novas e a autorização.** O 34, o 36, o 37, o 38, o 59, o 57 e o 58, mais o 41 e o 31 juntos | Acréscimos depois dos renomes, para nascerem já com os nomes novos. O 41 e o 31 refazem a matriz de autorização uma vez só |
 
@@ -69,7 +70,7 @@ inteiro, com o item 3.
    versões?
 2. **Os três `[Obsolete]` da `0.6.0`.** (a) Sair na `0.8.0`, porque terão passado por duas minors publicadas com o aviso, mais
    do que o ciclo que o ADR-0029 pede. (b) Ficar até a `0.9.0`, com a mensagem da `0.8.0` dizendo a versão em que saem, como o
-   ADR-0029 pede para as depreciações novas. A recomendação é (a), com o `### Removed` dizendo para onde ir.
+   ADR-0029 pede para as depreciações novas. A recomendação é (a), com o `### Removed` dizendo para onde ir, e a auditoria concorda.
 3. **Os candidatos de fora do grupo B** (75, 77 e 11) entram na `0.8.0`?
 4. **As decisões de produto em aberto** que tocam a API: o 76 (o `schema.sql` no `.nupkg`) e o 23 (o painel numa API só com
    JWT). Entram agora, para a migração ser uma só, ou ficam para depois?
@@ -85,5 +86,5 @@ abrir.
 
 ## O que falta
 
-A revisão da auditoria, as respostas do dono às cinco perguntas, e a `0.7.0` publicada. Só depois disso a Planejadora escreve
+As respostas do dono às cinco perguntas, que a auditoria leva, e a `0.7.0` publicada. Só depois disso a Planejadora escreve
 os arquivos das Fases 77 a 80 e registra a decisão.
