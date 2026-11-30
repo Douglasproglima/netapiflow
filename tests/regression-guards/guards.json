@@ -2445,5 +2445,38 @@
       "scenario": "database:sqlserver:filters"
     },
     "job": "real-package"
+  },
+  {
+    "id": "73-exception-handler-original-route",
+    "defect": "A request that UseExceptionHandler answered was recorded with the route of the error page, so a GET /boom that threw was recorded as GET /error",
+    "fixedIn": "#551",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.ReExecutionTracingTests.ExceptionHandlerReExecution_AfterAnEndpointThrew_RecordsTheRouteOfTheOriginalRequest"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-status-page-original-route",
+    "defect": "A request that UseStatusCodePagesWithReExecute answered was recorded with the route of the error page, and a URL no endpoint matches was recorded as GET /error/{code}",
+    "fixedIn": "#551",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.ReExecutionTracingTests.StatusCodePageReExecution_ForAUrlNoEndpointMatches_RecordsTheRequestAsUnmatched"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-unhandled-exception-status",
+    "defect": "An exception that nothing handles in Production was recorded with HttpStatus 200, because the middleware read the status before the server set the 500",
+    "fixedIn": "#551",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.UnhandledExceptionTraceIdHeaderTests.UnhandledException_BeforeTheResponseStarted_RecordsTheStatusTheServerSends"
+    },
+    "job": "build-test"
   }
 ]

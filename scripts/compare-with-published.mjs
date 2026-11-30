@@ -20,12 +20,16 @@ export const VARIANTS = {
   include: { environment: 'Development', pathBase: '' },
   pathbase: { environment: 'Development', pathBase: '/api' },
   production: { environment: 'Production', pathBase: '', appVariant: 'default', dashboard: false },
+  'production-open-dashboard': { environment: 'Production', pathBase: '', appVariant: 'open-dashboard' },
 };
 
 export const SCENARIOS = [
   { id: 'status-page-reexecution-excluded-path', variant: 'exclude-internal', requests: ['/internal/missing'] },
   { id: 'status-page-reexecution-recorded-path', variant: 'exclude-internal', requests: ['/missing'] },
   { id: 'status-page-reexecution-excluded-error-path', variant: 'exclude-error', requests: ['/missing'] },
+  { id: 'status-page-reexecution-of-an-endpoint-that-answered-404', variant: 'exclude-internal', requests: ['/gone'] },
+  { id: 'exception-handler-reexecution-of-an-endpoint-that-threw', variant: 'handler-exclude-internal', requests: ['/boom'] },
+  { id: 'unhandled-exception-in-production', variant: 'production-open-dashboard', requests: ['/boom'] },
   { id: 'exception-handler-reexecution-excluded-path', variant: 'handler-exclude-internal', requests: ['/internal/crash'] },
   { id: 'exception-handler-reexecution-recorded-path', variant: 'handler-exclude-internal', requests: ['/crash'] },
   { id: 'exception-handler-reexecution-excluded-error-path', variant: 'handler-exclude-error', requests: ['/crash'] },

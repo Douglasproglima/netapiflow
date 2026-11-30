@@ -85,10 +85,7 @@ internal sealed class FlowRequestState
                 return;
             }
 
-            var routeTemplate = context.GetEndpoint() is RouteEndpoint { RoutePattern.RawText: { } rawText }
-                ? RouteTemplateNormalizer.Normalize(rawText)
-                : NetApiFlowMiddleware.UnmatchedRouteTemplate;
-            Open(context, routeTemplate);
+            Open(context, RouteTemplateOf(context));
         }
         catch (Exception exception)
         {
@@ -96,6 +93,11 @@ internal sealed class FlowRequestState
             ReleaseReservation();
         }
     }
+
+    private static string RouteTemplateOf(HttpContext context) =>
+        !IsReExecution(context) && context.GetEndpoint() is RouteEndpoint { RoutePattern.RawText: { } rawText }
+            ? RouteTemplateNormalizer.Normalize(rawText)
+            : NetApiFlowMiddleware.UnmatchedRouteTemplate;
 
     private static bool IsReExecution(HttpContext context) =>
         context.Features.Get<IStatusCodeReExecuteFeature>() is not null
@@ -116,7 +118,7 @@ internal sealed class FlowRequestState
         _decided = true;
         try
         {
-            Open(context, NetApiFlowMiddleware.UnmatchedRouteTemplate);
+            Open(context, RouteTemplateOf(context));
         }
         catch (Exception exception)
         {

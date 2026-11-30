@@ -32,12 +32,20 @@ builder.Services.AddNetApiFlow(options =>
         case "pathbase":
             options.ExcludePaths("/health");
             break;
+        case "open-dashboard":
+            options.ExcludePaths("/__probe/**");
+            options.EmitTraceIdHeader = true;
+            break;
         default:
             options.ExcludePaths("/__probe/**");
             break;
     }
 });
 builder.Services.AddNetApiFlowDashboard();
+if (variant == "open-dashboard")
+{
+    builder.Services.AddSingleton<IFlowAccessFilter, EveryoneMayRead>();
+}
 
 var app = builder.Build();
 
@@ -88,6 +96,7 @@ app.MapGet("/health", () => "ok");
 app.MapGet("/internal/ping", () => "pong");
 app.MapGet("/orders/{id:int}", (int id) => $"order-{id}");
 app.MapGet("/boom", string () => throw new InvalidOperationException("The endpoint failed on purpose."));
+app.MapGet("/gone", () => Results.NotFound());
 app.MapGet("/error/{code}", (string code) => $"error {code}");
 app.MapGet("/error-handler", () => "error page");
 
