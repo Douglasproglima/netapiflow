@@ -15,13 +15,146 @@ confirmação de quem pediu.
 |---|---|---|
 | 1 | A fila de fases fechada: 72 (fechada, D-326), 73, 74, 75 e 76 (esta no repositório do site). Cada uma com a revisão da Planejadora no regime mínimo (`/revisar-fase`, D-272), o fechamento da auditoria com o pacote real, a linha em `decisoes.md` e a linha no `README.md` do plano | A auditoria fecha, e a Planejadora registra |
 | 2 | **D-318, item 1.** As matrizes de autorização, de integrações e de `PathBase` e proxy, e o mapa de cobertura do CI, atualizadas pelo que entrou na `0.7.0`. Já medido pela auditoria, para não refazer: **integrações**, dois hosts no mesmo processo (pacote `0.7.0-audit.5`, 30/11/2026), em que o passo de autorização deixou de duplicar e o host com a opção desligada ficou limpo; **autorização**, o `/flow/mcp` em `Production` só com o MCP (`0.7.0-audit.6`, 30/11/2026), com `GET` 405, `POST` 404, `PUT` 405 e `DELETE` 405, igual à `0.6.0` e ao README (D-335); **`PathBase` com reexecução** (`0.7.0-audit.4`, 30/11/2026), sem regressão | A auditoria |
-| 3 | **D-318, item 2, o núcleo fixo,** refeito inteiro com o pacote real do `develop` do corte, mudando ou não. Entram: o quick start no `net10.0` e no `net8.0`, colado na ordem; todas as telas do painel e da demo num navegador, nos dois temas e em 390 px, com os estados novos "Cancelado" (73.6) e, na demo, "Não executado" e "Cancelado" (75.3); `Host` e `Origin`, os cabeçalhos e o 404 em `Production`; o banco real com o filtro e o reinício, que desde a Fase 72 é o job `real-package` (D-326); a comparação com a `0.6.0`; e o board da Miro nos dois idiomas, aberto sem login, batendo com o `docs/architecture.md` (D-328) | A auditoria |
+| 3 | **D-318, item 2, o núcleo fixo,** refeito inteiro com o pacote real do `develop` do corte, mudando ou não. Entram: o quick start no `net10.0` e no `net8.0`, colado na ordem; todas as telas do painel e da demo num navegador, nos dois temas e em 390 px, com os estados novos "Cancelado" (73.6) e, na demo, "Não executado" e "Cancelado" (75.3); `Host` e `Origin`, os cabeçalhos e o 404 em `Production`; o banco real com o filtro e o reinício, que desde a Fase 72 é o job `real-package` (D-326); a comparação com a `0.6.0`; e o board da Miro nos dois idiomas, aberto sem login, batendo com o `docs/architecture.md` (D-328). O roteiro passo a passo está na seção "O roteiro do núcleo fixo", logo abaixo (D-343) | A auditoria |
 | 4 | **D-318, item 3, só se a API pública mudou.** Os nove `PublicAPI.Unshipped.txt` só com `#nullable enable` no corte. Em 30/11/2026, no `develop` `4d02f47`, estão assim. Se uma linha entrar, a auditoria decide se é mudança de API e se o inventário completo vira portão | A auditoria |
 | 5 | A política de Trusted Publishing do nuget.org continua apontando para este repositório e para o `release.yml` (tarefa 7.7) | O dono, pelo relato da auditoria |
 | 6 | O `develop` com os 8 checks verdes no head, e `git status` limpo | A `EXECUTORA-RELEASE` |
 | 7 | O `[Unreleased]` do `CHANGELOG.md` lido contra o que entrou. `### Fixed` para os itens 52, 45, 47, 53 e 48 (já estão lá), para o 78 (73.7, D-341) e para os da 75 (60, 40 e 72). `### Changed` para o 51 e o 46, com a mudança do SSE e da contagem de erro por componente (D-332). `### Added` para o teclado (39). O item 44 não tem linha (D-333). Cada linha do `expected-differences.json` tem a frase dela no `CHANGELOG` (D-310 e D-315) | A auditoria |
 | 8 | **O custo.** A medida em três pontos da D-331 registrada, com o par `0.6.0` contra `0826758`: feita pela auditoria em 30/11/2026, e vale para o middleware e o roteamento, não para o fechamento de passo (D-340). O arquivo novo de `docs/benchmarks/` da 74.0, medido com o harness consertado, que grava os passos, e a frase do custo do README e a do site sustentadas por ele (D-334 e D-340) | A auditoria |
 | 9 | Advisories: nenhum previsto. Se um achado de segurança aparecer no ciclo, a severidade é do dono, e esta lista ganha o passo, como na `0.6.0` | A auditoria e o dono |
+
+## O roteiro do núcleo fixo (portão 3, D-343)
+
+Pedido da auditoria, para ela executar sem montar nada na hora. Junta as receitas que já funcionaram: o `testing.md`, o
+`design-quality.md`, o `board-miro.md`, o fechamento da Fase 72 (D-326) e a seção 7 do guia de passagem das sessões. Cada
+bloco diz o que **o CI já cobre** e o que é **manual**. O pacote é o `0.7.0-audit.<N>` do `develop` do corte, nunca o número
+real (D-153 e D-174).
+
+### 0. O pacote e o app
+
+- `dotnet pack NetApiFlow.slnx -c Release -p:Version=0.7.0-audit.<N> -o <scratchpad>/feed`, com um `<N>` novo. Antes, num
+  worktree novo, `npm ci && npm run build` em `src/NetApiFlow.Dashboard/ClientApp`.
+- Um app por TFM no scratchpad (`dotnet new webapi -f net10.0` e `dotnet new webapi -f net8.0`), cada um com o `nuget.config`
+  da seção 7 do guia: `<clear />`, a fonte local `../feed`, o nuget.org e `globalPackagesFolder` em `../packages`. O cache
+  global da máquina não é tocado.
+- No Git Bash, `MSYS_NO_PATHCONV=1` em todo argumento que começa com `/`, e caminhos no formato Windows para o `dotnet`.
+  Nunca `curl -o /dev/null` com essa variável. `dotnet run --no-launch-profile`, para a porta não vir do `launchSettings`.
+
+### 1. O quick start, colado na ordem do leitor
+
+**O CI cobre o `net10.0`:** o job `real-package / real-package` cria um `dotnet new webapi -f net10.0`, cola os blocos do README
+na ordem (`scripts/build-user-app.mjs`) e compila com 0 aviso. **Manual: o `net8.0`, e o `net10.0` refeito com o pacote do
+corte.**
+
+- **`net10.0`.** Os blocos do `README.md`, marcados para o job: `quickstart:packages` (os dois `dotnet add package`, aqui com
+  `--version 0.7.0-audit.<N>`), depois `quickstart:program`, que substitui o `Program.cs` inteiro, e depois
+  `quickstart:registrations`, antes do `builder.Build()`, com as classes `IOrderService`, `OrderService`,
+  `IOrderRepository` e `OrderRepository` mínimas que o leitor já teria. Compila com 0 aviso.
+- **`net8.0`, com Swashbuckle.** Mantém o `Program.cs` do modelo. Entram os `using` do `quickstart:program` no topo, a linha da
+  nota do `net8.0` (`AddNetApiFlow(options => options.OpenApiDocumentPath = "/swagger/v1/swagger.json")`), o
+  `AddNetApiFlowDashboard()`, o `MapNetApiFlowDashboard()`, o `MapGet("/hello", ...)` e o `quickstart:registrations`. O
+  `AddOpenApi()` e o `MapOpenApi()` ficam de fora. Compila com 0 aviso.
+- **O que precisa aparecer**, nos dois, em `Development`: o `GET /hello` respondido, e em `/flow/history` a trace `GET /hello`
+  com o passo `Endpoint`. O Runner (`/flow/runner`) lista o `GET /hello` (no `net8.0` também o `GET /weatherforecast` do
+  modelo) e o envia. No fechamento da Fase 72 foi assim nos dois TFMs (D-326).
+- **O log calado (73.7, item 78).** Num dos dois apps, acrescentar `builder.Logging.ClearProviders()` e repetir: a trace do
+  `GET /hello` tem o passo `Endpoint`, e não zero passos.
+
+### 2. As telas do painel e da demo
+
+**O CI cobre pouco:** o `verify-live-panel.mjs` abre o painel num navegador e confere que uma trace em andamento desenha os
+passos esperados como "aguardando" e que, depois, os que não rodaram aparecem como "não executado". **Manual: todas as telas,
+nos dois temas e nos dois tamanhos.**
+
+- **O navegador:** o `playwright-core` com o Edge, como na seção 7 do guia, ou o Playwright MCP se estiver livre. Tema por
+  `emulateMedia({ colorScheme })`, tamanho por `viewport`: `1440x900` e `390x844`.
+- **A sonda de cada execução** (`design-quality.md`): a largura igual à pedida, o `prefers-color-scheme` igual ao tema e o
+  `app-root` renderizado (`innerHTML` com mais de 1000 caracteres). Sem a sonda, a execução não vale.
+- **O que cada tela tem de mostrar:** nenhum erro no console, nenhuma resposta 4xx ou 5xx na rede e nenhuma rolagem horizontal
+  (`scrollWidth` não passa do `innerWidth`). Zero no console não prova nada sozinho, e a rede confere que a resposta veio.
+- **As sete telas do painel:** o Fluxo com uma trace aberta (`/flow/?trace=<id>`, a URL final depois do redirecionamento de
+  `/flow?trace=`), o Histórico (`/flow/history`), os Componentes (`/flow/components`), o Runner (`/flow/runner`), a Arquitetura
+  (`/flow/architecture`), os Insights (`/flow/insights`) e o diff (`/flow/diff`, com duas execuções escolhidas).
+- **As mesmas sete telas na demo construída** (`npm run build:demo`), servida com `Cache-Control: no-store` e fallback de SPA
+  (o `serve-spa.py` de `tests/manual-verification/Fase68AcessibilidadeVerification`, em `localhost:4871`). Conferir no
+  navegador qual `main-*.js` carregou contra o `ls dist/demo/browser`.
+- **O detector Impeccable** nas telas que mudaram na `0.7.0`, contra a demo estática ou por CDP contra o host vivo
+  (`design-quality.md`): zero `low-contrast` e zero `undersized-ui-text`, nos dois temas e nos dois tamanhos.
+- **O teclado:** o roteiro de Playwright só com o teclado que a Fase 75 deixa em `tests/manual-verification/`, nos dois temas.
+
+**Onde cada estado novo da `0.7.0` tem de aparecer:**
+
+| Estado | Tarefa | Onde conferir | Como provocar |
+|---|---|---|---|
+| A requisição sem endpoint, ao vivo, como `(unmatched)` | 73.3 | No host vivo: o Fluxo, na lista ao vivo, com o selo "Ao vivo" e "Em execução"; e `curl http://localhost:<porta>/flow/api/traces/live` | Um middleware terminal lento num ramo, como o do cenário `slow-request-in-a-terminal-middleware` do `tests/real-package/comparison-app`: `app.Map("/terminal", branch => branch.Run(...))`, com um `Flow.Step` que espera uns segundos lá dentro. Enquanto a requisição a `/terminal` roda, ela aparece com o passo. Um terminal **antes** de um `UseRouting` explícito continua aparecendo só no fim |
+| O passo "Cancelado", neutro e sem vermelho | 73.6 | No host vivo: o Fluxo (o nó do grafo e a cascata da gaveta) e o diff; o Histórico mostra a trace como `Cancelled` | Um endpoint que espera dentro de um passo e um cliente que aborta no meio (um `curl --max-time 1` num endpoint que leva 5 s). Um `HttpClient` que estoura o próprio tempo limite continua "Erro" |
+| Os passos com o log calado | 73.7 | No host vivo: o Histórico e o Fluxo do `GET /hello`, com o passo `Endpoint` | O app do bloco 1 com `builder.Logging.ClearProviders()` |
+| O "Não executado" na demo | 75.3 | Na demo construída: o Fluxo da trace do endpoint de retorno antecipado | Abrir a trace dele na demo |
+| O "Cancelado" na demo | 75.3 | Na demo construída: o Fluxo da trace em que o cliente abortou | Abrir a trace dele na demo |
+
+### 3. `Host` e `Origin`, os cabeçalhos e o 404 em `Production`
+
+**O CI cobre no `net10.0`** (`scripts/package-scenarios.mjs`, no job `real-package / real-package`): o `Host` e o `Origin`
+alheios com 403 e o próprio com 200; os cabeçalhos de segurança na página, na API e na recusa, sem `unsafe-inline` no
+`script-src`; o painel e o MCP com 404 em `Production` sem autorização, e o `Origin` alheio com 403 ali; o cabeçalho de trace em
+cada ambiente. **Manual: os mesmos comandos com `curl`, nos dois apps do bloco 1.** Nunca com o `fetch` do Node, que descarta o
+`Host` sem avisar e já deu um 200 falso (D-326, `testing.md`).
+
+Em `Development`:
+
+```bash
+curl -s -i -H "Host: evil.example" http://localhost:<porta>/flow/api/config | head -1                # 403
+curl -s -i -H "Origin: http://evil.example" http://localhost:<porta>/flow/api/config | head -1       # 403
+curl -s -i http://localhost:<porta>/flow/api/config | head -1                                        # 200
+curl -s -i http://localhost:<porta>/flow/ | grep -i -E "content-security-policy|x-frame-options|x-content-type-options"
+```
+
+A página tem `Content-Security-Policy`, `X-Frame-Options: DENY` e `X-Content-Type-Options: nosniff`.
+
+Em `Production` (`ASPNETCORE_ENVIRONMENT=Production`), sem autorização configurada:
+
+```bash
+curl -s -i http://localhost:<porta>/flow/ | head -1              # 404
+curl -s -i http://localhost:<porta>/flow/api/traces | head -1    # 404
+curl -s -i -X POST http://localhost:<porta>/flow/mcp | head -1   # 404
+curl -s -i http://localhost:<porta>/hello | head -1              # 200
+```
+
+Os resultados batem com a `0.6.0` publicada no mesmo app (D-326). O `GET` em `/flow/mcp` com o painel em `/flow` dá 404, e só
+com o MCP, sem o painel, dá 405 (D-335).
+
+### 4. O banco real
+
+**O CI cobre, e é só conferir** (D-326): o run do `CI` no `develop` do corte
+(`gh run list --branch develop --workflow CI --limit 1`), o job `real-package / real-package`, o passo "Walk the database
+scenarios on PostgreSQL and SQL Server against both". Os quatro cenários por banco (`several-commands`, `filters`, `restart` e
+`schema-script`) passam no build novo, e os três primeiros também na `0.6.0` publicada. O `schema-script` roda só no build
+novo, porque o `schema.sql` não vai no `.nupkg`. Ficam fora do job o runner do windows e o `net8.0`, e isso fica dito no
+registro.
+
+### 5. A comparação com a `0.6.0`
+
+**O CI cobre, e é só conferir:** o job `real-package / comparison` do mesmo run. O log diz quantos cenários rodaram e quantas
+diferenças apareceram, e toda diferença tem de estar no `tests/real-package/expected-differences.json`, com a frase dela no
+`CHANGELOG.md`. **Os números no corte:** os do `expected-differences.json` do commit do corte. A conta de hoje, que é
+projeção: a #556 deixa 20 cenários e 9 diferenças, e a 73.7 e a 73.6 devem acrescentar um cenário e uma diferença cada, o que
+daria 22 e 11. O que vale é o arquivo do corte e o log do job. O `comparison` roda só no `net10.0`.
+
+### 6. O board da Miro
+
+**Manual** (`board-miro.md`, D-328):
+
+- `git diff <commit do subtítulo>..<commit do corte> -- docs/architecture.md` sem mudança nos blocos Mermaid nem na seção
+  "Components". O commit do subtítulo é o que o board cita no topo de cada idioma.
+- Um print de cada idioma num navegador sem login (Playwright, `1920x1300`, a URL do board com `?moveToWidget=<id do quadro>`
+  e 12 s de espera), com os nós e as setas comparados com o Mermaid. Os ids dos quatro quadros estão no `board-miro.md`. Os
+  prints vão para `.playwright-mcp/`, e cada um apaga só os próprios arquivos.
+- Se o diff ou o print falhar, a tag espera a Planejadora sincronizar o board.
+
+### O que o roteiro não cobre
+
+IIS in-process, HTTP.sys e um proxy reverso de verdade (a matriz de `PathBase` e proxy do portão 2 diz o que já foi medido),
+o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no banco real.
 
 ## Os passos
 
