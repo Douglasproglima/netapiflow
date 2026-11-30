@@ -40,7 +40,7 @@
     "@types/d3-zoom": "^3.0.9",
     "@vitest/coverage-v8": "^5.1.2",
     "angular-eslint": "22.8.0",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "impeccable": "4.8.0",
     "jsdom": "^31.0.1",
     "prettier": "^3.10.1",
