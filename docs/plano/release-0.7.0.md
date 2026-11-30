@@ -19,8 +19,8 @@ confirmação de quem pediu.
 | 4 | **D-318, item 3, só se a API pública mudou.** Os nove `PublicAPI.Unshipped.txt` só com `#nullable enable` no corte. Em 30/11/2026, no `develop` `4d02f47`, estão assim. Se uma linha entrar, a auditoria decide se é mudança de API e se o inventário completo vira portão | A auditoria |
 | 5 | A política de Trusted Publishing do nuget.org continua apontando para este repositório e para o `release.yml` (tarefa 7.7) | O dono, pelo relato da auditoria |
 | 6 | O `develop` com os 8 checks verdes no head, e `git status` limpo | A `EXECUTORA-RELEASE` |
-| 7 | O `[Unreleased]` do `CHANGELOG.md` lido contra o que entrou. `### Fixed` para os itens 52, 45, 47, 53 e 48 (já estão lá) e para os da 75 (60, 40 e 72). `### Changed` para o 51 e o 46, com a mudança do SSE e da contagem de erro por componente (D-332). `### Added` para o teclado (39). O item 44 não tem linha (D-333). Cada linha do `expected-differences.json` tem a frase dela no `CHANGELOG` (D-310 e D-315) | A auditoria |
-| 8 | **O custo.** A medida em três pontos da D-331 registrada, com o par `0.6.0` contra `0826758`. O arquivo novo de `docs/benchmarks/` da 74.0, e a frase do custo do README sustentada por ele (D-334) | A auditoria |
+| 7 | O `[Unreleased]` do `CHANGELOG.md` lido contra o que entrou. `### Fixed` para os itens 52, 45, 47, 53 e 48 (já estão lá), para o 78 (73.7, D-341) e para os da 75 (60, 40 e 72). `### Changed` para o 51 e o 46, com a mudança do SSE e da contagem de erro por componente (D-332). `### Added` para o teclado (39). O item 44 não tem linha (D-333). Cada linha do `expected-differences.json` tem a frase dela no `CHANGELOG` (D-310 e D-315) | A auditoria |
+| 8 | **O custo.** A medida em três pontos da D-331 registrada, com o par `0.6.0` contra `0826758`: feita pela auditoria em 30/11/2026, e vale para o middleware e o roteamento, não para o fechamento de passo (D-340). O arquivo novo de `docs/benchmarks/` da 74.0, medido com o harness consertado, que grava os passos, e a frase do custo do README e a do site sustentadas por ele (D-334 e D-340) | A auditoria |
 | 9 | Advisories: nenhum previsto. Se um achado de segurança aparecer no ciclo, a severidade é do dono, e esta lista ganha o passo, como na `0.6.0` | A auditoria e o dono |
 
 ## Os passos
@@ -88,7 +88,9 @@ confirmação de quem pediu.
       requisição sem endpoint casado aparece ao vivo (item 51); a reexecução grava a rota da requisição original, e o
       `HttpStatus` gravado é o que o servidor envia (500, ou o código de uma `BadHttpRequestException`, como 413); o filtro por método nos
       storages com um método gravado em caixa mista; e o `EventName` e o `EventId` do aviso do `FallbackPolicy` do painel,
-      que viraram `DashboardWouldBeChallenged` (#541);
+      que viraram `DashboardWouldBeChallenged` (#541); e **o custo publicado na `0.6.0` estava subestimado**, porque o
+      harness de benchmark não gravava os passos, e a tabela nova da `0.7.0` grava (D-340); e quem tinha o log calado
+      (`ClearProviders()`, sem OpenTelemetry) passa a ver os passos, que antes não eram gravados (item 78, D-341);
     - depois, a seção `[0.7.0]` do `CHANGELOG.md`.
     **O texto de abertura passa pelo dono antes de publicar.** Sem advisory, a página sai logo depois do passo 16.
 18. **O site, no mesmo dia,** numa PR no `netapiflow-site` que a auditoria mergeia. O passo da Fase 76 roda verde contra a `0.7.0`

@@ -8,6 +8,14 @@ com várias requisições ao mesmo tempo, que é onde o `ConcurrentDictionary` e
 Outra: o `Flow.Step` com `Enabled = true`, dentro de uma requisição, ficou mais caro no `net8.0` que na `0.5.3`, e a causa
 não foi procurada (D-313). Esta fase mede as duas, acha a causa, e só mexe no caminho quente se achar algo que valha a pena.
 
+**O harness não gravava passo nenhum** (D-340). O `tests/NetApiFlow.Benchmarks/BenchmarkHost.cs` chama `ClearProviders()`,
+e sem provedor de log e sem outro ouvinte o ASP.NET Core não cria a `Activity` da requisição, que é por onde o NetApiFlow
+acha a trace de um passo. Então o "Nested, 4 steps" e o "StepsInsideARequest" mediram requisições sem gravar passo, e a
+frase de custo do README da `0.6.0` ("about 16 to 23 μs to the endpoint with four nested steps") e a do site não incluem o
+custo de gravar os passos. A auditoria pediu à Executora uma PR só de teste que conserta o harness, com uma checagem de que a
+requisição `/nested` gravou os passos, antes da 73.6. Esta fase mede de novo com o harness consertado e reescreve a frase do
+README e a do site (D-334).
+
 **Esta fase é de medida primeiro.** Nenhuma otimização entra sem o número que a justifique (KISS e YAGNI, `CLAUDE.md`).
 
 A `0.7.0` **não quebra a API pública** (D-320). Nenhuma tarefa daqui acrescenta ou remove uma linha do `PublicAPI`.
@@ -61,14 +69,19 @@ A medição pede isolar **uma mudança por vez**. As mudanças do caminho quente
 por passo de autorização, a 73.3 liga o ouvinte da métrica do roteamento e a 73.6 mexe no `CompleteFlowSpan`. Este último roda
 no fechamento de todo `Flow.Step`, que é o caminho exato que o item 65 mede. A bisseção pode parar na Fase 73.
 
-1. Reproduzir os números da D-313 (`net8.0`, 8 rodadas pareadas contra a `0.5.3`) no mesmo harness
-   (`Fase59DesempenhoVerification`), para saber se o +41 ns aparece de novo na máquina de hoje.
-2. Se aparecer: **bisseção** pelos commits do `develop`, ou por referência de projeto em cada fase, medindo só o
+1. **Antes de reproduzir, saber o que cada lado grava** (D-340). O `Fase59DesempenhoVerification` compila o mesmo
+   `BenchmarkHost.cs`, com o `ClearProviders()`, contra a `0.5.3` publicada. Do lado da `0.6.0`, o `Flow.Step` medido não
+   gravava passo. Do lado da `0.5.3`, ninguém sabe: antes do `FlowTraceResolver` (D-269) a trace podia ser achada por outro
+   caminho. Se um lado grava e o outro não, o +41 ns compara coisas diferentes. A Executora confere os dois lados, com o
+   harness consertado e com o antigo, e diz.
+2. Reproduzir os números da D-313 (`net8.0`, 8 rodadas pareadas contra a `0.5.3`) no mesmo harness
+   (`Fase59DesempenhoVerification`), já consertado, para saber se o +41 ns aparece de novo na máquina de hoje.
+3. Se aparecer: **bisseção** pelos commits do `develop`, ou por referência de projeto em cada fase, medindo só o
    `Flow.Step` com `Enabled = true` dentro de uma requisição. A saída é uma tabela: o commit ou a fase, a mediana, o desvio.
-3. A causa: o arquivo e a linha, e se é custo de uma proteção (então fica e se documenta) ou acidental (então se corrige).
-4. Se for acidental e a correção for pequena, ela entra aqui, com a medida antes e depois, **nos dois TFMs**, e o `net10.0`
+4. A causa: o arquivo e a linha, e se é custo de uma proteção (então fica e se documenta) ou acidental (então se corrige).
+5. Se for acidental e a correção for pequena, ela entra aqui, com a medida antes e depois, **nos dois TFMs**, e o `net10.0`
    não pode piorar.
-5. Se **não** reaparecer, o relatório diz isso e o item 65 fecha como "não reproduzido na máquina de hoje", com as rodadas.
+6. Se **não** reaparecer, o relatório diz isso e o item 65 fecha como "não reproduzido na máquina de hoje", com as rodadas.
 
 ## Tarefa 74.2: reflexão no `net8.0` e alocações (itens 43 e 35), só com número
 
