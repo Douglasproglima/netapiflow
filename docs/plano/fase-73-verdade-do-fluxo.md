@@ -246,15 +246,22 @@ melhor medida com os passos gravados em todo caso.
    `FlowActivityListener.Sample`, ou o `FlowTraceResolver.ForSampling`, achar a requisição pelo `AsyncLocal` do middleware
    quando não há `Activity` do servidor. O desenho é da Executora, dentro da regra do `tracing.md`: uma função só, o
    `FlowTraceResolver`, acha a trace de uma `Activity` (D-269).
-3. **O teste vermelho antes**, nos dois TFMs, e a linha no `tests/regression-guards/guards.json`. Mais um teste do
-   `NetApiFlow.Testing` com o log calado, em que um `ShouldHaveCalled` falha hoje e passa depois.
-4. **Um cenário no `comparison`** com o log calado: na `0.6.0` a trace sai sem passos, e agora com eles. É achado da auditoria
+3. **O teste vermelho antes**, nos dois TFMs, e a linha no `tests/regression-guards/guards.json`. Mais testes do
+   `NetApiFlow.Testing` com o log calado: um `ShouldHaveCalled` que falha hoje e passa depois, e um `ShouldNeverCall`, um
+   `ShouldCallAtMost` e um `ShouldHaveNoErrors` que hoje passam em falso e depois deixam de passar quando o passo existe
+   (D-342).
+4. **As frases que supõem que os passos aparecem sempre,** conferidas com o log calado depois do conserto (D-342): a promessa
+   da linha 3 do README ("See, live, the path every HTTP request takes"), o passo `Endpoint` automático do Minimal API (README,
+   perto da linha 95), o `ExternalSources` em `Development` ("a new install shows outbound HTTP and SQL", perto da linha 608)
+   e os dois exemplos da seção "Asserting on flow in tests" e do `NetApiFlow.Testing`. A PR diz, para cada uma, o que o app
+   com o log calado mostra.
+5. **Um cenário no `comparison`** com o log calado: na `0.6.0` a trace sai sem passos, e agora com eles. É achado da auditoria
    que se reproduz de fora, então vira cenário permanente do job do pacote real (`contratos-e-consumidores.md`). A diferença
    entra no `tests/real-package/expected-differences.json`.
-5. **O custo:** o par antes e depois no harness já consertado, nos dois TFMs, com a alocação por requisição.
-6. **O registro.** `### Fixed` no `CHANGELOG.md`, e a página de Release diz em "check these first" que quem tinha o log calado
-   passa a ver os passos (`release-0.7.0.md`).
-7. **O board da Miro:** o esperado é não afetado, porque nenhuma seta muda, e a seção "Components" não diz como o
+6. **O custo:** o par antes e depois no harness já consertado, nos dois TFMs, com a alocação por requisição.
+7. **O registro.** `### Fixed` no `CHANGELOG.md`, e a página de Release diz em "check these first" que quem tinha o log calado
+   passa a ver os passos, e que um teste que passava porque nada era gravado pode falhar agora (`release-0.7.0.md`).
+8. **O board da Miro:** o esperado é não afetado, porque nenhuma seta muda, e a seção "Components" não diz como o
    `FlowActivityListener` acha a trace. A PR confere as duas coisas e diz com o motivo.
 
 **Ponto de parada desta tarefa:** a Executora para e relata se precisar criar a `Activity` da requisição no lugar do ASP.NET
