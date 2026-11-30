@@ -23,6 +23,8 @@ internal sealed class FlowRequestState
     private bool _reservationHeld;
     private bool _decided;
     private bool _headerRegistered;
+    private bool _publishedWhenRoutingFailed;
+    private bool _routeSettled;
     private bool _finished;
 
     public FlowRequestState(
@@ -57,6 +59,8 @@ internal sealed class FlowRequestState
 
     public bool Opened { get; private set; }
 
+    public bool Discarded { get; private set; }
+
     public bool IsRecording => !_finished && (Opened || _reservationHeld);
 
     public void MarkFinished() => _finished = true;
@@ -71,8 +75,33 @@ internal sealed class FlowRequestState
         }
     }
 
+    public void OpenWhenRoutingFailed(FlowRecorder recorder)
+    {
+        if (!RecordsTo(recorder) || _decided || _finished || !_traceByFullPath)
+        {
+            return;
+        }
+
+        _decided = true;
+        try
+        {
+            Open(_response.HttpContext, NetApiFlowMiddleware.UnmatchedRouteTemplate);
+            _publishedWhenRoutingFailed = Opened;
+        }
+        catch (Exception exception)
+        {
+            _decider.LogFailure(exception);
+        }
+    }
+
     public void OpenForTheMatchedEndpoint(HttpContext context)
     {
+        if (_publishedWhenRoutingFailed)
+        {
+            SettleTheRoutePublishedWhenRoutingFailed(context);
+            return;
+        }
+
         if (_decided)
         {
             return;
@@ -94,6 +123,31 @@ internal sealed class FlowRequestState
         {
             _decider.LogFailure(exception);
             ReleaseReservation();
+        }
+    }
+
+    private void SettleTheRoutePublishedWhenRoutingFailed(HttpContext context)
+    {
+        if (_routeSettled || IsReExecution(context))
+        {
+            return;
+        }
+
+        _routeSettled = true;
+        try
+        {
+            if (!_decider.ShouldTraceMatchedEndpoint(context.GetEndpoint(), context.Request.Path.Value ?? "/"))
+            {
+                Discarded = true;
+                context.Items.Remove(FlowHttpContextItems.TraceStarted);
+                return;
+            }
+
+            _recorder.CorrectRouteTemplate(TraceId, RouteTemplateOf(context, reExecution: false));
+        }
+        catch (Exception exception)
+        {
+            _decider.LogFailure(exception);
         }
     }
 
@@ -197,7 +251,7 @@ internal sealed class FlowRequestState
     private static Task WriteTraceIdHeaderWhenRecorded(object state)
     {
         var request = (FlowRequestState)state;
-        var recorded = request.Opened || (!request._decided && request._traceByFullPath && request._reservationHeld);
+        var recorded = (request.Opened && !request.Discarded) || (!request._decided && request._traceByFullPath && request._reservationHeld);
         if (recorded)
         {
             request._response.Headers[TraceIdHeaderName] = request.TraceId;

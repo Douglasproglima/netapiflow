@@ -163,7 +163,15 @@ internal sealed class FlowRecorder
     }
 
     /// <summary>Closes an open trace and returns its final consolidated state, or <see langword="null"/> if it was not tracked.</summary>
-    public FlowTrace? CompleteTrace(string traceId, int? httpStatus, FlowStatus status, string? errorMessage)
+    public void CorrectRouteTemplate(string traceId, string routeTemplate)
+    {
+        if (_activeTraces.TryGetValue(traceId, out var trace))
+        {
+            trace.RouteTemplate = routeTemplate;
+        }
+    }
+
+    public FlowTrace? CompleteTrace(string traceId, int? httpStatus, FlowStatus status, string? errorMessage, bool keep = true)
     {
         if (!TryCompleteTrace(traceId, out var trace) || trace is null)
         {
@@ -187,9 +195,17 @@ internal sealed class FlowRecorder
             Tags = trace.Tags,
         };
 
-        RememberCompleted(result, trace.Spans);
+        if (keep)
+        {
+            RememberCompleted(result, trace.Spans);
+        }
+
         TraceCompleted?.Invoke(result);
-        TraceReadyForPersistence?.Invoke(result, trace.Spans);
+        if (keep)
+        {
+            TraceReadyForPersistence?.Invoke(result, trace.Spans);
+        }
+
         return result;
     }
 

@@ -142,7 +142,7 @@ internal sealed partial class NetApiFlowMiddleware(
             state.ReleaseReservation();
             if (state.Opened)
             {
-                CompleteTrace(context, state.TraceId, caughtException);
+                CompleteTrace(context, state, caughtException);
             }
         }
         finally
@@ -151,8 +151,9 @@ internal sealed partial class NetApiFlowMiddleware(
         }
     }
 
-    private void CompleteTrace(HttpContext context, string traceId, Exception? caughtException)
+    private void CompleteTrace(HttpContext context, FlowRequestState state, Exception? caughtException)
     {
+        var traceId = state.TraceId;
         var stepFailure = caughtException ?? context.Features.Get<IExceptionHandlerFeature>()?.Error;
         CloseStepsLeftOpen(context, traceId, stepFailure);
 
@@ -165,7 +166,7 @@ internal sealed partial class NetApiFlowMiddleware(
             _ => FlowStatus.Success,
         };
 
-        recorder.CompleteTrace(traceId, HttpStatusSentFor(context, status, caughtException), status, caughtException?.Message);
+        recorder.CompleteTrace(traceId, HttpStatusSentFor(context, status, caughtException), status, caughtException?.Message, keep: !state.Discarded);
     }
 
     private static int HttpStatusSentFor(HttpContext context, FlowStatus status, Exception? caughtException)
