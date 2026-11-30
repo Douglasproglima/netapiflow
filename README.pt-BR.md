@@ -1142,11 +1142,19 @@ O NetApiFlow nunca captura, em nenhuma configuração:
 > o próprio documento OpenAPI estiverem poluindo o histórico com ruído de `(unmatched)`,
 > `ExcludePaths` tira os dois do rastreamento de vez.
 >
-> Uma requisição que não casa com nenhuma rota só é gravada quando termina. Enquanto está em
-> andamento ela não aparece como em execução, e nada do que ela faz aparece antes disso, como uma
-> chamada de EF Core ou de `HttpClient` dentro de um middleware terminal ou de um tratador de
-> WebSocket. Uma requisição que casa um endpoint aparece como em execução desde o momento em que o
-> roteamento o escolhe.
+> Uma requisição que não casa com nenhuma rota aparece como em execução, como `(unmatched)`, assim
+> que o roteamento falha. O que ela faz depois disso aparece enquanto ela roda, como uma chamada de
+> EF Core ou de `HttpClient` dentro de um middleware terminal ou de um tratador de WebSocket. Uma
+> requisição que casa um endpoint aparece como em execução desde o momento em que o roteamento o
+> escolhe.
+>
+> Dois casos não funcionam assim. Um middleware terminal que roda antes de um `UseRouting` explícito
+> nunca chega ao roteamento, então essa requisição continua aparecendo só quando termina. E um
+> branch com `UseRouting` próprio falha antes o roteamento do app, porque os endpoints do branch não
+> estão mapeados lá: as requisições dele aparecem como `(unmatched)` enquanto rodam e terminam com o
+> template do endpoint do branch. Se esse endpoint estiver excluído com `WithoutNetApiFlowTracking()`,
+> a requisição pode aparecer enquanto roda. Ela nunca é gravada: a trace não é salva, nem as
+> etapas dela.
 
 Mensagem de erro é sanitizada e depois truncada em 300 caracteres, em toda saída: o dashboard, as
 ferramentas do MCP, o trace gravado, o log correlacionado e a tag `netapiflow.error.message` da
