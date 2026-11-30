@@ -171,7 +171,30 @@ internal sealed class FlowRecorder
         }
     }
 
-    public FlowTrace? CompleteTrace(string traceId, int? httpStatus, FlowStatus status, string? errorMessage, bool keep = true)
+    public void DiscardPublished(string traceId)
+    {
+        if (!TryCompleteTrace(traceId, out var trace) || trace is null)
+        {
+            return;
+        }
+
+        var endedAtUtc = DateTime.UtcNow;
+        TraceCompleted?.Invoke(new FlowTrace
+        {
+            TraceId = trace.TraceId,
+            Method = trace.Method,
+            RouteTemplate = trace.RouteTemplate,
+            Status = FlowStatus.Success,
+            StartedAt = trace.StartedAtUtc,
+            EndedAt = endedAtUtc,
+            DurationMicros = (long)(endedAtUtc - trace.StartedAtUtc).TotalMicroseconds,
+            SpanCount = 0,
+            Truncated = false,
+            Tags = trace.Tags,
+        });
+    }
+
+    public FlowTrace? CompleteTrace(string traceId, int? httpStatus, FlowStatus status, string? errorMessage)
     {
         if (!TryCompleteTrace(traceId, out var trace) || trace is null)
         {
@@ -195,17 +218,9 @@ internal sealed class FlowRecorder
             Tags = trace.Tags,
         };
 
-        if (keep)
-        {
-            RememberCompleted(result, trace.Spans);
-        }
-
+        RememberCompleted(result, trace.Spans);
         TraceCompleted?.Invoke(result);
-        if (keep)
-        {
-            TraceReadyForPersistence?.Invoke(result, trace.Spans);
-        }
-
+        TraceReadyForPersistence?.Invoke(result, trace.Spans);
         return result;
     }
 

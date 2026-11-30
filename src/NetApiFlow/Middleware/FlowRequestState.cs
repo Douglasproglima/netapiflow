@@ -61,7 +61,7 @@ internal sealed class FlowRequestState
 
     public bool Discarded { get; private set; }
 
-    public bool IsRecording => !_finished && (Opened || _reservationHeld);
+    public bool IsRecording => !_finished && !Discarded && (Opened || _reservationHeld);
 
     public void MarkFinished() => _finished = true;
 
@@ -140,6 +140,7 @@ internal sealed class FlowRequestState
             {
                 Discarded = true;
                 context.Items.Remove(FlowHttpContextItems.TraceStarted);
+                _recorder.DiscardPublished(TraceId);
                 return;
             }
 
