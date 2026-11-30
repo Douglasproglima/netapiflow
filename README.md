@@ -1135,8 +1135,8 @@ NetApiFlow never captures, under any configuration:
 > `UseRouting` fails the routing of the app first, because the branch endpoints are not mapped
 > there: its requests are listed as `(unmatched)` while they run and end with the template of the
 > endpoint of the branch. If that endpoint is excluded with `WithoutNetApiFlowTracking()`, the
-> request can show up as `(unmatched)` while it runs, with none of its steps. It is never recorded:
-> the trace is not stored.
+> request can show up as `(unmatched)` for an instant, between the two routings, with none of its
+> steps. It is never recorded: the trace is dropped when the branch routing matches it.
 
 Error messages are sanitized and then truncated to 300 characters, in every output: the dashboard,
 the MCP tools, the stored trace, correlated logs and the `netapiflow.error.message` tag on the

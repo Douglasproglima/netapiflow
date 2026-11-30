@@ -92,15 +92,5 @@
     ],
     "reason": "A request that no endpoint matches is published as soon as routing fails, so it is listed as running while a terminal middleware holds it, with the steps it opened. The published package listed it only when it ended.",
     "changelog": "is listed as running, as `(unmatched)`, as soon as routing fails"
-  },
-  {
-    "scenario": "slow-request-of-an-excluded-endpoint-in-a-nested-routing",
-    "aspect": "traces during",
-    "old": [],
-    "new": [
-      "GET (unmatched) Running steps=0"
-    ],
-    "reason": "A branch with its own UseRouting fails the routing of the app first, so the request is listed as (unmatched) while it runs, even when the endpoint of the branch is excluded. It carries none of its steps and is dropped when the endpoint is known, and the traces after the request are the same in both versions.",
-    "changelog": "the request can show up as `(unmatched)` while it runs, with none of its steps, and it is never recorded"
   }
 ]
