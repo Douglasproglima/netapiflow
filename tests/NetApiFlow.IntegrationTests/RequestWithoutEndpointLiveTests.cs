@@ -170,6 +170,27 @@ public class RequestWithoutEndpointLiveTests
     }
 
     [Fact]
+    public async Task RequestNoEndpointMatches_ThenAnEndpointExcludedByItsIdentityMatches_StartsNoStepOfIt()
+    {
+        var held = new HeldRequest();
+        await using var app = await PathBaseApp.StartAsync(new PathBaseSetup
+        {
+            AfterRouting = application => application.Map("/branch", branch =>
+            {
+                branch.UseRouting();
+                branch.UseEndpoints(endpoints => endpoints.MapGet("/healthz", (HttpContext context) => held.Hold(context)).WithoutNetApiFlowTracking());
+            }),
+        });
+
+        var request = app.GetAsync("/branch/healthz");
+        await held.Inside.Task.WaitAsync(Patience);
+
+        app.StartedSpans.ShouldBeEmpty();
+        app.Recorder.GetActiveTraces().ShouldBeEmpty();
+        await ReleaseAsync(held, request);
+    }
+
+    [Fact]
     public async Task RequestNoEndpointMatches_WithTwoHostsInTheProcess_AppearsOnlyInTheHostThatServesIt()
     {
         var held = new HeldRequest();
