@@ -100,8 +100,7 @@ it was drawn from. When the two disagree, this file is right.
   publishes the trace with the route `(unmatched)` when routing reported neither a match nor a
   failure (a terminal middleware that runs before an explicit `UseRouting`) and the full request
   path is traced, releases a reservation that was never used, closes the steps left open, and
-  completes the trace with its status, or without recording it when a branch endpoint turned out
-  to be excluded. `RequestTracingDecider` decides whether a request is traced,
+  completes the trace with its status. `RequestTracingDecider` decides whether a request is traced,
   from `IncludePaths`, `ExcludePaths` and the matched endpoint.
 - **`EndpointMatchedListener`**: observes the `Microsoft.AspNetCore.Routing.EndpointMatched` event
   of the `"Microsoft.AspNetCore"` `DiagnosticListener`. When `RequestTracingDecider` accepts the
@@ -113,8 +112,8 @@ it was drawn from. When the two disagree, this file is right.
   it finds the request through the `AsyncLocal` of `FlowTraceResolver` and publishes the reserved
   trace as `(unmatched)` if the full path is traced, so a terminal middleware or a WebSocket shows
   as running. A branch with its own `UseRouting` fails the routing of the app first, so the trace
-  is corrected to the template of the branch endpoint when it matches, or completed without being
-  recorded when that endpoint is excluded.
+  is corrected to the template of the branch endpoint when it matches, or dropped from the
+  recorder, with none of its steps, when that endpoint is excluded.
 - **`FlowActivityListener`**: bridges `System.Diagnostics.Activity` into `FlowRecorder`. Every
   `NetApiFlow.Step(...)` call becomes an `Activity`; this listener is the only place that decides,
   per span, whether to record it (`ActivityListener.Sample`). It takes no OpenTelemetry SDK

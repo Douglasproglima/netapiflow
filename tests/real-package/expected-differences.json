@@ -98,9 +98,9 @@
     "aspect": "traces during",
     "old": [],
     "new": [
-      "GET (unmatched) Running steps=1"
+      "GET (unmatched) Running steps=0"
     ],
-    "reason": "A branch with its own UseRouting fails the routing of the app first, so the request is listed as (unmatched) while it runs, even when the endpoint of the branch is excluded. The trace is not recorded in the end: the traces after the request are the same in both versions.",
-    "changelog": "the request can show up while it runs, and the trace and its steps are never recorded"
+    "reason": "A branch with its own UseRouting fails the routing of the app first, so the request is listed as (unmatched) while it runs, even when the endpoint of the branch is excluded. It carries none of its steps and is dropped when the endpoint is known, and the traces after the request are the same in both versions.",
+    "changelog": "the request can show up as `(unmatched)` while it runs, with none of its steps, and it is never recorded"
   }
 ]

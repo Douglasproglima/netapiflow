@@ -1153,8 +1153,8 @@ O NetApiFlow nunca captura, em nenhuma configuração:
 > branch com `UseRouting` próprio falha antes o roteamento do app, porque os endpoints do branch não
 > estão mapeados lá: as requisições dele aparecem como `(unmatched)` enquanto rodam e terminam com o
 > template do endpoint do branch. Se esse endpoint estiver excluído com `WithoutNetApiFlowTracking()`,
-> a requisição pode aparecer enquanto roda. Ela nunca é gravada: a trace não é salva, nem as
-> etapas dela.
+> a requisição pode aparecer como `(unmatched)` enquanto roda, sem nenhuma etapa dela. Ela nunca
+> é gravada: a trace não é salva.
 
 Mensagem de erro é sanitizada e depois truncada em 300 caracteres, em toda saída: o dashboard, as
 ferramentas do MCP, o trace gravado, o log correlacionado e a tag `netapiflow.error.message` da

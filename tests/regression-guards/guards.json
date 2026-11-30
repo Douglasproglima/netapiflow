@@ -2522,5 +2522,16 @@
       "test": "NetApiFlow.IntegrationTests.RequestWithoutEndpointLiveTests.RequestNoEndpointMatches_AfterRoutingFailed_IsVisibleWhileItRuns"
     },
     "job": "build-test"
+  },
+  {
+    "id": "73-excluded-nested-endpoint-starts-no-step",
+    "defect": "A request published as (unmatched) when routing failed, whose branch endpoint turned out to be excluded, kept recording its steps (Flow.Step, EF Core, HttpClient) in the live trace and in the SSE until it ended",
+    "fixedIn": "#556",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.RequestWithoutEndpointLiveTests.RequestNoEndpointMatches_ThenAnEndpointExcludedByItsIdentityMatches_StartsNoStepOfIt"
+    },
+    "job": "build-test"
   }
 ]
