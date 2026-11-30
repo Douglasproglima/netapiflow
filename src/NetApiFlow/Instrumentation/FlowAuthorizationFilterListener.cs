@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc.Diagnostics;
 using Microsoft.Extensions.Logging;
+using NetApiFlow.Recording;
 
 namespace NetApiFlow.Instrumentation;
 
@@ -19,13 +20,15 @@ internal sealed partial class FlowAuthorizationFilterListener
     private const string AfterEventName = "Microsoft.AspNetCore.Mvc.AfterOnAuthorization";
 
     private readonly ConcurrentDictionary<(string TraceId, object Filter), FlowStep> _pendingSteps = new();
+    private readonly FlowRecorder _recorder;
     private readonly ILogger<FlowAuthorizationFilterListener> _logger;
     private IDisposable? _allListenersSubscription;
     private IDisposable? _listenerSubscription;
     private volatile bool _disposed;
 
-    public FlowAuthorizationFilterListener(ILogger<FlowAuthorizationFilterListener> logger)
+    public FlowAuthorizationFilterListener(FlowRecorder recorder, ILogger<FlowAuthorizationFilterListener> logger)
     {
+        _recorder = recorder;
         _logger = logger;
     }
 
@@ -129,10 +132,12 @@ internal sealed partial class FlowAuthorizationFilterListener
 
     private void OnBefore(BeforeAuthorizationFilterOnAuthorizationEventData data)
     {
-        if (Flow.CurrentTraceId is not { } traceId)
+        if (FlowTraceResolver.ForCurrentActivity() is not { IsRecording: true } request || !request.RecordsTo(_recorder))
         {
             return;
         }
+
+        var traceId = request.TraceId;
 
         var step = Flow.Step("AuthorizationFilters", data.Filter.GetType().Name, ComponentType.Service);
         if (step.IsNoOp)

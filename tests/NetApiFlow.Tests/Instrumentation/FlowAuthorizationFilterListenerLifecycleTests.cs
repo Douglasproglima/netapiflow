@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using NetApiFlow.Instrumentation;
+using NetApiFlow.Recording;
 using Shouldly;
 using Xunit;
 
@@ -8,7 +10,7 @@ namespace NetApiFlow.Tests.Instrumentation;
 public class FlowAuthorizationFilterListenerLifecycleTests
 {
     private static FlowAuthorizationFilterListener CreateSubject() =>
-        new(NullLogger<FlowAuthorizationFilterListener>.Instance);
+        new(new FlowRecorder(Options.Create(new NetApiFlowOptions())), NullLogger<FlowAuthorizationFilterListener>.Instance);
 
     [Fact]
     public void Constructor_WithoutStart_DoesNotSubscribe()
