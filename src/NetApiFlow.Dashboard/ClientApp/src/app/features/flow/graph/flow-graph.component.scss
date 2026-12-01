@@ -271,7 +271,7 @@
   --flow-graph-node-tint: transparent;
   --flow-graph-node-stroke: var(--naf-idle);
   --flow-graph-node-color: var(--naf-idle);
-  --flow-graph-node-text: var(--naf-idle);
+  --flow-graph-node-text: var(--naf-text-muted);
 
   .flow-graph__node-rect {
     stroke: var(--naf-idle);
@@ -282,7 +282,7 @@
   }
 
   .flow-graph__node-state {
-    color: var(--naf-idle);
+    color: var(--naf-text-muted);
   }
 }
 
