@@ -2533,5 +2533,27 @@
       "test": "NetApiFlow.IntegrationTests.RequestWithoutEndpointLiveTests.RequestNoEndpointMatches_ThenAnEndpointExcludedByItsIdentityMatches_StartsNoStepOfIt"
     },
     "job": "build-test"
+  },
+  {
+    "id": "73-steps-without-the-server-activity",
+    "defect": "With ClearProviders() and no OpenTelemetry nothing creates the server Activity, and NetApiFlow recorded every trace with no step, so a NetApiFlow.Testing assertion passed without looking at anything",
+    "fixedIn": "#571",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.StepsWithoutTheServerActivityTests.TestServerRequest_WhateverTheLogProviders_RecordsTheEndpointStepAndTheManualStep"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-testing-assertions-with-silent-logs",
+    "defect": "With silent logs ShouldHaveCalled failed, and ShouldNeverCall, ShouldCallAtMost and ShouldHaveNoErrors passed without a step to look at",
+    "fixedIn": "#571",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.FlowTraceAssertionsWithSilentLogsTests.ShouldNeverCall_ForAStepOfARequestWithSilentLogs_Fails"
+    },
+    "job": "build-test"
   }
 ]
