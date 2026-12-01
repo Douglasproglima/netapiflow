@@ -242,6 +242,45 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
 
     As frases vêm da 73.1 e da 73.2, da 73.3, da 73.6, da 73.7 e da Fase 74, nessa ordem. A Fase 75 (o teclado e a demo) não
     está no parágrafo, e entra se o dono quiser.
+
+    **RASCUNHO da lista "check these first", em inglês, no tom da página da `v0.6.0`.** Pedido da auditoria, para o dono
+    aprovar junto com a abertura. Cada linha diz o que mudou e o que a pessoa faz. As três últimas são texto provisório, que
+    a Planejadora reescreve quando a tarefa delas entrar:
+
+    > **If you update from 0.6.0, check these first:**
+    >
+    > - **The startup warning about a `FallbackPolicy` has a new `EventName` and `EventId`.** It is now
+    >   `DashboardWouldBeChallenged`, and it names the challenge of your authentication scheme (a 302 with cookies, a 401
+    >   with JWT bearer) instead of saying "answers 401". Update any log filter or alert that matches the old name or id.
+    > - **A re-executed request keeps its own route, and an unhandled exception keeps its real status.** A request that
+    >   `UseExceptionHandler` or `UseStatusCodePagesWithReExecute` answers is recorded with the route of the original
+    >   request: a `GET /boom` that throws is `GET /boom`, not `GET /error`, and a URL that no endpoint matches is
+    >   `(unmatched)`. An exception that nothing handles in Production is recorded with the status the server sends, 500 or
+    >   the status of a `BadHttpRequestException` such as 413, and no longer 200. Check filters and alerts built on the old
+    >   route or status. Traces you already stored keep the old values.
+    > - **The method filter of the PostgreSQL and SQL Server stores now uses the index.** A method stored in upper or lower
+    >   case still matches a filter in any case. A method stored in mixed case, such as `Get`, matches only a filter written
+    >   the same way. Kestrel records methods in upper case, so this only touches a custom method written in mixed case.
+    > - **A request that no endpoint matches shows up live.** A terminal middleware or a WebSocket request is listed as
+    >   running, as `(unmatched)`, as soon as routing fails, and no longer only when it ends. If you read the SSE stream or
+    >   use an `IFlowEventListener`, a request to an excluded endpoint inside a branch with its own `UseRouting` can now
+    >   send a `TraceStarted` and a `TraceCompleted` (`Success`, no spans) with no `TracePersisted`. Count executions by
+    >   `TracePersisted` or by the REST API, not by `TraceCompleted`.
+    > - **The cost numbers published with 0.6.0 were too low.** The benchmark host had no logging provider, so ASP.NET Core
+    >   created no request `Activity` and no step was recorded. The table in the README was measured again with the steps
+    >   recorded. Use the new numbers. *(Provisional until Phase 74.)*
+    > - **Steps are now recorded when your app clears its logging providers.** If your integration tests call
+    >   `ClearProviders()` and use no OpenTelemetry, NetApiFlow now records the steps of their requests. An assertion that
+    >   passed because nothing was recorded, such as `ShouldNeverCall`, `ShouldCallAtMost` or `ShouldHaveNoErrors`, can fail
+    >   now, and that failure is real. *(Provisional until task 73.7.)*
+    > - **A step the client cancels is `Cancelled`, not `Error`.** When the client aborts the request, a step that ends with
+    >   an `OperationCanceledException` is recorded as `Cancelled` and sent on the stream as `SpanCompleted`, not
+    >   `SpanFailed`, and the error count of its component no longer counts it. An `HttpClient` that runs out of its own
+    >   timeout is still an `Error`. Update anything that counted `SpanFailed`, or the error rate of a component, to catch
+    >   client cancellations. *(Provisional until task 73.6.)*
+
+    As linhas vêm da #541, da #551, da #554, da #556, da D-340, da 73.7 e da 73.6, nessa ordem. A da #551 junta o item 52 e o
+    45, porque os dois mudam o que uma trace já gravada mostra.
 18. **O site, no mesmo dia,** numa PR no `netapiflow-site` que a auditoria mergeia. O passo da Fase 76 roda verde contra a `0.7.0`
     recém-publicada. O texto do custo muda se a Fase 74 mudou a frase do README (D-334). A demo do site é refeita das fixtures
     da tag, que a 75.3 mudou, como na Tarefa 62.4.
