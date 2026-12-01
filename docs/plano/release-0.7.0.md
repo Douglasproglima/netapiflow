@@ -137,8 +137,8 @@ registro.
 **O CI cobre, e é só conferir:** o job `real-package / comparison` do mesmo run. O log diz quantos cenários rodaram e quantas
 diferenças apareceram, e toda diferença tem de estar no `tests/real-package/expected-differences.json`, com a frase dela no
 `CHANGELOG.md`. **Os números no corte:** os do `expected-differences.json` do commit do corte. A conta de hoje, que é
-projeção: a #556 deixa 20 cenários e 9 diferenças, e a 73.7 e a 73.6 devem acrescentar um cenário e uma diferença cada, o que
-daria 22 e 11. O que vale é o arquivo do corte e o log do job. O `comparison` roda só no `net10.0`.
+projeção: a #556 deixou 20 cenários e 8 diferenças (o `SUMMARY` do job no run `46570260093`), e a 73.7 e a 73.6 devem
+acrescentar um cenário e uma diferença cada, o que daria 22 e 10. O que vale é o arquivo do corte e o log do job. O `comparison` roda só no `net10.0`.
 
 ### 6. O board da Miro
 
@@ -281,12 +281,13 @@ merge.
 | #546 | `c220b38` | Nada | O `SQLitePCLRaw.bundle_e_sqlite3` dos testes do EF Core 8 sobe para `2.1.14`. Não é piso, porque só existe em teste | Nada | Nada |
 | #551 | `0826758` | Nada. A resposta ao usuário não muda (D-241) | **O `UseExceptionHandler` e o `UseStatusCodePagesWithReExecute`.** A reexecução grava a rota da requisição original, e o 500 sem tratador em `Production` grava o status que o servidor envia (itens 52 e 45). O MCP muda só no valor (`routeTemplate` e `httpStatus`), com a mesma forma | **O `PathBase` com reexecução.** A PR não o comparou com a `0.6.0`. A auditoria mediu com o `0.7.0-audit.4`, sem regressão. Ficaram sem comparação o IIS in-process, o HTTP.sys e o `UseRouting` repetido | Três cenários e uma variante novos no `comparison`: o `/boom` sob o tratador de exceção, o `/gone` sob a página de status e o 500 sem tratador, na variante `production-open-dashboard`. Sete diferenças no `expected-differences.json` e três guardas |
 | #554 | `d47223f` | **O `/flow/mcp` em `Production`.** O item 44 fechou sem código (D-333). A auditoria mediu só o MCP, sem o painel, com o `0.7.0-audit.6`: igual à `0.6.0` e ao README (D-335) | **Dois hosts no mesmo processo** (`WebApplicationFactory` e `NetApiFlow.Testing`): o listener do `SqlClient` e o do filtro de autorização agem só na requisição do próprio host (item 47), medido pela auditoria com o `0.7.0-audit.5`. **Os storages:** o filtro por método, o último sucesso de uma rota e o mapa de arquitetura comparam o método por uma lista de três formas e usam o índice (item 48). Um método gravado em caixa mista deixa de casar com um filtro em outra caixa | Nada | Testes de dois hosts, de `WeakReference` (item 53) e dos storages. Três guardas novas, e o 48 sem guarda, por ser defeito de desempenho (D-266). Nenhum cenário novo no `comparison`, que roda um processo por app |
+| #556 | `ca47b7e` | Nada. A resposta ao usuário e as regras de acesso não mudam | **O roteamento do ASP.NET Core como fonte.** O `RoutingFailureListener` ouve a métrica `aspnetcore.routing.match_attempts`, só a do `IMeterFactory` do próprio host, e um teste nos dois TFMs e no runtime 11 falha se a medição de `failure` parar de chegar (é contrato de terceiro). Dois hosts no mesmo processo, testados. O roteamento aninhado: o endpoint rastreado do branch termina com o template real, e o excluído é descartado sem passo e sem gravação (item 51, D-330) | **O `PathBase`:** a requisição sem endpoint sob `PathBase` também aparece ao vivo (teste de host real), e a decisão continua pelo caminho completo. IIS e HTTP.sys não foram comparados | O `comparison` termina com 20 cenários e 8 diferenças, a do terminal lento nova, e dois cenários novos de roteamento aninhado sem diferença. As guardas são `73-request-without-endpoint-live` e `73-excluded-nested-endpoint-starts-no-step`. A auditoria conferiu com o `0.7.0-audit.9`, com um `IFlowEventListener` no SSE |
 | #566 | `bc532a5` | Nada | Nada | Nada | Nada no CI, porque o benchmark não roda nele. O host de `tests/NetApiFlow.Benchmarks` passa a gravar os passos pelo caso típico (um provedor de log ligado só no `Critical`, que não escreve nada) e falha no `GlobalSetup` se a trace tiver menos passos que o esperado: o `Simple` com 1, o `Nested` com 5 (D-340 e D-342). O `Fase59DesempenhoVerification` leva o mesmo provedor |
 | `netapiflow-site#3` | `1306c3c` | Nada | Nada | Nada | **O primeiro CI do site** (Fase 76, outro repositório): o quick start das duas páginas compilado num projeto novo, nos dois TFMs, com o pacote do nuget.org sem versão. Roda em toda PR, no `push` da `main`, toda segunda e à mão. Não é obrigatório, porque a `main` do site não tem proteção |
 
 **As PRs só de documentação não mudam nenhuma das quatro:** #530, #532 a #536, #539, #544, #547, #549, #550, #552, #553,
 #555, #557 a #560.
 
-**O que vem:** a 73.3 (a métrica do roteamento, o roteamento aninhado e dois hosts), a 73.7 (os
+**O que vem:** a 73.7 (os
 passos sem a `Activity` do servidor e o cenário com o log calado no `comparison`), a 73.6 (o span `Cancelled`, o SSE, a
 contagem por componente e o MCP) e as Fases 74 e 75 (os cenários de benchmark, o sample e as fixtures da demo).
