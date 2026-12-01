@@ -396,6 +396,7 @@ black-and-white printout.
 | ⚠ Slow | Finished without error, at or above the configured slow threshold |
 | ✕ Error | Finished with an exception, or a descendant step failed |
 | ∅ Not executed | The blueprint expected this step, but the request finished without reaching it (e.g. an early return, a short-circuited branch) |
+| ⊘ Cancelled | The client aborted the request and the step stopped with an `OperationCanceledException`. It is not counted as an error |
 
 The blueprint of a trace is the last successful execution of the same method and route that started
 before it. A trace is never drawn with steps that only a later execution ran, so an old trace looks
@@ -413,7 +414,12 @@ e.g. "30% of the time (55 ms of 183 ms) is not covered by any recorded step." Th
 union of every step's `[startedAt, endedAt)` interval, not a naive sum of durations, so a nested
 step or two parallel branches of a `Task.WhenAll` never get counted twice.
 
-The same six states are listed in a fixed legend in the bottom-left corner of the canvas, so you
+A step is only drawn as Cancelled when something tells NetApiFlow that it was cancelled: the `Endpoint`
+step, the outbound HTTP and database steps, and a manual step on which you call `MarkError` with the
+`OperationCanceledException`. A manual step you only dispose, without `MarkError`, is still recorded as
+Completed, as the note after the `Flow.Step` example says.
+
+The same seven states are listed in a fixed legend in the bottom-left corner of the canvas, so you
 never have to recall what an icon means. The bottom-right corner has zoom in, zoom out and "fit to
 screen" buttons plus the current zoom percentage. Wheel, drag and pinch keep working as before.
 The buttons just make the same zoom reachable without a gesture.
