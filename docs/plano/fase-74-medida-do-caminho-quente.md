@@ -22,7 +22,12 @@ README e a do site (D-334).
   não pagar o I/O do console, que foi o motivo do `ClearProviders()` (linha 19 do `docs/benchmarks/0.6.0.md`), o harness usa
   um provedor de log que diz `Enabled` no `Critical` e não escreve nada. O logger ligado faz o ASP.NET Core criar a
   `Activity`, sem custo de escrita.
-- **O caminho da 73.7**, sem a `Activity` do servidor (um app com o log calado), vira uma linha à parte.
+- **O caminho da 73.7**, sem a `Activity` do servidor (um app com o log calado), vira uma linha à parte. A 73.7 entrou
+  pela #571 (`fe0eca2`), e esse caminho agora grava passos, então a 74.0 mede **as duas linhas** (pedido da auditoria,
+  01/12/2026). O que a #571 já mostrou, só no caso típico, no harness da #566: a alocação por requisição ficou igual antes
+  e depois (`net10.0` `Simple` 11,08 KB e `Nested` 17,78 KB; `net8.0` de 11,58 a 11,61 KB e de 19,22 a 19,23 KB). A
+  auditoria trocou a medição de tempo dessa PR por essa checagem, porque o tempo oscilou até 6x de uma rodada a outra na
+  máquina. O caminho sem a `Activity` ninguém mediu ainda.
 - **A PR do harness**, que vem antes da 73.7, prova os passos pelo caso típico. A checagem confere o `Simple` com 1 passo (o
   `Endpoint` automático do Minimal API, que o `CaptureMinimalApiEndpoints` grava por padrão) e o `Nested` com 5 (os quatro
   `Flow.Step` e o `Endpoint`). O `Simple` não é "sem passo": ele também deixou de gravar a etapa automática na `0.6.0`.
@@ -93,7 +98,8 @@ A `0.7.0` **não quebra a API pública** (D-320). Nenhuma tarefa daqui acrescent
    lock e itens na fila do thread pool) e o `MemoryDiagnoser`. Dois cenários existem por causa da Fase 73 (D-334): uma
    requisição sem endpoint casado, porque a 73.3 publica a trace na falha do roteamento, e a variante com um ouvinte de
    métricas do usuário ligado, porque a 73.3 liga o contador do roteamento. A D-331 mediu os dois só com uma requisição por
-   vez.
+   vez. **Cada cenário em duas linhas** (D-342): o caso típico, com a `Activity` do servidor, e o app com o log calado, sem
+   ela, que a 73.7 passou a gravar.
 2. O que se mede: o custo por requisição e a vazão com N em paralelo, a contenção do `FlowRecorder`
    (`ConcurrentDictionary` e `Channel`) e se a fila de gravação (1000) enche e descarta a partir de que carga.
 3. **O mesmo roteiro contra o pacote publicado `0.6.0`** (e contra a `0.5.3` quando a comparação ajudar), para a Planejadora
