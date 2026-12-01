@@ -137,8 +137,8 @@ registro.
 **O CI cobre, e é só conferir:** o job `real-package / comparison` do mesmo run. O log diz quantos cenários rodaram e quantas
 diferenças apareceram, e toda diferença tem de estar no `tests/real-package/expected-differences.json`, com a frase dela no
 `CHANGELOG.md`. **Os números no corte:** os do `expected-differences.json` do commit do corte. A conta de hoje, que é
-projeção: a #556 deixou 20 cenários e 8 diferenças (o `SUMMARY` do job no run `46570260093`), e a 73.7 e a 73.6 devem
-acrescentar um cenário e uma diferença cada, o que daria 22 e 10. O que vale é o arquivo do corte e o log do job. O `comparison` roda só no `net10.0`.
+projeção: a #571 (73.7) deixou 21 cenários e 9 diferenças (o corpo da PR, no run `46736134215`, e a conferência da
+auditoria), e a 73.6 deve acrescentar um cenário e uma diferença, o que daria 22 e 10. O que vale é o arquivo do corte e o log do job. O `comparison` roda só no `net10.0`.
 
 ### 6. O board da Miro
 
@@ -242,6 +242,48 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
 
     As frases vêm da 73.1 e da 73.2, da 73.3, da 73.6, da 73.7 e da Fase 74, nessa ordem. A Fase 75 (o teclado e a demo) não
     está no parágrafo, e entra se o dono quiser.
+
+    **RASCUNHO da lista "check these first", em inglês, no tom da página da `v0.6.0`.** Pedido da auditoria, para o dono
+    aprovar junto com a abertura. Cada linha diz o que mudou e o que a pessoa faz. A do custo e a da 73.6 são texto
+    provisório, que a Planejadora reescreve quando a Fase 74 e a 73.6 entrarem. A da 73.7 ficou definitiva com a #571
+    (`fe0eca2`), e diz também que nada muda para quem mantém o log ou usa o OpenTelemetry (pedido da auditoria, 01/12/2026):
+
+    > **If you update from 0.6.0, check these first:**
+    >
+    > - **The startup warning about a `FallbackPolicy` has a new `EventName` and `EventId`.** It is now
+    >   `DashboardWouldBeChallenged`, and it names the challenge of your authentication scheme (a 302 with cookies, a 401
+    >   with JWT bearer) instead of saying "answers 401". Update any log filter or alert that matches the old name or id.
+    > - **A re-executed request keeps its own route, and an unhandled exception keeps its real status.** A request that
+    >   `UseExceptionHandler` or `UseStatusCodePagesWithReExecute` answers is recorded with the route of the original
+    >   request: a `GET /boom` that throws is `GET /boom`, not `GET /error`, and a URL that no endpoint matches is
+    >   `(unmatched)`. An exception that nothing handles in Production is recorded with the status the server sends, 500 or
+    >   the status of a `BadHttpRequestException` such as 413, and no longer 200. Check filters and alerts built on the old
+    >   route or status. Traces you already stored keep the old values.
+    > - **The method filter of the PostgreSQL and SQL Server stores now uses the index.** A method stored in upper or lower
+    >   case still matches a filter in any case. A method stored in mixed case, such as `Get`, matches only a filter written
+    >   the same way. Kestrel records methods in upper case, so this only touches a custom method written in mixed case.
+    > - **A request that no endpoint matches shows up live.** A terminal middleware or a WebSocket request is listed as
+    >   running, as `(unmatched)`, as soon as routing fails, and no longer only when it ends. If you read the SSE stream or
+    >   use an `IFlowEventListener`, a request to an excluded endpoint inside a branch with its own `UseRouting` can now
+    >   send a `TraceStarted` and a `TraceCompleted` (`Success`, no spans) with no `TracePersisted`. Count executions by
+    >   `TracePersisted` or by the REST API, not by `TraceCompleted`.
+    > - **The cost numbers published with 0.6.0 were too low.** The benchmark host had no logging provider, so ASP.NET Core
+    >   created no request `Activity` and no step was recorded. The table in the README was measured again with the steps
+    >   recorded. Use the new numbers. *(Provisional until Phase 74.)*
+    > - **Steps are now recorded when your app clears its logging providers.** With `ClearProviders()` and no OpenTelemetry,
+    >   ASP.NET Core creates no request `Activity`, and 0.6.0 recorded those requests with no step at all, so the dashboard
+    >   showed empty traces. NetApiFlow now records their steps. If your app keeps its logging providers or uses
+    >   OpenTelemetry, nothing changes for you. If your integration tests clear the providers, an assertion that passed
+    >   because nothing was recorded, such as `ShouldNeverCall`, `ShouldCallAtMost` or `ShouldHaveNoErrors`, can fail now,
+    >   and that failure is real.
+    > - **A step the client cancels is `Cancelled`, not `Error`.** When the client aborts the request, a step that ends with
+    >   an `OperationCanceledException` is recorded as `Cancelled` and sent on the stream as `SpanCompleted`, not
+    >   `SpanFailed`, and the error count of its component no longer counts it. An `HttpClient` that runs out of its own
+    >   timeout is still an `Error`. Update anything that counted `SpanFailed`, or the error rate of a component, to catch
+    >   client cancellations. *(Provisional until task 73.6.)*
+
+    As linhas vêm da #541, da #551, da #554, da #556, da D-340, da 73.7 e da 73.6, nessa ordem. A da #551 junta o item 52 e o
+    45, porque os dois mudam o que uma trace já gravada mostra.
 18. **O site, no mesmo dia,** numa PR no `netapiflow-site` que a auditoria mergeia. O passo da Fase 76 roda verde contra a `0.7.0`
     recém-publicada. O texto do custo muda se a Fase 74 mudou a frase do README (D-334). A demo do site é refeita das fixtures
     da tag, que a 75.3 mudou, como na Tarefa 62.4.
@@ -257,7 +299,8 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
 
 ## O que a Planejadora não conferiu
 
-O `release.yml` rodando com os serviços de banco, que só roda na tag. O workflow do site, que ainda não existe (Fase 76). A
+O `release.yml` rodando com os serviços de banco, que só roda na tag. O workflow do site, que entrou na Fase 76 e só roda
+contra a `0.7.0` depois da publicação. A
 política do Trusted Publishing. Os portões 1, 2, 3 e 8, que dependem de fases abertas.
 
 ## Anexo: o que cada PR da `0.7.0` muda nas matrizes do D-318
@@ -283,6 +326,7 @@ merge.
 | #554 | `d47223f` | **O `/flow/mcp` em `Production`.** O item 44 fechou sem código (D-333). A auditoria mediu só o MCP, sem o painel, com o `0.7.0-audit.6`: igual à `0.6.0` e ao README (D-335) | **Dois hosts no mesmo processo** (`WebApplicationFactory` e `NetApiFlow.Testing`): o listener do `SqlClient` e o do filtro de autorização agem só na requisição do próprio host (item 47), medido pela auditoria com o `0.7.0-audit.5`. **Os storages:** o filtro por método, o último sucesso de uma rota e o mapa de arquitetura comparam o método por uma lista de três formas e usam o índice (item 48). Um método gravado em caixa mista deixa de casar com um filtro em outra caixa | Nada | Testes de dois hosts, de `WeakReference` (item 53) e dos storages. Três guardas novas, e o 48 sem guarda, por ser defeito de desempenho (D-266). Nenhum cenário novo no `comparison`, que roda um processo por app |
 | #556 | `ca47b7e` | Nada. A resposta ao usuário e as regras de acesso não mudam | **O roteamento do ASP.NET Core como fonte.** O `RoutingFailureListener` ouve a métrica `aspnetcore.routing.match_attempts`, só a do `IMeterFactory` do próprio host, e um teste nos dois TFMs e no runtime 11 falha se a medição de `failure` parar de chegar (é contrato de terceiro). Dois hosts no mesmo processo, testados. O roteamento aninhado: o endpoint rastreado do branch termina com o template real, e o excluído é descartado sem passo e sem gravação (item 51, D-330) | **O `PathBase`:** a requisição sem endpoint sob `PathBase` também aparece ao vivo (teste de host real), e a decisão continua pelo caminho completo. IIS e HTTP.sys não foram comparados | O `comparison` termina com 20 cenários e 8 diferenças, a do terminal lento nova, e dois cenários novos de roteamento aninhado sem diferença. As guardas são `73-request-without-endpoint-live` e `73-excluded-nested-endpoint-starts-no-step`. A auditoria conferiu com o `0.7.0-audit.9`, com um `IFlowEventListener` no SSE |
 | #566 | `bc532a5` | Nada | Nada | Nada | Nada no CI, porque o benchmark não roda nele. O host de `tests/NetApiFlow.Benchmarks` passa a gravar os passos pelo caso típico (um provedor de log ligado só no `Critical`, que não escreve nada) e falha no `GlobalSetup` se a trace tiver menos passos que o esperado: o `Simple` com 1, o `Nested` com 5 (D-340 e D-342). O `Fase59DesempenhoVerification` leva o mesmo provedor |
+| #571 | `fe0eca2` | Nada | **O app sem a `Activity` do servidor** (item 78, D-341). Com `ClearProviders()` e sem OpenTelemetry, a `0.6.0` gravava a trace sem passo nenhum. Agora a requisição sem trace id W3C fica com o que nasce no fluxo dela, e com a `Activity` do servidor nada muda. Um teste grava o `HttpClient` em `Development` com o log calado. A auditoria conferiu com o `0.7.0-audit.10`, nos dois TFMs, com e sem `ClearProviders()`: lambda, method group e SQL real no PostgreSQL com o Npgsql gravam o mesmo que com o log ligado. O `SqlClient` com o log calado não foi provado. Dois hosts no mesmo processo ficam com a guarda de antes, sem teste novo com o log calado | Nada. A PR não comparou `PathBase`, IIS nem HTTP.sys com o log calado | Um cenário novo no `comparison`, `steps-of-a-request-with-silent-logs`: a `0.6.0` lista a requisição presa com `steps=0`, e o build com `steps=1`. Ficam 21 cenários e 9 diferenças. As guardas são `73-steps-without-the-server-activity` e `73-testing-assertions-with-silent-logs`. A alocação por requisição do benchmark, no caso típico, não mudou, e a auditoria trocou a medição de tempo por essa checagem |
 | `netapiflow-site#3` | `1306c3c` | Nada | Nada | Nada | **O primeiro CI do site** (Fase 76, outro repositório): o quick start das duas páginas compilado num projeto novo, nos dois TFMs, com o pacote do nuget.org sem versão. Roda em toda PR, no `push` da `main`, toda segunda e à mão. Não é obrigatório, porque a `main` do site não tem proteção |
 
 **As PRs só de documentação não mudam nenhuma das quatro:** #530, #532 a #536, #539, #544, #547, #549, #550, #552, #553,
