@@ -1,6 +1,6 @@
 # Fase 73: a verdade do fluxo (D-320, grupo A da `0.7.0`)
 
-**Estado (30/11/2026):** liberada pelo dono, depois de a auditoria fechar a Fase 72 (D-326, D-329). A Executora parte do `develop`
+**Estado (01/12/2026):** liberada pelo dono, depois de a auditoria fechar a Fase 72 (D-326, D-329). A Executora parte do `develop`
 em `f38c899`. A 73.1 e a 73.2 entraram no `develop` pela #551 (`0826758`), e o tempo do caminho quente delas se mede na
 PR da 73.3 (D-331). A 73.4 entrou no `develop` pela #554 (`d47223f`), e o item 44 fechou como aceito e documentado
 (D-333). O relatório da 73.5 chegou, e o item 46 entra na `0.7.0` como Tarefa 73.6 (D-332). A Planejadora revisou a #551 e a
@@ -8,7 +8,8 @@ PR da 73.3 (D-331). A 73.4 entrou no `develop` pela #554 (`d47223f`), e o item 4
 a 73.3 e a 73.6, mais o critério da fase inteira. A #556 (73.3) voltou à Executora com uma mudança pedida pela auditoria:
 uma trace descartada para de gravar passos, porque no caso 4(b) o passo do endpoint excluído saía ao vivo no SSE (D-340).
 O item 78 do roadmap (sem a `Activity` do servidor, nenhum passo é gravado) entra como Tarefa 73.7, por exceção do dono ao
-congelamento (D-341). A fila da Executora: a mudança da #556, a PR só de teste que conserta o harness, a 73.7 e a 73.6.
+congelamento (D-341). A mudança da #556 entrou (`ca47b7e`), a PR do harness também (#566, `bc532a5`), e a 73.7 entrou pela
+#571 (`fe0eca2`), conferida pela auditoria com o `0.7.0-audit.10`. Falta a 73.6, a última tarefa da fase, com a Executora.
 
 O NetApiFlow existe para mostrar o caminho certo de cada requisição. Oito defeitos antigos, todos de antes da `0.6.0`
 (nenhum é regressão dela), fazem a tela mostrar algo errado: a rota do `/boom` aparece como `GET /error 500`, o 500 de
