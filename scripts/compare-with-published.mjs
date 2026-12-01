@@ -41,6 +41,8 @@ export const SCENARIOS = [
   { id: 'exclude-paths-under-a-path-base', variant: 'pathbase', requests: ['/health', '/orders/1'] },
   { id: 'trace-id-header-in-production', variant: 'production', requests: ['/orders/1'] },
   { id: 'slow-request-in-a-terminal-middleware', variant: 'default', hold: '/terminal' },
+  { id: 'slow-request-in-a-nested-routing', variant: 'default', hold: '/nested/held' },
+  { id: 'slow-request-of-an-excluded-endpoint-in-a-nested-routing', variant: 'default', hold: '/nested/excluded-held' },
   {
     id: 'requests-that-share-a-traceparent',
     variant: 'default',

@@ -75,7 +75,7 @@ if (reExecutesExceptions)
 
 app.UseStaticFiles(new StaticFileOptions { FileProvider = new InMemoryFiles("site.css", "body { color: black; }") });
 
-app.Map("/terminal", branch => branch.Run(async context =>
+async Task HoldAsync(HttpContext context)
 {
     var gate = Gates.Of("terminal");
     using (Flow.Step("TerminalWork", "Hold"))
@@ -85,7 +85,19 @@ app.Map("/terminal", branch => branch.Run(async context =>
     }
 
     await context.Response.WriteAsync("done");
-}));
+}
+
+app.Map("/terminal", branch => branch.Run(HoldAsync));
+
+app.Map("/nested", branch =>
+{
+    branch.UseRouting();
+    branch.UseEndpoints(endpoints =>
+    {
+        endpoints.MapGet("/held", HoldAsync);
+        endpoints.MapGet("/excluded-held", HoldAsync).WithoutNetApiFlowTracking();
+    });
+});
 
 app.UseNetApiFlowDashboard();
 app.MapControllers();

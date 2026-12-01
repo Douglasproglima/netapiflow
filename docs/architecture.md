@@ -11,8 +11,10 @@ exist when the optional package is installed.
 flowchart TD
     USER("User's API<br/>incoming HTTP request") --> MW["NetApiFlowMiddleware<br/>reserves the trace"]
     MW -- routing raises EndpointMatched --> EML["EndpointMatchedListener<br/>publishes it if the route is traced"]
+    MW -- routing reports a failed match --> RFL["RoutingFailureListener<br/>publishes it as (unmatched)"]
     MW -- TryReserveTrace --> REC["FlowRecorder<br/>active and recently completed traces"]
     EML -- PublishReserved --> REC
+    RFL -- PublishReserved --> REC
     DRV["Native sources (ExternalSources)<br/>HttpClient, Npgsql, SqlClient"] -- Activity --> AL["FlowActivityListener<br/>samples each span"]
     STEPS["Steps<br/>NetApiFlow.Step, MediatR behavior, EF Core interceptor"] -- Activity --> AL
     AL -- TryAddSpan, CompleteSpan --> REC
@@ -37,6 +39,7 @@ sequenceDiagram
     participant Client
     participant MW as NetApiFlowMiddleware
     participant EML as EndpointMatchedListener
+    participant RFL as RoutingFailureListener
     participant Code as Your code<br/>(Step, MediatR, EF Core)
     participant AL as FlowActivityListener
     participant REC as FlowRecorder
@@ -48,11 +51,19 @@ sequenceDiagram
     Client->>MW: HTTP request
     MW->>REC: TryReserveTrace(traceId)
     Note over MW,REC: Reserved but not visible yet. Route is "(unmatched)"
-    MW->>EML: next(), routing raises EndpointMatched
-    opt RequestTracingDecider accepts the route
-        EML->>REC: PublishReserved(traceId, routeTemplate)
-        REC-->>EP: TraceStarted
-        Note over EML: For a Minimal API endpoint, it also opens the Endpoint step
+    alt routing matches an endpoint
+        MW->>EML: next(), routing raises EndpointMatched
+        opt RequestTracingDecider accepts the route
+            EML->>REC: PublishReserved(traceId, routeTemplate)
+            REC-->>EP: TraceStarted
+            Note over EML: For a Minimal API endpoint, it also opens the Endpoint step
+        end
+    else routing matches nothing
+        MW->>RFL: next(), routing reports match_status failure
+        opt the full path is traced
+            RFL->>REC: PublishReserved(traceId, "(unmatched)")
+            REC-->>EP: TraceStarted
+        end
     end
     MW->>Code: next() reaches the endpoint
     loop each step
@@ -86,7 +97,8 @@ it was drawn from. When the two disagree, this file is right.
 
 - **`NetApiFlowMiddleware`**: reserves a trace at the start of each request
   (`FlowRecorder.TryReserveTrace`). A reserved trace is not visible yet. In its `finally` block it
-  publishes the trace with the route `(unmatched)` when no endpoint matched and the full request
+  publishes the trace with the route `(unmatched)` when routing reported neither a match nor a
+  failure (a terminal middleware that runs before an explicit `UseRouting`) and the full request
   path is traced, releases a reservation that was never used, closes the steps left open, and
   completes the trace with its status. `RequestTracingDecider` decides whether a request is traced,
   from `IncludePaths`, `ExcludePaths` and the matched endpoint.
@@ -94,6 +106,14 @@ it was drawn from. When the two disagree, this file is right.
   of the `"Microsoft.AspNetCore"` `DiagnosticListener`. When `RequestTracingDecider` accepts the
   matched endpoint, it publishes the reserved trace with the route template (`PublishReserved`).
   For a Minimal API endpoint, it also opens the `Endpoint` step.
+- **`RoutingFailureListener`**: a `MeterListener` on the `aspnetcore.routing.match_attempts`
+  instrument of the `"Microsoft.AspNetCore.Routing"` meter, and only on the instrument that the
+  `IMeterFactory` of its own host created. When the measurement says `match_status` is `failure`,
+  it finds the request through the `AsyncLocal` of `FlowTraceResolver` and publishes the reserved
+  trace as `(unmatched)` if the full path is traced, so a terminal middleware or a WebSocket shows
+  as running. A branch with its own `UseRouting` fails the routing of the app first, so the trace
+  is corrected to the template of the branch endpoint when it matches, or dropped from the
+  recorder, with none of its steps, when that endpoint is excluded.
 - **`FlowActivityListener`**: bridges `System.Diagnostics.Activity` into `FlowRecorder`. Every
   `NetApiFlow.Step(...)` call becomes an `Activity`; this listener is the only place that decides,
   per span, whether to record it (`ActivityListener.Sample`). It takes no OpenTelemetry SDK

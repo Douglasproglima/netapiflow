@@ -1125,10 +1125,18 @@ NetApiFlow never captures, under any configuration:
 > are cluttering your history with `(unmatched)` noise, `ExcludePaths` keeps them out of tracing
 > entirely.
 >
-> A request that matches no route is recorded only when it ends. While it is in progress it is not
-> listed as running, and nothing it does shows up before then, such as an EF Core or `HttpClient`
-> call inside a terminal middleware or a WebSocket handler. A request that matches an endpoint
-> shows as running from the moment routing picks it.
+> A request that matches no route is listed as running, as `(unmatched)`, as soon as routing fails.
+> What it does after that shows up while it runs, such as an EF Core or `HttpClient` call inside a
+> terminal middleware or a WebSocket handler. A request that matches an endpoint shows as running
+> from the moment routing picks it.
+>
+> Two cases do not work that way. A terminal middleware that runs before an explicit `UseRouting`
+> never reaches routing, so that request still appears only when it ends. And a branch with its own
+> `UseRouting` fails the routing of the app first, because the branch endpoints are not mapped
+> there: its requests show as `(unmatched)` for an instant, until the routing of the branch
+> matches, and from then on with the template of the branch endpoint. If that endpoint is excluded with `WithoutNetApiFlowTracking()`, the
+> request can show up as `(unmatched)` for an instant, between the two routings, with none of its
+> steps. It is never recorded: the trace is dropped when the branch routing matches it.
 
 Error messages are sanitized and then truncated to 300 characters, in every output: the dashboard,
 the MCP tools, the stored trace, correlated logs and the `netapiflow.error.message` tag on the

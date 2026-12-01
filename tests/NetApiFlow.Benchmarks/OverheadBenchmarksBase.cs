@@ -23,9 +23,21 @@ public abstract class OverheadBenchmarksBase
     [GlobalSetup]
     public void Setup()
     {
+        StartBeforeTheHost();
         _server = BenchmarkHost.Start(ConfigureNetApiFlow, PathBase);
         FailUnlessTheStepsAreRecorded("/simple", ExpectedStepsOfASimpleRequest);
         FailUnlessTheStepsAreRecorded("/nested", ExpectedStepsOfANestedRequest);
+    }
+
+    [GlobalCleanup]
+    public void Cleanup() => StopAfterTheHost();
+
+    protected virtual void StartBeforeTheHost()
+    {
+    }
+
+    protected virtual void StopAfterTheHost()
+    {
     }
 
     private void FailUnlessTheStepsAreRecorded(string path, int expectedSteps)
