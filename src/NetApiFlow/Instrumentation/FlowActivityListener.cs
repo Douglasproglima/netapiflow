@@ -369,7 +369,8 @@ internal sealed partial class FlowActivityListener : IDisposable
         var statusCode = TryGetStatusCode(activity);
         var errorType = activity.GetTagItem(HttpClientActivityTagNames.ErrorType) as string;
 
-        var cancelled = statusCode is null && IsCancellationTypeAbortedByTheClient(activity, errorType);
+        var cancelled = statusCode is null
+            && (IsCancellationTypeAbortedByTheClient(activity, errorType) || IsCancellationByTheClient(activity));
         var isErrorOrigin = statusCode is null && errorType is not null && !cancelled;
         var status = isErrorOrigin || statusCode is >= 400
             ? FlowStatus.Error

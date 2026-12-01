@@ -96,6 +96,12 @@ internal sealed partial class HttpClientActivityTagBackfill
         if (payload?.GetType().GetProperty("Response")?.GetValue(payload) is HttpResponseMessage response)
         {
             Activity.Current?.SetTag(HttpClientActivityTagNames.StatusCode, (int)response.StatusCode);
+            return;
+        }
+
+        if (payload?.GetType().GetProperty("RequestTaskStatus")?.GetValue(payload) is TaskStatus.Canceled)
+        {
+            Activity.Current?.SetTag(FlowTagNames.ErrorIsCancellation, bool.TrueString);
         }
     }
 
