@@ -90,6 +90,31 @@ public class StepsWithoutTheServerActivityTests
         detail.Spans.Select(span => span.Component).ShouldContain(WorkComponent);
     }
 
+    [Fact]
+    public async Task OutboundHttpCall_InDevelopmentWithSilentLogs_IsRecordedAsAStep()
+    {
+        var targetBuilder = WebApplication.CreateBuilder();
+        targetBuilder.WebHost.UseUrls("http://127.0.0.1:0");
+        targetBuilder.Logging.ClearProviders();
+        await using var target = targetBuilder.Build();
+        target.MapGet("/ping", () => "pong");
+        await target.StartAsync();
+        var targetUrl = target.Urls.Single();
+        await using var app = await PathBaseApp.StartAsync(new PathBaseSetup
+        {
+            SilentLogging = true,
+            Map = endpoints => endpoints.MapGet("/outbound", async () =>
+            {
+                using var client = new HttpClient();
+                return await client.GetStringAsync($"{targetUrl}/ping");
+            }),
+        });
+
+        var response = await app.GetAsync("/outbound");
+
+        (await app.StoredAsync(response)).Spans.ShouldContain(span => span.Type == ComponentType.Http);
+    }
+
     private static async Task<FlowTraceDetail> WaitForTheTraceAsync(IServiceProvider services, string traceId)
     {
         var deadline = DateTime.UtcNow.AddSeconds(15);
