@@ -12,6 +12,11 @@ var reExecutesExceptions = variant is "handler-exclude-internal" or "handler-exc
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
+if (variant == "silent-logs")
+{
+    builder.Logging.ClearProviders();
+}
+
 builder.Services.AddNetApiFlow(options =>
 {
     switch (variant)
@@ -105,6 +110,7 @@ app.MapControllers();
 app.MapGet("/hello", () => "Hello");
 app.MapGet("/control", () => "control");
 app.MapGet("/health", () => "ok");
+app.MapGet("/held", HoldAsync);
 app.MapGet("/internal/ping", () => "pong");
 app.MapGet("/orders/{id:int}", (int id) => $"order-{id}");
 app.MapGet("/boom", string () => throw new InvalidOperationException("The endpoint failed on purpose."));

@@ -19,6 +19,7 @@ export const VARIANTS = {
   'handler-exclude-error': { environment: 'Development', pathBase: '' },
   include: { environment: 'Development', pathBase: '' },
   pathbase: { environment: 'Development', pathBase: '/api' },
+  'silent-logs': { environment: 'Development', pathBase: '' },
   production: { environment: 'Production', pathBase: '', appVariant: 'default', dashboard: false },
   'production-open-dashboard': { environment: 'Production', pathBase: '', appVariant: 'open-dashboard' },
 };
@@ -41,6 +42,7 @@ export const SCENARIOS = [
   { id: 'exclude-paths-under-a-path-base', variant: 'pathbase', requests: ['/health', '/orders/1'] },
   { id: 'trace-id-header-in-production', variant: 'production', requests: ['/orders/1'] },
   { id: 'slow-request-in-a-terminal-middleware', variant: 'default', hold: '/terminal' },
+  { id: 'steps-of-a-request-with-silent-logs', variant: 'silent-logs', hold: '/held' },
   { id: 'slow-request-in-a-nested-routing', variant: 'default', hold: '/nested/held' },
   { id: 'slow-request-of-an-excluded-endpoint-in-a-nested-routing', variant: 'default', hold: '/nested/excluded-held' },
   {
