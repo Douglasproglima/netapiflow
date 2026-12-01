@@ -20,10 +20,16 @@ public class SpanCancelledByTheClientTests
     private static void MapWaitUntilAborted(IEndpointRouteBuilder endpoints, TaskCompletionSource inside) =>
         endpoints.MapGet("/wait", async (HttpContext context) =>
         {
-            using (Flow.Step(WaitingComponent, "Wait"))
+            using var step = Flow.Step(WaitingComponent, "Wait");
+            try
             {
                 inside.TrySetResult();
                 await Task.Delay(Timeout.Infinite, context.RequestAborted);
+            }
+            catch (OperationCanceledException exception)
+            {
+                step.MarkError(exception);
+                throw;
             }
 
             return "never";
@@ -93,6 +99,7 @@ public class SpanCancelledByTheClientTests
         var detail = await TheCompletedTraceAsync(app, completedTrace);
         var waiting = detail.Spans.Single(span => span.Component == WaitingComponent);
         waiting.Status.ShouldBe(FlowStatus.Cancelled);
+        detail.Spans.Where(span => span.ParentSpanId is null).ShouldAllBe(span => span.Status == FlowStatus.Cancelled);
         detail.Spans.ShouldNotContain(span => span.Status == FlowStatus.Error);
     }
 

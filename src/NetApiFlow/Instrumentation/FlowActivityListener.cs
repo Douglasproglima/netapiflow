@@ -262,7 +262,11 @@ internal sealed partial class FlowActivityListener : IDisposable
 
         if (isErrorOrigin)
         {
-            PropagateErrorToAncestors(trace, activity.Parent);
+            PropagateStatusToAncestors(trace, activity.Parent, FlowStatus.Error);
+        }
+        else if (updated.Status == FlowStatus.Cancelled)
+        {
+            PropagateStatusToAncestors(trace, activity.Parent, FlowStatus.Cancelled);
         }
     }
 
@@ -279,12 +283,19 @@ internal sealed partial class FlowActivityListener : IDisposable
         return _recorder.TryAddSpan(traceId, span) ? span : null;
     }
 
+    private static bool IsCancellationByTheClient(Activity activity) =>
+        (string?)activity.GetTagItem(FlowTagNames.ErrorIsCancellation) == bool.TrueString
+        && FlowTraceResolver.ForActivity(activity)?.ClientAbortedTheRequest == true;
+
     private (FlowSpan Span, bool IsErrorOrigin) CompleteFlowSpan(Activity activity, FlowSpan existing)
     {
-        var isErrorOrigin = (string?)activity.GetTagItem(FlowTagNames.ErrorOrigin) == bool.TrueString;
+        var isErrorOrigin = (string?)activity.GetTagItem(FlowTagNames.ErrorOrigin) == bool.TrueString
+            && !IsCancellationByTheClient(activity);
         var status = isErrorOrigin || existing.Status == FlowStatus.Error
             ? FlowStatus.Error
-            : FlowStatus.Success;
+            : IsCancellationByTheClient(activity) || existing.Status == FlowStatus.Cancelled
+                ? FlowStatus.Cancelled
+                : FlowStatus.Success;
 
         var updated = existing with
         {
@@ -430,15 +441,15 @@ internal sealed partial class FlowActivityListener : IDisposable
             : null;
     }
 
-    private void PropagateErrorToAncestors(ActiveTrace trace, Activity? parent)
+    private void PropagateStatusToAncestors(ActiveTrace trace, Activity? parent, FlowStatus status)
     {
         while (parent is not null)
         {
             var parentSpanId = parent.SpanId.ToString();
             var parentSpan = trace.Spans.FirstOrDefault(s => s.SpanId == parentSpanId);
-            if (parentSpan is not null && parentSpan.Status != FlowStatus.Error)
+            if (parentSpan is not null && parentSpan.Status != FlowStatus.Error && parentSpan.Status != status)
             {
-                _recorder.UpdateSpan(trace.TraceId, parentSpan with { Status = FlowStatus.Error });
+                _recorder.UpdateSpan(trace.TraceId, parentSpan with { Status = status });
             }
 
             parent = parent.Parent;
