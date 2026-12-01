@@ -110,6 +110,11 @@ app.MapControllers();
 app.MapGet("/hello", () => "Hello");
 app.MapGet("/control", () => "control");
 app.MapGet("/health", () => "ok");
+app.MapGet("/aborted", async (HttpContext context) =>
+{
+    Gates.Of("terminal").Inside.TrySetResult();
+    await Task.Delay(Timeout.Infinite, context.RequestAborted);
+});
 app.MapGet("/held", HoldAsync);
 app.MapGet("/internal/ping", () => "pong");
 app.MapGet("/orders/{id:int}", (int id) => $"order-{id}");
