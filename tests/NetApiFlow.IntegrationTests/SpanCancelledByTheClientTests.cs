@@ -35,6 +35,14 @@ public class SpanCancelledByTheClientTests
             return "never";
         });
 
+    private static void MapWaitInTheEndpointItself(IEndpointRouteBuilder endpoints, TaskCompletionSource inside) =>
+        endpoints.MapGet("/wait-here", async (HttpContext context) =>
+        {
+            inside.TrySetResult();
+            await Task.Delay(Timeout.Infinite, context.RequestAborted);
+            return "never";
+        });
+
     private static void MapFailWithCancellationWithoutAbort(IEndpointRouteBuilder endpoints) =>
         endpoints.MapGet("/self-cancel", () =>
         {
@@ -45,7 +53,8 @@ public class SpanCancelledByTheClientTests
 
     private static async Task<(WebApplication App, FlowRecorder Recorder, HttpClient Client)> StartKestrelAsync(
         Action<IEndpointRouteBuilder> map,
-        bool silentLogging)
+        bool silentLogging,
+        ExternalActivitySource externalSources = ExternalActivitySource.None)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Production });
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -54,7 +63,7 @@ public class SpanCancelledByTheClientTests
             builder.Logging.ClearProviders();
         }
 
-        builder.Services.AddNetApiFlow();
+        builder.Services.AddNetApiFlow(options => options.ExternalSources = externalSources);
         var app = builder.Build();
         map(app);
         await app.StartAsync();
@@ -100,6 +109,63 @@ public class SpanCancelledByTheClientTests
         var waiting = detail.Spans.Single(span => span.Component == WaitingComponent);
         waiting.Status.ShouldBe(FlowStatus.Cancelled);
         detail.Spans.Where(span => span.ParentSpanId is null).ShouldAllBe(span => span.Status == FlowStatus.Cancelled);
+        detail.Spans.ShouldNotContain(span => span.Status == FlowStatus.Error);
+    }
+
+    [Fact]
+    public async Task EndpointStep_WhenTheClientAbortsTheRequest_EndsAsCancelled()
+    {
+        var inside = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var (app, recorder, client) = await StartKestrelAsync(endpoints => MapWaitInTheEndpointItself(endpoints, inside), silentLogging: false);
+        await using var _ = app;
+        using var __ = client;
+        var completedTrace = recorder.WaitForTheNextCompletion();
+        using var abort = new CancellationTokenSource();
+
+        var request = client.GetAsync("/wait-here", abort.Token);
+        await inside.Task.WaitAsync(Patience);
+        await abort.CancelAsync();
+        await Should.ThrowAsync<OperationCanceledException>(request);
+
+        var detail = await TheCompletedTraceAsync(app, completedTrace);
+        detail.Spans.ShouldHaveSingleItem().Status.ShouldBe(FlowStatus.Cancelled);
+    }
+
+    [Fact]
+    public async Task OutboundHttpStep_WhenTheClientAbortsTheRequest_EndsAsCancelled()
+    {
+        var targetBuilder = WebApplication.CreateBuilder();
+        targetBuilder.WebHost.UseUrls("http://127.0.0.1:0");
+        targetBuilder.Logging.ClearProviders();
+        await using var target = targetBuilder.Build();
+        var targetReached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        target.MapGet("/slow", async (HttpContext context) =>
+        {
+            targetReached.TrySetResult();
+            await Task.Delay(Timeout.Infinite, context.RequestAborted);
+        });
+        await target.StartAsync();
+        var targetUrl = target.Urls.Single();
+        var (app, recorder, client) = await StartKestrelAsync(
+            endpoints => endpoints.MapGet("/outbound", async (HttpContext context) =>
+            {
+                using var outbound = new HttpClient();
+                return await outbound.GetStringAsync($"{targetUrl}/slow", context.RequestAborted);
+            }),
+            silentLogging: false,
+            ExternalActivitySource.HttpClient);
+        await using var _ = app;
+        using var __ = client;
+        var completedTrace = recorder.WaitForTheNextCompletion();
+        using var abort = new CancellationTokenSource();
+
+        var request = client.GetAsync("/outbound", abort.Token);
+        await targetReached.Task.WaitAsync(Patience);
+        await abort.CancelAsync();
+        await Should.ThrowAsync<OperationCanceledException>(request);
+
+        var detail = await TheCompletedTraceAsync(app, completedTrace);
+        detail.Spans.Single(span => span.Type == ComponentType.Http).Status.ShouldBe(FlowStatus.Cancelled);
         detail.Spans.ShouldNotContain(span => span.Status == FlowStatus.Error);
     }
 

@@ -283,6 +283,10 @@ internal sealed partial class FlowActivityListener : IDisposable
         return _recorder.TryAddSpan(traceId, span) ? span : null;
     }
 
+    private static bool IsCancellationTypeAbortedByTheClient(Activity activity, string? errorType) =>
+        errorType is "System.Threading.Tasks.TaskCanceledException" or "System.OperationCanceledException"
+        && FlowTraceResolver.ForActivity(activity)?.ClientAbortedTheRequest == true;
+
     private static bool IsCancellationByTheClient(Activity activity) =>
         (string?)activity.GetTagItem(FlowTagNames.ErrorIsCancellation) == bool.TrueString
         && FlowTraceResolver.ForActivity(activity)?.ClientAbortedTheRequest == true;
@@ -365,10 +369,11 @@ internal sealed partial class FlowActivityListener : IDisposable
         var statusCode = TryGetStatusCode(activity);
         var errorType = activity.GetTagItem(HttpClientActivityTagNames.ErrorType) as string;
 
-        var isErrorOrigin = statusCode is null && errorType is not null;
+        var cancelled = statusCode is null && IsCancellationTypeAbortedByTheClient(activity, errorType);
+        var isErrorOrigin = statusCode is null && errorType is not null && !cancelled;
         var status = isErrorOrigin || statusCode is >= 400
             ? FlowStatus.Error
-            : FlowStatus.Success;
+            : cancelled ? FlowStatus.Cancelled : FlowStatus.Success;
 
         var updated = existing with
         {
@@ -396,20 +401,22 @@ internal sealed partial class FlowActivityListener : IDisposable
     {
         var statement = NpgsqlActivityTagNames.StatementOf(activity);
         var failure = NpgsqlCommandFailure.From(activity);
+        var cancelled = failure is not null && IsCancellationTypeAbortedByTheClient(activity, failure.Type);
+        var isErrorOrigin = failure is not null && !cancelled;
 
         var updated = existing with
         {
             Operation = statement is null ? existing.Operation : SqlCommandDescriber.Describe(statement),
             EndedAt = activity.StartTimeUtc + activity.Duration,
             DurationMicros = (long)activity.Duration.TotalMicroseconds,
-            Status = failure is null ? FlowStatus.Success : FlowStatus.Error,
+            Status = isErrorOrigin ? FlowStatus.Error : cancelled ? FlowStatus.Cancelled : FlowStatus.Success,
             ErrorType = failure?.Type,
             ErrorMessage = ErrorMessageSanitizer.Sanitize(failure?.Message),
-            IsErrorOrigin = failure is not null,
+            IsErrorOrigin = isErrorOrigin,
             Tags = BuildCapturedSqlTags(statement, existing),
         };
 
-        return (updated, failure is not null);
+        return (updated, isErrorOrigin);
     }
 
     private IReadOnlyDictionary<string, string> BuildCapturedSqlTags(string? statement, FlowSpan existing) =>
