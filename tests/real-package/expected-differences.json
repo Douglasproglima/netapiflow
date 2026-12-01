@@ -104,5 +104,17 @@
     ],
     "reason": "With ClearProviders() nothing creates the server Activity, and the published package recorded the trace with no step at all. The build records the step the endpoint opens.",
     "changelog": "the steps of a request are recorded when nothing creates the server `Activity`"
+  },
+  {
+    "scenario": "steps-of-a-request-the-client-aborts",
+    "aspect": "steps after",
+    "old": [
+      "AbortedWork Error"
+    ],
+    "new": [
+      "AbortedWork Cancelled"
+    ],
+    "reason": "The client aborts the request while a step waits, and the step is closed with the OperationCanceledException. The published package recorded the step as an error, and the build records it as cancelled.",
+    "changelog": "a step ends as `Cancelled`, not as `Error`, when the client aborts the request"
   }
 ]

@@ -112,8 +112,17 @@ app.MapGet("/control", () => "control");
 app.MapGet("/health", () => "ok");
 app.MapGet("/aborted", async (HttpContext context) =>
 {
-    Gates.Of("terminal").Inside.TrySetResult();
-    await Task.Delay(Timeout.Infinite, context.RequestAborted);
+    using var step = Flow.Step("AbortedWork", "Wait");
+    try
+    {
+        Gates.Of("terminal").Inside.TrySetResult();
+        await Task.Delay(Timeout.Infinite, context.RequestAborted);
+    }
+    catch (OperationCanceledException exception)
+    {
+        step.MarkError(exception);
+        throw;
+    }
 });
 app.MapGet("/held", HoldAsync);
 app.MapGet("/internal/ping", () => "pong");
