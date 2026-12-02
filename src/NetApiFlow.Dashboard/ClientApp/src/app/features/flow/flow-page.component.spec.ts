@@ -1,3 +1,4 @@
+import { ActionDrawerService } from '../../core/action-drawer.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   HttpTestingController,
@@ -1050,6 +1051,61 @@ describe('FlowPageComponent', () => {
     fixture.componentInstance.onNodeSelected('s1');
     expect(fixture.componentInstance.selectedSpanDetail()?.span.spanId).toBe('s1');
     expect(fixture.componentInstance.selectedSpanDetail()?.medianDurationMicros).toBeNull();
+  });
+
+  describe('the step panel and the Escape key', () => {
+    async function openAStepFromTheKeyboard() {
+      configure(null);
+      const fixture = TestBed.createComponent(FlowPageComponent);
+      await fixture.whenStable();
+      flushAllConfigRequests();
+      httpMock.expectOne('api/traces/live').flush([]);
+      flushWorkspaceChildRequests();
+      await fixture.whenStable();
+      await fixture.componentInstance.onImportFileSelected(
+        fileSelectEvent(JSON.stringify(makeTrace('imported-1'))),
+      );
+      await fixture.whenStable();
+      const node = (fixture.nativeElement as HTMLElement).querySelector<SVGGElement>(
+        '.flow-graph__node',
+      )!;
+      node.focus();
+      node.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await fixture.whenStable();
+      return { fixture, node };
+    }
+
+    function pressEscape(): KeyboardEvent {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      document.dispatchEvent(event);
+      return event;
+    }
+
+    it('closes the panel and puts the focus back on the node that opened it', async () => {
+      const { fixture, node } = await openAStepFromTheKeyboard();
+      expect(fixture.componentInstance.selectedNodeId()).not.toBeNull();
+
+      pressEscape();
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.selectedNodeId()).toBeNull();
+      expect(document.activeElement).toBe(node);
+    });
+
+    it('leaves the Escape to the action drawer while it is open', async () => {
+      const { fixture } = await openAStepFromTheKeyboard();
+      TestBed.inject(ActionDrawerService).isDrawer.set(true);
+      TestBed.inject(ActionDrawerService).open.set(true);
+
+      pressEscape();
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.selectedNodeId()).not.toBeNull();
+    });
   });
 
   it('shows an error and keeps the current view when the imported file is not valid JSON', async () => {

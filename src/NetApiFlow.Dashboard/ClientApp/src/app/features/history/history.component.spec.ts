@@ -328,6 +328,62 @@ describe('HistoryComponent', () => {
     },
   );
 
+  describe('the status radiogroup, by keyboard', () => {
+    async function mountWithTheStatusGroup(): Promise<HTMLButtonElement[]> {
+      await mount();
+      flushConfig();
+      flushTraces({ items: [makeSummary('t1')], totalCount: 1 });
+      await harness.fixture.whenStable();
+      httpMock.match((r) => r.url === 'api/deploys').forEach((request) => request.flush([]));
+      await harness.fixture.whenStable();
+      const group = harness.routeNativeElement!.querySelector(
+        '[aria-labelledby="history-status-label"]',
+      )!;
+      return Array.from(group.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+    }
+
+    function press(target: HTMLElement, key: string): void {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    }
+
+    function answerTheRefetch(): void {
+      httpMock.match((r) => r.url === 'api/traces').forEach((request) => request.flush(EMPTY_PAGE));
+      httpMock.match((r) => r.url === 'api/deploys').forEach((request) => request.flush([]));
+    }
+
+    it('moves the selection and the focus to the next radio with the right arrow', async () => {
+      const radios = await mountWithTheStatusGroup();
+      radios[0].focus();
+
+      press(radios[0], 'ArrowRight');
+      await harness.fixture.whenStable();
+      answerTheRefetch();
+
+      expect(radios[1].getAttribute('aria-checked')).toBe('true');
+      expect(document.activeElement).toBe(radios[1]);
+    });
+
+    it('wraps from the first radio to the last with the left arrow', async () => {
+      const radios = await mountWithTheStatusGroup();
+      radios[0].focus();
+
+      press(radios[0], 'ArrowLeft');
+      await harness.fixture.whenStable();
+      answerTheRefetch();
+
+      expect(radios[radios.length - 1].getAttribute('aria-checked')).toBe('true');
+      expect(document.activeElement).toBe(radios[radios.length - 1]);
+    });
+
+    it('lets Tab reach only the selected radio of the group', async () => {
+      const radios = await mountWithTheStatusGroup();
+
+      expect(radios.map((radio) => radio.tabIndex)).toEqual(
+        radios.map((_, i) => (i === 0 ? 0 : -1)),
+      );
+    });
+  });
+
   it('puts the focus back on the sort button of the column that was sorted, once the rows are back', async () => {
     await mount();
     flushConfig();

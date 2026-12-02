@@ -9,6 +9,8 @@ export type SupportedLanguage = 'pt-BR' | 'en';
 
 const en = {
   'nav.ariaLabel': 'Main navigation',
+  'skip.toContent': 'Skip to the main content',
+  'announce.traceCompleted': '{method} {route}: {status}',
   'nav.flow': 'Flow',
   'nav.history': 'History',
   'nav.components': 'Components',
@@ -364,6 +366,8 @@ const en = {
 
 const ptBr: Record<keyof typeof en, string> = {
   'nav.ariaLabel': 'Navegação principal',
+  'skip.toContent': 'Pular para o conteúdo principal',
+  'announce.traceCompleted': '{method} {route}: {status}',
   'nav.flow': 'Fluxo',
   'nav.history': 'Histórico',
   'nav.components': 'Componentes',

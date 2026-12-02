@@ -2621,5 +2621,60 @@
       "test": "HistoryComponent counts the results in pt-BR with the singular for exactly one (1)"
     },
     "job": "build-test"
+  },
+  {
+    "id": "75-radiogroup-arrow-keys",
+    "defect": "A group of options in the panel did not move its selection with the arrow keys",
+    "fixedIn": "#588",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/history/history.component.spec.ts",
+      "test": "HistoryComponent the status radiogroup, by keyboard moves the selection and the focus to the next radio with the right arrow"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-skip-link",
+    "defect": "The panel had no link to skip the top bar and go to the main content",
+    "fixedIn": "#588",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.spec.ts",
+      "test": "App moving around by keyboard starts with a link that skips to the main content, and moves the focus there"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-focus-on-new-screen",
+    "defect": "Opening another screen left the keyboard focus where it was",
+    "fixedIn": "#588",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.spec.ts",
+      "test": "App moving around by keyboard moves the focus to the title of the new screen when the path changes"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-escape-closes-step-panel",
+    "defect": "Escape did not close the step panel nor give the focus back to its node",
+    "fixedIn": "#588",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent the step panel and the Escape key closes the panel and puts the focus back on the node that opened it"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-announce-finished-request",
+    "defect": "A finished request was not announced to a screen reader",
+    "fixedIn": "#588",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.spec.ts",
+      "test": "App announcing to a screen reader what changes by itself announces a burst of finished requests once, not once per request"
+    },
+    "job": "build-test"
   }
 ]
