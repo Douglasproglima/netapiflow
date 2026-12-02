@@ -1,0 +1,52 @@
+{
+  "traceId": "910af878e33b655e8ad56bdac798c203",
+  "method": "GET",
+  "routeTemplate": "/api/orders/parallel",
+  "httpStatus": 200,
+  "status": "Success",
+  "startedAt": "2026-12-02T20:11:41.539670Z",
+  "endedAt": "2026-12-02T20:11:41.542452Z",
+  "durationMicros": 2782,
+  "spanCount": 2,
+  "truncated": false,
+  "errorMessage": null,
+  "tags": {
+    "w3c.trace_id": "4acc2f7004d916adae693291824272d5"
+  },
+  "spans": [
+    {
+      "spanId": "c5edadddc7f8a782",
+      "parentSpanId": null,
+      "sequence": 1,
+      "component": "OrdersController",
+      "operation": "GetParallel",
+      "type": "Controller",
+      "startedAt": "2026-12-02T20:11:41.540899Z",
+      "endedAt": "2026-12-02T20:11:41.542115Z",
+      "durationMicros": 1215,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    },
+    {
+      "spanId": "0f6359cd7404d3ef",
+      "parentSpanId": "c5edadddc7f8a782",
+      "sequence": 2,
+      "component": "OrderService",
+      "operation": "GetManyInParallelAsync",
+      "type": "Service",
+      "startedAt": "2026-12-02T20:11:41.540975Z",
+      "endedAt": "2026-12-02T20:11:41.541998Z",
+      "durationMicros": 1023,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    }
+  ]
+}

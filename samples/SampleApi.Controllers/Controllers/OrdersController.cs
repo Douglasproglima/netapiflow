@@ -47,6 +47,22 @@ public sealed class OrdersController(IOrderService orderService) : ControllerBas
         return Ok(orders);
     }
 
+    /// <summary>Early-return scenario: with <c>cached=true</c> the summary comes back before the repository is asked.</summary>
+    [HttpGet("{id:int}/summary")]
+    public async Task<IActionResult> GetSummary(int id, [FromQuery] bool cached, CancellationToken cancellationToken)
+    {
+        var summary = await orderService.GetSummaryAsync(id, cached, cancellationToken);
+        return Ok(summary);
+    }
+
+    /// <summary>Abort scenario: with <c>holdMs</c> the export waits, so a client that gives up cancels the step.</summary>
+    [HttpGet("{id:int}/export")]
+    public async Task<IActionResult> Export(int id, [FromQuery] int holdMs, CancellationToken cancellationToken)
+    {
+        var export = await orderService.ExportAsync(id, holdMs, cancellationToken);
+        return Ok(export);
+    }
+
     /// <summary>External call scenario: calls an outbound HTTP service, observed via <c>ExternalSources.HttpClient</c>.</summary>
     [HttpGet("{id:int}/shipping-status")]
     public async Task<IActionResult> GetShippingStatus(int id, CancellationToken cancellationToken)

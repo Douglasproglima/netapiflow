@@ -2742,5 +2742,27 @@
       "test": "App when the trace storage has no tables shows an alert that says to run the schema, and takes it away once the storage answers"
     },
     "job": "build-test"
+  },
+  {
+    "id": "75-demo-skipped-step",
+    "defect": "The recorded demo had no run that skips a step, so the not-executed node never showed in it",
+    "fixedIn": "#590",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/core/demo-fixture-coverage.spec.ts",
+      "test": "what the flow view of the recorded demo has to show records a run that skips a step the previous run of its route executed"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-demo-cancelled-step",
+    "defect": "The recorded demo had no step the client cancelled, so the cancelled state never showed in it",
+    "fixedIn": "#590",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/core/demo-fixture-coverage.spec.ts",
+      "test": "what the flow view of the recorded demo has to show records a step the client cancelled"
+    },
+    "job": "build-test"
   }
 ]

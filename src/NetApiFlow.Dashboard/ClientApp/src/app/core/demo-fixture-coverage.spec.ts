@@ -162,3 +162,44 @@ describe('the blueprints of the recorded demo', () => {
     },
   );
 });
+
+interface RecordedSpan {
+  component: string;
+  operation: string;
+  status: string;
+}
+
+function spansOfFixture(file: string): RecordedSpan[] {
+  const fixture = fixtureContents[`../../assets/demo-fixtures/${file}`] as {
+    spans: RecordedSpan[];
+  };
+  return fixture.spans;
+}
+
+function stepsOf(spans: RecordedSpan[]): Set<string> {
+  return new Set(spans.map((span) => `${span.component} ${span.operation}`));
+}
+
+describe('what the flow view of the recorded demo has to show', () => {
+  it('records a run that skips a step the previous run of its route executed', () => {
+    const runsWithASkippedStep = recordedTraces.filter((trace) => {
+      const blueprintFile = manifest.routes[blueprintKeyOf(trace)];
+      if (!blueprintFile) {
+        return false;
+      }
+
+      const executed = stepsOf(spansOfFixture(trace.file));
+      return [...stepsOf(spansOfFixture(blueprintFile))].some((step) => !executed.has(step));
+    });
+
+    expect(runsWithASkippedStep.length).toBeGreaterThan(0);
+  });
+
+  it('records a step the client cancelled', () => {
+    const cancelled = recordedTraces.filter((trace) =>
+      spansOfFixture(trace.file).some((span) => span.status === 'Cancelled'),
+    );
+
+    expect(cancelled.length).toBeGreaterThan(0);
+  });
+});

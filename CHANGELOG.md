@@ -19,6 +19,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Sample API and demo: the sample has two more routes, `GET /api/orders/{id}/summary?cached=true`, which answers before it asks the repository, and `GET /api/orders/{id}/export?holdMs=...`, which a client can abandon. The demo records them, so its flow view now shows a "Não executado" step and a "Cancelado" step, which it never did. The demo published on the site changes with the next release.
 - `NetApiFlow.Dashboard`: the keyboard reaches more of the panel. The arrow keys move the selection in every group of options (language, status, period and the others), with Tab entering and leaving the group on its selected option. A skip link at the top of the page takes the focus to the main content. Escape closes the step panel and gives the focus back to the node that opened it, while the Try an endpoint drawer keeps its own Escape. A screen reader is told, once every few seconds at most, when a request finishes, with its route and its status.
 
 ### Fixed
