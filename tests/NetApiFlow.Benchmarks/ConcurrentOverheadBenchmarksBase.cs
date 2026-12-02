@@ -7,6 +7,7 @@ namespace NetApiFlow.Benchmarks;
 [ThreadingDiagnoser]
 public abstract class ConcurrentOverheadBenchmarksBase
 {
+    private const string SimplePath = "/simple";
     private const string NestedPath = "/nested";
     private const string UnmatchedPath = "/no-endpoint-matches-this";
     private const int EndpointStep = 1;
@@ -37,6 +38,7 @@ public abstract class ConcurrentOverheadBenchmarksBase
         _server = BenchmarkHost.Start(ConfigureNetApiFlow, string.Empty, SilentLogging);
         if (StepsAreRecorded)
         {
+            BenchmarkHost.FailUnlessTheStepsAreRecorded(_server, SimplePath, EndpointStep);
             BenchmarkHost.FailUnlessTheStepsAreRecorded(_server, NestedPath, EndpointStep + NestedSteps);
         }
 
@@ -53,6 +55,9 @@ public abstract class ConcurrentOverheadBenchmarksBase
         _userMetrics?.Dispose();
         _drops.Dispose();
     }
+
+    [Benchmark]
+    public Task Simple() => InParallel(SimplePath);
 
     [Benchmark]
     public Task Nested() => InParallel(NestedPath);
