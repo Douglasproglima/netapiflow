@@ -4,7 +4,9 @@ import { formatDurationMicros } from '../../../shared/duration-format';
 import { httpMethodTagClass } from '../../../shared/http-method-style';
 import { buildWaterfall, computeUnexplainedTime } from './waterfall';
 import { findNPlusOneGroup } from '../graph/graph-builder';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { formatStartedAtShort } from '../../../shared/started-at-format';
 import { statusLabelKey } from '../../../shared/status-label';
 
 const W3C_TRACE_ID_TAG = 'w3c.trace_id';
@@ -18,13 +20,19 @@ const W3C_TRACE_ID_TAG = 'w3c.trace_id';
   selector: 'app-flow-details-panel',
   templateUrl: './flow-details-panel.component.html',
   styleUrl: './flow-details-panel.component.scss',
-  imports: [TranslatePipe],
+  imports: [RouterLink, TranslatePipe],
 })
 export class FlowDetailsPanelComponent {
   readonly trace = input.required<FlowTraceDetail>();
   readonly selectedSpan = input<SpanDetail | null>(null);
   readonly slowThresholdMicros = input.required<number>();
   readonly notExecutedCount = input(0);
+  readonly notExecutedReference = input<{ traceId: string; startedAt: string } | null>(null);
+
+  readonly referenceStartedAt = computed(() => {
+    const reference = this.notExecutedReference();
+    return reference ? formatStartedAtShort(new Date(reference.startedAt)) : '';
+  });
 
   readonly backToSummary = output<void>();
   readonly jumpToSpan = output<string>();

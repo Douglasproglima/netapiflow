@@ -401,6 +401,7 @@
         [selectedSpan]="selectedSpanDetail()"
         [slowThresholdMicros]="slowThresholdMicros() ?? 0"
         [notExecutedCount]="notExecutedCount()"
+        [notExecutedReference]="notExecutedReference()"
         (backToSummary)="backToSummary()"
         (jumpToSpan)="onNodeSelected($event)"
       />

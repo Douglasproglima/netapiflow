@@ -181,6 +181,19 @@
         </div>
       </div>
 
+      @if (notExecutedCount() > 0 && notExecutedReference(); as reference) {
+        <p class="flow-details__reference">
+          {{ 'details.reference.label' | t }}
+          <a
+            class="naf-mono"
+            routerLink="/"
+            [queryParams]="{ trace: reference.traceId }"
+            [attr.aria-label]="'details.reference.open' | t: { id: reference.traceId.slice(0, 8) }"
+            >{{ reference.traceId.slice(0, 8) }} · {{ referenceStartedAt() }}</a
+          >
+        </p>
+      }
+
       @if (trace().errorMessage) {
         <div class="flow-details__errbox">
           <b
