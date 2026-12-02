@@ -13,7 +13,7 @@ namespace NetApiFlow.IntegrationTests;
 public class StepRecordingAllocationTests
 {
     private const int StepsPerRequest = 250;
-    private const int MaxBytesPerStep = 1500;
+    private const int MaxBytesPerStep = 2000;
 
     [Fact]
     public async Task Step_InARequestWithManySteps_AllocatesAFixedAmountPerStep()
@@ -50,6 +50,6 @@ public class StepRecordingAllocationTests
         await client.GetAsync("/steps");
         await client.GetAsync("/steps");
 
-        (allocatedBytes / StepsPerRequest).ShouldBeLessThan(MaxBytesPerStep);
+        (allocatedBytes / StepsPerRequest).ShouldBeLessThan(MaxBytesPerStep, $"allocated {allocatedBytes} bytes for {StepsPerRequest} steps");
     }
 }

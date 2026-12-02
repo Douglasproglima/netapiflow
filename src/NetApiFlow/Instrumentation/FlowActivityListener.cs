@@ -244,7 +244,7 @@ internal sealed partial class FlowActivityListener : IDisposable
         }
 
         var spanId = activity.SpanId.ToString();
-        var existing = trace.Spans.FirstOrDefault(s => s.SpanId == spanId)
+        var existing = trace.FindSpan(spanId)
             ?? StartCommandNamedLikeAConnectionOpen(activity, traceId, trace);
         if (existing is null)
         {
@@ -444,7 +444,7 @@ internal sealed partial class FlowActivityListener : IDisposable
     private static string? ResolveParentSpanId(Activity activity, ActiveTrace trace)
     {
         var parentSpanId = activity.Parent?.SpanId.ToString();
-        return parentSpanId is not null && trace.Spans.Any(span => span.SpanId == parentSpanId)
+        return parentSpanId is not null && trace.FindSpan(parentSpanId) is not null
             ? parentSpanId
             : null;
     }
@@ -454,7 +454,7 @@ internal sealed partial class FlowActivityListener : IDisposable
         while (parent is not null)
         {
             var parentSpanId = parent.SpanId.ToString();
-            var parentSpan = trace.Spans.FirstOrDefault(s => s.SpanId == parentSpanId);
+            var parentSpan = trace.FindSpan(parentSpanId);
             if (parentSpan is not null && parentSpan.Status != FlowStatus.Error && parentSpan.Status != status)
             {
                 _recorder.UpdateSpan(trace.TraceId, parentSpan with { Status = status });

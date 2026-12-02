@@ -2588,5 +2588,16 @@
       "test": "NetApiFlow.IntegrationTests.SpanCancelledByTheClientTests.Step_WhenTheClientAbortsTheRequest_IsPublishedAsSpanCompletedAndNeverAsSpanFailed"
     },
     "job": "build-test"
+  },
+  {
+    "id": "74-step-recording-copies-the-span-list",
+    "defect": "Every recorded step copied the whole span list of its trace, so a request with many steps allocated and spent time quadratically",
+    "fixedIn": "#581",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.StepRecordingAllocationTests.Step_InARequestWithManySteps_AllocatesAFixedAmountPerStep"
+    },
+    "job": "build-test"
   }
 ]
