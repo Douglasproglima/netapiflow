@@ -1,7 +1,11 @@
 # Fase 74: a medida e o caminho quente (D-320, grupo C da `0.7.0`)
 
-**Estado (02/12/2026):** aberta. A auditoria fechou a Fase 73 (D-348), que é a condição do D-320. A D-334 a ajustou ao que a
-Fase 73 mudou no caminho quente, e a D-349 reduziu a matriz da 74.0. O harness da 74.0 está na #576 (draft), da Executora.
+**Estado (02/12/2026):** aberta. A 74.0 (item 9) entrou pela #576 (`0c9dc8a`), com o `docs/benchmarks/0.7.0.md` e a seção
+de custo do README nos dois idiomas. O item 35 entrou pela #581 (`a3333e2`), na 74.2: um passo gravado não copia mais a
+lista de spans da trace. A #583 (`1e98032`) pôs no README e no relatório o custo de um passo dentro de uma requisição. Os
+dois achados da 74.0 eram a ordem das rodadas e a carga da máquina, e um controle provou isso (D-352). Faltam a 74.1 (item
+65, o `Flow.Step` contra a `0.5.3`) e o item 43 da 74.2. A 74.1 mede depois da #581, que mudou o custo do passo dentro da
+requisição. A Fase 73 fechou antes (D-348), e a D-349 e a D-350 deram a matriz da 74.0.
 
 O README publica um custo por requisição, e a `0.6.0` mediu duas coisas que ele não explica. Uma: ninguém mediu esse custo
 com várias requisições ao mesmo tempo, que é onde o `ConcurrentDictionary` e o `Channel` do `FlowRecorder` apareceriam.
@@ -93,6 +97,8 @@ A `0.7.0` **não quebra a API pública** (D-320). Nenhuma tarefa daqui acrescent
 
 ## Tarefa 74.0: o benchmark sob concorrência (item 9)
 
+**Entregue pela #576** (`0c9dc8a`, D-352).
+
 1. Cenários novos em `tests/NetApiFlow.Benchmarks`, com **requisições em paralelo** contra o mesmo host.
    `ThreadingDiagnoser` ligado (contenção de lock e itens na fila do thread pool) e o `MemoryDiagnoser`. **A matriz,
    reduzida pela auditoria (D-349):**
@@ -124,6 +130,11 @@ do rascunho abaixo. O `docs/benchmarks/0.6.0.md` fica como histórico. A frase d
 numa PR no `netapiflow-site` que a Executora escreve, como na Fase 76, e a auditoria mergeia (D-350).
 
 ### Rascunho do texto novo de custo (pedido da auditoria, 02/12/2026)
+
+**Usado na #576** (`0c9dc8a`). A Executora trocou os marcadores no próprio README, e o texto final está lá. O rascunho
+abaixo fica como estava, como histórico. A #576 mudou três coisas: a coluna "No matching endpoint" saiu da tabela de uma
+requisição por vez, porque essas células do .NET 10 tinham ruído demais; a frase do `Disabled` dá a faixa medida; e a linha
+do `Flow.Step` com `Enabled = true` ficou como não medida, até a #583 medi-la com os passos gravados.
 
 A Planejadora não escreve o README nem o site. O texto abaixo é o ponto de partida, e quem entrega a tabela troca os
 marcadores: `[μs]` é um tempo por requisição, `[KB]` uma alocação por requisição, `[descartes]` o contador
@@ -302,6 +313,8 @@ no fechamento de todo `Flow.Step`, que é o caminho exato que o item 65 mede. A 
   regra do AOT. Se for ruído, o item fecha com a medida.
 - **35.** Um perfil de alocação do caminho quente de uma requisição com `Enabled = true`. Cada alocação que sobra por
   requisição e que se evita sem deixar o código mais difícil de ler entra, com o antes e o depois. As outras ficam no relatório.
+  **Entregue pela #581** (`a3333e2`, D-352): o passo é achado do fim da lista de spans, sem copiá-la. O que ainda aloca,
+  cerca de 1,4 a 1,6 KB por passo, não foi medido por origem.
 
 ## Fora de escopo
 
