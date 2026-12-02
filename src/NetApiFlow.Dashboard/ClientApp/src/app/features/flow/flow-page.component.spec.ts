@@ -7,6 +7,7 @@ import {
 } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { of, Subject } from 'rxjs';
 import { FlowPageComponent } from './flow-page.component';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -292,6 +293,33 @@ describe('FlowPageComponent', () => {
         expect.objectContaining({ queryParams: { reference: null }, replaceUrl: true }),
       );
       expect(fixture.nativeElement.querySelector('.flow-details__reference-gone')).not.toBeNull();
+    });
+
+    it('keeps the warning on screen after the 404 takes the parameter out of the real URL', async () => {
+      TestBed.configureTestingModule({
+        providers: [
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideRouter([{ path: '', component: FlowPageComponent }]),
+          { provide: SseService, useValue: fakeSse },
+        ],
+      });
+      httpMock = TestBed.inject(HttpTestingController);
+      const harness = await RouterTestingHarness.create('/?trace=t1&reference=ref-1');
+      const fixture = harness.fixture as unknown as ComponentFixture<FlowPageComponent>;
+      flushAllConfigRequests();
+      httpMock.expectOne('api/traces/t1').flush(makeTrace('t1'));
+      flushWorkspaceChildRequests();
+      await fixture.whenStable();
+      httpMock.expectOne('api/traces/ref-1').flush(null, { status: 404, statusText: 'Not Found' });
+      await flushLiveBlueprint(fixture, runWithAnExtraStep('default-run'));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).not.toContain('reference');
+      expect(
+        harness.routeNativeElement?.querySelector('.flow-details__reference-gone'),
+      ).not.toBeNull();
+      expect(referenceLink(fixture)?.getAttribute('href')).toBe('/?trace=default-run');
     });
 
     it('puts the choice in the URL, and takes it out when the default is asked for again', async () => {
