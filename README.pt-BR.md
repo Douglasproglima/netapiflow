@@ -409,7 +409,9 @@ então um trace antigo continua igual ao que era quando terminou. A primeira exe
 não tem blueprint, então não mostra nó Aguardando nem Não executado. Se a retenção já removeu a
 execução que seria o blueprint, o trace é desenhado a partir da anterior a ela, ou sem nenhuma.
 Quando um trace tem etapas não executadas, o painel de detalhes diz com qual execução elas foram
-comparadas, com o horário, e leva até ela por um link.
+comparadas, com o horário, e leva até ela por um link. "Escolher outra execução" lista as execuções
+bem-sucedidas da mesma rota e do mesmo método, e a escolha vai na URL (`reference=<id do trace>`),
+então sobrevive ao recarregar e a um link copiado. "Voltar à referência padrão" a tira.
 
 Um nó `Database` também mostra um selo de N+1, por exemplo `⚠ ×12`, quando 3 ou mais etapas
 `Database` do mesmo trace compartilham o mesmo componente e a mesma operação, mesmo sob pais
