@@ -2676,5 +2676,71 @@
       "test": "App announcing to a screen reader what changes by itself announces a burst of finished requests once, not once per request"
     },
     "job": "build-test"
+  },
+  {
+    "id": "75-storage-schema-missing-rest-503",
+    "defect": "A dashboard route answered a generic 500 when the storage had no tables",
+    "fixedIn": "#589",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.StorageSchemaMissingRestTests.EveryQueryOfTheStore_WhenItsTablesAreMissing_AnswersA503ThatPointsAtTheSchema"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-storage-schema-missing-postgresql",
+    "defect": "A PostgreSQL storage without its tables surfaced the driver error instead of the missing schema",
+    "fixedIn": "#589",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlMissingSchemaQueryTests.TraceStore_WhenItsTablesDoNotExist_ReportsTheMissingSchemaInsteadOfTheDriverError"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-storage-schema-missing-sqlserver",
+    "defect": "A SQL Server storage without its tables surfaced the driver error instead of the missing schema",
+    "fixedIn": "#589",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerMissingSchemaQueryTests.TraceStore_WhenItsTablesDoNotExist_ReportsTheMissingSchemaInsteadOfTheDriverError"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-storage-schema-missing-mcp",
+    "defect": "An MCP tool answered a generic error when the storage had no tables",
+    "fixedIn": "#589",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Mcp.Tests",
+      "test": "NetApiFlow.Mcp.Tests.StorageSchemaMissingMcpTests.Tool_WhenTheStorageHasNoTables_ReturnsTheSentenceThatPointsAtTheSchemaAsAnError"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-storage-schema-missing-interceptor",
+    "defect": "The panel did not notice a 503 of the storage",
+    "fixedIn": "#589",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/core/storage-status.interceptor.spec.ts",
+      "test": "storageStatusInterceptor flags the missing schema when a route answers the 503 of the storage"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-storage-schema-missing-banner",
+    "defect": "The panel did not tell the user to run the schema when the storage had no tables",
+    "fixedIn": "#589",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.spec.ts",
+      "test": "App when the trace storage has no tables shows an alert that says to run the schema, and takes it away once the storage answers"
+    },
+    "job": "build-test"
   }
 ]

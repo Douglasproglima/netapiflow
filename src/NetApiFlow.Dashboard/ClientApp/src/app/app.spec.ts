@@ -9,6 +9,7 @@ import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { ANNOUNCEMENT_WINDOW_MS, App } from './app';
 import { SSE_REFRESH_AUDIT_MS, SseService } from './core/sse.service';
 import { FlowEvent } from './core/models';
+import { StorageStatusService } from './core/storage-status.service';
 import { ThemeService } from './core/theme.service';
 
 @Component({ selector: 'app-stub', template: '' })
@@ -222,6 +223,30 @@ describe('App', () => {
       httpMock.match('api/traces/live').forEach((request) => request.flush([]));
 
       expect(announce.mock.calls[0][0]).toBe('GET /aborted: Cancelado');
+    });
+  });
+
+  describe('when the trace storage has no tables', () => {
+    it('shows an alert that says to run the schema, and takes it away once the storage answers', async () => {
+      const { fixture } = setup(false);
+      await TestBed.inject(Router).navigateByUrl('/');
+      await fixture.whenStable();
+      flushShellRequests();
+      await fixture.whenStable();
+      const status = TestBed.inject(StorageStatusService);
+      const banner = () => fixture.nativeElement.querySelector('.app-storage-banner');
+      expect(banner()).toBeNull();
+
+      status.reportMissingSchema('api/traces');
+      await fixture.whenStable();
+
+      expect(banner()?.getAttribute('role')).toBe('alert');
+      expect(banner()?.textContent).toContain('schema.sql');
+
+      status.reportAnswered('api/traces');
+      await fixture.whenStable();
+
+      expect(banner()).toBeNull();
     });
   });
 

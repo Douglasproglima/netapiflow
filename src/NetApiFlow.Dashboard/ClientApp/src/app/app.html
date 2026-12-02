@@ -6,6 +6,10 @@
   <p class="app-demo-banner" role="status">{{ 'demo.banner' | t }}</p>
 }
 
+@if (storageStatus.schemaMissing()) {
+  <p class="app-storage-banner" role="alert">{{ 'storage.schemaMissing' | t }}</p>
+}
+
 <header class="app-topbar">
   <button
     mat-icon-button

@@ -23,7 +23,7 @@ internal static class GetComponentStatsTool
         [Description("Only include spans from traces started at or before this UTC timestamp.")] DateTime? to = null,
         CancellationToken cancellationToken = default)
     {
-        var stats = await store.GetComponentStatsAsync(new StatsQuery { From = from, To = to }, cancellationToken);
+        var stats = await StorageSchemaMissing.ReadAsync(() => store.GetComponentStatsAsync(new StatsQuery { From = from, To = to }, cancellationToken));
         return [.. stats.OrderByDescending(s => s.ExecutionCount)];
     }
 }

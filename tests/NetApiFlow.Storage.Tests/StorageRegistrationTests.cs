@@ -19,8 +19,8 @@ public class StorageRegistrationTests
         var store = provider.GetRequiredService<ITraceStore>();
         var deployAnnotationStore = provider.GetRequiredService<IDeployAnnotationStore>();
 
-        store.GetType().Namespace.ShouldBe("NetApiFlow.Storage.PostgreSql");
-        deployAnnotationStore.GetType().Namespace.ShouldBe("NetApiFlow.Storage.PostgreSql");
+        ((SchemaMissingTraceStore)store).Inner.GetType().Namespace.ShouldBe("NetApiFlow.Storage.PostgreSql");
+        ((SchemaMissingDeployAnnotationStore)deployAnnotationStore).Inner.GetType().Namespace.ShouldBe("NetApiFlow.Storage.PostgreSql");
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public class StorageRegistrationTests
         var store = provider.GetRequiredService<ITraceStore>();
         var deployAnnotationStore = provider.GetRequiredService<IDeployAnnotationStore>();
 
-        store.GetType().Namespace.ShouldBe("NetApiFlow.Storage.SqlServer");
-        deployAnnotationStore.GetType().Namespace.ShouldBe("NetApiFlow.Storage.SqlServer");
+        ((SchemaMissingTraceStore)store).Inner.GetType().Namespace.ShouldBe("NetApiFlow.Storage.SqlServer");
+        ((SchemaMissingDeployAnnotationStore)deployAnnotationStore).Inner.GetType().Namespace.ShouldBe("NetApiFlow.Storage.SqlServer");
     }
 }

@@ -28,6 +28,7 @@ import { ApiService } from './core/api.service';
 import { ConfigService } from './core/config.service';
 import { ImportedTraceService } from './core/imported-trace.service';
 import { SSE_REFRESH_AUDIT_MS, SseService } from './core/sse.service';
+import { StorageStatusService } from './core/storage-status.service';
 import { formatDurationMicros } from './shared/duration-format';
 import { statusLabelKey } from './shared/status-label';
 import { LanguageService } from './core/i18n/language.service';
@@ -71,6 +72,7 @@ export class App implements OnInit, OnDestroy {
   private readonly language = inject(LanguageService);
   private readonly theme = inject(ThemeService);
   readonly actionDrawer = inject(ActionDrawerService);
+  readonly storageStatus = inject(StorageStatusService);
   private readonly importedTrace = inject(ImportedTraceService);
   private readonly announcer = inject(LiveAnnouncer);
 

@@ -25,7 +25,7 @@ internal sealed class McpTestFixture : IAsyncDisposable
 
     public McpClient Client { get; }
 
-    public static async Task<McpTestFixture> StartAsync()
+    public static async Task<McpTestFixture> StartAsync(Action<IServiceCollection>? configureServices = null)
     {
         var host = await Host.CreateDefaultBuilder()
             .ConfigureWebHost(webBuilder =>
@@ -37,6 +37,7 @@ internal sealed class McpTestFixture : IAsyncDisposable
                     services.AddRouting();
                     services.AddNetApiFlow();
                     services.AddNetApiFlowMcp();
+                    configureServices?.Invoke(services);
                 });
                 webBuilder.Configure(app =>
                 {

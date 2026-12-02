@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Npgsql;
 
 namespace NetApiFlow.Storage.PostgreSql;
 
@@ -28,12 +29,15 @@ public static class NetApiFlowPostgreSqlServiceCollectionExtensions
         configure?.Invoke(options);
 
         services.Replace(ServiceDescriptor.Singleton<ITraceStore>(
-            provider => new PostgreSqlTraceStore(connectionString, options, LoggerFor(provider))));
+            provider => new SchemaMissingTraceStore(new PostgreSqlTraceStore(connectionString, options, LoggerFor(provider)), IsMissingTable)));
         services.Replace(ServiceDescriptor.Singleton<IDeployAnnotationStore>(
-            provider => new PostgreSqlDeployAnnotationStore(connectionString, options, LoggerFor(provider))));
+            provider => new SchemaMissingDeployAnnotationStore(new PostgreSqlDeployAnnotationStore(connectionString, options, LoggerFor(provider)), IsMissingTable)));
 
         return services;
     }
+
+    private static bool IsMissingTable(Exception exception) =>
+        exception is PostgresException { SqlState: PostgresErrorCodes.UndefinedTable };
 
     private static ILogger LoggerFor(IServiceProvider provider) =>
         provider.GetService<ILoggerFactory>()?.CreateLogger(LoggerCategory) ?? NullLogger.Instance;
