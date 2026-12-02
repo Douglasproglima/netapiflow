@@ -372,4 +372,4 @@ merge.
 **As PRs só de documentação não mudam nenhuma das quatro:** #530, #532 a #536, #539, #544, #547, #549, #550, #552, #553,
 #555, #557 a #565, #567 a #570, #572 a #574, #577, #579, #580, #583 a #585, #587, #591 e #592.
 
-**O que vem:** a Fase 75 (o teclado, o erro de schema no painel, o sample e as fixtures da demo).
+**O que vem:** o release.
