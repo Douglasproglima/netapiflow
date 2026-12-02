@@ -222,6 +222,56 @@ describe('FlowPageComponent', () => {
     ).toBe('not-executed');
   });
 
+  it('says which run the steps not executed are compared with, and links to it (item 81)', async () => {
+    configure('t1');
+    const fixture = TestBed.createComponent(FlowPageComponent);
+    await fixture.whenStable();
+    flushAllConfigRequests();
+    httpMock.expectOne('api/traces/t1').flush(makeTrace('t1'));
+    flushWorkspaceChildRequests();
+    await fixture.whenStable();
+    const blueprint: FlowTraceDetail = {
+      ...makeTrace('previous-run'),
+      startedAt: '2026-01-01T00:00:00.000000Z',
+      spans: [
+        ...makeTrace('previous-run').spans,
+        {
+          ...makeTrace('previous-run').spans[0],
+          spanId: 'bp-notify',
+          parentSpanId: 's1',
+          sequence: 1,
+          component: 'NotificationService',
+          operation: 'SendAsync',
+        },
+      ],
+    };
+
+    await flushLiveBlueprint(fixture, blueprint);
+    await fixture.whenStable();
+
+    const link = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+      '.flow-details__reference a',
+    );
+    expect(link?.getAttribute('href')).toBe('/?trace=previous-run');
+  });
+
+  it('shows no reference when the route has no earlier success to compare with', async () => {
+    configure('t1');
+    const fixture = TestBed.createComponent(FlowPageComponent);
+    await fixture.whenStable();
+    flushAllConfigRequests();
+    httpMock.expectOne('api/traces/t1').flush(makeTrace('t1'));
+    flushWorkspaceChildRequests();
+    await fixture.whenStable();
+
+    await flushLiveBlueprint(fixture, null);
+    await fixture.whenStable();
+
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.flow-details__reference'),
+    ).toBeNull();
+  });
+
   async function openTraceWithBlueprint(
     trace: FlowTraceDetail,
     blueprint: FlowTraceDetail | null = null,
