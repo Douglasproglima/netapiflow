@@ -1,0 +1,47 @@
+using Microsoft.Extensions.DependencyInjection;
+using NetApiFlow.Domain;
+using NetApiFlow.Storage.SqlServer;
+using Shouldly;
+
+namespace NetApiFlow.Storage.Tests;
+
+[Collection(MsSqlTestGroup.Name)]
+public sealed class SqlServerMissingSchemaQueryTests(MsSqlContainerFixture fixture)
+{
+    private ServiceProvider StartWithoutTheSchema()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddNetApiFlowSqlServerStorage(
+            fixture.ConnectionString,
+            options =>
+            {
+                options.TablePrefix = $"m{Guid.NewGuid():N}_";
+                options.AutoCreateSchema = false;
+            });
+        return services.BuildServiceProvider();
+    }
+
+    [Fact]
+    public async Task TraceStore_WhenItsTablesDoNotExist_ReportsTheMissingSchemaInsteadOfTheDriverError()
+    {
+        using var provider = StartWithoutTheSchema();
+        var store = provider.GetRequiredService<ITraceStore>();
+
+        var query = async () => await store.QueryAsync(new TraceQuery(), CancellationToken.None);
+
+        var failure = await query.ShouldThrowAsync<TraceStoreSchemaMissingException>();
+        failure.Message.ShouldContain("schema.sql");
+    }
+
+    [Fact]
+    public async Task DeployAnnotationStore_WhenItsTableDoesNotExist_ReportsTheMissingSchemaInsteadOfTheDriverError()
+    {
+        using var provider = StartWithoutTheSchema();
+        var store = provider.GetRequiredService<IDeployAnnotationStore>();
+
+        var query = async () => await store.QueryAsync(DateTime.UtcNow.AddDays(-1), DateTime.UtcNow, CancellationToken.None);
+
+        await query.ShouldThrowAsync<TraceStoreSchemaMissingException>();
+    }
+}
