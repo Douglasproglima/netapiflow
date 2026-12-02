@@ -2786,5 +2786,16 @@
       "test": "FlowDetailsPanelComponent the run that the not executed steps are compared with names the run and links to it when steps were not executed"
     },
     "job": "build-test"
+  },
+  {
+    "id": "75-storage-schema-missing-retention",
+    "defect": "Clearing the traces of a storage with no tables answered the raw driver error",
+    "fixedIn": "#595",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.StorageSchemaMissingRestTests.ClearingTheTraces_WhenTheDecoratedStoreFindsNoTables_AnswersTheSame503"
+    },
+    "job": "build-test"
   }
 ]
