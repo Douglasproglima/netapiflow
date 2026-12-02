@@ -565,7 +565,7 @@ describe('FlowGraphComponent', () => {
       );
     });
 
-    it('renders exactly the states a node can actually have, never cancelled or timeout (M2)', async () => {
+    it('renders exactly the states a node can actually have, cancelled included and timeout never', async () => {
       const fixture = TestBed.createComponent(FlowGraphComponent);
       fixture.componentRef.setInput('nodes', []);
       fixture.componentRef.setInput('edges', []);
@@ -583,8 +583,8 @@ describe('FlowGraphComponent', () => {
         'Lento',
         'Erro',
         'Não executado',
+        'Cancelado',
       ]);
-      expect(labels).not.toContain('Cancelado');
       expect(labels).not.toContain('Tempo esgotado');
     });
   });

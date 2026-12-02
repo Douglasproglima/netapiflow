@@ -45,6 +45,41 @@ describe('buildGraph', () => {
     expect(result.edges).toEqual([]);
   });
 
+  it('shows a span the client aborted as cancelled, and an error span as error even beside it', () => {
+    const result = buildGraph(
+      input({
+        spans: [
+          span({
+            spanId: 'root',
+            parentSpanId: null,
+            sequence: 0,
+            component: 'C',
+            operation: 'Root',
+            status: 'Cancelled',
+          }),
+          span({
+            spanId: 'a',
+            parentSpanId: 'root',
+            sequence: 1,
+            component: 'C',
+            operation: 'A',
+            status: 'Cancelled',
+          }),
+          span({
+            spanId: 'b',
+            parentSpanId: 'root',
+            sequence: 2,
+            component: 'C',
+            operation: 'B',
+            status: 'Error',
+          }),
+        ],
+      }),
+    );
+
+    expect(result.nodes.map((node) => node.state)).toEqual(['cancelled', 'cancelled', 'error']);
+  });
+
   it('lays out a 3-level hierarchy with one node per span and one edge per parent/child pair', () => {
     const spans: FlowSpan[] = [
       span({

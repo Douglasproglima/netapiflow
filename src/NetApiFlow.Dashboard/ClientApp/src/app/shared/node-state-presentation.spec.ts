@@ -1,8 +1,7 @@
 import { GRAPH_NODE_VISUAL_STATES, NODE_STATE_PRESENTATION } from './node-state-presentation';
 
 describe('GRAPH_NODE_VISUAL_STATES', () => {
-  it('excludes cancelled and timeout, the two states only a whole trace can have (M2)', () => {
-    expect(GRAPH_NODE_VISUAL_STATES).not.toContain('cancelled');
+  it('excludes timeout, the one state only a whole trace can have, and keeps cancelled for a span the client aborted', () => {
     expect(GRAPH_NODE_VISUAL_STATES).not.toContain('timeout');
     expect(GRAPH_NODE_VISUAL_STATES).toEqual([
       'waiting',
@@ -11,6 +10,7 @@ describe('GRAPH_NODE_VISUAL_STATES', () => {
       'slow',
       'error',
       'not-executed',
+      'cancelled',
     ]);
   });
 

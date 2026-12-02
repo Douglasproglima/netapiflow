@@ -262,7 +262,11 @@ internal sealed partial class FlowActivityListener : IDisposable
 
         if (isErrorOrigin)
         {
-            PropagateErrorToAncestors(trace, activity.Parent);
+            PropagateStatusToAncestors(trace, activity.Parent, FlowStatus.Error);
+        }
+        else if (updated.Status == FlowStatus.Cancelled)
+        {
+            PropagateStatusToAncestors(trace, activity.Parent, FlowStatus.Cancelled);
         }
     }
 
@@ -279,12 +283,23 @@ internal sealed partial class FlowActivityListener : IDisposable
         return _recorder.TryAddSpan(traceId, span) ? span : null;
     }
 
+    private static bool IsCancellationTypeAbortedByTheClient(Activity activity, string? errorType) =>
+        errorType is "System.Threading.Tasks.TaskCanceledException" or "System.OperationCanceledException"
+        && FlowTraceResolver.ForActivity(activity)?.ClientAbortedTheRequest == true;
+
+    private static bool IsCancellationByTheClient(Activity activity) =>
+        (string?)activity.GetTagItem(FlowTagNames.ErrorIsCancellation) == bool.TrueString
+        && FlowTraceResolver.ForActivity(activity)?.ClientAbortedTheRequest == true;
+
     private (FlowSpan Span, bool IsErrorOrigin) CompleteFlowSpan(Activity activity, FlowSpan existing)
     {
-        var isErrorOrigin = (string?)activity.GetTagItem(FlowTagNames.ErrorOrigin) == bool.TrueString;
+        var isErrorOrigin = (string?)activity.GetTagItem(FlowTagNames.ErrorOrigin) == bool.TrueString
+            && !IsCancellationByTheClient(activity);
         var status = isErrorOrigin || existing.Status == FlowStatus.Error
             ? FlowStatus.Error
-            : FlowStatus.Success;
+            : IsCancellationByTheClient(activity) || existing.Status == FlowStatus.Cancelled
+                ? FlowStatus.Cancelled
+                : FlowStatus.Success;
 
         var updated = existing with
         {
@@ -354,10 +369,12 @@ internal sealed partial class FlowActivityListener : IDisposable
         var statusCode = TryGetStatusCode(activity);
         var errorType = activity.GetTagItem(HttpClientActivityTagNames.ErrorType) as string;
 
-        var isErrorOrigin = statusCode is null && errorType is not null;
+        var cancelled = statusCode is null
+            && (IsCancellationTypeAbortedByTheClient(activity, errorType) || IsCancellationByTheClient(activity));
+        var isErrorOrigin = statusCode is null && errorType is not null && !cancelled;
         var status = isErrorOrigin || statusCode is >= 400
             ? FlowStatus.Error
-            : FlowStatus.Success;
+            : cancelled ? FlowStatus.Cancelled : FlowStatus.Success;
 
         var updated = existing with
         {
@@ -385,20 +402,22 @@ internal sealed partial class FlowActivityListener : IDisposable
     {
         var statement = NpgsqlActivityTagNames.StatementOf(activity);
         var failure = NpgsqlCommandFailure.From(activity);
+        var cancelled = failure is not null && IsCancellationTypeAbortedByTheClient(activity, failure.Type);
+        var isErrorOrigin = failure is not null && !cancelled;
 
         var updated = existing with
         {
             Operation = statement is null ? existing.Operation : SqlCommandDescriber.Describe(statement),
             EndedAt = activity.StartTimeUtc + activity.Duration,
             DurationMicros = (long)activity.Duration.TotalMicroseconds,
-            Status = failure is null ? FlowStatus.Success : FlowStatus.Error,
+            Status = isErrorOrigin ? FlowStatus.Error : cancelled ? FlowStatus.Cancelled : FlowStatus.Success,
             ErrorType = failure?.Type,
             ErrorMessage = ErrorMessageSanitizer.Sanitize(failure?.Message),
-            IsErrorOrigin = failure is not null,
+            IsErrorOrigin = isErrorOrigin,
             Tags = BuildCapturedSqlTags(statement, existing),
         };
 
-        return (updated, failure is not null);
+        return (updated, isErrorOrigin);
     }
 
     private IReadOnlyDictionary<string, string> BuildCapturedSqlTags(string? statement, FlowSpan existing) =>
@@ -430,15 +449,15 @@ internal sealed partial class FlowActivityListener : IDisposable
             : null;
     }
 
-    private void PropagateErrorToAncestors(ActiveTrace trace, Activity? parent)
+    private void PropagateStatusToAncestors(ActiveTrace trace, Activity? parent, FlowStatus status)
     {
         while (parent is not null)
         {
             var parentSpanId = parent.SpanId.ToString();
             var parentSpan = trace.Spans.FirstOrDefault(s => s.SpanId == parentSpanId);
-            if (parentSpan is not null && parentSpan.Status != FlowStatus.Error)
+            if (parentSpan is not null && parentSpan.Status != FlowStatus.Error && parentSpan.Status != status)
             {
-                _recorder.UpdateSpan(trace.TraceId, parentSpan with { Status = FlowStatus.Error });
+                _recorder.UpdateSpan(trace.TraceId, parentSpan with { Status = status });
             }
 
             parent = parent.Parent;

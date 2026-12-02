@@ -83,6 +83,11 @@ public readonly struct FlowStep : IDisposable
         _activity.SetTag(FlowTagNames.ErrorType, exception.GetType().FullName);
         _activity.SetTag(FlowTagNames.ErrorMessage, ErrorMessageSanitizer.Sanitize(exception.Message));
         _activity.SetTag(FlowTagNames.ErrorOrigin, isOrigin ? bool.TrueString : bool.FalseString);
+        if (exception is OperationCanceledException)
+        {
+            _activity.SetTag(FlowTagNames.ErrorIsCancellation, bool.TrueString);
+        }
+
         _activity.SetStatus(ActivityStatusCode.Error);
     }
 

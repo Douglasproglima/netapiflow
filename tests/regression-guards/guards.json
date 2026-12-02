@@ -2555,5 +2555,16 @@
       "test": "NetApiFlow.IntegrationTests.FlowTraceAssertionsWithSilentLogsTests.ShouldNeverCall_ForAStepOfARequestWithSilentLogs_Fails"
     },
     "job": "build-test"
+  },
+  {
+    "id": "73-step-cancelled-by-the-client",
+    "defect": "A step that stopped because the client aborted the request was recorded as an error, and counted as one",
+    "fixedIn": "#575",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.SpanCancelledByTheClientTests.EndpointStep_WhenTheClientAbortsTheRequest_EndsAsCancelled"
+    },
+    "job": "build-test"
   }
 ]

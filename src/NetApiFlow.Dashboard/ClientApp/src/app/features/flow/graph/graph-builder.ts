@@ -256,6 +256,10 @@ export function stateFromSpanStatus(
     return 'running';
   }
 
+  if (status === 'Cancelled') {
+    return 'cancelled';
+  }
+
   if (durationMicros !== null && durationMicros >= slowThresholdMicros) {
     return 'slow';
   }
