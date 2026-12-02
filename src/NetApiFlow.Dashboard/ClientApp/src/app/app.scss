@@ -44,6 +44,14 @@
     outline: 2px solid var(--naf-focus);
     outline-offset: 2px;
   }
+.app-storage-banner {
+  margin: 0;
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--naf-border);
+  border-left: 4px solid var(--naf-warning-on-tint);
+  background: var(--naf-warning-tint);
+  color: var(--naf-warning-on-tint);
+  font-size: 0.8125rem;
 }
 
 .app-topbar__title {

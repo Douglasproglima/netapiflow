@@ -53,7 +53,7 @@ internal static class ListRecentTracesTool
             PageSize = limit ?? 50,
         };
 
-        var result = await store.QueryAsync(query, cancellationToken);
+        var result = await StorageSchemaMissing.ReadAsync(() => store.QueryAsync(query, cancellationToken));
         return result.Items;
     }
 }

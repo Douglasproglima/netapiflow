@@ -11,6 +11,8 @@ const en = {
   'nav.ariaLabel': 'Main navigation',
   'skip.toContent': 'Skip to the main content',
   'announce.traceCompleted': '{method} {route}: {status}',
+  'storage.schemaMissing':
+    'The trace storage has no tables yet. Run the schema.sql of the storage package against the database, or leave AutoCreateSchema on.',
   'nav.flow': 'Flow',
   'nav.history': 'History',
   'nav.components': 'Components',
@@ -368,6 +370,8 @@ const ptBr: Record<keyof typeof en, string> = {
   'nav.ariaLabel': 'Navegação principal',
   'skip.toContent': 'Pular para o conteúdo principal',
   'announce.traceCompleted': '{method} {route}: {status}',
+  'storage.schemaMissing':
+    'O armazenamento de traces ainda não tem as tabelas. Rode o schema.sql do pacote de storage no banco, ou deixe o AutoCreateSchema ligado.',
   'nav.flow': 'Fluxo',
   'nav.history': 'Histórico',
   'nav.components': 'Componentes',
