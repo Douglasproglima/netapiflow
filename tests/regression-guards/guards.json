@@ -2599,5 +2599,27 @@
       "test": "NetApiFlow.IntegrationTests.StepRecordingAllocationTests.Step_InARequestWithManySteps_AllocatesAFixedAmountPerStep"
     },
     "job": "build-test"
+  },
+  {
+    "id": "75-architecture-total-singular-for-one",
+    "defect": "The total of executions of the Architecture screen used the plural for exactly one, in both languages",
+    "fixedIn": "#586",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/architecture/architecture.component.spec.ts",
+      "test": "ArchitectureComponent writes the total of executions in pt-BR with the singular for exactly one (1)"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-history-results-singular-for-one",
+    "defect": "The count of results of the History screen used the plural for exactly one, in both languages",
+    "fixedIn": "#586",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/history/history.component.spec.ts",
+      "test": "HistoryComponent counts the results in pt-BR with the singular for exactly one (1)"
+    },
+    "job": "build-test"
   }
 ]

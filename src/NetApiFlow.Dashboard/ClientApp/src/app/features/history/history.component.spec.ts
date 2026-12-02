@@ -6,6 +6,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { HistoryComponent } from './history.component';
 import { PagedResult, FlowTraceSummary } from '../../core/models';
+import { LanguageService } from '../../core/i18n/language.service';
 
 @Component({ template: '', selector: 'app-diff-dummy' })
 class DiffDummyComponent {}
@@ -297,6 +298,35 @@ describe('HistoryComponent', () => {
     );
     req.flush(EMPTY_PAGE);
   });
+
+  it.each([
+    ['pt-BR', 0, '0 resultados'],
+    ['pt-BR', 1, '1 resultado'],
+    ['pt-BR', 2, '2 resultados'],
+    ['en', 0, '0 results'],
+    ['en', 1, '1 result'],
+    ['en', 2, '2 results'],
+  ] as const)(
+    'counts the results in %s with the singular for exactly one (%i)',
+    async (language, count, expected) => {
+      await mount();
+      const languageService = TestBed.inject(LanguageService);
+      languageService.setLanguage(language);
+      try {
+        flushConfig();
+        flushTraces({ items: [], totalCount: count });
+        await harness.fixture.whenStable();
+        httpMock.match((r) => r.url === 'api/deploys').forEach((request) => request.flush([]));
+        await harness.fixture.whenStable();
+
+        const counter = harness.routeNativeElement!.querySelector('.history__results-count');
+
+        expect(counter!.textContent!.trim()).toBe(expected);
+      } finally {
+        languageService.setLanguage('pt-BR');
+      }
+    },
+  );
 
   it('puts the focus back on the sort button of the column that was sorted, once the rows are back', async () => {
     await mount();
