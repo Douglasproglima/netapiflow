@@ -136,9 +136,9 @@ registro.
 
 **O CI cobre, e é só conferir:** o job `real-package / comparison` do mesmo run. O log diz quantos cenários rodaram e quantas
 diferenças apareceram, e toda diferença tem de estar no `tests/real-package/expected-differences.json`, com a frase dela no
-`CHANGELOG.md`. **Os números no corte:** os do `expected-differences.json` do commit do corte. A conta de hoje, que é
-projeção: a #571 (73.7) deixou 21 cenários e 9 diferenças (o corpo da PR, no run `46736134215`, e a conferência da
-auditoria), e a 73.6 deve acrescentar um cenário e uma diferença, o que daria 22 e 10. O que vale é o arquivo do corte e o log do job. O `comparison` roda só no `net10.0`.
+`CHANGELOG.md`. **Os números no corte:** os do `expected-differences.json` do commit do corte. A conta de hoje, com o
+código da Fase 73 inteiro: a #575 (73.6) deixou 22 cenários e 10 diferenças, todas esperadas (o `SUMMARY` do job no run
+`46773313133`). O que vale é o arquivo do corte e o log do job. O `comparison` roda só no `net10.0`.
 
 ### 6. O board da Miro
 
@@ -244,9 +244,11 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
     está no parágrafo, e entra se o dono quiser.
 
     **RASCUNHO da lista "check these first", em inglês, no tom da página da `v0.6.0`.** Pedido da auditoria, para o dono
-    aprovar junto com a abertura. Cada linha diz o que mudou e o que a pessoa faz. A do custo e a da 73.6 são texto
-    provisório, que a Planejadora reescreve quando a Fase 74 e a 73.6 entrarem. A da 73.7 ficou definitiva com a #571
-    (`fe0eca2`), e diz também que nada muda para quem mantém o log ou usa o OpenTelemetry (pedido da auditoria, 01/12/2026):
+    aprovar junto com a abertura. Cada linha diz o que mudou e o que a pessoa faz. A do custo é texto provisório, que a
+    Planejadora reescreve quando a Fase 74 entrar. A da 73.7 ficou definitiva com a #571 (`fe0eca2`), e diz também que nada
+    muda para quem mantém o log ou usa o OpenTelemetry (pedido da auditoria, 01/12/2026). A da 73.6 ficou definitiva com a
+    #575 (`7d0d58f`), com o passo manual sem `MarkError`, que continua `Success`. Só a frase do stream ("It is sent on the
+    stream as `SpanCompleted`") espera a prova que a revisão da Fase 73 pediu (D-347), e sai da linha se a prova não vier:
 
     > **If you update from 0.6.0, check these first:**
     >
@@ -276,11 +278,14 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
     >   OpenTelemetry, nothing changes for you. If your integration tests clear the providers, an assertion that passed
     >   because nothing was recorded, such as `ShouldNeverCall`, `ShouldCallAtMost` or `ShouldHaveNoErrors`, can fail now,
     >   and that failure is real.
-    > - **A step the client cancels is `Cancelled`, not `Error`.** When the client aborts the request, a step that ends with
-    >   an `OperationCanceledException` is recorded as `Cancelled` and sent on the stream as `SpanCompleted`, not
-    >   `SpanFailed`, and the error count of its component no longer counts it. An `HttpClient` that runs out of its own
-    >   timeout is still an `Error`. Update anything that counted `SpanFailed`, or the error rate of a component, to catch
-    >   client cancellations. *(Provisional until task 73.6.)*
+    > - **A step the client cancels is `Cancelled`, not `Error`.** When the client aborts the request, a step that stops
+    >   with an `OperationCanceledException` is recorded as `Cancelled`: the `Endpoint` step, an outbound HTTP call, an
+    >   Npgsql command and a step you close with `MarkError`. The steps above it become `Cancelled` too, unless a sibling
+    >   failed for real, and the error count of its component no longer counts it. It is sent on the stream as
+    >   `SpanCompleted`, not `SpanFailed`. A manual `Flow.Step` that you only dispose, without `MarkError`, still ends as
+    >   `Success`, as before. A call that runs out of its own timeout is not cancelled by the client and keeps the status
+    >   it had in 0.6.0. Update anything that counted `SpanFailed`, or the error rate of a component, to catch client
+    >   cancellations.
 
     As linhas vêm da #541, da #551, da #554, da #556, da D-340, da 73.7 e da 73.6, nessa ordem. A da #551 junta o item 52 e o
     45, porque os dois mudam o que uma trace já gravada mostra.
@@ -327,6 +332,7 @@ merge.
 | #556 | `ca47b7e` | Nada. A resposta ao usuário e as regras de acesso não mudam | **O roteamento do ASP.NET Core como fonte.** O `RoutingFailureListener` ouve a métrica `aspnetcore.routing.match_attempts`, só a do `IMeterFactory` do próprio host, e um teste nos dois TFMs e no runtime 11 falha se a medição de `failure` parar de chegar (é contrato de terceiro). Dois hosts no mesmo processo, testados. O roteamento aninhado: o endpoint rastreado do branch termina com o template real, e o excluído é descartado sem passo e sem gravação (item 51, D-330) | **O `PathBase`:** a requisição sem endpoint sob `PathBase` também aparece ao vivo (teste de host real), e a decisão continua pelo caminho completo. IIS e HTTP.sys não foram comparados | O `comparison` termina com 20 cenários e 8 diferenças, a do terminal lento nova, e dois cenários novos de roteamento aninhado sem diferença. As guardas são `73-request-without-endpoint-live` e `73-excluded-nested-endpoint-starts-no-step`. A auditoria conferiu com o `0.7.0-audit.9`, com um `IFlowEventListener` no SSE |
 | #566 | `bc532a5` | Nada | Nada | Nada | Nada no CI, porque o benchmark não roda nele. O host de `tests/NetApiFlow.Benchmarks` passa a gravar os passos pelo caso típico (um provedor de log ligado só no `Critical`, que não escreve nada) e falha no `GlobalSetup` se a trace tiver menos passos que o esperado: o `Simple` com 1, o `Nested` com 5 (D-340 e D-342). O `Fase59DesempenhoVerification` leva o mesmo provedor |
 | #571 | `fe0eca2` | Nada | **O app sem a `Activity` do servidor** (item 78, D-341). Com `ClearProviders()` e sem OpenTelemetry, a `0.6.0` gravava a trace sem passo nenhum. Agora a requisição sem trace id W3C fica com o que nasce no fluxo dela, e com a `Activity` do servidor nada muda. Um teste grava o `HttpClient` em `Development` com o log calado. A auditoria conferiu com o `0.7.0-audit.10`, nos dois TFMs, com e sem `ClearProviders()`: lambda, method group e SQL real no PostgreSQL com o Npgsql gravam o mesmo que com o log ligado. O `SqlClient` com o log calado não foi provado. Dois hosts no mesmo processo ficam com a guarda de antes, sem teste novo com o log calado | Nada. A PR não comparou `PathBase`, IIS nem HTTP.sys com o log calado | Um cenário novo no `comparison`, `steps-of-a-request-with-silent-logs`: a `0.6.0` lista a requisição presa com `steps=0`, e o build com `steps=1`. Ficam 21 cenários e 9 diferenças. As guardas são `73-steps-without-the-server-activity` e `73-testing-assertions-with-silent-logs`. A alocação por requisição do benchmark, no caso típico, não mudou, e a auditoria trocou a medição de tempo por essa checagem |
+| #575 | `7d0d58f` | Nada | **O passo cancelado pelo cliente** (item 46, D-332). Com o `RequestAborted` cancelado e um `OperationCanceledException`, o `Endpoint`, o `HttpClient` de saída, o comando do Npgsql e o `MarkError` saem `Cancelled`, e os ancestrais também, a não ser que um irmão tenha falhado de verdade. No `net8.0`, o `HttpClient` cancelado é marcado pelo `RequestTaskStatus` do evento de fim. O MCP muda só no valor, e o `get_component_stats` não conta o passo como erro (teste de guarda). A auditoria conferiu com o `0.7.0-audit.11`, nos dois TFMs, com o PostgreSQL real: os quatro passam de `Error` (e de `Success` no `HttpClient` do `net8.0` da `0.6.0`) para `Cancelled`, e o controle sem abort segue `Error`. O SSE não tem prova na PR (D-347) | Nada. A PR não comparou `PathBase`, IIS nem HTTP.sys | Um cenário novo no `comparison`, `steps-of-a-request-the-client-aborts` (o `AbortedWork` passa de `Error` a `Cancelled`): ficam 22 cenários e 10 diferenças. A guarda é `73-step-cancelled-by-the-client`, e o teste do MCP é guarda sem vermelho. O painel ganha o estado `Cancelado` (a legenda tem sete), com o gate do front e o `visual-quality` verdes. A alocação por requisição ficou igual à da #571 |
 | `netapiflow-site#3` | `1306c3c` | Nada | Nada | Nada | **O primeiro CI do site** (Fase 76, outro repositório): o quick start das duas páginas compilado num projeto novo, nos dois TFMs, com o pacote do nuget.org sem versão. Roda em toda PR, no `push` da `main`, toda segunda e à mão. Não é obrigatório, porque a `main` do site não tem proteção |
 
 **As PRs só de documentação não mudam nenhuma das quatro:** #530, #532 a #536, #539, #544, #547, #549, #550, #552, #553,
