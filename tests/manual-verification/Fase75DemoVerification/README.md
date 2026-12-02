@@ -37,3 +37,9 @@ The generator does not record `api/deploys` (the sample answers it with an empty
 
 - The demo published on the site only changes when the release regenerates it from the tag.
 - The `Cancelado` state is shown on the step, and the trace stays `Success`/499 as above.
+
+## The reference run of the "Não executado" steps (item 81)
+
+In the same built demo, opening the `summary?cached=true` trace (`b7ed9456cfb7b349ba44b3732f44c15a`) now shows, under the three counters of the details panel, a line that says which execution the not executed steps were compared with: "Passos não executados comparados com a execução de `a3e57c5d` · 02/12 17:11:47". The id is a real link (`/?trace=a3e57c5d6f79c24df6cc7c29901f61de`): clicking it opens the full run, which has four completed nodes and no reference line (it is the first run of the route). Captures: `ref81-claro-desktop.png`, `ref81-escuro-desktop.png` and `ref81-escuro-390.png` (the full page at 390 wide).
+
+The detector of `design-quality.md` (Edge with CDP, with the probe of every run, which here also waits for the reference line): zero findings in the dark and the light theme, at 1440 and at 390.

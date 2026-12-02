@@ -21,7 +21,6 @@ import { ActionDrawerService } from '../../core/action-drawer.service';
 import { ApiService } from '../../core/api.service';
 import { ConfigService } from '../../core/config.service';
 import {
-  FlowSpan,
   FlowTraceDetail,
   FlowTraceSummary,
   SpanDetail,
@@ -148,7 +147,8 @@ export class FlowPageComponent {
    * shown up as "not-executed" the same way a replay already can, instead of only ever reporting
    * what has executed so far.
    */
-  private readonly liveBlueprintSpans = signal<FlowSpan[] | null>(null);
+  private readonly liveBlueprint = signal<FlowTraceDetail | null>(null);
+  private readonly liveBlueprintSpans = computed(() => this.liveBlueprint()?.spans ?? null);
   private liveBlueprintTraceId: string | null = null;
 
   readonly graph = computed<GraphResult>(() => {
@@ -244,7 +244,7 @@ export class FlowPageComponent {
       this.selectedNodeId.set(null);
       this.selectedSpanDetail.set(null);
       this.isReplaying.set(false);
-      this.liveBlueprintSpans.set(null);
+      this.liveBlueprint.set(null);
       this.liveBlueprintTraceId = null;
 
       if (traceId) {
@@ -271,7 +271,7 @@ export class FlowPageComponent {
       }
 
       this.api.getBlueprint(trace.method, trace.routeTemplate, trace.startedAt).subscribe({
-        next: (blueprint) => this.applyBlueprint(trace.traceId, blueprint?.spans ?? null),
+        next: (blueprint) => this.applyBlueprint(trace.traceId, blueprint),
         error: () => this.applyBlueprint(trace.traceId, null),
       });
     });
@@ -297,11 +297,18 @@ export class FlowPageComponent {
 
   private lastReplayLoadKey: string | null = null;
 
-  private applyBlueprint(traceId: string, spans: FlowSpan[] | null): void {
+  private applyBlueprint(traceId: string, blueprint: FlowTraceDetail | null): void {
     if (traceId === this.liveBlueprintTraceId) {
-      this.liveBlueprintSpans.set(spans);
+      this.liveBlueprint.set(blueprint);
     }
   }
+
+  readonly notExecutedReference = computed(() => {
+    const blueprint = this.liveBlueprint();
+    return blueprint && !this.isReplaying() && !this.importedTrace()
+      ? { traceId: blueprint.traceId, startedAt: blueprint.startedAt }
+      : null;
+  });
 
   readonly replaySpeeds = REPLAY_SPEEDS;
 

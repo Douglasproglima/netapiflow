@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { FlowDetailsPanelComponent } from './flow-details-panel.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { FlowSpan, FlowTraceDetail, SpanDetail } from '../../../core/models';
@@ -98,6 +99,44 @@ function makeDbSpanDetail(span: FlowSpan): SpanDetail {
 }
 
 describe('FlowDetailsPanelComponent', () => {
+  describe('the run that the not executed steps are compared with', () => {
+    const REFERENCE = {
+      traceId: 'a1b2c3d4e5f60718293a4b5c6d7e8f90',
+      startedAt: '2026-12-01T22:34:19.000000Z',
+    };
+
+    async function render(notExecutedCount: number, reference: typeof REFERENCE | null) {
+      TestBed.configureTestingModule({ providers: [provideRouter([])] });
+      const fixture = TestBed.createComponent(FlowDetailsPanelComponent);
+      fixture.componentRef.setInput('trace', makeTrace());
+      fixture.componentRef.setInput('slowThresholdMicros', 250_000);
+      fixture.componentRef.setInput('notExecutedCount', notExecutedCount);
+      fixture.componentRef.setInput('notExecutedReference', reference);
+      await fixture.whenStable();
+      return fixture.nativeElement as HTMLElement;
+    }
+
+    it('names the run and links to it when steps were not executed', async () => {
+      const page = await render(2, REFERENCE);
+
+      const link = page.querySelector<HTMLAnchorElement>('.flow-details__reference a');
+      expect(link?.getAttribute('href')).toBe(`/?trace=${REFERENCE.traceId}`);
+      expect(link?.textContent).toContain('a1b2c3d4');
+    });
+
+    it('says nothing when no step was left out', async () => {
+      const page = await render(0, REFERENCE);
+
+      expect(page.querySelector('.flow-details__reference')).toBeNull();
+    });
+
+    it('says nothing on the first run of a route, which has no reference', async () => {
+      const page = await render(2, null);
+
+      expect(page.querySelector('.flow-details__reference')).toBeNull();
+    });
+  });
+
   it('shows the request summary and waterfall when nothing is selected', async () => {
     const fixture = TestBed.createComponent(FlowDetailsPanelComponent);
     fixture.componentRef.setInput('trace', makeTrace());
