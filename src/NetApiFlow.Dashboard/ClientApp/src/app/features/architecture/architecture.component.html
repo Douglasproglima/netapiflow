@@ -52,7 +52,7 @@
     } @else {
       <div class="architecture__summary">
         <p class="architecture__total">
-          {{ 'architecture.totalExecutions' | t: { count: map.totalExecutions } }}
+          {{ totalExecutionsKey() | t: { count: map.totalExecutions } }}
         </p>
         <div class="architecture__exports">
           <button type="button" class="naf-btn" (click)="exportMermaid()">

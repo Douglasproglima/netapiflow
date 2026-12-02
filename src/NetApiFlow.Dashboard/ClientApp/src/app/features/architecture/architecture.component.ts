@@ -108,6 +108,12 @@ export class ArchitectureComponent {
   readonly tailSamplingEnabled = signal(false);
   readonly successSampleRate = signal(0);
 
+  readonly totalExecutionsKey = computed<TranslationKey>(() =>
+    this.map()?.totalExecutions === 1
+      ? 'architecture.totalExecutions.one'
+      : 'architecture.totalExecutions.many',
+  );
+
   readonly tailSamplingRateLabel = computed(() => `${Math.round(this.successSampleRate() * 100)}%`);
 
   private readonly graphHost = viewChild<ElementRef<HTMLElement>>('graphHost');

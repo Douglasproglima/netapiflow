@@ -304,7 +304,7 @@
       <h2>{{ 'history.results.title' | t }}</h2>
       @if (result(); as page) {
         <span class="naf-mono history__muted history__results-count">
-          {{ 'history.results.count' | t: { n: page.totalCount } }}
+          {{ resultsCountKey() | t: { n: page.totalCount } }}
         </span>
       }
       <div class="history__card-header-end">

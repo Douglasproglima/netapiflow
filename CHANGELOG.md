@@ -19,6 +19,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `NetApiFlow.Dashboard`: the Architecture screen and the History screen use the singular for exactly one: "1 execução nesta janela" and "1 resultado" in Portuguese, and "1 execution in this window" and "1 result" in English. They wrote "1 execuções", "1 resultados", "1 executions" and "1 results".
+- `NetApiFlow.Dashboard`: the Architecture screen and the History screen use the singular for exactly one: "1 execução nesta janela" and "1 resultado" in Portuguese, and "1 execution in this window" and "1 result" in English. They wrote "1 execuções", "1 resultados", "1 executions" and "1 results".
 - `NetApiFlow`: a recorded step no longer copies the whole list of spans of its trace each time it starts and ends, so the memory and the time a step costs inside a request stop growing with the number of steps of that request. In a request with 250 steps, a step allocated about 3.6 KB and took about 2.7 to 3.4 μs, and now allocates about 1.4 to 1.6 KB and takes about 1.8 to 2.3 μs, on a laptop, on .NET 8 and .NET 10.
 - `NetApiFlow`: the steps of a request are recorded when nothing creates the server `Activity` of ASP.NET Core, which is what happens with `ClearProviders()` and no OpenTelemetry. Before, such an app recorded the trace with no step at all, not even the automatic `Endpoint` step of a Minimal API, so the dashboard showed empty traces and an assertion of `NetApiFlow.Testing` passed without looking at anything. A test that passed because nothing was recorded can fail now.
 - `NetApiFlow`: an `ExecutionContext` captured during a request (by a `Timer` or a long `Task.Run`) no longer keeps the server `Activity` of that request alive after the request ends.

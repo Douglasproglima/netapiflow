@@ -292,10 +292,8 @@ export class HistoryComponent {
     return 'data';
   });
 
-  readonly activeCountKey = computed<TranslationKey>(() =>
-    this.activeFilterCount() === 1
-      ? 'history.filter.activeCount.one'
-      : 'history.filter.activeCount.many',
+  readonly resultsCountKey = computed<TranslationKey>(() =>
+    this.result()?.totalCount === 1 ? 'history.results.count.one' : 'history.results.count.many',
   );
 
   readonly emptyFilteredBodyKey = computed<TranslationKey>(() =>
