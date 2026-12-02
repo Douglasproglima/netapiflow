@@ -101,6 +101,56 @@ describe('App', () => {
     httpMock?.verify();
   });
 
+  describe('moving around by keyboard', () => {
+    async function open(url: string) {
+      const harness = setup(false);
+      await TestBed.inject(Router).navigateByUrl(url);
+      await harness.fixture.whenStable();
+      flushShellRequests();
+      await harness.fixture.whenStable();
+      return harness.fixture.nativeElement as HTMLElement;
+    }
+
+    it('starts with a link that skips to the main content, and moves the focus there', async () => {
+      const page = await open('/history');
+      const skipLink = page.querySelector<HTMLAnchorElement>('a');
+
+      expect(skipLink?.classList.contains('app-skip-link')).toBe(true);
+      skipLink!.click();
+
+      expect(document.activeElement?.id).toBe('main-content');
+    });
+
+    it('does not move the focus when the page loads for the first time', async () => {
+      await open('/history');
+
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('moves the focus to the title of the new screen when the path changes', async () => {
+      const page = await open('/history');
+
+      await TestBed.inject(Router).navigateByUrl('/components');
+      await TestBed.inject(Router).navigateByUrl('/components?x=1');
+      await TestBed.inject(Router).navigateByUrl('/runner');
+      await TestBed.runInInjectionContext(() => Promise.resolve());
+
+      const title = page.querySelector<HTMLElement>('.app-topbar__title')!;
+      expect(title.getAttribute('tabindex')).toBe('-1');
+      expect(document.activeElement).toBe(title);
+    });
+
+    it('leaves the focus where it is when only the query string changes', async () => {
+      const page = await open('/history');
+      const language = page.querySelector<HTMLButtonElement>('[lang="en"]')!;
+      language.focus();
+
+      await TestBed.inject(Router).navigateByUrl('/history?status=Error');
+
+      expect(document.activeElement).toBe(language);
+    });
+  });
+
   it('should create the app', async () => {
     const { fixture } = setup(false);
     await fixture.whenStable();
