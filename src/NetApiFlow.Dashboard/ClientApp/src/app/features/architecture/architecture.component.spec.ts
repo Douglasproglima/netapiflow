@@ -83,18 +83,20 @@ describe('ArchitectureComponent', () => {
       await fixture.whenStable();
       selectRoute(fixture, 'GET', '/api/orders/{id}');
       await fixture.whenStable();
-      httpMock.expectOne((req) => req.url === 'api/architecture').flush({
-        totalExecutions: total,
-        nodes: [
-          {
-            component: 'OrdersController',
-            operation: 'GetOrder',
-            type: 'Controller',
-            executionCount: total,
-          },
-        ],
-        edges: [],
-      } satisfies ArchitectureMap);
+      httpMock
+        .expectOne((req) => req.url === 'api/architecture')
+        .flush({
+          totalExecutions: total,
+          nodes: [
+            {
+              component: 'OrdersController',
+              operation: 'GetOrder',
+              type: 'Controller',
+              executionCount: total,
+            },
+          ],
+          edges: [],
+        } satisfies ArchitectureMap);
       await fixture.whenStable();
 
       expect(fixture.nativeElement.querySelector('.architecture__total').textContent.trim()).toBe(
