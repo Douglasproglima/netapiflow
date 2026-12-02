@@ -1,6 +1,18 @@
 import { RadioGroupKeyboardDirective } from './shared/radio-group-keyboard.directive';
-import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  OnDestroy,
+  OnInit,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatButtonModule } from '@angular/material/button';
@@ -89,6 +101,10 @@ export class App implements OnInit, OnDestroy {
     { initialValue: this.currentRouteData()['subtitle'] as TranslationKey | undefined },
   );
 
+  private readonly pageHeading = viewChild<ElementRef<HTMLElement>>('pageHeading');
+  private readonly injector = inject(Injector);
+  private pathShown: string | null = null;
+
   readonly slowThresholdValue = signal<string | null>(null);
   readonly inProgressCount = signal(0);
 
@@ -104,6 +120,13 @@ export class App implements OnInit, OnDestroy {
   readonly showingImportedTrace = computed(() => this.onFlowRoute() && this.importedTrace.active());
 
   constructor() {
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe((event) => this.moveTheFocusToTheTitleWhenThePathChanged(event.urlAfterRedirects));
+
     // Open by default on a wide screen, closed by default below 1024px — but only when crossing
     // the breakpoint, so a manual toggle isn't immediately overridden on the next resize tick.
     effect(() => {
@@ -115,6 +138,22 @@ export class App implements OnInit, OnDestroy {
     effect(() => {
       document.documentElement.lang = this.activeLanguage();
     });
+  }
+
+  skipToTheContent(event: Event): void {
+    event.preventDefault();
+    document.getElementById('main-content')?.focus();
+  }
+
+  private moveTheFocusToTheTitleWhenThePathChanged(url: string): void {
+    const path = url.split(/[?#]/)[0];
+    const pathChanged = this.pathShown !== null && path !== this.pathShown;
+    this.pathShown = path;
+    if (pathChanged) {
+      afterNextRender(() => this.pageHeading()?.nativeElement.focus(), {
+        injector: this.injector,
+      });
+    }
   }
 
   ngOnInit(): void {

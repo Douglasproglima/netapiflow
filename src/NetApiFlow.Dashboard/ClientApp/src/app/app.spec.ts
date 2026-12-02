@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { ApplicationRef, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, Routes } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -133,7 +133,7 @@ describe('App', () => {
       await TestBed.inject(Router).navigateByUrl('/components');
       await TestBed.inject(Router).navigateByUrl('/components?x=1');
       await TestBed.inject(Router).navigateByUrl('/runner');
-      await TestBed.runInInjectionContext(() => Promise.resolve());
+      await TestBed.inject(ApplicationRef).whenStable();
 
       const title = page.querySelector<HTMLElement>('.app-topbar__title')!;
       expect(title.getAttribute('tabindex')).toBe('-1');
