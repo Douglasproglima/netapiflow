@@ -134,7 +134,21 @@ e sem isso a demo não tem "Não executado" para mostrar a referência.
    - A escolha fica na URL do fluxo, num parâmetro próprio, para sobreviver ao recarregar e ir junto num link. Sem o
      parâmetro, vale a referência de hoje, a do `GET /blueprint` com o `before`. Uma ação volta a ela.
    - O texto deixa claro quando a referência é uma escolha, e não a padrão. Uma escolhida pode ser posterior à trace.
-   - Se a trace escolhida não existir mais, porque a retenção a apagou, o fluxo diz isso e volta à referência padrão.
+   - **O erro ao abrir a escolhida (D-357).** Só o `404` diz que ela não existe mais, porque a retenção a apagou: o fluxo
+     avisa, tira o parâmetro e volta à referência padrão. Qualquer outro erro (um `503` do schema, um `500`, uma falha de
+     rede, um `401` ou um `403`) mantém o parâmetro na URL, para um recarregar tentar de novo, mostra "Não foi possível
+     carregar a execução escolhida" e desenha com a referência padrão enquanto isso.
+   - **A referência inválida (D-357).** O parâmetro vem da URL, e um link antigo ou uma edição à mão podem trazer qualquer
+     trace. Se o método ou a rota da escolhida forem outros, se o status dela não for `Success`, ou se ela for a própria
+     trace, o fluxo mostra um aviso próprio, tira o parâmetro e volta à padrão. A conferência usa os campos que o
+     `GET /traces/{traceId}` já devolve.
+   - **Os avisos não somem sozinhos (D-357).** O aviso que o fluxo liga ao tirar o parâmetro fica na tela depois que a URL
+     muda, até a pessoa escolher outra referência ou trocar de trace. Tirar o parâmetro não pode desligá-lo: foi o defeito
+     que a auditoria achou na #596.
+   - **A escolha pertence à trace (D-357).** Trocar de trace tira o `reference=`, e o link da referência abre a execução
+     sem ele.
+   - Cada regra acima tem um teste visto falhando antes e a linha no `guards.json`. Onde a URL importa, o teste usa o
+     roteador de verdade, e não um `ActivatedRoute` fixo com o `navigate` simulado.
    - Só execução bem-sucedida entra na lista, porque a referência padrão é um sucesso, e uma execução com erro marcaria
      como "Não executado" tudo o que ela não chegou a fazer.
 5. **Os consumidores.** O contrato REST não muda. A demo construída mostra a referência no "Não executado" que a 75.3
