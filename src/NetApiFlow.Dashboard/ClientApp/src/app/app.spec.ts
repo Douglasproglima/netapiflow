@@ -223,6 +223,9 @@ describe('App', () => {
       httpMock.match('api/traces/live').forEach((request) => request.flush([]));
 
       expect(announce.mock.calls[0][0]).toBe('GET /aborted: Cancelado');
+    });
+  });
+
   describe('when the trace storage has no tables', () => {
     it('shows an alert that says to run the schema, and takes it away once the storage answers', async () => {
       const { fixture } = setup(false);
