@@ -124,6 +124,78 @@ describe('FlowDetailsPanelComponent', () => {
       expect(link?.textContent).toContain('a1b2c3d4');
     });
 
+    it('says that the reference was chosen, and offers the way back to the default one', async () => {
+      TestBed.configureTestingModule({ providers: [provideRouter([])] });
+      const fixture = TestBed.createComponent(FlowDetailsPanelComponent);
+      fixture.componentRef.setInput('trace', makeTrace());
+      fixture.componentRef.setInput('slowThresholdMicros', 250_000);
+      fixture.componentRef.setInput('notExecutedCount', 1);
+      fixture.componentRef.setInput('notExecutedReference', { ...REFERENCE, chosen: true });
+      const reset = vi.fn();
+      fixture.componentInstance.referenceReset.subscribe(reset);
+      await fixture.whenStable();
+      const page = fixture.nativeElement as HTMLElement;
+
+      expect(page.querySelector('.flow-details__reference')?.textContent).toContain('escolheu');
+      page.querySelector<HTMLButtonElement>('.flow-details__reference-reset')!.click();
+
+      expect(reset).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks for the candidates when the other-reference action is used, and emits the one picked', async () => {
+      TestBed.configureTestingModule({ providers: [provideRouter([])] });
+      const fixture = TestBed.createComponent(FlowDetailsPanelComponent);
+      fixture.componentRef.setInput('trace', makeTrace());
+      fixture.componentRef.setInput('slowThresholdMicros', 250_000);
+      fixture.componentRef.setInput('notExecutedCount', 1);
+      fixture.componentRef.setInput('notExecutedReference', REFERENCE);
+      const requested = vi.fn();
+      const chosen = vi.fn();
+      fixture.componentInstance.candidatesRequested.subscribe(requested);
+      fixture.componentInstance.referenceChosen.subscribe(chosen);
+      await fixture.whenStable();
+      const page = fixture.nativeElement as HTMLElement;
+
+      page.querySelector<HTMLButtonElement>('.flow-details__reference-change')!.click();
+      fixture.componentRef.setInput('referenceCandidates', [
+        { traceId: 'older-1', startedAt: '2026-12-01T20:00:00.000000Z' },
+        { traceId: 'older-2', startedAt: '2026-12-01T21:00:00.000000Z' },
+      ]);
+      await fixture.whenStable();
+      const select = page.querySelector<HTMLSelectElement>('.flow-details__reference-select')!;
+      select.value = 'older-2';
+      select.dispatchEvent(new Event('change'));
+
+      expect(requested).toHaveBeenCalledTimes(1);
+      expect(select.options.length).toBe(3);
+      expect(chosen).toHaveBeenCalledWith('older-2');
+    });
+
+    it('moves the focus to the list when it opens, and back to the action when a run is picked', async () => {
+      TestBed.configureTestingModule({ providers: [provideRouter([])] });
+      const fixture = TestBed.createComponent(FlowDetailsPanelComponent);
+      fixture.componentRef.setInput('trace', makeTrace());
+      fixture.componentRef.setInput('slowThresholdMicros', 250_000);
+      fixture.componentRef.setInput('notExecutedCount', 1);
+      fixture.componentRef.setInput('notExecutedReference', REFERENCE);
+      fixture.componentRef.setInput('referenceCandidates', [
+        { traceId: 'older-1', startedAt: '2026-12-01T20:00:00.000000Z' },
+      ]);
+      await fixture.whenStable();
+      const page = fixture.nativeElement as HTMLElement;
+
+      page.querySelector<HTMLButtonElement>('.flow-details__reference-change')!.click();
+      await fixture.whenStable();
+      const select = page.querySelector<HTMLSelectElement>('.flow-details__reference-select')!;
+      expect(document.activeElement).toBe(select);
+
+      select.value = 'older-1';
+      select.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(page.querySelector('.flow-details__reference-change'));
+    });
+
     it('says nothing when no step was left out', async () => {
       const page = await render(0, REFERENCE);
 

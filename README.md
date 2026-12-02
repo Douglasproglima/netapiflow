@@ -404,7 +404,9 @@ the same today as it did when it ended. The first execution of an endpoint has n
 shows no Waiting or Not executed node. If retention already removed the execution that would have
 been the blueprint, the trace is drawn from the one before it, or with none. When a trace has steps
 that were not executed, the details panel names the execution they were compared with, with its
-time, and links to it.
+time, and links to it. "Choose another run" lists the successful executions of the same route and
+method, and the choice goes in the URL (`reference=<trace id>`), so it survives a reload and a
+copied link. "Back to the default reference" takes it out.
 
 A `Database` node also shows an N+1 badge, e.g. `⚠ ×12`, when 3 or more `Database` steps in the
 same trace share the same component and operation, even under different parents. That shape is

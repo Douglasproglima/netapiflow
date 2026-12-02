@@ -10,7 +10,7 @@ internal sealed class SchemaMissingTraceStore(ITraceStore inner, Func<Exception,
         inner.SaveAsync(trace, spans, cancellationToken);
 
     public ValueTask<int> ApplyRetentionAsync(RetentionPolicy policy, CancellationToken cancellationToken) =>
-        inner.ApplyRetentionAsync(policy, cancellationToken);
+        Translate(() => inner.ApplyRetentionAsync(policy, cancellationToken));
 
     public ValueTask<FlowTraceDetail?> GetAsync(string traceId, CancellationToken cancellationToken) =>
         Translate(() => inner.GetAsync(traceId, cancellationToken));

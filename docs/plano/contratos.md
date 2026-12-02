@@ -1126,10 +1126,13 @@ são estes:
 - **O `type` é o contrato.** Um cliente reconhece o caso pelo `type`, e não pelo `503` sozinho. O painel faz assim.
 - **Quais rotas.** As que leem o `ITraceStore` (`GET /traces`, `GET /traces/{traceId}`, `GET /traces/{traceId}/spans/{spanId}`,
   `GET /blueprint`, `GET /metrics`, `GET /metrics/components`, `GET /metrics/routes` e `GET /architecture`) e as duas de
-  deploy (`POST /deploys` e `GET /deploys`). O filtro é do grupo `/flow/api`, mas só uma consulta ao storage o dispara: o
-  `GET /traces/live`, o `GET /endpoints`, o `GET /config` e o `GET /stream` não mudam.
-- **O que não muda.** A gravação das traces e a retenção não passam pela tradução. O `DELETE /traces` usa a retenção e não
-  responde esse `503`. O documento OpenAPI do app do usuário também não muda, porque o grupo segue fora da descrição.
+  deploy (`POST /deploys` e `GET /deploys`), e o `DELETE /traces`, que limpa as traces pela retenção (#595, `21c48e2`).
+  O filtro é do grupo `/flow/api`, mas só uma consulta ao storage o dispara: o `GET /traces/live`, o `GET /endpoints`,
+  o `GET /config` e o `GET /stream` não mudam.
+- **A gravação e a retenção.** A gravação das traces não passa pela tradução: quem grava é o `PersistenceWriter`, em
+  segundo plano, e ele loga a falha. A retenção passa desde a #595, e o serviço de retenção registra a falha a cada ciclo,
+  com um aviso, e continua rodando.
+- **O OpenAPI do app.** O documento OpenAPI do app do usuário não muda, porque o grupo segue fora da descrição.
 - **Como se detecta.** Um decorator interno do núcleo envolve o store dos dois pacotes de storage e traduz o `42P01` do
   PostgreSQL (`undefined_table`) e o `208` do SQL Server (`Invalid object name`). Nenhum membro público é novo.
 - **Sem estado.** Cada consulta decide de novo. Depois de aplicar o `schema.sql`, a mesma rota responde `200`, sem reiniciar
