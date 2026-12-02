@@ -95,7 +95,7 @@ nos dois temas e nos dois tamanhos.**
 | A demo com 33 traces | 75.3 (#590) | `node scripts/verify-built-demo.mjs --directory src/NetApiFlow.Dashboard/ClientApp/dist/demo/browser` | O script diz 33 de 33 traces e 6 de 6 telas, sem erro. Na `0.6.0` eram 26 traces |
 | O alerta do storage sem tabelas | 75.2 (#589) | No host vivo com o PostgreSQL: o alerta (`role="alert"`) no alto do Histórico, nos dois temas, em 1440 e em 390, e o `503` com o `type` no `curl` de `/flow/api/traces` | Um banco vazio e `AddNetApiFlowPostgreSqlStorage(..., options => options.AutoCreateSchema = false)`. Depois de rodar o `schema.sql`, a mesma tela volta e o alerta some, sem reiniciar. O botão de limpar também dá o `503` (#595). O job do banco real não tem esse cenário |
 | A referência do "Não executado" | 75.4 (#593) | Na demo construída e no host vivo: o painel de detalhes do Fluxo, nos dois temas e em 390 | Abrir a trace do retorno antecipado (`/summary?cached=true`). A linha diz com qual execução os passos foram comparados, e o link abre essa execução |
-| A escolha de outra referência e os avisos da D-357 | 75.4 (#596, PENDENTE) | O mesmo painel, nos dois temas e em 390 | "Escolher outra execução" e uma da lista: a URL ganha o `reference=`, o texto diz que a referência foi escolhida, e recarregar a mantém. Um `reference=` de uma trace apagada dá "não existe mais", e um de outra rota dá o aviso de referência inválida. Os dois avisos ficam na tela depois que a URL perde o parâmetro. Trocar de trace tira o `reference=` |
+| A escolha de outra referência e os avisos da D-357 | 75.4 (#596) | O mesmo painel, nos dois temas e em 390 | "Escolher outra execução" e uma da lista: a URL ganha o `reference=`, o texto diz que a referência foi escolhida, e recarregar a mantém. Um `reference=` de uma trace apagada dá "não existe mais", e um de outra rota dá o aviso de referência inválida. Os dois avisos ficam na tela depois que a URL perde o parâmetro. Trocar de trace tira o `reference=` |
 
 ### 3. `Host` e `Origin`, os cabeçalhos e o 404 em `Production`
 
@@ -244,12 +244,12 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
     > fails, and a step the client cancels is shown as cancelled, not as an error. Steps are now recorded even when the app
     > clears its logging providers. The cost of tracing was measured again with the steps recorded, which the 0.6.0
     > numbers left out. The dashboard says when the storage has no tables yet, instead of failing on every query, and it
-    > shows which run the steps that did not execute were compared with. *(Pending #596: you can choose another run to
-    > compare with.)* More of it works with the keyboard: the arrow keys in a group of options, a link that skips to the
+    > shows which run the steps that did not execute were compared with. You can choose another run to compare with.
+    > More of it works with the keyboard: the arrow keys in a group of options, a link that skips to the
     > content, and the focus on the title of each new screen.
 
     As frases vêm da 73.1 e da 73.2, da 73.3, da 73.6, da 73.7, da Fase 74 e da Fase 75, nessa ordem. As da Fase 75 são o
-    item 40 (#589), o 81 (#593, e a escolha, que espera a #596) e o teclado (39 e 60, #588). Dois itens da Fase 75 não têm
+    item 40 (#589), o 81 (#593 e #596) e o teclado (39 e 60, #588). Dois itens da Fase 75 não têm
     frase. O plural (72, #586) é uma correção de texto que o `CHANGELOG` já diz. A demo nova (49, #590) chega a quem lê pelo
     site, no passo 18, e não pelo pacote.
 
@@ -366,6 +366,7 @@ merge.
 | #590 | `ef2029f` | Nada | Nada | Nada | **A demo** (item 49 e o passo cancelado da D-334). Ela passa de 26 para 33 traces: um "Não executado" no `/summary`, com retorno antecipado, e dois "Cancelado" no `/export`, abortado pelo cliente. A trace abortada fica `Success`/499 em `Development` (item 80), como manda a D-351, e o README diz isso. O `demo-fixture-coverage` ganhou 2 testes, e o `build-test` lista 254 guardas, todas achadas e passando. O `comparison` segue com 22 cenários e 10 diferenças. A auditoria conferiu a demo construída, sem erro de console, e o `verify-built-demo` deu 33 de 33 e 6 de 6 |
 | #593 | `e3c99af` | Nada | Nada | Nada | Nada além do painel. O fluxo diz com qual execução os passos "Não executado" são comparados, com o id, o horário e um link que a abre (item 81, primeira parte da 75.4, D-355). A API REST não mudou. Duas guardas vitest, e o `build-test` lista 256, todas achadas e passando. O `comparison` segue com 22 cenários e 10 diferenças. A auditoria conferiu na demo: a `b7ed9456` mostra a linha, e o clique abre a `a3e57c5d` |
 | #595 | `21c48e2` | Nada | O storage sem tabelas, na retenção (item 40): o decorator passa a traduzir o `ApplyRetentionAsync`, e o `DELETE /traces` responde o mesmo `503` com o `type` estável, no lugar do erro cru do driver. O serviço de retenção registra a falha a cada ciclo, com um aviso, e continua rodando. A auditoria conferiu pelo patch-id que o código rebaseado é o do head `a5a1f4b` que ela aprovou | Nada | A guarda `75-storage-schema-missing-retention` (`ClearingTheTraces_WhenTheDecoratedStoreFindsNoTables_AnswersTheSame503`). O run `46985014867` lista 257 guardas, todas achadas e passando, e o `comparison` segue com 22 cenários e 10 diferenças |
+| #596 | `bb4034d` | Nada | Nada. A API REST não muda: o `reference=` é só da URL do painel, e a lista e a execução escolhida vêm do `GET /traces` e do `GET /traces/{traceId}` | Nada | Nada além do painel e da demo. A escolha de outra referência para o "Não executado" (item 81, D-356), com as quatro regras da D-357. Dez guardas, de `81b-choose-reference-url` a `81b-reference-link-keeps-no-choice`. O run `46987298475` lista 267, todas achadas e passando, o `comparison` segue com 22 cenários e 10 diferenças, e a demo construída dá 33 de 33 traces e 6 de 6 telas. A auditoria conferiu oito cenários na demo construída do head, entre eles o `404`, o `503`, a referência de outra rota, a própria trace, uma execução `Error` forjada e o aviso em 390 no escuro |
 | `netapiflow-site#3` | `1306c3c` | Nada | Nada | Nada | **O primeiro CI do site** (Fase 76, outro repositório): o quick start das duas páginas compilado num projeto novo, nos dois TFMs, com o pacote do nuget.org sem versão. Roda em toda PR, no `push` da `main`, toda segunda e à mão. Não é obrigatório, porque a `main` do site não tem proteção |
 
 **As PRs só de documentação não mudam nenhuma das quatro:** #530, #532 a #536, #539, #544, #547, #549, #550, #552, #553,
