@@ -73,7 +73,15 @@
     "api/blueprint?before=2026-12-02T20:11:40.922472Z&method=GET&route=/api/orders/{id:int}": "traces_f7c365b620dd4ab1cbc1b9d65589dc5c.json",
     "api/blueprint?before=2026-12-02T20:11:40.916116Z&method=GET&route=/api/orders/{id:int}": "traces_4dd59f031b9a6efdeb4d929c887963bf.json",
     "api/blueprint?before=2026-12-02T20:11:40.643598Z&method=GET&route=/api/orders/{id:int}": "traces_15787dbafff7d1c140cca23de901b996.json",
-    "api/blueprint?before=2026-12-02T20:11:40.542592Z&method=GET&route=/api/orders/{id:int}": "traces_83da989fba058becb7b1f24642960118.json"
+    "api/blueprint?before=2026-12-02T20:11:40.542592Z&method=GET&route=/api/orders/{id:int}": "traces_83da989fba058becb7b1f24642960118.json",
+    "api/traces?method=GET&pageSize=20&route=/api/orders/{id:int}/shipping-status&status=Success": "traces_method_GET_pageSize_20_route__api_orders__id_int__shipping-status_status_Success.json",
+    "api/traces?method=GET&pageSize=20&route=/api/orders/{id:int}/export&status=Success": "traces_method_GET_pageSize_20_route__api_orders__id_int__export_status_Success.json",
+    "api/traces?method=GET&pageSize=20&route=/api/orders/{id:int}/summary&status=Success": "traces_method_GET_pageSize_20_route__api_orders__id_int__summary_status_Success.json",
+    "api/traces?method=GET&pageSize=20&route=/api/orders/sequential&status=Success": "traces_method_GET_pageSize_20_route__api_orders_sequential_status_Success.json",
+    "api/traces?method=GET&pageSize=20&route=/api/orders/parallel&status=Success": "traces_method_GET_pageSize_20_route__api_orders_parallel_status_Success.json",
+    "api/traces?method=GET&pageSize=20&route=/api/orders/{id:int}/slow&status=Success": "traces_method_GET_pageSize_20_route__api_orders__id_int__slow_status_Success.json",
+    "api/traces?method=GET&pageSize=20&route=/api/orders/{id:int}/confirm&status=Success": "traces_method_GET_pageSize_20_route__api_orders__id_int__confirm_status_Success.json",
+    "api/traces?method=GET&pageSize=20&route=/api/orders/{id:int}&status=Success": "traces_method_GET_pageSize_20_route__api_orders__id_int__status_Success.json"
   },
   "fallbacks": {
     "api/traces": "traces_1b79effffa644a6eeca13b396fb3f7fd.json"
