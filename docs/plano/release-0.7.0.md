@@ -80,7 +80,8 @@ nos dois temas e nos dois tamanhos.**
   navegador qual `main-*.js` carregou contra o `ls dist/demo/browser`.
 - **O detector Impeccable** nas telas que mudaram na `0.7.0`, contra a demo estática ou por CDP contra o host vivo
   (`design-quality.md`): zero `low-contrast` e zero `undersized-ui-text`, nos dois temas e nos dois tamanhos.
-- **O teclado:** o roteiro de Playwright só com o teclado que a Fase 75 deixa em `tests/manual-verification/`, nos dois temas.
+- **O teclado:** o roteiro de Playwright só com o teclado que a Fase 75 deixou em
+  `tests/manual-verification/Fase75TecladoVerification/` (#588), nos dois temas.
 
 **Onde cada estado novo da `0.7.0` tem de aparecer:**
 
@@ -91,6 +92,10 @@ nos dois temas e nos dois tamanhos.**
 | Os passos com o log calado | 73.7 | No host vivo: o Histórico e o Fluxo do `GET /hello`, com o passo `Endpoint` | O app do bloco 1 com `builder.Logging.ClearProviders()` |
 | O "Não executado" na demo | 75.3 | Na demo construída: o Fluxo da trace do endpoint de retorno antecipado | Abrir a trace dele na demo |
 | O "Cancelado" na demo | 75.3 | Na demo construída: o Fluxo da trace em que o cliente abortou | Abrir a trace dele na demo |
+| A demo com 33 traces | 75.3 (#590) | `node scripts/verify-built-demo.mjs --directory src/NetApiFlow.Dashboard/ClientApp/dist/demo/browser` | O script diz 33 de 33 traces e 6 de 6 telas, sem erro. Na `0.6.0` eram 26 traces |
+| O alerta do storage sem tabelas | 75.2 (#589) | No host vivo com o PostgreSQL: o alerta (`role="alert"`) no alto do Histórico, nos dois temas, em 1440 e em 390, e o `503` com o `type` no `curl` de `/flow/api/traces` | Um banco vazio e `AddNetApiFlowPostgreSqlStorage(..., options => options.AutoCreateSchema = false)`. Depois de rodar o `schema.sql`, a mesma tela volta e o alerta some, sem reiniciar. Com a #595, o botão de limpar também dá o `503`. O job do banco real não tem esse cenário |
+| A referência do "Não executado" | 75.4 (#593) | Na demo construída e no host vivo: o painel de detalhes do Fluxo, nos dois temas e em 390 | Abrir a trace do retorno antecipado (`/summary?cached=true`). A linha diz com qual execução os passos foram comparados, e o link abre essa execução |
+| A escolha de outra referência e os avisos da D-357 | 75.4 (#596, PENDENTE) | O mesmo painel, nos dois temas e em 390 | "Escolher outra execução" e uma da lista: a URL ganha o `reference=`, o texto diz que a referência foi escolhida, e recarregar a mantém. Um `reference=` de uma trace apagada dá "não existe mais", e um de outra rota dá o aviso de referência inválida. Os dois avisos ficam na tela depois que a URL perde o parâmetro. Trocar de trace tira o `reference=` |
 
 ### 3. `Host` e `Origin`, os cabeçalhos e o 404 em `Production`
 
@@ -130,7 +135,7 @@ com o MCP, sem o painel, dá 405 (D-335).
 scenarios on PostgreSQL and SQL Server against both". Os quatro cenários por banco (`several-commands`, `filters`, `restart` e
 `schema-script`) passam no build novo, e os três primeiros também na `0.6.0` publicada. O `schema-script` roda só no build
 novo, porque o `schema.sql` não vai no `.nupkg`. Ficam fora do job o runner do windows e o `net8.0`, e isso fica dito no
-registro.
+registro. O banco sem tabelas (o `503` da #589) também não está no job, e se confere à mão, no bloco 2.
 
 ### 5. A comparação com a `0.6.0`
 
@@ -227,7 +232,7 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
       tem teste, com o texto aceito pela auditoria (D-342): "If your integration tests clear the logging providers
       (`ClearProviders()`) and use no OpenTelemetry, NetApiFlow now records the steps of their requests. An assertion that
       passed because nothing was recorded, such as `ShouldNeverCall`, `ShouldCallAtMost` or `ShouldHaveNoErrors`, can fail
-      now, and that failure is real.";
+      now, and that failure is real."; e o storage sem tabelas, que responde `503` e não mais `500` (item 40, #589);
     - depois, a seção `[0.7.0]` do `CHANGELOG.md`.
     **O texto de abertura passa pelo dono antes de publicar.** Sem advisory, a página sai logo depois do passo 16.
     **Rascunho do parágrafo de abertura, para o dono aprovar** (D-342). Cada frase depende de a tarefa dela entrar, e a
@@ -238,17 +243,23 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
     > is recorded with the status the client gets. A request that no endpoint matches shows up live as soon as routing
     > fails, and a step the client cancels is shown as cancelled, not as an error. Steps are now recorded even when the app
     > clears its logging providers. The cost of tracing was measured again with the steps recorded, which the 0.6.0
-    > numbers left out.
+    > numbers left out. The dashboard says when the storage has no tables yet, instead of failing on every query, and it
+    > shows which run the steps that did not execute were compared with. *(Pending #596: you can choose another run to
+    > compare with.)* More of it works with the keyboard: the arrow keys in a group of options, a link that skips to the
+    > content, and the focus on the title of each new screen.
 
-    As frases vêm da 73.1 e da 73.2, da 73.3, da 73.6, da 73.7 e da Fase 74, nessa ordem. A Fase 75 (o teclado e a demo) não
-    está no parágrafo, e entra se o dono quiser.
+    As frases vêm da 73.1 e da 73.2, da 73.3, da 73.6, da 73.7, da Fase 74 e da Fase 75, nessa ordem. As da Fase 75 são o
+    item 40 (#589), o 81 (#593, e a escolha, que espera a #596) e o teclado (39 e 60, #588). Dois itens da Fase 75 não têm
+    frase. O plural (72, #586) é uma correção de texto que o `CHANGELOG` já diz. A demo nova (49, #590) chega a quem lê pelo
+    site, no passo 18, e não pelo pacote.
 
     **RASCUNHO da lista "check these first", em inglês, no tom da página da `v0.6.0`.** Pedido da auditoria, para o dono
     aprovar junto com a abertura. Cada linha diz o que mudou e o que a pessoa faz. A do custo ficou
     definitiva com a #576 (`0c9dc8a`), a #581 e a #583, com os números do README (D-352). A da 73.7 ficou definitiva com a #571 (`fe0eca2`), e diz também que nada
     muda para quem mantém o log ou usa o OpenTelemetry (pedido da auditoria, 01/12/2026). A da 73.6 ficou definitiva com a
     #575 (`7d0d58f`), com o passo manual sem `MarkError`, que continua `Success`. A frase do stream ("It is sent on the stream
-    as `SpanCompleted`") tem a prova da #578 e da sonda da auditoria (D-348):
+    as `SpanCompleted`") tem a prova da #578 e da sonda da auditoria (D-348). A do storage sem tabelas vem da #589 (item 40),
+    e a frase do `DELETE /traces` espera a #595:
 
     > **If you update from 0.6.0, check these first:**
     >
@@ -291,8 +302,15 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
     >   `Success`, as before. A call that runs out of its own timeout is not cancelled by the client and keeps the status
     >   it had in 0.6.0. Update anything that counted `SpanFailed`, or the error rate of a component, to catch client
     >   cancellations.
+    > - **A storage with no tables answers `503`, not `500`.** When the PostgreSQL or SQL Server storage has no tables, as
+    >   with `AutoCreateSchema = false` before the `schema.sql` runs, the queries of the dashboard API answer `503` with
+    >   `application/problem+json` and the type `urn:netapiflow:problem:storage-schema-missing`. The dashboard shows an
+    >   alert that tells you to run the `schema.sql`, and the MCP tools return the same sentence as their error. Nothing is
+    >   remembered: once the tables exist, the same query answers again, with no restart. If you watch the dashboard API
+    >   or read it from your own client, expect the `503` and its type where you got a `500`. *(Pending #595: clearing the
+    >   traces, `DELETE /traces`, answers the same `503`.)*
 
-    As linhas vêm da #541, da #551, da #554, da #556, da D-340 com a #576, da 73.7 e da 73.6, nessa ordem. A da #551 junta o item 52 e o
+    As linhas vêm da #541, da #551, da #554, da #556, da D-340 com a #576, da 73.7, da 73.6 e da #589, nessa ordem. A da #551 junta o item 52 e o
     45, porque os dois mudam o que uma trace já gravada mostra.
 18. **O site, no mesmo dia,** numa PR no `netapiflow-site` que a Executora escreve, como na Fase 76, e a auditoria mergeia
     (D-350). O passo da Fase 76 roda verde contra a `0.7.0`
