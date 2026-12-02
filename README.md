@@ -402,7 +402,9 @@ The blueprint of a trace is the last successful execution of the same method and
 before it. A trace is never drawn with steps that only a later execution ran, so an old trace looks
 the same today as it did when it ended. The first execution of an endpoint has no blueprint, so it
 shows no Waiting or Not executed node. If retention already removed the execution that would have
-been the blueprint, the trace is drawn from the one before it, or with none.
+been the blueprint, the trace is drawn from the one before it, or with none. When a trace has steps
+that were not executed, the details panel names the execution they were compared with, with its
+time, and links to it.
 
 A `Database` node also shows an N+1 badge, e.g. `⚠ ×12`, when 3 or more `Database` steps in the
 same trace share the same component and operation, even under different parents. That shape is

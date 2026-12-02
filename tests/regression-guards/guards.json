@@ -2764,5 +2764,27 @@
       "test": "what the flow view of the recorded demo has to show records a step the client cancelled"
     },
     "job": "build-test"
+  },
+  {
+    "id": "81-flow-names-the-reference-run",
+    "defect": "The flow did not say which run the not executed steps were compared with",
+    "fixedIn": "#592",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent says which run the steps not executed are compared with, and links to it (item 81)"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81-details-panel-reference",
+    "defect": "The details panel had nowhere to name the reference run of the not executed steps",
+    "fixedIn": "#592",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/details/flow-details-panel.component.spec.ts",
+      "test": "FlowDetailsPanelComponent the run that the not executed steps are compared with names the run and links to it when steps were not executed"
+    },
+    "job": "build-test"
   }
 ]
