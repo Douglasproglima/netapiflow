@@ -23,10 +23,15 @@ confirmação de quem pediu.
 | 8 | **O custo.** A medida em três pontos da D-331 registrada, com o par `0.6.0` contra `0826758`: feita pela auditoria em 30/11/2026, e vale para o middleware e o roteamento, não para o fechamento de passo (D-340). O arquivo novo de `docs/benchmarks/` da 74.0, medido com o harness consertado, que grava os passos, e a frase do custo do README e a do site sustentadas por ele (D-334 e D-340) | A auditoria |
 | 9 | Advisories: nenhum previsto. Se um achado de segurança aparecer no ciclo, a severidade é do dono, e esta lista ganha o passo, como na `0.6.0` | A auditoria e o dono |
 
-**O registro dos portões (02/12/2026).** Passaram, pelo relato da auditoria, o 3 (o núcleo fixo, com o `0.7.0-audit.21` do
-`develop` em `bb4034d`), o 4 e o 7 (D-359). As fases da fila estão fechadas: a 72 (D-326), a 73 (D-348), a 74 (D-354), a
-75 (D-358) e a 76, no repositório do site (D-338). O portão 1 é da auditoria confirmar. Os portões 2, 5, 6, 8 e 9 ainda não
-têm registro.
+**O registro dos portões (02/12/2026),** pelo relato da auditoria:
+
+- **Passaram o 1, o 2, o 3, o 4, o 7, o 8 e o 9** (D-359 e D-360). O 1: as Fases 72 (D-326), 73 (D-348), 74 (D-354), 75
+  (D-358) e 76 (D-338, no site) estão fechadas. O 2: o anexo cobre as 23 PRs de código desde o back-merge da `0.6.0`
+  (`a35ebb7`), conferidas por first-parent. O 3: o núcleo fixo, com o `0.7.0-audit.21` do `develop` em `bb4034d`. O 8: o
+  custo fechou com a Fase 74, e a frase do site muda no passo 18. O 9: nenhum achado de segurança, então nenhum advisory.
+- **O 6 é da `EXECUTORA-RELEASE`, no corte.** Hoje o `bb4034d` está com todos os checks verdes (run `46990227418`), e o
+  `d093fbd` também.
+- **O 5, o Trusted Publishing, espera o dono.**
 
 ## O roteiro do núcleo fixo (portão 3, D-343)
 
