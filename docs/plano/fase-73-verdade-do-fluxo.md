@@ -9,7 +9,9 @@ a 73.3 e a 73.6, mais o critério da fase inteira. A #556 (73.3) voltou à Execu
 uma trace descartada para de gravar passos, porque no caso 4(b) o passo do endpoint excluído saía ao vivo no SSE (D-340).
 O item 78 do roadmap (sem a `Activity` do servidor, nenhum passo é gravado) entra como Tarefa 73.7, por exceção do dono ao
 congelamento (D-341). A mudança da #556 entrou (`ca47b7e`), a PR do harness também (#566, `bc532a5`), e a 73.7 entrou pela
-#571 (`fe0eca2`), conferida pela auditoria com o `0.7.0-audit.10`. Falta a 73.6, a última tarefa da fase, com a Executora.
+#571 (`fe0eca2`), conferida pela auditoria com o `0.7.0-audit.10`. A 73.6 entrou pela #575 (`7d0d58f`), conferida com o
+`0.7.0-audit.11`, e com ela todo o código da fase está no `develop`. A revisão no regime mínimo aprovou a 73.3 e a 73.7, e
+deixou quatro pontos da 73.6 sem evidência na PR, o SSE à frente (D-347). Falta isso e a auditoria de fechamento da fase.
 
 O NetApiFlow existe para mostrar o caminho certo de cada requisição. Oito defeitos antigos, todos de antes da `0.6.0`
 (nenhum é regressão dela), fazem a tela mostrar algo errado: a rota do `/boom` aparece como `GET /error 500`, o 500 de
