@@ -54,7 +54,8 @@ public class SpanCancelledByTheClientTests
     private static async Task<(WebApplication App, FlowRecorder Recorder, HttpClient Client)> StartKestrelAsync(
         Action<IEndpointRouteBuilder> map,
         bool silentLogging,
-        ExternalActivitySource externalSources = ExternalActivitySource.None)
+        ExternalActivitySource externalSources = ExternalActivitySource.None,
+        Action<IServiceCollection>? configureServices = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Production });
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -63,6 +64,7 @@ public class SpanCancelledByTheClientTests
             builder.Logging.ClearProviders();
         }
 
+        configureServices?.Invoke(builder.Services);
         builder.Services.AddNetApiFlow(options => options.ExternalSources = externalSources);
         var app = builder.Build();
         map(app);
@@ -110,6 +112,31 @@ public class SpanCancelledByTheClientTests
         waiting.Status.ShouldBe(FlowStatus.Cancelled);
         detail.Spans.Where(span => span.ParentSpanId is null).ShouldAllBe(span => span.Status == FlowStatus.Cancelled);
         detail.Spans.ShouldNotContain(span => span.Status == FlowStatus.Error);
+    }
+
+    [Fact]
+    public async Task Step_WhenTheClientAbortsTheRequest_IsPublishedAsSpanCompletedAndNeverAsSpanFailed()
+    {
+        var inside = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var listener = new RecordingEventListener();
+        var (app, _, client) = await StartKestrelAsync(
+            endpoints => MapWaitUntilAborted(endpoints, inside),
+            silentLogging: false,
+            configureServices: services => services.AddSingleton<IFlowEventListener>(listener));
+        await using var _ = app;
+        using var __ = client;
+        using var abort = new CancellationTokenSource();
+
+        var request = client.GetAsync("/wait", abort.Token);
+        await inside.Task.WaitAsync(Patience);
+        await abort.CancelAsync();
+        await Should.ThrowAsync<OperationCanceledException>(request);
+        await listener.WaitForTheTraceToCompleteAsync(Patience);
+
+        listener.Received.Where(flowEvent => flowEvent.Type == FlowEventType.SpanFailed).ShouldBeEmpty();
+        var completed = listener.Received.Single(flowEvent =>
+            flowEvent.Type == FlowEventType.SpanCompleted && flowEvent.Span!.Component == WaitingComponent);
+        completed.Span!.Status.ShouldBe(FlowStatus.Cancelled);
     }
 
     [Fact]
@@ -181,6 +208,35 @@ public class SpanCancelledByTheClientTests
 
         var detail = await TheCompletedTraceAsync(app, completedTrace);
         detail.Spans.Single(span => span.Component == WaitingComponent).Status.ShouldBe(FlowStatus.Error);
+    }
+}
+
+internal sealed class RecordingEventListener : IFlowEventListener
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<FlowEvent> _received = new();
+
+    public IReadOnlyList<FlowEvent> Received => [.. _received];
+
+    public ValueTask OnEventAsync(FlowEvent flowEvent, CancellationToken cancellationToken)
+    {
+        _received.Enqueue(flowEvent);
+        return ValueTask.CompletedTask;
+    }
+
+    public async Task WaitForTheTraceToCompleteAsync(TimeSpan patience)
+    {
+        var deadline = DateTime.UtcNow + patience;
+        while (DateTime.UtcNow < deadline)
+        {
+            if (_received.Any(flowEvent => flowEvent.Type == FlowEventType.TraceCompleted))
+            {
+                return;
+            }
+
+            await Task.Delay(20);
+        }
+
+        throw new TimeoutException("The trace did not complete.");
     }
 }
 

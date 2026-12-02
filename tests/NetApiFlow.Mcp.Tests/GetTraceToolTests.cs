@@ -97,6 +97,46 @@ public class GetTraceToolTests
         payload.GetProperty("found").GetBoolean().ShouldBeFalse();
     }
 
+    [Fact]
+    public async Task GetTrace_WithASpanTheClientAborted_ReturnsItsStatusAsCancelled()
+    {
+        await using var fixture = await McpTestFixture.StartAsync();
+        var startedAt = DateTime.UtcNow;
+        await fixture.Store.SaveAsync(
+            new FlowTrace
+            {
+                TraceId = "trace-aborted",
+                Method = "GET",
+                RouteTemplate = "/api/orders/{id}",
+                Status = FlowStatus.Cancelled,
+                StartedAt = startedAt,
+            },
+            [
+                new FlowSpan
+                {
+                    TraceId = "trace-aborted",
+                    SpanId = "span-1",
+                    Sequence = 0,
+                    Component = "OrderRepository",
+                    Operation = "GetById",
+                    Type = ComponentType.Repository,
+                    StartedAt = startedAt,
+                    DurationMicros = 1000,
+                    Status = FlowStatus.Cancelled,
+                },
+            ],
+            CancellationToken.None);
+
+        var result = await fixture.Client.CallToolAsync(
+            "get_trace",
+            new Dictionary<string, object?> { ["traceId"] = "trace-aborted" },
+            cancellationToken: CancellationToken.None);
+
+        var trace = ReadPayload(result).GetProperty("trace");
+        trace.GetProperty("trace").GetProperty("status").GetString().ShouldBe("Cancelled");
+        trace.GetProperty("spans")[0].GetProperty("status").GetString().ShouldBe("Cancelled");
+    }
+
     private static JsonElement ReadPayload(ModelContextProtocol.Protocol.CallToolResult result)
     {
         var text = result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Single().Text;
