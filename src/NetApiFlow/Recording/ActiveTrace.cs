@@ -98,6 +98,15 @@ internal sealed class ActiveTrace(string traceId, string method, string routeTem
         }
     }
 
+    public FlowSpan? FindSpan(string spanId)
+    {
+        lock (_lock)
+        {
+            var index = _spans.FindLastIndex(s => s.SpanId == spanId);
+            return index >= 0 ? _spans[index] : null;
+        }
+    }
+
     public int NextSequence() => Interlocked.Increment(ref _nextSequence);
 
     public bool TryAddSpan(FlowSpan span, int maxSpansPerTrace, out bool published)
@@ -120,7 +129,7 @@ internal sealed class ActiveTrace(string traceId, string method, string routeTem
     {
         lock (_lock)
         {
-            var index = _spans.FindIndex(s => s.SpanId == updated.SpanId);
+            var index = _spans.FindLastIndex(s => s.SpanId == updated.SpanId);
             if (index >= 0)
             {
                 _spans[index] = updated;
@@ -134,7 +143,7 @@ internal sealed class ActiveTrace(string traceId, string method, string routeTem
     {
         lock (_lock)
         {
-            var index = _spans.FindIndex(s => s.SpanId == spanId);
+            var index = _spans.FindLastIndex(s => s.SpanId == spanId);
             if (index < 0 || _spans[index].Logs.Count >= maxLogEntriesPerSpan)
             {
                 return false;
