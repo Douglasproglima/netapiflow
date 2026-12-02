@@ -54,6 +54,17 @@ export const REPLAY_SPEEDS: readonly number[] = [0.25, 0.5, 1, 2, 4];
 
 const REFERENCE_CANDIDATES_LIMIT = 20;
 
+export type ReferenceNotice = 'gone' | 'unavailable' | 'invalid';
+
+function isAValidReferenceFor(reference: FlowTraceDetail, trace: FlowTraceDetail): boolean {
+  return (
+    reference.traceId !== trace.traceId &&
+    reference.method === trace.method &&
+    reference.routeTemplate === trace.routeTemplate &&
+    reference.status === 'Success'
+  );
+}
+
 /**
  * Default screen (`/flow`): a dense workspace, metric cards always visible on
  * top, the action panel (shared `EndpointFormComponent`) on the left, the graph with replay
@@ -126,8 +137,14 @@ export class FlowPageComponent {
     { initialValue: this.route.snapshot.queryParamMap.get('reference') },
   );
 
-  private readonly chosenReference = signal<FlowTraceDetail | null>(null);
-  readonly referenceGone = signal(false);
+  private readonly loadedReference = signal<FlowTraceDetail | null>(null);
+  readonly referenceNotice = signal<ReferenceNotice | null>(null);
+  readonly referenceGone = computed(() => this.referenceNotice() === 'gone');
+  private readonly chosenReference = computed(() => {
+    const reference = this.loadedReference();
+    const trace = this.trace();
+    return reference && trace && isAValidReferenceFor(reference, trace) ? reference : null;
+  });
   readonly referenceCandidates = signal<FlowTraceSummary[]>([]);
 
   readonly liveTraces = signal<FlowTraceSummary[]>([]);
@@ -282,7 +299,15 @@ export class FlowPageComponent {
 
     effect(() => {
       this.traceId();
-      untracked(() => this.referenceGone.set(false));
+      untracked(() => this.referenceNotice.set(null));
+    });
+
+    effect(() => {
+      const reference = this.loadedReference();
+      const trace = this.trace();
+      if (reference && trace && !isAValidReferenceFor(reference, trace)) {
+        untracked(() => this.goBackToTheDefaultReference('invalid'));
+      }
     });
 
     effect(() => {
@@ -341,7 +366,7 @@ export class FlowPageComponent {
   });
 
   chooseReference(traceId: string): void {
-    this.referenceGone.set(false);
+    this.referenceNotice.set(null);
     void this.router.navigate([], {
       queryParams: { reference: traceId },
       queryParamsHandling: 'merge',
@@ -349,7 +374,7 @@ export class FlowPageComponent {
   }
 
   resetReference(): void {
-    this.referenceGone.set(false);
+    this.referenceNotice.set(null);
     void this.router.navigate([], {
       queryParams: { reference: null },
       queryParamsHandling: 'merge',
@@ -379,15 +404,14 @@ export class FlowPageComponent {
   private loadTheChosenReference(): void {
     const traceId = this.referenceParam();
     if (!traceId) {
-      this.chosenReference.set(null);
+      this.loadedReference.set(null);
       return;
     }
 
     this.api.getTrace(traceId).subscribe({
-      next: (trace) => {
+      next: (reference) => {
         if (this.referenceParam() === traceId) {
-          this.chosenReference.set(trace);
-          this.referenceGone.set(false);
+          this.loadedReference.set(reference);
         }
       },
       error: (error: unknown) => {
@@ -395,14 +419,23 @@ export class FlowPageComponent {
           return;
         }
 
-        this.chosenReference.set(null);
-        this.referenceGone.set(error instanceof HttpErrorResponse && error.status === 404);
-        void this.router.navigate([], {
-          queryParams: { reference: null },
-          queryParamsHandling: 'merge',
-          replaceUrl: true,
-        });
+        this.loadedReference.set(null);
+        if (error instanceof HttpErrorResponse && error.status === 404) {
+          this.goBackToTheDefaultReference('gone');
+        } else {
+          this.referenceNotice.set('unavailable');
+        }
       },
+    });
+  }
+
+  private goBackToTheDefaultReference(notice: ReferenceNotice): void {
+    this.loadedReference.set(null);
+    this.referenceNotice.set(notice);
+    void this.router.navigate([], {
+      queryParams: { reference: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 

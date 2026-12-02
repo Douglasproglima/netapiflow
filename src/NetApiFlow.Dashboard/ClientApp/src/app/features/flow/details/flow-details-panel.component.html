@@ -181,9 +181,13 @@
         </div>
       </div>
 
-      @if (referenceGone()) {
-        <p class="flow-details__reference-gone" role="status">
-          {{ 'details.reference.gone' | t }}
+      @if (referenceNoticeKey(); as noticeKey) {
+        <p
+          class="flow-details__reference-notice"
+          [class.flow-details__reference-gone]="referenceNotice() === 'gone'"
+          role="status"
+        >
+          {{ noticeKey | t }}
         </p>
       }
 

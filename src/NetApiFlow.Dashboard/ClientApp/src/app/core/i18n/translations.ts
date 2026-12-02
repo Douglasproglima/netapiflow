@@ -186,6 +186,10 @@ const en = {
   'details.reference.pick': 'Pick a run',
   'details.reference.gone':
     'The run chosen as reference no longer exists. Showing the default one.',
+  'details.reference.unavailable':
+    'Could not load the run you chose. Showing the default one for now.',
+  'details.reference.invalid':
+    'The run you chose is not a reference for this route. Showing the default one.',
   'details.error.failedAt': 'Failed at {component}.{operation}',
   'details.summary.traceId': 'Trace',
   'details.summary.w3cTraceId': 'W3C trace',
@@ -555,6 +559,10 @@ const ptBr: Record<keyof typeof en, string> = {
   'details.reference.pick': 'Escolha uma execução',
   'details.reference.gone':
     'A execução escolhida como referência não existe mais. Mostrando a padrão.',
+  'details.reference.unavailable':
+    'Não foi possível carregar a execução escolhida. Mostrando a padrão por enquanto.',
+  'details.reference.invalid':
+    'A execução escolhida não serve de referência para esta rota. Mostrando a padrão.',
   'details.error.failedAt': 'Falhou em {component}.{operation}',
   'details.summary.traceId': 'Trace',
   'details.summary.w3cTraceId': 'W3C trace',

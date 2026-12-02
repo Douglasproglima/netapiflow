@@ -407,14 +407,16 @@ describe('FlowPageComponent', () => {
     });
 
     it('leaves the choice behind when another trace is opened', async () => {
-      const { fixture, router } = await openWithTheRealRouter('/?trace=t1&reference=ref-1');
+      const { harness, fixture, router } = await openWithTheRealRouter(
+        '/?trace=t1&reference=ref-1',
+      );
       await settle(fixture, {
         id: 'ref-1',
         answer: () => httpMock.expectOne('api/traces/ref-1').flush(runWithAnExtraStep('ref-1')),
       });
       expect(router.url).toContain('reference=ref-1');
 
-      fixture.componentInstance.openTrace('t2');
+      (harness.routeDebugElement!.componentInstance as FlowPageComponent).openTrace('t2');
       await fixture.whenStable();
 
       expect(router.url).not.toContain('reference');

@@ -17,6 +17,7 @@ import { buildWaterfall, computeUnexplainedTime } from './waterfall';
 import { findNPlusOneGroup } from '../graph/graph-builder';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { TranslationKey } from '../../../core/i18n/translations';
 import { formatStartedAtShort } from '../../../shared/started-at-format';
 import { statusLabelKey } from '../../../shared/status-label';
 
@@ -44,7 +45,20 @@ export class FlowDetailsPanelComponent {
     chosen?: boolean;
   } | null>(null);
   readonly referenceCandidates = input<{ traceId: string; startedAt: string }[]>([]);
-  readonly referenceGone = input(false);
+  readonly referenceNotice = input<'gone' | 'unavailable' | 'invalid' | null>(null);
+
+  readonly referenceNoticeKey = computed<TranslationKey | null>(() => {
+    switch (this.referenceNotice()) {
+      case 'gone':
+        return 'details.reference.gone';
+      case 'unavailable':
+        return 'details.reference.unavailable';
+      case 'invalid':
+        return 'details.reference.invalid';
+      default:
+        return null;
+    }
+  });
   readonly choosingReference = signal(false);
 
   readonly candidatesRequested = output<void>();

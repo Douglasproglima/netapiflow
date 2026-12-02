@@ -2841,5 +2841,71 @@
       "test": "the choice of another reference in the recorded demo lists the successful runs of GET /api/orders/{id:int}/summary that the panel asks for, all of them recorded"
     },
     "job": "build-test"
+  },
+  {
+    "id": "81b-warning-survives-url-change",
+    "defect": "The warning of a removed reference was erased by the change of the URL it caused",
+    "fixedIn": "#596",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent choosing another run to compare the not executed steps with keeps the warning on screen after the 404 takes the parameter out of the real URL"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81b-unavailable-keeps-the-url",
+    "defect": "Any failure of the chosen reference was reported as the run being gone, and dropped the choice",
+    "fixedIn": "#596",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent choosing another run to compare the not executed steps with keeps the choice in the URL and says the run could not be loaded when the failure is not a 404"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81b-invalid-reference",
+    "defect": "A chosen run of another route, method or status was used as a reference",
+    "fixedIn": "#596",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent choosing another run to compare the not executed steps with refuses a chosen run of another route, says so, and goes back to the default one"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81b-self-reference",
+    "defect": "The run on screen could be its own reference",
+    "fixedIn": "#596",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent choosing another run to compare the not executed steps with refuses the run on screen as its own reference"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81b-choice-belongs-to-the-trace",
+    "defect": "The chosen reference followed the user to another trace",
+    "fixedIn": "#596",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent choosing another run to compare the not executed steps with leaves the choice behind when another trace is opened"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81b-reference-link-keeps-no-choice",
+    "defect": "The link of the reference run carried the choice to the run it opens",
+    "fixedIn": "#596",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent choosing another run to compare the not executed steps with opens the reference run with no choice of its own in the URL"
+    },
+    "job": "build-test"
   }
 ]
