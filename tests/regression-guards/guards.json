@@ -2768,7 +2768,7 @@
   {
     "id": "81-flow-names-the-reference-run",
     "defect": "The flow did not say which run the not executed steps were compared with",
-    "fixedIn": "#592",
+    "fixedIn": "#593",
     "guard": {
       "kind": "vitest",
       "file": "src/app/features/flow/flow-page.component.spec.ts",
@@ -2779,7 +2779,7 @@
   {
     "id": "81-details-panel-reference",
     "defect": "The details panel had nowhere to name the reference run of the not executed steps",
-    "fixedIn": "#592",
+    "fixedIn": "#593",
     "guard": {
       "kind": "vitest",
       "file": "src/app/features/flow/details/flow-details-panel.component.spec.ts",
