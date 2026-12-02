@@ -23,6 +23,11 @@ confirmação de quem pediu.
 | 8 | **O custo.** A medida em três pontos da D-331 registrada, com o par `0.6.0` contra `0826758`: feita pela auditoria em 30/11/2026, e vale para o middleware e o roteamento, não para o fechamento de passo (D-340). O arquivo novo de `docs/benchmarks/` da 74.0, medido com o harness consertado, que grava os passos, e a frase do custo do README e a do site sustentadas por ele (D-334 e D-340) | A auditoria |
 | 9 | Advisories: nenhum previsto. Se um achado de segurança aparecer no ciclo, a severidade é do dono, e esta lista ganha o passo, como na `0.6.0` | A auditoria e o dono |
 
+**O registro dos portões (02/12/2026).** Passaram, pelo relato da auditoria, o 3 (o núcleo fixo, com o `0.7.0-audit.21` do
+`develop` em `bb4034d`), o 4 e o 7 (D-359). As fases da fila estão fechadas: a 72 (D-326), a 73 (D-348), a 74 (D-354), a
+75 (D-358) e a 76, no repositório do site (D-338). O portão 1 é da auditoria confirmar. Os portões 2, 5, 6, 8 e 9 ainda não
+têm registro.
+
 ## O roteiro do núcleo fixo (portão 3, D-343)
 
 Pedido da auditoria, para ela executar sem montar nada na hora. Junta as receitas que já funcionaram: o `testing.md`, o
@@ -56,7 +61,7 @@ corte.**
   `AddOpenApi()` e o `MapOpenApi()` ficam de fora. Compila com 0 aviso.
 - **O que precisa aparecer**, nos dois, em `Development`: o `GET /hello` respondido, e em `/flow/history` a trace `GET /hello`
   com o passo `Endpoint`. O Runner (`/flow/runner`) lista o `GET /hello` (no `net8.0` também o `GET /weatherforecast` do
-  modelo) e o envia. No fechamento da Fase 72 foi assim nos dois TFMs (D-326).
+  modelo, e no `net10.0` também o `/openapi/{documentName}.json`) e o envia. No fechamento da Fase 72 foi assim nos dois TFMs (D-326).
 - **O log calado (73.7, item 78).** Num dos dois apps, acrescentar `builder.Logging.ClearProviders()` e repetir: a trace do
   `GET /hello` tem o passo `Endpoint`, e não zero passos.
 
@@ -79,7 +84,8 @@ nos dois temas e nos dois tamanhos.**
   (o `serve-spa.py` de `tests/manual-verification/Fase68AcessibilidadeVerification`, em `localhost:4871`). Conferir no
   navegador qual `main-*.js` carregou contra o `ls dist/demo/browser`.
 - **O detector Impeccable** nas telas que mudaram na `0.7.0`, contra a demo estática ou por CDP contra o host vivo
-  (`design-quality.md`): zero `low-contrast` e zero `undersized-ui-text`, nos dois temas e nos dois tamanhos.
+  (`design-quality.md`): zero `low-contrast` e zero `undersized-ui-text`, nos dois temas e nos dois tamanhos. O job
+  `visual-quality` do CI não prova isso: ele termina com `|| true` e não troca de tema. A prova é a matriz manual (D-359).
 - **O teclado:** o roteiro de Playwright só com o teclado que a Fase 75 deixou em
   `tests/manual-verification/Fase75TecladoVerification/` (#588), nos dois temas.
 
@@ -121,12 +127,12 @@ Em `Production` (`ASPNETCORE_ENVIRONMENT=Production`), sem autorização configu
 ```bash
 curl -s -i http://localhost:<porta>/flow/ | head -1              # 404
 curl -s -i http://localhost:<porta>/flow/api/traces | head -1    # 404
-curl -s -i -X POST http://localhost:<porta>/flow/mcp | head -1   # 404
+curl -s -i -X POST http://localhost:<porta>/flow/mcp | head -1   # 404 com o MCP instalado, 405 sem ele
 curl -s -i http://localhost:<porta>/hello | head -1              # 200
 ```
 
 Os resultados batem com a `0.6.0` publicada no mesmo app (D-326). O `GET` em `/flow/mcp` com o painel em `/flow` dá 404, e só
-com o MCP, sem o painel, dá 405 (D-335).
+com o MCP, sem o painel, dá 405 (D-335). O `POST /flow/mcp` dá 404 só com o MCP instalado. Sem o pacote MCP, qualquer método que não seja `GET` num caminho do painel dá 405, o 405 do roteamento que a D-333 aceitou, igual à `0.6.0` publicada: a auditoria comparou 24 combinações de método e caminho no portão 3 da `0.7.0` (D-359).
 
 ### 4. O banco real
 
