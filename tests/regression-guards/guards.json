@@ -2607,7 +2607,7 @@
     "guard": {
       "kind": "vitest",
       "file": "src/app/features/architecture/architecture.component.spec.ts",
-      "test": "writes the total of executions in pt-BR with the singular for exactly one (1)"
+      "test": "ArchitectureComponent writes the total of executions in pt-BR with the singular for exactly one (1)"
     },
     "job": "build-test"
   },
@@ -2618,7 +2618,7 @@
     "guard": {
       "kind": "vitest",
       "file": "src/app/features/history/history.component.spec.ts",
-      "test": "counts the results in pt-BR with the singular for exactly one (1)"
+      "test": "HistoryComponent counts the results in pt-BR with the singular for exactly one (1)"
     },
     "job": "build-test"
   }
