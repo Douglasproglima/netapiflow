@@ -1251,8 +1251,10 @@ of 1000 traces is full.
 - With `Enabled = true`, inside a traced request, a step allocates about 1.4 to 1.6 KB and takes about 1.8 to 2.3 μs in a
   request with 250 steps, on this build. 0.6.0 allocated about 3.6 to 4 KB and took about 2.7 to 3.4 μs for the same step,
   because it copied the list of spans of the trace each time a step started and ended, so the cost of a step grew with the
-  number of steps of the request. The 350 bytes published for 0.6.0 left out the recording of the steps. It has not been
-  compared with 0.5.3 again.
+  number of steps of the request. The 350 bytes published for 0.6.0 left out the recording of the steps. Compared with
+  0.5.3 on the same request, with the steps recorded in both, this build is cheaper: 0.5.3 allocated 3.4 to 3.7 KB and
+  took 2.9 to 3.9 μs per step. The +41 ns of 0.6.0 over 0.5.3 was measured without the recording and is not a cost to rely
+  on.
 
 Method: each scenario runs as its own process, isolating .NET's process-wide `ActivitySource` listener registration so one
 scenario can't bias another. The full report has every table with its ranges, the hardware, the machine load and the
