@@ -1272,8 +1272,9 @@ O `Flow.Step` em si, comparado com a 0.5.3 publicada na mesma máquina (medido p
 - Com `Enabled = true`, dentro de uma requisição rastreada, um passo aloca cerca de 1,4 a 1,6 KB e leva cerca de 1,8 a 2,3 μs
   numa requisição de 250 passos, nesta versão. A 0.6.0 alocava cerca de 3,6 a 4 KB e levava cerca de 2,7 a 3,4 μs no mesmo
   passo, porque copiava a lista de spans da trace a cada início e fim de passo, então o custo de um passo crescia com o número
-  de passos da requisição. Os 350 bytes publicados para a 0.6.0 deixavam de fora a gravação dos passos. Não foi comparado de
-  novo com a 0.5.3.
+  de passos da requisição. Os 350 bytes publicados para a 0.6.0 deixavam de fora a gravação dos passos. Comparado com a 0.5.3
+  na mesma requisição, com os passos gravados nas duas, esta versão é mais barata: a 0.5.3 alocava de 3,4 a 3,7 KB e levava de
+  2,9 a 3,9 μs por passo. Os +41 ns da 0.6.0 sobre a 0.5.3 foram medidos sem a gravação e não são um custo em que se apoiar.
 
 Método: cada cenário roda como um processo próprio, isolando o registro do listener de `ActivitySource` do .NET, que vale para
 o processo todo, para que um cenário não enviese outro. O relatório completo traz todas as tabelas com as faixas, o hardware, a
