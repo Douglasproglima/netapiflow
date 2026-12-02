@@ -17,6 +17,9 @@ const SCENARIOS = [
   { path: '/api/orders/1/confirm', times: 2 },
   { path: '/api/orders/1/slow', times: 2 },
   { path: '/api/orders/1/shipping-status', times: 2 },
+  { path: '/api/orders/1/summary', times: 1 },
+  { path: '/api/orders/1/summary?cached=true', times: 2 },
+  { path: '/api/orders/1/export?holdMs=30000', times: 2, abortAfterMs: 400 },
 ];
 
 const DELAY_HEADER = 'X-NetApiFlow-Demo-Delay-Ms';
@@ -179,9 +182,16 @@ async function runScenarios() {
   for (const scenario of SCENARIOS) {
     for (let attempt = 0; attempt < scenario.times; attempt++) {
       const delay = attempt % 2 === 0 ? '250' : '0';
+      const abort = new AbortController();
+      const abortTimer =
+        scenario.abortAfterMs === undefined
+          ? undefined
+          : setTimeout(() => abort.abort(), scenario.abortAfterMs);
       await fetch(`${options.baseUrl}${scenario.path}`, {
         headers: { [DELAY_HEADER]: delay },
+        signal: abort.signal,
       }).catch(() => undefined);
+      clearTimeout(abortTimer);
     }
   }
 }

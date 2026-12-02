@@ -1,0 +1,39 @@
+# The demo shows a skipped step and a step the client cancelled
+
+The public demo had no run that skips a step, so the "Não executado" node of the flow view, the central part of that view, never showed in it, and no step ended as "Cancelado" either. The sample now has two more routes and the fixture generator records them.
+
+## What was added
+
+- `GET /api/orders/{id}/summary?cached=true` (the sample): with `cached=true` the service answers before it asks the repository, so the trace has the controller and the service steps and not the repository and SQL ones. The usual call (`cached` absent, which is what the OpenAPI sweep of the generator sends) runs the full flow.
+- `GET /api/orders/{id}/export?holdMs=...` (the sample): the service waits `holdMs` milliseconds. Without `holdMs` it answers at once, so the sweep of the generator does not hang. The generator calls it with `holdMs=30000` and gives up after 400 ms with an `AbortController`, so the step of the service ends as `Cancelled`. The service is registered with `AddFlowTracked`, which marks the cancellation with no `Flow.Step`.
+- `scripts/generate-demo-fixtures.mjs`: one full `summary` first (it becomes the blueprint of the next ones), two with `cached=true`, and two aborted `export` calls. A scenario can carry `abortAfterMs`.
+
+## What the demo shows now
+
+Regenerated with the sample on `net10.0` and a PostgreSQL 16 (`scripts/generate-demo-fixtures.mjs --base-url http://localhost:5080`): 33 traces, up from 26.
+
+- A `summary` trace with `cached=true`: two nodes "Concluído" (`OrdersController GetSummary`, `OrderService GetSummaryAsync`) and two nodes **"Não executado"** (`OrderRepository FindAsync` and the `SELECT Orders`).
+- An `export` trace aborted by the client: two nodes **"Cancelado"** (`OrdersController Export` and `OrderService ExportAsync`).
+- **What the trace itself says.** The fixtures are recorded with the sample in `Development`, and there the trace of the aborted request is stored as `Success` with HTTP 499 (item 80 of the roadmap: the exception page of `Development` swallows the exception before the middleware sees it). The demo records it as it is. It shows the state of the step, not the fix of that item.
+
+`verify-built-demo.mjs` over the built demo: 0 errors in 33 of 33 traces and 0 in 6 of 6 screens.
+
+Captures, in the dark and the light theme: `demo75-nao-executado-*.png` and `demo75-cancelado-*.png`.
+
+## Repeating it
+
+```bash
+docker run --rm -d --name naf-sample-pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16
+dotnet build samples/SampleApi.Controllers -c Release
+cd samples/SampleApi.Controllers
+ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5080 dotnet run -c Release -f net10.0 --no-build --no-launch-profile
+# in another terminal, from the repository root:
+node scripts/generate-demo-fixtures.mjs --base-url http://localhost:5080
+```
+
+The generator does not record `api/deploys` (the sample answers it with an empty body), so `deploys.json` and its line in the manifest are the ones written by hand before; the regeneration removes them and they have to be put back.
+
+## What it does not show
+
+- The demo published on the site only changes when the release regenerates it from the tag.
+- The `Cancelado` state is shown on the step, and the trace stays `Success`/499 as above.

@@ -43,6 +43,8 @@ Orders 1 and 3 are `Pending`. Order 2 is `Shipped`.
 | `GET /api/orders/1/slow` | Slow step: the service waits 300 ms before querying, above the 250 ms `SlowThreshold` in `appsettings.json`. |
 | `GET /api/orders/parallel?ids=1&ids=2` | Two repository calls started together with `Task.WhenAll`. |
 | `GET /api/orders/sequential?ids=1&ids=2` | The N+1 pattern: one SQL query per id. |
+| `GET /api/orders/1/summary?cached=true` | Early return: the service answers from the cache before it asks the repository, so the trace skips the repository and SQL steps that the usual `GET /api/orders/1/summary` runs. |
+| `GET /api/orders/1/export?holdMs=30000` | A step the client gives up on: the service waits, the client closes the request, and the step ends as `Cancelled`. Without `holdMs` it answers at once. |
 | `GET /api/orders/1/shipping-status` | An outbound HTTP call to `https://api.github.com/zen`, so it needs internet access. |
 
 Every response carries an `X-NetApiFlow-TraceId` header. Open

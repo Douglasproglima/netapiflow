@@ -44,6 +44,26 @@ public sealed class OrderService(IOrderRepository repository, IServiceScopeFacto
     public Task<IReadOnlyList<Order>> GetManySequentiallyAsync(IReadOnlyList<int> ids, CancellationToken cancellationToken) =>
         repository.FindManyAsync(ids, cancellationToken);
 
+    public async Task<string> GetSummaryAsync(int id, bool fromCache, CancellationToken cancellationToken)
+    {
+        if (fromCache)
+        {
+            return $"Order {id}: summary served from the cache.";
+        }
+
+        var order = await repository.FindAsync(id, cancellationToken)
+            ?? throw new InvalidOperationException($"Order {id} does not exist.");
+        return $"Order {id}: {order.CustomerName}, {order.Status}.";
+    }
+
+    public async Task<string> ExportAsync(int id, int holdMilliseconds, CancellationToken cancellationToken)
+    {
+        await Task.Delay(holdMilliseconds, cancellationToken);
+        var order = await repository.FindAsync(id, cancellationToken)
+            ?? throw new InvalidOperationException($"Order {id} does not exist.");
+        return $"{order.Id};{order.CustomerName};{order.Amount}";
+    }
+
     public async Task<string> GetShippingStatusAsync(int id, CancellationToken cancellationToken)
     {
         using var client = httpClientFactory.CreateClient();
