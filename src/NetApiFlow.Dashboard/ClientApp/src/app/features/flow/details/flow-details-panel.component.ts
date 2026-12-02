@@ -1,4 +1,15 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FlowTraceDetail, SpanDetail } from '../../../core/models';
 import { formatDurationMicros } from '../../../shared/duration-format';
 import { httpMethodTagClass } from '../../../shared/http-method-style';
@@ -47,9 +58,16 @@ export class FlowDetailsPanelComponent {
     })),
   );
 
+  private readonly injector = inject(Injector);
+  private readonly referenceSelect = viewChild<ElementRef<HTMLSelectElement>>('referenceSelect');
+  private readonly referenceChange = viewChild<ElementRef<HTMLButtonElement>>('referenceChange');
+
   startChoosingReference(): void {
     this.choosingReference.set(true);
     this.candidatesRequested.emit();
+    afterNextRender(() => this.referenceSelect()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
   }
 
   pickReference(event: Event): void {
@@ -57,12 +75,20 @@ export class FlowDetailsPanelComponent {
     if (traceId) {
       this.choosingReference.set(false);
       this.referenceChosen.emit(traceId);
+      this.focusTheChangeAction();
     }
   }
 
   resetReference(): void {
     this.choosingReference.set(false);
     this.referenceReset.emit();
+    this.focusTheChangeAction();
+  }
+
+  private focusTheChangeAction(): void {
+    afterNextRender(() => this.referenceChange()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
   }
 
   readonly referenceStartedAt = computed(() => {

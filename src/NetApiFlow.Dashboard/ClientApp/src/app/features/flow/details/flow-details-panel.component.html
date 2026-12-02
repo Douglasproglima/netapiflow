@@ -201,6 +201,7 @@
         <div class="flow-details__reference-actions">
           @if (choosingReference()) {
             <select
+              #referenceSelect
               class="flow-details__reference-select naf-ctl"
               [attr.aria-label]="'details.reference.select' | t"
               (change)="pickReference($event)"
@@ -212,6 +213,7 @@
             </select>
           } @else {
             <button
+              #referenceChange
               type="button"
               class="naf-btn flow-details__reference-change"
               (click)="startChoosingReference()"
