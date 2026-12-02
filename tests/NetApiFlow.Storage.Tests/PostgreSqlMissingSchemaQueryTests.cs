@@ -44,4 +44,15 @@ public sealed class PostgreSqlMissingSchemaQueryTests(PostgreSqlContainerFixture
 
         await query.ShouldThrowAsync<TraceStoreSchemaMissingException>();
     }
+
+    [Fact]
+    public async Task TraceStore_ApplyingTheRetentionWhenItsTablesDoNotExist_ReportsTheMissingSchemaInsteadOfTheDriverError()
+    {
+        using var provider = StartWithoutTheSchema();
+        var store = provider.GetRequiredService<ITraceStore>();
+
+        var clear = async () => await store.ApplyRetentionAsync(new RetentionPolicy { MaxTraces = 0, MaxAge = TimeSpan.Zero }, CancellationToken.None);
+
+        await clear.ShouldThrowAsync<TraceStoreSchemaMissingException>();
+    }
 }

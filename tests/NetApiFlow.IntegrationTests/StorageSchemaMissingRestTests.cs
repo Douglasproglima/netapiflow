@@ -92,6 +92,61 @@ public class StorageSchemaMissingRestTests
         problem.RootElement.GetProperty("detail").GetString()!.ShouldContain("schema.sql");
     }
 
+    private sealed class StoreWhoseRetentionFindsNoTables(InMemoryTraceStore inner) : ITraceStore
+    {
+        public ValueTask SaveAsync(FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken) => inner.SaveAsync(trace, spans, cancellationToken);
+
+        public ValueTask<FlowTraceDetail?> GetAsync(string traceId, CancellationToken cancellationToken) => inner.GetAsync(traceId, cancellationToken);
+
+        public ValueTask<PagedResult<FlowTraceSummary>> QueryAsync(TraceQuery query, CancellationToken cancellationToken) => inner.QueryAsync(query, cancellationToken);
+
+        public ValueTask<IReadOnlyList<ComponentStat>> GetComponentStatsAsync(StatsQuery query, CancellationToken cancellationToken) => inner.GetComponentStatsAsync(query, cancellationToken);
+
+        public ValueTask<TraceStats> GetTraceStatsAsync(StatsQuery query, CancellationToken cancellationToken) => inner.GetTraceStatsAsync(query, cancellationToken);
+
+        public ValueTask<IReadOnlyList<RouteStat>> GetRouteStatsAsync(StatsQuery query, CancellationToken cancellationToken) => inner.GetRouteStatsAsync(query, cancellationToken);
+
+        public ValueTask<ArchitectureMap> GetArchitectureMapAsync(string method, string routeKey, StatsQuery query, CancellationToken cancellationToken) => inner.GetArchitectureMapAsync(method, routeKey, query, cancellationToken);
+
+        public ValueTask<FlowTraceDetail?> GetLastSuccessfulAsync(string method, string routeKey, CancellationToken cancellationToken) => inner.GetLastSuccessfulAsync(method, routeKey, cancellationToken);
+
+        public ValueTask<int> ApplyRetentionAsync(RetentionPolicy policy, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("relation does not exist");
+    }
+
+    [Fact]
+    public async Task ClearingTheTraces_WhenTheDecoratedStoreFindsNoTables_AnswersTheSame503()
+    {
+        var store = new SchemaMissingTraceStore(new StoreWhoseRetentionFindsNoTables(new InMemoryTraceStore()), exception => exception is InvalidOperationException);
+        using var host = Host.CreateDefaultBuilder()
+            .ConfigureWebHost(webBuilder =>
+            {
+                webBuilder.UseTestServer();
+                webBuilder.UseEnvironment(Environments.Development);
+                webBuilder.ConfigureServices(services =>
+                {
+                    services.AddRouting();
+                    services.AddNetApiFlow();
+                    services.AddNetApiFlowDashboard();
+                    services.RemoveAll<ITraceStore>();
+                    services.AddSingleton<ITraceStore>(store);
+                });
+                webBuilder.Configure(app =>
+                {
+                    app.UseRouting();
+                    app.UseEndpoints(endpoints => endpoints.MapNetApiFlowDashboardApi());
+                });
+            })
+            .Start();
+        using var client = host.GetTestClient();
+
+        using var response = await client.DeleteAsync("/flow/api/traces");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        problem.RootElement.GetProperty("type").GetString().ShouldBe(TraceStoreSchemaMissingException.ProblemType);
+    }
+
     [Fact]
     public async Task TheSameRoute_OnceTheSchemaExists_AnswersOkWithNoRestart()
     {
