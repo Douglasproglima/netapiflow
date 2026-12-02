@@ -4,4 +4,8 @@ namespace NetApiFlow.Benchmarks;
 public class DisabledOverheadBenchmarks : OverheadBenchmarksBase
 {
     protected override Action<NetApiFlowOptions>? ConfigureNetApiFlow => options => options.Enabled = false;
+
+    protected override int ExpectedStepsOfASimpleRequest => 0;
+
+    protected override int ExpectedStepsOfANestedRequest => 0;
 }

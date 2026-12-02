@@ -110,6 +110,7 @@ de marca e de acessibilidade). Ícones em `docs/brand/node-states/`, 16×16, map
 | Lento | `slow.svg` | `--naf-warning` |
 | Erro | `error.svg` | `--naf-danger` |
 | Não executado | `skipped.svg` | `--naf-idle`, traço tracejado |
+| Cancelado | `cancelled.svg` | `--naf-idle`, traço contínuo: o cliente abortou, não é falha |
 
 ## Ícones técnicos de fluxo
 

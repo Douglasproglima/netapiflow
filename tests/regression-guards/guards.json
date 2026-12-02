@@ -2511,5 +2511,93 @@
       "test": "NetApiFlow.Tests.Instrumentation.FlowTraceResolverDetachTests.Detach_ForAContextCapturedDuringTheRequest_StopsHoldingTheServerActivity"
     },
     "job": "build-test"
+  },
+  {
+    "id": "73-request-without-endpoint-live",
+    "defect": "A request that no endpoint matches (a terminal middleware, a WebSocket) was listed only when it ended, and what it did while it ran, such as an EF Core or HttpClient call, showed up only then",
+    "fixedIn": "#556",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.RequestWithoutEndpointLiveTests.RequestNoEndpointMatches_AfterRoutingFailed_IsVisibleWhileItRuns"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-excluded-nested-endpoint-starts-no-step",
+    "defect": "A request published as (unmatched) when routing failed, whose branch endpoint turned out to be excluded, kept recording its steps (Flow.Step, EF Core, HttpClient) in the live trace and in the SSE until it ended",
+    "fixedIn": "#556",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.RequestWithoutEndpointLiveTests.RequestNoEndpointMatches_ThenAnEndpointExcludedByItsIdentityMatches_StartsNoStepOfIt"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-steps-without-the-server-activity",
+    "defect": "With ClearProviders() and no OpenTelemetry nothing creates the server Activity, and NetApiFlow recorded every trace with no step, so a NetApiFlow.Testing assertion passed without looking at anything",
+    "fixedIn": "#571",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.StepsWithoutTheServerActivityTests.TestServerRequest_WhateverTheLogProviders_RecordsTheEndpointStepAndTheManualStep"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-testing-assertions-with-silent-logs",
+    "defect": "With silent logs ShouldHaveCalled failed, and ShouldNeverCall, ShouldCallAtMost and ShouldHaveNoErrors passed without a step to look at",
+    "fixedIn": "#571",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.FlowTraceAssertionsWithSilentLogsTests.ShouldNeverCall_ForAStepOfARequestWithSilentLogs_Fails"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-step-cancelled-by-the-client",
+    "defect": "A step that stopped because the client aborted the request was recorded as an error, and counted as one",
+    "fixedIn": "#575",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.SpanCancelledByTheClientTests.EndpointStep_WhenTheClientAbortsTheRequest_EndsAsCancelled"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-step-cancelled-by-the-client-in-ci",
+    "defect": "A step that stopped because the client aborted the request was recorded as an error, and counted as one",
+    "fixedIn": "#575",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.SpanCancelledByTheClientTests.Step_WhenTheClientAbortsTheRequest_EndsAsCancelledAndNotAsAnError"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-cancelled-step-is-not-published-as-failed",
+    "defect": "A step the client aborted could be published on the stream as SpanFailed instead of SpanCompleted",
+    "fixedIn": "#575",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.SpanCancelledByTheClientTests.Step_WhenTheClientAbortsTheRequest_IsPublishedAsSpanCompletedAndNeverAsSpanFailed"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "74-step-recording-copies-the-span-list",
+    "defect": "Every recorded step copied the whole span list of its trace, so a request with many steps allocated and spent time quadratically",
+    "fixedIn": "#581",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.StepRecordingAllocationTests.Step_InARequestWithManySteps_AllocatesAFixedAmountPerStep"
+    },
+    "job": "build-test"
   }
 ]

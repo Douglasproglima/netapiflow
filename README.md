@@ -396,6 +396,7 @@ black-and-white printout.
 | ⚠ Slow | Finished without error, at or above the configured slow threshold |
 | ✕ Error | Finished with an exception, or a descendant step failed |
 | ∅ Not executed | The blueprint expected this step, but the request finished without reaching it (e.g. an early return, a short-circuited branch) |
+| ⊘ Cancelled | The client aborted the request and the step stopped with an `OperationCanceledException`. It is not counted as an error |
 
 The blueprint of a trace is the last successful execution of the same method and route that started
 before it. A trace is never drawn with steps that only a later execution ran, so an old trace looks
@@ -413,7 +414,12 @@ e.g. "30% of the time (55 ms of 183 ms) is not covered by any recorded step." Th
 union of every step's `[startedAt, endedAt)` interval, not a naive sum of durations, so a nested
 step or two parallel branches of a `Task.WhenAll` never get counted twice.
 
-The same six states are listed in a fixed legend in the bottom-left corner of the canvas, so you
+A step is only drawn as Cancelled when something tells NetApiFlow that it was cancelled: the `Endpoint`
+step, the outbound HTTP and database steps, and a manual step on which you call `MarkError` with the
+`OperationCanceledException`. A manual step you only dispose, without `MarkError`, is still recorded as
+Completed, as the note after the `Flow.Step` example says.
+
+The same seven states are listed in a fixed legend in the bottom-left corner of the canvas, so you
 never have to recall what an icon means. The bottom-right corner has zoom in, zoom out and "fit to
 screen" buttons plus the current zoom percentage. Wheel, drag and pinch keep working as before.
 The buttons just make the same zoom reachable without a gesture.
@@ -1125,10 +1131,18 @@ NetApiFlow never captures, under any configuration:
 > are cluttering your history with `(unmatched)` noise, `ExcludePaths` keeps them out of tracing
 > entirely.
 >
-> A request that matches no route is recorded only when it ends. While it is in progress it is not
-> listed as running, and nothing it does shows up before then, such as an EF Core or `HttpClient`
-> call inside a terminal middleware or a WebSocket handler. A request that matches an endpoint
-> shows as running from the moment routing picks it.
+> A request that matches no route is listed as running, as `(unmatched)`, as soon as routing fails.
+> What it does after that shows up while it runs, such as an EF Core or `HttpClient` call inside a
+> terminal middleware or a WebSocket handler. A request that matches an endpoint shows as running
+> from the moment routing picks it.
+>
+> Two cases do not work that way. A terminal middleware that runs before an explicit `UseRouting`
+> never reaches routing, so that request still appears only when it ends. And a branch with its own
+> `UseRouting` fails the routing of the app first, because the branch endpoints are not mapped
+> there: its requests show as `(unmatched)` for an instant, until the routing of the branch
+> matches, and from then on with the template of the branch endpoint. If that endpoint is excluded with `WithoutNetApiFlowTracking()`, the
+> request can show up as `(unmatched)` for an instant, between the two routings, with none of its
+> steps. It is never recorded: the trace is dropped when the branch routing matches it.
 
 Error messages are sanitized and then truncated to 300 characters, in every output: the dashboard,
 the MCP tools, the stored trace, correlated logs and the `netapiflow.error.message` tag on the
@@ -1183,42 +1197,67 @@ The one exception is what you write yourself: a step's tags (see
 
 ## Performance and overhead
 
-Measured with `tests/NetApiFlow.Benchmarks` (BenchmarkDotNet), comparing the cost of a request
-against a minimal ASP.NET Core pipeline with NetApiFlow **absent** (package not installed),
-**disabled** (`Enabled = false`) and **enabled** (default options), on two endpoints: `Simple`
-(no steps marked) and `Nested` (four nested `Flow.Step` calls, mirroring a
-Controller→Service→Repository→Database chain).
+**The numbers published with 0.6.0 were too low.** The benchmark host cleared the logging providers, so ASP.NET Core
+created no request `Activity` and NetApiFlow recorded no step: the enabled rows measured a request without its steps. The
+host now keeps a logging provider that writes nothing, so every step is recorded, as in an app with logging on.
+
+Measured with `tests/NetApiFlow.Benchmarks` (BenchmarkDotNet) on 0.7.0, against a minimal ASP.NET Core pipeline with
+NetApiFlow **absent** (package not installed), **disabled** (`Enabled = false`) and **enabled** (default options). There are
+three endpoints. `Simple` has no steps marked. `Nested` has four nested `Flow.Step` calls, mirroring a
+Controller→Service→Repository→Database chain. `No matching endpoint` is a request that no route matches, which NetApiFlow
+lists as soon as routing fails. Enabled is measured two ways: a typical app, with logging on or OpenTelemetry, and an app
+with silent logs (`ClearProviders()` and no OpenTelemetry), where no request `Activity` exists.
+
+One request at a time, in microseconds per request:
 
 | Scenario | Simple, .NET 8 | Simple, .NET 10 | Nested, 4 steps, .NET 8 | Nested, 4 steps, .NET 10 |
 |---|---|---|---|---|
-| Absent (package not installed) | 5.9 μs | 5.4 μs | 7.3 μs | 7.4 μs |
-| Disabled (`Enabled = false`) | 6.9 μs | 5.9 μs | 9.0 μs | 7.8 μs |
-| Enabled (default options) | 18.7 μs | 19.6 μs | 29.9 μs | 23.1 μs |
+| Absent (package not installed) | 8 | 8 | 11 | 13 |
+| Disabled (`Enabled = false`) | 10 | 15 | 23 | 24 |
+| Enabled, typical app | 44 | 34 | 62 | 65 |
+| Enabled, silent logs | 25 | 37 | 45 | 61 |
 
-Mean time per request, median of two rounds, on a 12th Gen Intel Core i7-1255U laptop (10 cores,
-12 threads) running Windows 10, with .NET 8.0.34 and .NET 10.0.15. The machine was shared with
-other programs, so the rounds differ from each other: the enabled `Simple` request took between
-15.7 and 23.5 μs on .NET 10. Read the numbers as an order of magnitude.
+16 requests in flight at once, the time of the batch divided by 16, in microseconds per request:
 
-Tracing a request with default options adds about 13 to 14 μs to an endpoint with no steps
-marked, and about 16 to 23 μs to the endpoint with four nested steps. Turning tracing off
-(`Enabled = false`) keeps almost all of that away (0.4 to 1.7 μs) without removing the package.
-With 16 requests in flight at once, the time per request is lower because they overlap, and
-tracing adds about 4 to 5 μs per request.
+| Scenario | Nested, 4 steps, .NET 8 | Nested, 4 steps, .NET 10 | No matching endpoint, .NET 8 | No matching endpoint, .NET 10 |
+|---|---|---|---|---|
+| Absent (package not installed) | 7 | 14 | 5 | 9 |
+| Disabled (`Enabled = false`) | 7 | 18 | 5 | 12 |
+| Enabled, typical app | 33 | 58 | 12 | 25 |
+| Enabled, silent logs | 24 | 63 | 15 | 15 |
 
-`Flow.Step` itself, compared with the published 0.5.3 on the same machine:
+Median of 2 rounds, with the two versions measured in alternating order, on a 12th Gen Intel Core i7-1255U laptop running
+Windows 10, with .NET 8.0.34 and .NET 10.0.15. One request at a time uses the BenchmarkDotNet medium job, and 16 in flight
+uses the short job. The laptop was shared with other programs, with the CPU load between 6% and 71%, and two rounds of the
+same side differed by up to 4 times. **Read the times as an order of magnitude.**
 
-- With `Enabled = false` a step is much cheaper now: about 0.5 ns and no allocation outside a
-  traced request, against 68 to 84 ns and 232 bytes in 0.5.3.
-- With `Enabled = true`, a step inside a traced request cost about 41 ns more than in 0.5.3 on
-  .NET 8 (about 15%, and higher in 8 of 8 rounds). On .NET 10 the difference was within the noise
-  of the machine.
-- The memory allocated per step is the same.
+What holds up better than the absolute times is the difference inside the same round. Tracing a request with default options
+adds about 15 to 55 μs to `Simple` and about 35 to 65 μs to `Nested`, which is 3 to 8 times the cost of the same request
+without the package. With silent logs it adds about 12 to 32 μs to `Simple` and about 30 to 55 μs to `Nested`. Turning
+tracing off (`Enabled = false`) keeps most of that away without removing the package: it adds 2 to 9 μs to `Simple` and 2 to 23 μs to
+`Nested` in this run. The memory is more stable than the time. An enabled `Simple` request allocates about 12 KB
+and an enabled `Nested` request about 18 to 20 KB, against about 7 KB for a request without the package.
 
-Method: each scenario runs as its own process, isolating .NET's process-wide `ActivitySource`
-listener registration so one scenario can't bias another. The full report has every table with
-its ranges, the hardware, the machine load and the commands to repeat the measurement:
-[docs/benchmarks/0.6.0.md](docs/benchmarks/0.6.0.md).
+With more requests in flight, the enabled `Nested` request took about 33 μs per request with 16 on .NET 8 and about 58 μs
+on .NET 10. **With 16 and 64 requests in flight, the persistence queue dropped traces in some rounds**, from a few hundred to
+a few thousand in one run (the `persistence.failures` counter), and up to about 19 000 for requests that no route matches. A
+dropped trace is not written, so those rows leave out the cost of writing it. 0.6.0 drops traces the same way when the queue
+of 1000 traces is full.
+
+`Flow.Step` itself, compared with the published 0.5.3 on the same machine (measured for 0.6.0, not repeated here):
+
+- With `Enabled = false` a step costs about 0.5 ns and allocates nothing outside a traced request, against 68 to 84 ns and
+  232 bytes in 0.5.3.
+- With `Enabled = true`, inside a traced request, a step allocates about 1.4 to 1.6 KB and takes about 1.8 to 2.3 μs in a
+  request with 250 steps, on this build. 0.6.0 allocated about 3.6 to 4 KB and took about 2.7 to 3.4 μs for the same step,
+  because it copied the list of spans of the trace each time a step started and ended, so the cost of a step grew with the
+  number of steps of the request. The 350 bytes published for 0.6.0 left out the recording of the steps. It has not been
+  compared with 0.5.3 again.
+
+Method: each scenario runs as its own process, isolating .NET's process-wide `ActivitySource` listener registration so one
+scenario can't bias another. The full report has every table with its ranges, the hardware, the machine load and the
+commands to repeat the measurement: [docs/benchmarks/0.7.0.md](docs/benchmarks/0.7.0.md). The 0.6.0 report stays at
+[docs/benchmarks/0.6.0.md](docs/benchmarks/0.6.0.md), and its enabled rows have no steps recorded.
 
 ## Known limitations
 

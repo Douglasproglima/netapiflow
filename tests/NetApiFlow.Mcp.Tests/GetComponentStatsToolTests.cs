@@ -59,6 +59,47 @@ public class GetComponentStatsToolTests
         stats[0].GetProperty("errorCount").GetInt32().ShouldBe(1);
     }
 
+    [Fact]
+    public async Task GetComponentStatsAndGetTrace_WithASpanTheClientAborted_ReportItAsCancelledAndNotAsAnError()
+    {
+        await using var fixture = await McpTestFixture.StartAsync();
+        var startedAt = DateTime.UtcNow;
+        await fixture.Store.SaveAsync(
+            new FlowTrace
+            {
+                TraceId = "trace-aborted",
+                Method = "GET",
+                RouteTemplate = "/api/orders/{id}",
+                Status = FlowStatus.Cancelled,
+                StartedAt = startedAt,
+            },
+            [
+                new FlowSpan
+                {
+                    TraceId = "trace-aborted",
+                    SpanId = "span-1",
+                    Sequence = 0,
+                    Component = "OrderRepository",
+                    Operation = "GetById",
+                    Type = ComponentType.Repository,
+                    StartedAt = startedAt,
+                    DurationMicros = 1000,
+                    Status = FlowStatus.Cancelled,
+                },
+            ],
+            CancellationToken.None);
+
+        var stats = ReadStats(await fixture.Client.CallToolAsync("get_component_stats", cancellationToken: CancellationToken.None));
+        var trace = await fixture.Client.CallToolAsync(
+            "get_trace",
+            new Dictionary<string, object?> { ["traceId"] = "trace-aborted" },
+            cancellationToken: CancellationToken.None);
+
+        stats.Single().GetProperty("errorCount").GetInt32().ShouldBe(0);
+        var text = trace.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Single().Text;
+        JsonDocument.Parse(text).RootElement.GetProperty("trace").GetProperty("spans")[0].GetProperty("status").GetString().ShouldBe("Cancelled");
+    }
+
     private static List<JsonElement> ReadStats(ModelContextProtocol.Protocol.CallToolResult result)
     {
         var text = result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Single().Text;

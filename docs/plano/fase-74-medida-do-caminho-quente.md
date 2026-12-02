@@ -1,12 +1,67 @@
 # Fase 74: a medida e o caminho quente (D-320, grupo C da `0.7.0`)
 
-**Estado (30/11/2026):** planejada, não iniciada. Abre **depois** de a auditoria fechar a Fase 73 (D-320). A D-334 a
-ajustou ao que a Fase 73 mudou no caminho quente.
+**Estado (02/12/2026):** aberta. A auditoria fechou a Fase 73 (D-348), que é a condição do D-320. A D-334 a ajustou ao que a
+Fase 73 mudou no caminho quente, e a D-349 reduziu a matriz da 74.0. O harness da 74.0 está na #576 (draft), da Executora.
 
 O README publica um custo por requisição, e a `0.6.0` mediu duas coisas que ele não explica. Uma: ninguém mediu esse custo
 com várias requisições ao mesmo tempo, que é onde o `ConcurrentDictionary` e o `Channel` do `FlowRecorder` apareceriam.
 Outra: o `Flow.Step` com `Enabled = true`, dentro de uma requisição, ficou mais caro no `net8.0` que na `0.5.3`, e a causa
 não foi procurada (D-313). Esta fase mede as duas, acha a causa, e só mexe no caminho quente se achar algo que valha a pena.
+
+**O harness não gravava passo nenhum** (D-340). O `tests/NetApiFlow.Benchmarks/BenchmarkHost.cs` chama `ClearProviders()`,
+e sem provedor de log e sem outro ouvinte o ASP.NET Core não cria a `Activity` da requisição, que é por onde o NetApiFlow
+acha a trace de um passo. Então o "Nested, 4 steps" e o "StepsInsideARequest" mediram requisições sem gravar passo, e a
+frase de custo do README da `0.6.0` ("about 16 to 23 μs to the endpoint with four nested steps") e a do site não incluem o
+custo de gravar os passos. A auditoria pediu à Executora uma PR só de teste que conserta o harness, com uma checagem de que a
+requisição `/nested` gravou os passos, antes da 73.6. Esta fase mede de novo com o harness consertado e reescreve a frase do
+README e a do site (D-334).
+
+**A régua da medida nova (D-342):**
+
+- **A linha principal mede o caso típico**, com a `Activity` do servidor, que é o de um app de produção com o log ligado. Para
+  não pagar o I/O do console, que foi o motivo do `ClearProviders()` (linha 19 do `docs/benchmarks/0.6.0.md`), o harness usa
+  um provedor de log que diz `Enabled` no `Critical` e não escreve nada. O logger ligado faz o ASP.NET Core criar a
+  `Activity`, sem custo de escrita.
+- **O caminho da 73.7**, sem a `Activity` do servidor (um app com o log calado), vira uma linha à parte. A 73.7 entrou
+  pela #571 (`fe0eca2`), e esse caminho agora grava passos, então a 74.0 mede **as duas linhas** (pedido da auditoria,
+  01/12/2026). O que a #571 já mostrou, só no caso típico, no harness da #566: a alocação por requisição ficou igual antes
+  e depois (`net10.0` `Simple` 11,08 KB e `Nested` 17,78 KB; `net8.0` de 11,58 a 11,61 KB e de 19,22 a 19,23 KB). A
+  auditoria trocou a medição de tempo dessa PR por essa checagem, porque o tempo oscilou até 6x de uma rodada a outra na
+  máquina. O caminho sem a `Activity` ninguém mediu ainda.
+- **A PR do harness**, que vem antes da 73.7, prova os passos pelo caso típico. A checagem confere o `Simple` com 1 passo (o
+  `Endpoint` automático do Minimal API, que o `CaptureMinimalApiEndpoints` grava por padrão) e o `Nested` com 5 (os quatro
+  `Flow.Step` e o `Endpoint`). O `Simple` não é "sem passo": ele também deixou de gravar a etapa automática na `0.6.0`.
+
+**O que a 74.0 reescreve**, levantado pela Planejadora no `develop` `2229ed7` e no site `1306c3c` (D-342). Cada linha diz se o
+número depende de os passos serem gravados.
+
+| Onde | O quê | Depende |
+|---|---|---|
+| `README.md` 1186-1190 e `README.pt-BR.md` 1205-1209 | O método: `Simple` "no steps marked" e `Nested` com quatro `Flow.Step` | Sim, os dois cenários |
+| `README.md` 1194-1196 e `README.pt-BR.md` 1213-1215 | A tabela. A linha Enabled (18.7, 19.6, 29.9 e 23.1 μs) | Sim. As linhas Absent e Disabled, não |
+| `README.md` 1198-1201 e `README.pt-BR.md` 1217-1220 | "the enabled `Simple` request took between 15.7 and 23.5 μs on .NET 10" | Sim |
+| `README.md` 1203-1204 e `README.pt-BR.md` 1222-1224 | "about 13 to 14 μs to an endpoint with no steps marked, and about 16 to 23 μs to the endpoint with four nested steps" | Sim |
+| `README.md` 1204-1205 e `README.pt-BR.md` 1224-1225 | `Enabled = false`, de 0.4 a 1.7 μs | Não |
+| `README.md` 1206-1207 e `README.pt-BR.md` 1225-1226 | "With 16 requests in flight ... about 4 to 5 μs per request" | Sim |
+| `README.md` 1211-1212 e `README.pt-BR.md` 1230-1231 | O passo com `Enabled = false`: 0.5 ns e nenhuma alocação, contra 68 a 84 ns e 232 bytes na `0.5.3` | Não |
+| `README.md` 1213-1215 e `README.pt-BR.md` 1232-1234 | O passo com `Enabled = true` dentro de uma requisição: +41 ns contra a `0.5.3` no .NET 8, ruído no .NET 10 | Sim, e do lado da `0.5.3` não se sabe (a 74.1) |
+| `README.md` 1216 e `README.pt-BR.md` 1235 | "The memory allocated per step is the same" | Sim |
+| `docs/benchmarks/0.6.0.md` 19 | "Logging providers are cleared": a causa, no próprio método | A frase muda |
+| `docs/benchmarks/0.6.0.md` 23 e 26 | A definição dos cenários e do `Flow.Step` "inside a request that is being traced" | Sim |
+| `docs/benchmarks/0.6.0.md` 33-37 e 43-47 | As tabelas por TFM. A linha Enabled, com a alocação (8.13 e 9.91 KB; 7.85 e 9.62 KB) | Sim. Absent e Disabled, não |
+| `docs/benchmarks/0.6.0.md` 39 e 49 | "adds 12.8 μs to `Simple` and 22.6 μs to `Nested`" e "14.2 μs ... 15.7 μs" | Sim. Os números do `Enabled = false`, não |
+| `docs/benchmarks/0.6.0.md` 51 | "The old README said ... 32 μs ... was wrong" | Não se sabe: a 74.1 diz se a medida antiga tinha o `ClearProviders()` |
+| `docs/benchmarks/0.6.0.md` 57-64 e 66-73 | As tabelas do `Flow.Step`. "Enabled = true, inside a request" (+46.8 ns e +15.1 ns; 350 e 353 B) | Sim. "Outside any request" e as de `Enabled = false`, não |
+| `docs/benchmarks/0.6.0.md` 77-81 | As conclusões: 79 (+41 ns), 80 (+9 ns) e 81 (alocação por passo) | Sim. A 77 e a 78, não |
+| `docs/benchmarks/0.6.0.md` 85-90 | "What this does not show" | Ganha a ressalva |
+| `docs/benchmarks/0.6.0.md` 106 em diante | O apêndice das rodadas "Enabled = true, inside a request" | Sim |
+| Site, `index.html` 81 e `en/index.html` 82 | "13 a 14 microssegundos ... 16 a 23 com quatro etapas aninhadas" | Sim. O "0,4 a 1,7" do `Enabled = false`, não |
+
+Os nove README de pacote, o `CHANGELOG.md` e a página do Release `v0.6.0` não têm número de custo. O `docs/benchmarks/0.6.0.md`
+fica como histórico, e o arquivo novo da 74.0 diz o que mudou na régua. Um dado para a 74.1: dentro da requisição o passo aloca
+350 B, e fora 320 B, e se o de dentro não gravava, os dois mediram quase o mesmo caminho. **Um indício para a 74.0**
+(D-344): nas execuções secas da #566, com os passos gravados, a linha Enabled aloca cerca de 12 KB no `Simple` e 20 KB no
+`Nested`, contra cerca de 7,9 KB e 9,6 KB do host antigo. Execução seca não é medida, e o número de verdade é o da 74.0.
 
 **Esta fase é de medida primeiro.** Nenhuma otimização entra sem o número que a justifique (KISS e YAGNI, `CLAUDE.md`).
 
@@ -38,12 +93,21 @@ A `0.7.0` **não quebra a API pública** (D-320). Nenhuma tarefa daqui acrescent
 
 ## Tarefa 74.0: o benchmark sob concorrência (item 9)
 
-1. Cenários novos em `tests/NetApiFlow.Benchmarks`, com **requisições em paralelo** (por exemplo 1, 4, 16 e 64) contra o
-   mesmo host: com `Enabled = true`, com `Enabled = false` e sem o NetApiFlow. `ThreadingDiagnoser` ligado (contenção de
-   lock e itens na fila do thread pool) e o `MemoryDiagnoser`. Dois cenários existem por causa da Fase 73 (D-334): uma
-   requisição sem endpoint casado, porque a 73.3 publica a trace na falha do roteamento, e a variante com um ouvinte de
-   métricas do usuário ligado, porque a 73.3 liga o contador do roteamento. A D-331 mediu os dois só com uma requisição por
-   vez.
+1. Cenários novos em `tests/NetApiFlow.Benchmarks`, com **requisições em paralelo** contra o mesmo host.
+   `ThreadingDiagnoser` ligado (contenção de lock e itens na fila do thread pool) e o `MemoryDiagnoser`. **A matriz,
+   reduzida pela auditoria (D-349):**
+   - Quatro classes: sem o NetApiFlow (`Absent`), com `Enabled = false` (`Disabled`), com `Enabled = true` (`Enabled`) e com
+     `Enabled = true` e o log calado, sem a `Activity` do servidor, que a 73.7 passou a gravar (D-342).
+   - Em cada classe rodam o `Nested` e o `NoMatchingEndpoint`, em concorrência 1 e 16, que são as linhas da tabela do README
+     e os "16 in flight". O `NoMatchingEndpoint` é a requisição sem endpoint casado, que mede o custo de publicar na falha
+     do roteamento (73.3, D-334). No harness da #576, ele é um método da classe base, ao lado do `Nested`.
+   - O `Enabled` também roda o `Nested` em 4 e 64, para o item 9.
+   - O `Simple` roda nas quatro classes, só em concorrência 1 (D-350). É a frase "an endpoint with no steps marked", a
+     primeira que alguém lê sobre custo, no README e no site.
+   - Ficam fora a classe com o ouvinte de métricas do usuário e a combinada, com o ouvinte e o log calado. A alocação delas
+     já foi conferida na 73.3 e na 73.7, e nenhuma frase pública as usa.
+   - Os dois TFMs, em rodadas alternadas, com o job `short`, a mediana, o ruído declarado e a alocação. A estimativa é de
+     cerca de uma hora, com parada aos 90 minutos.
 2. O que se mede: o custo por requisição e a vazão com N em paralelo, a contenção do `FlowRecorder`
    (`ConcurrentDictionary` e `Channel`) e se a fila de gravação (1000) enche e descarta a partir de que carga.
 3. **O mesmo roteiro contra o pacote publicado `0.6.0`** (e contra a `0.5.3` quando a comparação ajudar), para a Planejadora
@@ -54,6 +118,159 @@ A `0.7.0` **não quebra a API pública** (D-320). Nenhuma tarefa daqui acrescent
 5. **O README, nos dois idiomas:** a frase do custo ganha, em ordem de grandeza, o que a concorrência mostrou, ou diz com
    clareza o que **não** foi medido. Uma afirmação numérica sem a condição dela não fica.
 
+**Quem escreve o quê.** O `docs/benchmarks/0.7.0.md` é da Executora, no passo 4. As tabelas, a máquina, a carga, os runtimes,
+o commit, o método e as rodadas saem do que ela mediu. A seção do README nos dois idiomas também é dela, no passo 5, a partir
+do rascunho abaixo. O `docs/benchmarks/0.6.0.md` fica como histórico. A frase do site muda no passo 18 do `release-0.7.0.md`,
+numa PR no `netapiflow-site` que a Executora escreve, como na Fase 76, e a auditoria mergeia (D-350).
+
+### Rascunho do texto novo de custo (pedido da auditoria, 02/12/2026)
+
+A Planejadora não escreve o README nem o site. O texto abaixo é o ponto de partida, e quem entrega a tabela troca os
+marcadores: `[μs]` é um tempo por requisição, `[KB]` uma alocação por requisição, `[descartes]` o contador
+`persistence.failures` de uma rodada, e `[n]` e `[x]` vêm do método. Uma frase cujo número não vier da medida sai do texto, não
+fica com um número estimado. O rascunho segue a matriz da D-349 e da D-350: o `Simple` está só na tabela de uma requisição por vez.
+
+**README, em inglês**, no lugar da seção "Performance and overhead" inteira:
+
+> ## Performance and overhead
+>
+> **The numbers published with 0.6.0 were too low.** The benchmark host cleared the logging providers, so ASP.NET Core
+> created no request `Activity` and NetApiFlow recorded no step: the enabled rows measured a request without its steps. The
+> host now keeps a logging provider that writes nothing, so every step is recorded, as in an app with logging on.
+>
+> Measured with `tests/NetApiFlow.Benchmarks` (BenchmarkDotNet) on 0.7.0, against a minimal ASP.NET Core pipeline with
+> NetApiFlow **absent** (package not installed), **disabled** (`Enabled = false`) and **enabled** (default options). There are
+> three endpoints. `Simple` has no steps marked. `Nested` has four nested `Flow.Step` calls, mirroring a
+> Controller→Service→Repository→Database chain.
+> `No matching endpoint` is a request that no route matches, which NetApiFlow lists as soon as routing fails. Enabled is
+> measured two ways: a typical app, with logging on or OpenTelemetry, and an app with silent logs (`ClearProviders()` and no
+> OpenTelemetry), where no request `Activity` exists.
+>
+> One request at a time:
+>
+> | Scenario | Simple, .NET 8 | Simple, .NET 10 | Nested, 4 steps, .NET 8 | Nested, 4 steps, .NET 10 | No matching endpoint, .NET 8 | No matching endpoint, .NET 10 |
+> |---|---|---|---|---|---|---|
+> | Absent (package not installed) | [μs] | [μs] | [μs] | [μs] | [μs] | [μs] |
+> | Disabled (`Enabled = false`) | [μs] | [μs] | [μs] | [μs] | [μs] | [μs] |
+> | Enabled, typical app | [μs] | [μs] | [μs] | [μs] | [μs] | [μs] |
+> | Enabled, silent logs | [μs] | [μs] | [μs] | [μs] | [μs] | [μs] |
+>
+> 16 requests in flight, time per request, without `Simple`:
+>
+> | Scenario | Nested, 4 steps, .NET 8 | Nested, 4 steps, .NET 10 | No matching endpoint, .NET 8 | No matching endpoint, .NET 10 |
+> |---|---|---|---|---|
+> | Absent (package not installed) | [μs] | [μs] | [μs] | [μs] |
+> | Disabled (`Enabled = false`) | [μs] | [μs] | [μs] | [μs] |
+> | Enabled, typical app | [μs] | [μs] | [μs] | [μs] |
+> | Enabled, silent logs | [μs] | [μs] | [μs] | [μs] |
+>
+> Median of [n] rounds per side, in alternating order, with the BenchmarkDotNet short job, on [machine] running [OS], with
+> .NET [8 runtime] and .NET [10 runtime]. The machine was shared with other programs, and two rounds of the same side differed
+> by up to [x]. Read the numbers as an order of magnitude. An enabled `Nested` request allocates [KB] on .NET 8 and [KB] on
+> .NET 10.
+>
+> Tracing a request with default options adds about [μs] to an endpoint with no steps marked, about [μs] to the endpoint
+> with four nested steps, and about [μs] to a request that no route matches. With silent logs it adds about [μs] to the
+> nested endpoint. Turning tracing off (`Enabled = false`)
+> keeps almost all of that away ([μs] to [μs]) without removing the package.
+>
+> With more requests in flight, the enabled `Nested` request takes about [μs] per request with 4, [μs] with 16 and [μs] with
+> 64, on .NET 10. **With 16 and 64 requests in flight, the persistence queue dropped traces:** [descartes] and [descartes] in
+> one run (the `persistence.failures` counter). A dropped trace is not written, so those rows leave out the cost of writing
+> it. 0.6.0 drops traces the same way when the queue of 1000 traces is full.
+>
+> `Flow.Step` itself, compared with the published 0.5.3 on the same machine:
+>
+> - With `Enabled = false` a step costs about 0.5 ns and allocates nothing outside a traced request, against 68 to 84 ns and
+>   232 bytes in 0.5.3.
+> - With `Enabled = true`, inside a traced request: [o resultado da 74.1].
+>
+> Method: each scenario runs as its own process, so the process-wide `ActivitySource` listener of one scenario can't bias
+> another. The full report has every table with its ranges, the hardware, the machine load and the commands to repeat the
+> measurement: [docs/benchmarks/0.7.0.md](docs/benchmarks/0.7.0.md). The 0.6.0 report stays at
+> [docs/benchmarks/0.6.0.md](docs/benchmarks/0.6.0.md), and its enabled rows have no steps recorded.
+
+**README, em português**, no lugar da seção "Desempenho e overhead" inteira, com o mesmo conteúdo:
+
+> ## Desempenho e overhead
+>
+> **Os números publicados com a 0.6.0 estavam baixos demais.** O host do benchmark limpava os provedores de log, então o
+> ASP.NET Core não criava a `Activity` da requisição, e o NetApiFlow não gravava nenhuma etapa: as linhas ligadas mediram uma
+> requisição sem as etapas dela. Agora o host mantém um provedor de log que não escreve nada, e toda etapa é gravada, como num
+> app com o log ligado.
+>
+> Medido com `tests/NetApiFlow.Benchmarks` (BenchmarkDotNet) na 0.7.0, contra um pipeline mínimo do ASP.NET Core com o
+> NetApiFlow **ausente** (pacote não instalado), **desligado** (`Enabled = false`) e **ligado** (opções padrão). São três
+> endpoints. O `Simple` não tem nenhuma etapa marcada. O `Nested` tem quatro chamadas aninhadas de `Flow.Step`, espelhando
+> uma cadeia Controller→Service→Repository→Database. O `Sem endpoint casado` é uma requisição que nenhuma rota casa, e que o NetApiFlow
+> lista assim que o roteamento falha. O ligado é medido de dois jeitos: um app típico, com o log ligado ou com OpenTelemetry, e
+> um app com o log calado (`ClearProviders()` e sem OpenTelemetry), em que não existe a `Activity` da requisição.
+>
+> Uma requisição por vez:
+>
+> | Cenário | Simple, .NET 8 | Simple, .NET 10 | Nested, 4 etapas, .NET 8 | Nested, 4 etapas, .NET 10 | Sem endpoint casado, .NET 8 | Sem endpoint casado, .NET 10 |
+> |---|---|---|---|---|---|---|
+> | Ausente (pacote não instalado) | [μs] | [μs] | [μs] | [μs] | [μs] | [μs] |
+> | Desligado (`Enabled = false`) | [μs] | [μs] | [μs] | [μs] | [μs] | [μs] |
+> | Ligado, app típico | [μs] | [μs] | [μs] | [μs] | [μs] | [μs] |
+> | Ligado, log calado | [μs] | [μs] | [μs] | [μs] | [μs] | [μs] |
+>
+> 16 requisições ao mesmo tempo, tempo por requisição, sem o `Simple`:
+>
+> | Cenário | Nested, 4 etapas, .NET 8 | Nested, 4 etapas, .NET 10 | Sem endpoint casado, .NET 8 | Sem endpoint casado, .NET 10 |
+> |---|---|---|---|---|
+> | Ausente (pacote não instalado) | [μs] | [μs] | [μs] | [μs] |
+> | Desligado (`Enabled = false`) | [μs] | [μs] | [μs] | [μs] |
+> | Ligado, app típico | [μs] | [μs] | [μs] | [μs] |
+> | Ligado, log calado | [μs] | [μs] | [μs] | [μs] |
+>
+> Mediana de [n] rodadas por lado, em ordem alternada, com o job curto do BenchmarkDotNet, num [máquina] com [sistema], com o
+> .NET [runtime 8] e o .NET [runtime 10]. A máquina estava dividida com outros programas, e duas rodadas do mesmo lado
+> diferiram até [x]. Leia os números como ordem de grandeza. Uma requisição `Nested` ligada aloca [KB] no .NET 8 e [KB] no
+> .NET 10.
+>
+> Rastrear uma requisição com opções padrão soma cerca de [μs] num endpoint sem nenhuma etapa marcada, cerca de [μs] no
+> endpoint com quatro etapas aninhadas, e cerca de [μs] numa requisição que nenhuma rota casa. Com o log calado, soma cerca
+> de [μs] no endpoint aninhado. Desligar o rastreamento
+> (`Enabled = false`) mantém quase tudo isso longe ([μs] a [μs]) sem precisar remover o pacote.
+>
+> Com mais requisições ao mesmo tempo, a requisição `Nested` ligada leva cerca de [μs] por requisição com 4, [μs] com 16 e
+> [μs] com 64, no .NET 10. **Com 16 e 64 requisições ao mesmo tempo, a fila de gravação descartou traces:** [descartes] e
+> [descartes] numa rodada (o contador `persistence.failures`). Uma trace descartada não é gravada, então essas linhas não
+> incluem o custo de gravá-la. A 0.6.0 descarta do mesmo jeito quando a fila de 1000 traces enche.
+>
+> O `Flow.Step` em si, comparado com a 0.5.3 publicada, na mesma máquina:
+>
+> - Com `Enabled = false` um passo custa cerca de 0,5 ns e não aloca nada fora de uma requisição rastreada, contra 68 a 84 ns
+>   e 232 bytes na 0.5.3.
+> - Com `Enabled = true`, dentro de uma requisição rastreada: [o resultado da 74.1].
+>
+> Método: cada cenário roda no seu próprio processo, para o listener de `ActivitySource` de um cenário, que é por processo,
+> não contaminar o outro. O relatório completo (em inglês) tem todas as tabelas com as faixas, o hardware, a carga da máquina e
+> os comandos para repetir a medição: [docs/benchmarks/0.7.0.md](docs/benchmarks/0.7.0.md). O relatório da 0.6.0 continua em
+> [docs/benchmarks/0.6.0.md](docs/benchmarks/0.6.0.md), e as linhas ligadas dele não têm etapas gravadas.
+
+**Site, `index.html` (português), o parágrafo do "Overhead medido":**
+
+> Coleta assíncrona e desligável por ambiente. Medido na 0.7.0 com BenchmarkDotNet, no .NET 8 e no .NET 10, num notebook que
+> também rodava outros programas, então leia como ordem de grandeza. O rastreamento soma cerca de [μs] microssegundos a uma
+> requisição sem nenhuma etapa marcada, cerca de [μs] com quatro etapas aninhadas, todas gravadas, e cerca de [μs] a uma
+> requisição que nenhuma rota casa. Com
+> Enabled = false soma de [μs] a [μs]. Os números da 0.6.0 eram menores porque o benchmark dela não gravava as etapas. O
+> benchmark publicado, não estimado.
+
+**Site, `en/index.html` (inglês):**
+
+> Asynchronous collection, toggleable per environment. Measured on 0.7.0 with BenchmarkDotNet, on .NET 8 and .NET 10, on one
+> laptop that was also running other programs, so read it as an order of magnitude. Tracing adds about [μs] microseconds to a
+> request with no steps marked, about [μs] with four nested steps, all of them recorded, and about [μs] to a request that
+> no route matches. With
+> Enabled = false it adds [μs] to [μs]. The 0.6.0 numbers were lower because its benchmark did not record the steps. The
+> benchmark and its method are published.
+
+Os links do site ficam como estão. A linha do custo no "check these first" do `release-0.7.0.md` (passo 17) já diz o motivo e
+"Use the new numbers", e só deixa de ser provisória quando a tabela entrar.
+
 ## Tarefa 74.1: a causa do custo do `Flow.Step` (item 65)
 
 A medição pede isolar **uma mudança por vez**. As mudanças do caminho quente desde a `0.5.3` são as Fases 53, 55, 57 e 65 e a
@@ -61,14 +278,22 @@ A medição pede isolar **uma mudança por vez**. As mudanças do caminho quente
 por passo de autorização, a 73.3 liga o ouvinte da métrica do roteamento e a 73.6 mexe no `CompleteFlowSpan`. Este último roda
 no fechamento de todo `Flow.Step`, que é o caminho exato que o item 65 mede. A bisseção pode parar na Fase 73.
 
-1. Reproduzir os números da D-313 (`net8.0`, 8 rodadas pareadas contra a `0.5.3`) no mesmo harness
-   (`Fase59DesempenhoVerification`), para saber se o +41 ns aparece de novo na máquina de hoje.
-2. Se aparecer: **bisseção** pelos commits do `develop`, ou por referência de projeto em cada fase, medindo só o
+1. **Antes de reproduzir, saber o que cada lado grava** (D-340). A 74.1 também diz se a medida antiga que a linha 51 do
+   `docs/benchmarks/0.6.0.md` corrigiu (o "32 μs") tinha o `ClearProviders()` (D-342). **O que a #566 já mostrou** (D-344):
+   com o host consertado, a `0.5.3` grava os 250 passos do `/steps`, sem o `Endpoint` automático, que ela não tem. Com o host
+   antigo, ainda não se sabe. O `Fase59DesempenhoVerification` compila o mesmo
+   `BenchmarkHost.cs`, com o `ClearProviders()`, contra a `0.5.3` publicada. Do lado da `0.6.0`, o `Flow.Step` medido não
+   gravava passo. Do lado da `0.5.3`, ninguém sabe: antes do `FlowTraceResolver` (D-269) a trace podia ser achada por outro
+   caminho. Se um lado grava e o outro não, o +41 ns compara coisas diferentes. A Executora confere os dois lados, com o
+   harness consertado e com o antigo, e diz.
+2. Reproduzir os números da D-313 (`net8.0`, 8 rodadas pareadas contra a `0.5.3`) no mesmo harness
+   (`Fase59DesempenhoVerification`), já consertado, para saber se o +41 ns aparece de novo na máquina de hoje.
+3. Se aparecer: **bisseção** pelos commits do `develop`, ou por referência de projeto em cada fase, medindo só o
    `Flow.Step` com `Enabled = true` dentro de uma requisição. A saída é uma tabela: o commit ou a fase, a mediana, o desvio.
-3. A causa: o arquivo e a linha, e se é custo de uma proteção (então fica e se documenta) ou acidental (então se corrige).
-4. Se for acidental e a correção for pequena, ela entra aqui, com a medida antes e depois, **nos dois TFMs**, e o `net10.0`
+4. A causa: o arquivo e a linha, e se é custo de uma proteção (então fica e se documenta) ou acidental (então se corrige).
+5. Se for acidental e a correção for pequena, ela entra aqui, com a medida antes e depois, **nos dois TFMs**, e o `net10.0`
    não pode piorar.
-5. Se **não** reaparecer, o relatório diz isso e o item 65 fecha como "não reproduzido na máquina de hoje", com as rodadas.
+6. Se **não** reaparecer, o relatório diz isso e o item 65 fecha como "não reproduzido na máquina de hoje", com as rodadas.
 
 ## Tarefa 74.2: reflexão no `net8.0` e alocações (itens 43 e 35), só com número
 

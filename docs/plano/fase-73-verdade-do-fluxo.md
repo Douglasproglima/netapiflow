@@ -1,9 +1,18 @@
 # Fase 73: a verdade do fluxo (D-320, grupo A da `0.7.0`)
 
-**Estado (30/11/2026):** liberada pelo dono, depois de a auditoria fechar a Fase 72 (D-326, D-329). A Executora parte do `develop`
+**Estado (02/12/2026): entregue e fechada** (D-348). Liberada pelo dono, depois de a auditoria fechar a Fase 72 (D-326, D-329). A Executora parte do `develop`
 em `f38c899`. A 73.1 e a 73.2 entraram no `develop` pela #551 (`0826758`), e o tempo do caminho quente delas se mede na
 PR da 73.3 (D-331). A 73.4 entrou no `develop` pela #554 (`d47223f`), e o item 44 fechou como aceito e documentado
-(D-333). O relatório da 73.5 chegou, e o item 46 entra na `0.7.0` como Tarefa 73.6 (D-332).
+(D-333). O relatório da 73.5 chegou, e o item 46 entra na `0.7.0` como Tarefa 73.6 (D-332). A Planejadora revisou a #551 e a
+#554 no regime mínimo, a pedido da auditoria, e aprovou a 73.1, a 73.2 e a 73.4 (D-339). O `/revisar-fase 73` do fim olha só
+a 73.3 e a 73.6, mais o critério da fase inteira. A #556 (73.3) voltou à Executora com uma mudança pedida pela auditoria:
+uma trace descartada para de gravar passos, porque no caso 4(b) o passo do endpoint excluído saía ao vivo no SSE (D-340).
+O item 78 do roadmap (sem a `Activity` do servidor, nenhum passo é gravado) entra como Tarefa 73.7, por exceção do dono ao
+congelamento (D-341). A mudança da #556 entrou (`ca47b7e`), a PR do harness também (#566, `bc532a5`), e a 73.7 entrou pela
+#571 (`fe0eca2`), conferida pela auditoria com o `0.7.0-audit.10`. A 73.6 entrou pela #575 (`7d0d58f`), conferida com o
+`0.7.0-audit.11`, e com ela todo o código da fase está no `develop`. A revisão no regime mínimo aprovou a 73.3 e a 73.7, e
+deixou quatro pontos da 73.6 sem evidência na PR, o SSE à frente (D-347), que a #578 (`5061bba`) fechou. A auditoria fechou a fase
+com o pacote real `0.7.0-audit.12` e o núcleo fixo do D-318 (D-348).
 
 O NetApiFlow existe para mostrar o caminho certo de cada requisição. Oito defeitos antigos, todos de antes da `0.6.0`
 (nenhum é regressão dela), fazem a tela mostrar algo errado: a rota do `/boom` aparece como `GET /error 500`, o 500 de
@@ -25,6 +34,7 @@ precisar (o item 46 é o candidato), a Executora **para** e relata.
 | 53 | O `Detach` do `FlowTraceResolver` solta o estado no holder, mas `RequestHolder.ServerActivity` é só de leitura: um `ExecutionContext` capturado (um `Timer`, um `Task.Run` longo) segue segurando o objeto `Activity` do servidor | Vi a linha em `src/NetApiFlow/Instrumentation/FlowTraceResolver.cs` (`ServerActivity { get; }`). Achado da auditoria na #464 (D-271) |
 | 48 | A consulta do blueprint (`GetLastSuccessfulAsync`) compara o método com `ILIKE` no PostgreSQL e com `UPPER` no SQL Server, e isso impede o índice `(method, route_key)`. Medido com 110 050 traces: a rota rara leva 2,4 a 6,2 ms no PostgreSQL e 6766 leituras lógicas no SQL Server | Li a D-246, com os números da Executora |
 | 44 | Em `Production`, `DELETE` e `PUT` em `/flow/mcp` respondem 405 e o resto do produto responde 404 | Li o item. A auditoria mediu em 25/11/2026 (no modo padrão sem sessão: `POST` 404, `GET`, `DELETE` e `PUT` 405). O README já descreve isso (D-298) |
+| 78 | Sem a `Activity` do servidor, nenhum passo é gravado. Com `ClearProviders()` e nada que crie a `Activity` da requisição (sem OpenTelemetry e com `CapturePrePipelineSteps` desligado), a trace sai com zero passos. Com o `NetApiFlow.Testing` num `WebApplicationFactory` que cala o log, um `ShouldNeverCall` passa em falso. **Entra por exceção do dono** (D-341) | A auditoria reproduziu em Kestrel com a `0.6.0` e com o `0.7.0-audit.8` (D-340). Não reproduzi |
 
 ## Ponto de parada
 
@@ -42,6 +52,8 @@ precisar (o item 46 é o candidato), a Executora **para** e relata.
   `AutoCreateSchema = false` não receberia a mudança sozinho.
 - **Item 44: sem mexer no roteamento por dentro.** Se a correção exigir uma política de matcher ou tipo interno do ASP.NET
   Core, o item é fechado como "aceito e documentado" com a medida, e o README fica como está.
+- **Item 78: sem `Activity` própria do servidor.** Se o conserto precisar criar a `Activity` da requisição no lugar do
+  ASP.NET Core, ou mexer na API pública, a Executora para e relata.
 
 ## Tarefa 73.0: reproduzir e medir, antes de corrigir
 
@@ -181,7 +193,10 @@ versão da API.
 ## Tarefa 73.6: o status `Cancelled` do span (item 46)
 
 A decisão é a D-332, com o aceite da auditoria. Cabe na `0.7.0` porque não precisa de tipo público novo, e o item já era do
-grupo A. Começa depois da 73.3, porque as duas mexem no `FlowRequestState`.
+grupo A. Começa depois da 73.3, porque as duas mexem no `FlowRequestState`, e depois da PR só de teste que conserta o
+harness de benchmark (D-340). O harness não gravava passo nenhum, e a 73.6 mexe no fechamento de todo passo: a alocação do
+ponto de parada abaixo se mede com passos gravados de verdade. Vem também depois da 73.7, que faz o passo ser gravado sem a
+`Activity` do servidor (D-341).
 
 1. **A regra.** Um span vira `Cancelled` só quando duas coisas valem no fechamento dele: a exceção é um
    `OperationCanceledException` (o `TaskCanceledException` incluído), e o `RequestAborted` da requisição dele está cancelado. É
@@ -221,6 +236,41 @@ grupo A. Começa depois da 73.3, porque as duas mexem no `FlowRequestState`.
 novo ou de um tipo de evento diferente do passo 4, se a alocação por requisição mudar contra o `develop` de antes da 73.6, ou
 se o `RequestAborted` só for alcançável no fechamento do span com trabalho novo por requisição.
 
+## Tarefa 73.7: o passo gravado sem a `Activity` do servidor (item 78)
+
+O dono decidiu que entra na `0.7.0`, por exceção ao congelamento, como o item 73 na Fase 72 (D-325 e D-341). É um defeito da
+`0.6.0`, e é a verdade do fluxo: um app de teste que cala o log não vê passo nenhum, e uma asserção do `NetApiFlow.Testing`
+passa sem olhar nada. Vem depois da PR que conserta o harness (D-340) e antes da 73.6, que mexe no fechamento de passo e é
+melhor medida com os passos gravados em todo caso.
+
+1. **Reproduzir antes.** Em Kestrel e em `TestServer`, com `ClearProviders()`, sem OpenTelemetry e com
+   `CapturePrePipelineSteps` desligado: a trace sai com zero passos, nem o automático do Minimal API, nos dois TFMs. O
+   controle: com os provedores de log, os passos aparecem.
+2. **O conserto.** Os passos são gravados mesmo sem a `Activity` do servidor. O caminho provável é o
+   `FlowActivityListener.Sample`, ou o `FlowTraceResolver.ForSampling`, achar a requisição pelo `AsyncLocal` do middleware
+   quando não há `Activity` do servidor. O desenho é da Executora, dentro da regra do `tracing.md`: uma função só, o
+   `FlowTraceResolver`, acha a trace de uma `Activity` (D-269).
+3. **O teste vermelho antes**, nos dois TFMs, e a linha no `tests/regression-guards/guards.json`. Mais testes do
+   `NetApiFlow.Testing` com o log calado: um `ShouldHaveCalled` que falha hoje e passa depois, e um `ShouldNeverCall`, um
+   `ShouldCallAtMost` e um `ShouldHaveNoErrors` que hoje passam em falso e depois deixam de passar quando o passo existe
+   (D-342).
+4. **As frases que supõem que os passos aparecem sempre,** conferidas com o log calado depois do conserto (D-342): a promessa
+   da linha 3 do README ("See, live, the path every HTTP request takes"), o passo `Endpoint` automático do Minimal API (README,
+   perto da linha 95), o `ExternalSources` em `Development` ("a new install shows outbound HTTP and SQL", perto da linha 608)
+   e os dois exemplos da seção "Asserting on flow in tests" e do `NetApiFlow.Testing`. A PR diz, para cada uma, o que o app
+   com o log calado mostra.
+5. **Um cenário no `comparison`** com o log calado: na `0.6.0` a trace sai sem passos, e agora com eles. É achado da auditoria
+   que se reproduz de fora, então vira cenário permanente do job do pacote real (`contratos-e-consumidores.md`). A diferença
+   entra no `tests/real-package/expected-differences.json`.
+6. **O custo:** o par antes e depois no harness já consertado, nos dois TFMs, com a alocação por requisição.
+7. **O registro.** `### Fixed` no `CHANGELOG.md`, e a página de Release diz em "check these first" que quem tinha o log calado
+   passa a ver os passos, e que um teste que passava porque nada era gravado pode falhar agora (`release-0.7.0.md`).
+8. **O board da Miro:** o esperado é não afetado, porque nenhuma seta muda, e a seção "Components" não diz como o
+   `FlowActivityListener` acha a trace. A PR confere as duas coisas e diz com o motivo.
+
+**Ponto de parada desta tarefa:** a Executora para e relata se precisar criar a `Activity` da requisição no lugar do ASP.NET
+Core, se precisar de um tipo ou membro público novo, ou se a alocação por requisição mudar contra o `develop` de antes da 73.7.
+
 ## Fora de escopo
 
 - O grupo B (a API pública) e o `Cancelled` público, se o desenho pedir tipo novo.
@@ -236,14 +286,17 @@ se o `RequestAborted` só for alcançável no fechamento do span com trabalho no
 - O caminho quente (itens 52, 45 e 51): o roteiro de `EnabledOverheadBenchmarks` contra o pacote publicado `0.6.0`, e a
   comparação do `comparison` do pacote real, com cada diferença nova anunciada. O tempo dos itens 52 e 45 se mede na PR da
   73.3, nos três pontos do passo 6 dela (D-331). Se a 73.3 parar antes disso, a medida da `0.6.0` contra o `0826758`
-  continua devida antes de a fase fechar.
+  continua devida antes de a fase fechar. **Medido pela auditoria em 30/11/2026** (D-340): os três pontos, nos dois TFMs,
+  com e sem ouvinte de métricas, em duas rodadas alternadas. A alocação é igual, e o tempo mínimo por iteração não mostra
+  regressão, com um ruído de até 2x entre rodadas do mesmo lado. A medida vale para o que a 73.1 a 73.3 acrescentam por
+  requisição (o middleware e o roteamento), e não para o fechamento de passo, porque o harness não gravava passos.
 - Nenhuma linha nova ou removida no `PublicAPI`.
 - O board da Miro é consumidor do `docs/architecture.md` desde 30/11/2026 (D-328). As tarefas 73.1, 73.2 e 73.3 mexem no
   caminho da requisição: se a PR muda um passo, um evento ou uma seta do diagrama de sequência, ela atualiza o
   `sequenceDiagram` do `docs/architecture.md` e marca **afetado** na linha do board da seção "Consumidores do contrato".
-  A Planejadora sincroniza o board depois do merge. A 73.6 passa pela mesma regra, e o esperado dela é não afetado (o passo
-  10 dela).
-- `CHANGELOG.md`, em inglês: `### Fixed` para os itens 52, 45, 47, 53 e 48, e `### Changed` para o 51 e o 46. O item 44
+  A Planejadora sincroniza o board depois do merge. A 73.6 e a 73.7 passam pela mesma regra, e o esperado das duas é não
+  afetado (o passo 10 da 73.6 e o 7 da 73.7).
+- `CHANGELOG.md`, em inglês: `### Fixed` para os itens 52, 45, 47, 53, 48 e 78, e `### Changed` para o 51 e o 46. O item 44
   fecha sem código e sem linha no `CHANGELOG.md` (D-333).
 
 ## Versionamento e fluxo

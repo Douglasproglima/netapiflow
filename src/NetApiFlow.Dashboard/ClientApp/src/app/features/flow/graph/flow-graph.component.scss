@@ -267,6 +267,25 @@
   }
 }
 
+.flow-graph__node[data-state='cancelled'] {
+  --flow-graph-node-tint: transparent;
+  --flow-graph-node-stroke: var(--naf-idle);
+  --flow-graph-node-color: var(--naf-idle);
+  --flow-graph-node-text: var(--naf-text-muted);
+
+  .flow-graph__node-rect {
+    stroke: var(--naf-idle);
+  }
+
+  .flow-graph__node-type-icon {
+    fill: var(--naf-idle);
+  }
+
+  .flow-graph__node-state {
+    color: var(--naf-text-muted);
+  }
+}
+
 .flow-graph__legend {
   position: absolute;
   left: 12px;

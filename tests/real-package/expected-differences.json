@@ -82,5 +82,39 @@
     ],
     "reason": "Nothing handles the exception in Production, so Kestrel answers 500 after the middleware has read the status. The trace now records the 500 the server sends. The response the client receives did not change.",
     "changelog": "is recorded with the status the server sends"
+  },
+  {
+    "scenario": "slow-request-in-a-terminal-middleware",
+    "aspect": "traces during",
+    "old": [],
+    "new": [
+      "GET (unmatched) Running steps=1"
+    ],
+    "reason": "A request that no endpoint matches is published as soon as routing fails, so it is listed as running while a terminal middleware holds it, with the steps it opened. The published package listed it only when it ended.",
+    "changelog": "is listed as running, as `(unmatched)`, as soon as routing fails"
+  },
+  {
+    "scenario": "steps-of-a-request-with-silent-logs",
+    "aspect": "traces during",
+    "old": [
+      "GET /held Running steps=0"
+    ],
+    "new": [
+      "GET /held Running steps=1"
+    ],
+    "reason": "With ClearProviders() nothing creates the server Activity, and the published package recorded the trace with no step at all. The build records the step the endpoint opens.",
+    "changelog": "the steps of a request are recorded when nothing creates the server `Activity`"
+  },
+  {
+    "scenario": "steps-of-a-request-the-client-aborts",
+    "aspect": "steps after",
+    "old": [
+      "AbortedWork Error"
+    ],
+    "new": [
+      "AbortedWork Cancelled"
+    ],
+    "reason": "The client aborts the request while a step waits, and the step is closed with the OperationCanceledException. The published package recorded the step as an error, and the build records it as cancelled.",
+    "changelog": "a step ends as `Cancelled`, not as `Error`, when the client aborts the request"
   }
 ]
