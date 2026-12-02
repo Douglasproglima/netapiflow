@@ -3,6 +3,8 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -74,6 +76,7 @@ export const REPLAY_SPEEDS: readonly number[] = [0.25, 0.5, 1, 2, 4];
     TranslatePipe,
   ],
   providers: [LiveTracePlayerService, ReplayPlayerService],
+  host: { '(document:keydown.escape)': 'closeTheStepPanelOnEscape($event)' },
 })
 export class FlowPageComponent {
   private readonly route = inject(ActivatedRoute);
@@ -87,6 +90,8 @@ export class FlowPageComponent {
   readonly replayPlayer = inject(ReplayPlayerService);
 
   readonly actionDrawer = inject(ActionDrawerService);
+  private readonly injector = inject(Injector);
+  private nodeThatOpenedThePanel: HTMLElement | null = null;
 
   /** Below 1600px the action panel leaves the grid and becomes a drawer (guide seção 5.2). */
   readonly isActionDrawer = toSignal(
@@ -409,6 +414,10 @@ export class FlowPageComponent {
   }
 
   onNodeSelected(nodeId: string): void {
+    if (this.selectedNodeId() === null && document.activeElement instanceof HTMLElement) {
+      this.nodeThatOpenedThePanel = document.activeElement;
+    }
+
     this.selectedNodeId.set(nodeId);
 
     if (isGhostNodeId(nodeId)) {
@@ -434,6 +443,19 @@ export class FlowPageComponent {
   backToSummary(): void {
     this.selectedNodeId.set(null);
     this.selectedSpanDetail.set(null);
+  }
+
+  closeTheStepPanelOnEscape(event: Event): void {
+    const drawerOwnsEscape = this.actionDrawer.isDrawer() && this.actionDrawer.open();
+    if (event.defaultPrevented || drawerOwnsEscape || this.selectedNodeId() === null) {
+      return;
+    }
+
+    event.preventDefault();
+    const opener = this.nodeThatOpenedThePanel;
+    this.nodeThatOpenedThePanel = null;
+    this.backToSummary();
+    afterNextRender(() => opener?.isConnected && opener.focus(), { injector: this.injector });
   }
 
   toggleLivePause(): void {
