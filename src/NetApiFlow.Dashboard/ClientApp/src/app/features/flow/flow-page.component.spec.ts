@@ -295,7 +295,7 @@ describe('FlowPageComponent', () => {
       expect(fixture.nativeElement.querySelector('.flow-details__reference-gone')).not.toBeNull();
     });
 
-    it('keeps the warning on screen after the 404 takes the parameter out of the real URL', async () => {
+    async function openWithTheRealRouter(url: string) {
       TestBed.configureTestingModule({
         providers: [
           provideHttpClient(),
@@ -305,21 +305,134 @@ describe('FlowPageComponent', () => {
         ],
       });
       httpMock = TestBed.inject(HttpTestingController);
-      const harness = await RouterTestingHarness.create('/?trace=t1&reference=ref-1');
+      const harness = await RouterTestingHarness.create(url);
       const fixture = harness.fixture as unknown as ComponentFixture<FlowPageComponent>;
       flushAllConfigRequests();
+      return { harness, fixture, router: TestBed.inject(Router) };
+    }
+
+    function notice(harness: RouterTestingHarness): string {
+      return (
+        harness.routeNativeElement?.querySelector('.flow-details__reference-notice')?.textContent ??
+        ''
+      ).trim();
+    }
+
+    function drainPendingRequests(): void {
+      for (const request of httpMock.match(() => true)) {
+        request.flush(null, { status: 204, statusText: 'No Content' });
+      }
+    }
+
+    async function settle(
+      fixture: ComponentFixture<FlowPageComponent>,
+      reference: { id: string; answer: () => TestRequest | void } | null,
+    ) {
       httpMock.expectOne('api/traces/t1').flush(makeTrace('t1'));
       flushWorkspaceChildRequests();
       await fixture.whenStable();
-      httpMock.expectOne('api/traces/ref-1').flush(null, { status: 404, statusText: 'Not Found' });
+      reference?.answer();
+      await flushLiveBlueprint(fixture, runWithAnExtraStep('default-run'));
+      await fixture.whenStable();
+    }
+
+    it('keeps the warning on screen after the 404 takes the parameter out of the real URL', async () => {
+      const { harness, fixture, router } = await openWithTheRealRouter(
+        '/?trace=t1&reference=ref-1',
+      );
+      await settle(fixture, {
+        id: 'ref-1',
+        answer: () =>
+          httpMock
+            .expectOne('api/traces/ref-1')
+            .flush(null, { status: 404, statusText: 'Not Found' }),
+      });
+
+      expect(router.url).not.toContain('reference');
+      expect(notice(harness)).toContain('não existe mais');
+      expect(referenceLink(fixture)?.getAttribute('href')).toBe('/?trace=default-run');
+    });
+
+    it('keeps the choice in the URL and says the run could not be loaded when the failure is not a 404', async () => {
+      const { harness, fixture, router } = await openWithTheRealRouter(
+        '/?trace=t1&reference=ref-1',
+      );
+      await settle(fixture, {
+        id: 'ref-1',
+        answer: () =>
+          httpMock
+            .expectOne('api/traces/ref-1')
+            .flush(null, { status: 503, statusText: 'Service Unavailable' }),
+      });
+
+      expect(router.url).toContain('reference=ref-1');
+      expect(notice(harness)).toContain('Não foi possível carregar a execução escolhida');
+      expect(referenceLink(fixture)?.getAttribute('href')).toBe('/?trace=default-run');
+    });
+
+    it.each([
+      ['another route', { routeTemplate: '/api/other' }],
+      ['an error status', { status: 'Error' as const }],
+      ['another method', { method: 'POST' }],
+    ])(
+      'refuses a chosen run of %s, says so, and goes back to the default one',
+      async (_name, difference) => {
+        const { harness, fixture, router } = await openWithTheRealRouter(
+          '/?trace=t1&reference=ref-1',
+        );
+        await settle(fixture, {
+          id: 'ref-1',
+          answer: () =>
+            httpMock
+              .expectOne('api/traces/ref-1')
+              .flush({ ...runWithAnExtraStep('ref-1'), ...difference }),
+        });
+
+        expect(router.url).not.toContain('reference');
+        expect(notice(harness)).toContain('não serve de referência');
+        expect(referenceLink(fixture)?.getAttribute('href')).toBe('/?trace=default-run');
+      },
+    );
+
+    it('refuses the run on screen as its own reference', async () => {
+      const { harness, fixture, router } = await openWithTheRealRouter('/?trace=t1&reference=t1');
+      httpMock.match('api/traces/t1').forEach((request) => request.flush(makeTrace('t1')));
+      flushWorkspaceChildRequests();
+      await fixture.whenStable();
       await flushLiveBlueprint(fixture, runWithAnExtraStep('default-run'));
       await fixture.whenStable();
 
-      expect(TestBed.inject(Router).url).not.toContain('reference');
-      expect(
-        harness.routeNativeElement?.querySelector('.flow-details__reference-gone'),
-      ).not.toBeNull();
-      expect(referenceLink(fixture)?.getAttribute('href')).toBe('/?trace=default-run');
+      expect(router.url).not.toContain('reference');
+      expect(notice(harness)).toContain('não serve de referência');
+    });
+
+    it('leaves the choice behind when another trace is opened', async () => {
+      const { fixture, router } = await openWithTheRealRouter('/?trace=t1&reference=ref-1');
+      await settle(fixture, {
+        id: 'ref-1',
+        answer: () => httpMock.expectOne('api/traces/ref-1').flush(runWithAnExtraStep('ref-1')),
+      });
+      expect(router.url).toContain('reference=ref-1');
+
+      fixture.componentInstance.openTrace('t2');
+      await fixture.whenStable();
+
+      expect(router.url).not.toContain('reference');
+      drainPendingRequests();
+    });
+
+    it('opens the reference run with no choice of its own in the URL', async () => {
+      const { fixture, router } = await openWithTheRealRouter('/?trace=t1&reference=ref-1');
+      await settle(fixture, {
+        id: 'ref-1',
+        answer: () => httpMock.expectOne('api/traces/ref-1').flush(runWithAnExtraStep('ref-1')),
+      });
+
+      referenceLink(fixture)!.click();
+      await fixture.whenStable();
+
+      expect(router.url).toBe('/?trace=ref-1');
+      drainPendingRequests();
     });
 
     it('puts the choice in the URL, and takes it out when the default is asked for again', async () => {

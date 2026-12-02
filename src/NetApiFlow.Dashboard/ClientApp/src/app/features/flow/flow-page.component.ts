@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { RadioGroupKeyboardDirective } from '../../shared/radio-group-keyboard.directive';
 import {
   Component,
@@ -51,6 +52,8 @@ import { ImportedTraceService } from '../../core/imported-trace.service';
 
 export const REPLAY_SPEEDS: readonly number[] = [0.25, 0.5, 1, 2, 4];
 
+const REFERENCE_CANDIDATES_LIMIT = 20;
+
 /**
  * Default screen (`/flow`): a dense workspace, metric cards always visible on
  * top, the action panel (shared `EndpointFormComponent`) on the left, the graph with replay
@@ -59,8 +62,6 @@ export const REPLAY_SPEEDS: readonly number[] = [0.25, 0.5, 1, 2, 4];
  * one, it tracks that trace live (`LiveTracePlayerService`) or replays it
  * (`ReplayPlayerService`), rendering its graph and details panel either way.
  */
-const REFERENCE_CANDIDATES_LIMIT = 20;
-
 @Component({
   selector: 'app-flow-page',
   templateUrl: './flow-page.component.html',
@@ -280,6 +281,11 @@ export class FlowPageComponent {
     });
 
     effect(() => {
+      this.traceId();
+      untracked(() => this.referenceGone.set(false));
+    });
+
+    effect(() => {
       const trace = this.livePlayer.trace();
       if (!trace || trace.traceId === this.liveBlueprintTraceId) {
         return;
@@ -335,6 +341,7 @@ export class FlowPageComponent {
   });
 
   chooseReference(traceId: string): void {
+    this.referenceGone.set(false);
     void this.router.navigate([], {
       queryParams: { reference: traceId },
       queryParamsHandling: 'merge',
@@ -342,6 +349,7 @@ export class FlowPageComponent {
   }
 
   resetReference(): void {
+    this.referenceGone.set(false);
     void this.router.navigate([], {
       queryParams: { reference: null },
       queryParamsHandling: 'merge',
@@ -372,7 +380,6 @@ export class FlowPageComponent {
     const traceId = this.referenceParam();
     if (!traceId) {
       this.chosenReference.set(null);
-      this.referenceGone.set(false);
       return;
     }
 
@@ -383,9 +390,13 @@ export class FlowPageComponent {
           this.referenceGone.set(false);
         }
       },
-      error: () => {
+      error: (error: unknown) => {
+        if (this.referenceParam() !== traceId) {
+          return;
+        }
+
         this.chosenReference.set(null);
-        this.referenceGone.set(true);
+        this.referenceGone.set(error instanceof HttpErrorResponse && error.status === 404);
         void this.router.navigate([], {
           queryParams: { reference: null },
           queryParamsHandling: 'merge',
