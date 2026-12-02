@@ -244,8 +244,8 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
     está no parágrafo, e entra se o dono quiser.
 
     **RASCUNHO da lista "check these first", em inglês, no tom da página da `v0.6.0`.** Pedido da auditoria, para o dono
-    aprovar junto com a abertura. Cada linha diz o que mudou e o que a pessoa faz. A do custo é texto provisório, que a
-    Planejadora reescreve quando a Fase 74 entrar. A da 73.7 ficou definitiva com a #571 (`fe0eca2`), e diz também que nada
+    aprovar junto com a abertura. Cada linha diz o que mudou e o que a pessoa faz. A do custo ficou
+    definitiva com a #576 (`0c9dc8a`), a #581 e a #583, com os números do README (D-352). A da 73.7 ficou definitiva com a #571 (`fe0eca2`), e diz também que nada
     muda para quem mantém o log ou usa o OpenTelemetry (pedido da auditoria, 01/12/2026). A da 73.6 ficou definitiva com a
     #575 (`7d0d58f`), com o passo manual sem `MarkError`, que continua `Success`. A frase do stream ("It is sent on the stream
     as `SpanCompleted`") tem a prova da #578 e da sonda da auditoria (D-348):
@@ -270,8 +270,13 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
     >   send a `TraceStarted` and a `TraceCompleted` (`Success`, no spans) with no `TracePersisted`. Count executions by
     >   `TracePersisted` or by the REST API, not by `TraceCompleted`.
     > - **The cost numbers published with 0.6.0 were too low.** The benchmark host had no logging provider, so ASP.NET Core
-    >   created no request `Activity` and no step was recorded. The table in the README was measured again with the steps
-    >   recorded. Use the new numbers. *(Provisional until Phase 74.)*
+    >   created no request `Activity` and no step was recorded. Measured again with every step recorded, tracing a request
+    >   with default options adds about 15 to 55 μs to an endpoint with no steps marked and about 35 to 65 μs to one with
+    >   four nested steps, 3 to 8 times the same request without the package, on a shared laptop. This corrects the
+    >   measurement, not the cost: 0.6.0, measured the same way, allocates the same per request, and a control on a quiet
+    >   machine gave it the same time on .NET 10. A step inside a request costs less than in 0.6.0: about 1.4 to 1.6 KB
+    >   instead of 3.6 to 4 KB, in a request with 250 steps. If you sized anything on the old numbers, use the new table in
+    >   the README.
     > - **Steps are now recorded when your app clears its logging providers.** With `ClearProviders()` and no OpenTelemetry,
     >   ASP.NET Core creates no request `Activity`, and 0.6.0 recorded those requests with no step at all, so the dashboard
     >   showed empty traces. NetApiFlow now records their steps. If your app keeps its logging providers or uses
@@ -287,11 +292,11 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
     >   it had in 0.6.0. Update anything that counted `SpanFailed`, or the error rate of a component, to catch client
     >   cancellations.
 
-    As linhas vêm da #541, da #551, da #554, da #556, da D-340, da 73.7 e da 73.6, nessa ordem. A da #551 junta o item 52 e o
+    As linhas vêm da #541, da #551, da #554, da #556, da D-340 com a #576, da 73.7 e da 73.6, nessa ordem. A da #551 junta o item 52 e o
     45, porque os dois mudam o que uma trace já gravada mostra.
 18. **O site, no mesmo dia,** numa PR no `netapiflow-site` que a Executora escreve, como na Fase 76, e a auditoria mergeia
     (D-350). O passo da Fase 76 roda verde contra a `0.7.0`
-    recém-publicada. O texto do custo muda se a Fase 74 mudou a frase do README (D-334). A demo do site é refeita das fixtures
+    recém-publicada. O texto do custo muda, porque a #576 mudou a frase do README (D-334, D-352). A demo do site é refeita das fixtures
     da tag, que a 75.3 mudou, como na Tarefa 62.4.
 19. O back-merge: PR de `main` para `develop`, com **"Create a merge commit"**, nunca squash (passo 12 da skill). O conflito
     nas linhas do título do `CHANGELOG.md` se resolve ficando com a versão da `main` (D-316).
@@ -335,11 +340,12 @@ merge.
 | #571 | `fe0eca2` | Nada | **O app sem a `Activity` do servidor** (item 78, D-341). Com `ClearProviders()` e sem OpenTelemetry, a `0.6.0` gravava a trace sem passo nenhum. Agora a requisição sem trace id W3C fica com o que nasce no fluxo dela, e com a `Activity` do servidor nada muda. Um teste grava o `HttpClient` em `Development` com o log calado. A auditoria conferiu com o `0.7.0-audit.10`, nos dois TFMs, com e sem `ClearProviders()`: lambda, method group e SQL real no PostgreSQL com o Npgsql gravam o mesmo que com o log ligado. O `SqlClient` com o log calado não foi provado. Dois hosts no mesmo processo ficam com a guarda de antes, sem teste novo com o log calado | Nada. A PR não comparou `PathBase`, IIS nem HTTP.sys com o log calado | Um cenário novo no `comparison`, `steps-of-a-request-with-silent-logs`: a `0.6.0` lista a requisição presa com `steps=0`, e o build com `steps=1`. Ficam 21 cenários e 9 diferenças. As guardas são `73-steps-without-the-server-activity` e `73-testing-assertions-with-silent-logs`. A alocação por requisição do benchmark, no caso típico, não mudou, e a auditoria trocou a medição de tempo por essa checagem |
 | #575 | `7d0d58f` | Nada | **O passo cancelado pelo cliente** (item 46, D-332). Com o `RequestAborted` cancelado e um `OperationCanceledException`, o `Endpoint`, o `HttpClient` de saída, o comando do Npgsql e o `MarkError` saem `Cancelled`, e os ancestrais também, a não ser que um irmão tenha falhado de verdade. No `net8.0`, o `HttpClient` cancelado é marcado pelo `RequestTaskStatus` do evento de fim. O MCP muda só no valor, e o `get_component_stats` não conta o passo como erro (teste de guarda). A auditoria conferiu com o `0.7.0-audit.11`, nos dois TFMs, com o PostgreSQL real: os quatro passam de `Error` (e de `Success` no `HttpClient` do `net8.0` da `0.6.0`) para `Cancelled`, e o controle sem abort segue `Error`. O SSE não tem prova na PR (D-347) | Nada. A PR não comparou `PathBase`, IIS nem HTTP.sys | Um cenário novo no `comparison`, `steps-of-a-request-the-client-aborts` (o `AbortedWork` passa de `Error` a `Cancelled`): ficam 22 cenários e 10 diferenças. A guarda é `73-step-cancelled-by-the-client`, e o teste do MCP é guarda sem vermelho. O painel ganha o estado `Cancelado` (a legenda tem sete), com o gate do front e o `visual-quality` verdes. A alocação por requisição ficou igual à da #571 |
 | #578 | `5061bba` | Nada | Nada no código. A prova do que a #575 mudou: o `IFlowEventListener` recebe o passo cancelado como `SpanCompleted` e nunca como `SpanFailed`, e o `get_trace` e o `list_recent_traces` do MCP devolvem `Cancelled` (testes de guarda). A frase do stream entrou no `### Changed` | Nada | Três testes novos e duas guardas (`73-step-cancelled-by-the-client-in-ci` e `73-cancelled-step-is-not-published-as-failed`). Nenhum cenário novo no `comparison` |
+| #576 | `0c9dc8a` | Nada | Nada | Nada | Nada no CI, porque o benchmark não roda nele. O harness de `tests/NetApiFlow.Benchmarks` ganha 1, 4, 16 e 64 requisições em paralelo, a requisição sem endpoint casado e o log calado, e o setup falha se a requisição ou os passos não forem gravados. O `docs/benchmarks/0.7.0.md` e a seção de custo do README são da 74.0 (D-352). O `comparison` segue com 22 cenários e 10 diferenças |
+| #581 | `a3333e2` | Nada | Nada. O passo é achado do fim da lista de spans, sem cópia, e a árvore gravada não muda: a auditoria conferiu a árvore aninhada idêntica com o `0.7.0-audit.13`, nos dois TFMs, contra a `0.6.0` (item 35) | Nada | Um teste de alocação, `StepRecordingAllocationTests`, com teto de 2.000 B por passo numa requisição de 250 passos, e a guarda `74-step-recording-copies-the-span-list`. Visto vermelho só localmente, com 3.713 B por passo. O `build-test` lista 239 guardas, todas achadas e passando, e o `comparison` segue com 22 cenários e 10 diferenças |
 | `netapiflow-site#3` | `1306c3c` | Nada | Nada | Nada | **O primeiro CI do site** (Fase 76, outro repositório): o quick start das duas páginas compilado num projeto novo, nos dois TFMs, com o pacote do nuget.org sem versão. Roda em toda PR, no `push` da `main`, toda segunda e à mão. Não é obrigatório, porque a `main` do site não tem proteção |
 
 **As PRs só de documentação não mudam nenhuma das quatro:** #530, #532 a #536, #539, #544, #547, #549, #550, #552, #553,
-#555, #557 a #560.
+#555, #557 a #561, #563 a #565, #567 a #570, #572 a #574, #577, #579, #580 e #583.
 
-**O que vem:** a 73.7 (os
-passos sem a `Activity` do servidor e o cenário com o log calado no `comparison`), a 73.6 (o span `Cancelled`, o SSE, a
-contagem por componente e o MCP) e as Fases 74 e 75 (os cenários de benchmark, o sample e as fixtures da demo).
+**O que vem:** a 74.1 (o `Flow.Step` contra a `0.5.3`), o item 43 (a reflexão do `HttpClient` no `net8.0`) e a Fase 75
+(o teclado, o erro de schema no painel, o sample e as fixtures da demo).
