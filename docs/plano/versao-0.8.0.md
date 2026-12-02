@@ -1,25 +1,39 @@
-# A `0.8.0`: a versão da API (proposta)
+# A `0.8.0`: a versão da API
 
-**Proposta da Planejadora em 30/11/2026, aprovada como proposta pela auditoria no mesmo dia, com dois acréscimos já feitos. A
-auditoria leva as cinco perguntas ao dono. Nada aqui está decidido antes da resposta dele.** O molde é o
-`versao-0.7.0.md`. A `0.8.0` é a "versão da API" que o D-320 deixou para depois da `0.7.0`: o grupo B, com a migração toda de
-uma vez e a política de depreciação do ADR-0029. Os números de fase (77 a 80) são uma proposta, e a numeração dos itens do
-roadmap é outra: o item 77 do roadmap não é a Fase 77.
+**Plano decidido pelo dono em 02/12/2026 (D-353).** Nasceu como proposta da Planejadora em 30/11/2026, que a auditoria
+aprovou como proposta no mesmo dia, e a auditoria levou as cinco perguntas ao dono. O molde é o `versao-0.7.0.md`. A `0.8.0`
+é a "versão da API" que o D-320 deixou para depois da `0.7.0`: o grupo B inteiro, com a migração toda de uma vez e a política
+de depreciação do ADR-0029. **Os arquivos das Fases 77 a 80 são escritos depois do release da `0.7.0`.** A numeração das
+fases é uma, e a dos itens do roadmap é outra: o item 77 do roadmap não é a Fase 77.
+
+## O que o dono decidiu (02/12/2026)
+
+As respostas vieram pela auditoria, nas palavras do dono. As da pergunta 4 vieram de uma pergunta de confirmação da auditoria.
+
+| Pergunta | Resposta do dono | O que muda no plano |
+|---|---|---|
+| 1. O tamanho | "toda reorganização em uma versão" | O grupo B inteiro entra na `0.8.0`, com a migração de uma vez |
+| 2. Os três `[Obsolete]` da `0.6.0` | "remover na 0.8.0 nomes obsoletos" | Saem na `0.8.0`, na Fase 79, com o `### Removed` dizendo para onde ir. Até lá terão passado por duas minors publicadas com o aviso, a `0.6.0` e a `0.7.0` |
+| 3. O 75, o 77 e o 11 | "os 3 itens podem entrar juntos" | Os três entram na Fase 77 |
+| 4. O 76 e o 23 | "Entram na 0.8.0" | O desenho de cada um sai na Fase 78, e o código, na Fase 80 |
+| 5. O critério da `1.0` | "não temos critério para chegar na versão 1.0 pois o projeto pode está opensource se sujeito a várias issues e novidades desde a versão 0.6.0" | Por enquanto, não há critério da `1.0`, e a `0.9.0` não é candidata a ela. O ADR-0029 não muda, porque diz que o critério é do dono, e o dono ainda não fixou um |
 
 ## De onde a `0.8.0` parte
 
 - **A `0.7.0` publicada, sem quebra de API** (D-320). Os nove `PublicAPI.Unshipped.txt` estão vazios no `develop` de
-  30/11/2026, e a base do `comparison` vira a `0.7.0` no passo 20 do release dela.
-- **O ADR-0029, aceito (D-327).** Remover um membro ou mudar o significado dele leva duas minors: na N, `[Obsolete]` com o
-  substituto e a versão em que sai, encaminhando com o mesmo comportamento, e `### Deprecated` no `CHANGELOG`; na N+1, a
-  remoção, em `### Removed`. Contrato de borda (rota REST, evento SSE, tool do MCP, atributo do OTLP, `schema.sql`, chave
-  `NetApiFlow:`) emite os dois nomes por uma minor quando dá. Interface que terceiros implementam só ganha membro com
+  30/11/2026. A base do `comparison` vira a `0.7.0` no passo 20 do release dela.
+- **O ADR-0029, aceito (D-327).** Remover um membro ou mudar o significado dele leva duas minors:
+  - na N, `[Obsolete]` com o substituto e a versão em que o membro sai, encaminhando com o mesmo comportamento, e
+    `### Deprecated` no `CHANGELOG`;
+  - na N+1, a remoção, em `### Removed`.
+
+  Um contrato de borda emite os dois nomes por uma minor, quando dá: uma rota REST, um evento SSE, uma tool do MCP, um
+  atributo do OTLP, o `schema.sql` ou uma chave `NetApiFlow:`. Uma interface que terceiros implementam só ganha membro com
   implementação padrão.
-- **Os três `[Obsolete]` da `0.6.0`** (a classe `NetApiFlow`, hoje `Flow`, o `UseNetApiFlowDashboard` e o `UseNetApiFlowMcp`)
-  terão passado por duas minors publicadas, a `0.6.0` e a `0.7.0`. O ADR-0029 diz que podem sair a partir da versão da API. As
-  mensagens de hoje dizem só "Use ...", sem a versão em que saem, e é a pergunta 2 abaixo.
-- **O D-318, item 3, vale.** A `0.8.0` muda a API pública, então o inventário completo, o README frase a frase e o mapa
-  inteiro do CI são portão do release, além das matrizes e do núcleo fixo.
+- **Os três `[Obsolete]` da `0.6.0` saem na `0.8.0`** (decisão do dono). São a classe `NetApiFlow`, hoje `Flow`, o
+  `UseNetApiFlowDashboard` e o `UseNetApiFlowMcp`. O ADR-0029 diz que podem sair a partir da versão da API.
+- **O D-318, item 3, vale.** A `0.8.0` muda a API pública. Por isso, além das matrizes e do núcleo fixo, são portão do
+  release o inventário completo, o README frase a frase e o mapa inteiro do CI.
 - **O `net8.0` sai na primeira versão publicada em 10/05/2027 ou depois** (ADR-0025, e o README diz isso). Se a `0.8.0` sair
   antes, ela ainda leva o `net8.0`.
 
@@ -30,61 +44,56 @@ O texto curto de cada item está aqui porque a tabela do roadmap é renumerada.
 | Item | O que é | Como entra, pelo ADR-0029 |
 |---|---|---|
 | 74 | Fixar o `EventId` e o `EventName` de cada `LoggerMessage` do `src` com o valor de hoje, e um teste que falha se um nascer sem `EventId` | **Primeiro de tudo.** Os renomes do item 32 mudariam o `EventName` e o `EventId` de cada log, como a #541 mostrou (D-326). Fixar antes torna os renomes seguros para quem filtra log |
-| 32 | Namespaces espalhados e nomes inconsistentes na API pública (`IncludePatterns` e `IncludePaths`, `Retention*`, `DateTime` e `DateTimeOffset`) | O nome novo ao lado, o antigo com `[Obsolete]` encaminhando, e a remoção na `0.9.0`. Trocar o tipo de uma propriedade (`DateTime` para `DateTimeOffset`) não se faz no mesmo nome: pede um membro novo, e o desenho diz qual |
+| 32 | Namespaces espalhados e nomes inconsistentes na API pública (`IncludePatterns` e `IncludePaths`, `Retention*`, `DateTime` e `DateTimeOffset`) | O nome novo entra ao lado, o antigo fica com `[Obsolete]` encaminhando, e sai na `0.9.0`. Trocar o tipo de uma propriedade (`DateTime` para `DateTimeOffset`) não se faz no mesmo nome: pede um membro novo, e o desenho diz qual |
 | 42 | O atributo `sql` do OTLP virar `db.query.text` | Contrato de borda: a `0.8.0` emite os dois nomes, e a `0.9.0` tira o `sql` |
 | 33 | O `Meter` estático virar `IMeterFactory` | O nome do `Meter` (`NetApiFlow`) é contrato e não muda. Com dois hosts no mesmo processo, cada um passa a ter o seu, e a PR prova que um ouvinte por nome continua vendo as medições |
 | 34 | Os limites fixos (500 traces, 300 spans, fila de 1000 e os outros) virarem `LimitsOptions` | Acréscimo, com os valores de hoje como padrão. Nada sai |
 | 36 | Sobrecargas dos storages com `NpgsqlDataSource` e `IOptions` | Acréscimo |
-| 37 | `Problem` com `detail` nas respostas de erro do REST | Contrato de borda, acréscimo de campo. Vai em `### Changed` e no `expected-differences.json` se o `comparison` observar |
+| 37 | `Problem` com `detail` nas respostas de erro do REST | Contrato de borda, acréscimo de campo. Vai em `### Changed`, e no `expected-differences.json` se o `comparison` observar |
 | 38 | Schema e `enum` nas tools do MCP | Contrato de borda. O nome das tools não muda. Um `enum` pode recusar um valor que hoje passa, e o desenho diz o que um cliente antigo recebe |
 | 41 | Papel só leitura para `DELETE /flow/api/traces` e `POST /flow/api/deploys`, que hoje usam a política da leitura | Acréscimo de opção, com o padrão de hoje. A matriz de autorização é refeita inteira |
 | 31 | Unificar o `DashboardAccessGate` e o `McpAccessGate` | Interno, sem mudança de comportamento. Vai junto do 41, porque os dois mexem na autorização |
-| 57 | Tirar os dois `InternalsVisibleTo` do núcleo para os storages | Pede superfície pública nova para o que os storages usam. O desenho diz qual, e ela segue o "interface só ganha membro com implementação padrão" |
+| 57 | Tirar os dois `InternalsVisibleTo` do núcleo para os storages | Pede superfície pública nova para o que os storages usam. O desenho diz qual, e ela segue a regra de que uma interface só ganha membro com implementação padrão |
 | 58 | Tirar o `InternalsVisibleTo` do painel, com uma interface pública pequena e só de leitura sobre as traces vivas | Superfície pública nova, que terceiros vão poder consumir. Provavelmente pede ADR |
 | 59 | Os satélites conferirem a versão do núcleo na partida e avisarem quando diferir | Acréscimo de comportamento (um aviso de log), com `EventId` fixo desde o nascimento (item 74) |
-| Sem item | A remoção dos três `[Obsolete]` da `0.6.0` | Depende da pergunta 2 |
+| Sem item | A remoção dos três `[Obsolete]` da `0.6.0` | Decisão do dono: saem na `0.8.0`, em `### Removed`, com o substituto de cada um |
 
-**Fora do grupo B, candidatos que a Planejadora propõe trazer, porque ficaram fora da `0.7.0` só pelo congelamento:** o item 75
-(a frase do README que diz que "NuGet warns", quando quem avisa é o build), o 77 (o `detect-changes` com dois argumentos) e o
-11 (testes sensíveis a timing sob carga de CI). São pequenos e não mexem na API.
+**Fora do grupo B, por decisão do dono:**
 
-**Fica de fora, por precisar de decisão de produto ou de arquitetura antes:** os itens 2, 4, 5, 6, 7, 10, 13, 14 e 23, o 76
-(se o `schema.sql` vai no `.nupkg`), o 15 (a limpeza da regra de ouro, que pede um levantamento) e o 62 (em espera, sem
-reprodução). Os itens 1, 20 e 21 continuam com o dono (D-329).
+| Item | O que é | Como entra |
+|---|---|---|
+| 75 | A frase do README que diz que "NuGet warns" sobre o `OpenTelemetry.Instrumentation.AspNetCore` 1.21.0 no `net8.0`, quando quem avisa é o build | Só a precisão da frase, nos dois idiomas. Na Fase 77 |
+| 77 | O `detect-changes` do `ci.yml` com dois argumentos, que compara a ponta do `develop` e não a merge-base | O diff a partir da merge-base. Na Fase 77 |
+| 11 | Testes sensíveis a timing sob carga de CI, seis ocorrências | Investigados juntos, de uma vez. Na Fase 77 |
+| 76 | Decidir se o `schema.sql` dos storages vai no `.nupkg`. Hoje não vai, e o README manda pegá-lo no repositório, na tag da versão | O formato do `schema.sql` é contrato (`contratos-e-consumidores.md`). A Fase 78 decide como ele chega a quem instala, e a Fase 80 faz. Se ele entrar no pacote, o banco do `real-package` passa a usar o `schema.sql` do próprio pacote, que é o que a 72.1(a) supôs |
+| 23 | O painel numa API só com JWT. A navegação até `/flow` não leva o bearer, e hoje o caminho é um `IFlowAccessFilter` próprio com `AllowAnonymous()` | Uma forma nova de autenticar o painel, que pede ADR na Fase 78, dizendo como ela convive com o `IFlowAccessFilter` do ADR-0015. O código entra na Fase 80, junto do 41 e do 31 |
 
-## As fases propostas, em ordem
+**Fica de fora, por precisar de decisão de produto ou de arquitetura antes:**
+- os itens 2, 4, 5, 6, 7, 10, 13 e 14;
+- o 15, a limpeza da regra de ouro, que pede um levantamento;
+- o 62, em espera, sem reprodução.
+
+Os itens 1, 20 e 21 continuam com o dono (D-329).
+
+## As fases, em ordem
 
 | Fase | O que faz | Por que nesta ordem |
 |---|---|---|
-| 77 | **A rede antes da migração.** O item 74 (o `EventId` fixo), o 77 (o `detect-changes`), o 75 (a frase do README) e o 11. Mais um teste de guarda do ADR-0029, pedido da auditoria: todo `[Obsolete]` do `src` diz na mensagem a versão em que o membro sai. Hoje os três da `0.6.0` dizem só "Use ...", e o teste nasce com eles corrigidos | O 74 tem de vir antes de qualquer renome. Com a guarda do `[Obsolete]`, cada depreciação da Fase 79 nasce conferida. O resto é barato e protege o que vem |
-| 78 | **O desenho da API, sem código de produto.** A lista dos renomes do 32 com o nome novo de cada um, a superfície do 57 e do 58, o formato do `LimitsOptions` (34), o modelo do papel só leitura (41) e o que um cliente do MCP recebe com o `enum` (38). Sai no `contratos.md`. O desenho do 57 e do 58, a superfície nova no lugar do `InternalsVisibleTo`, vem com ADR. **O desenho passa pela leitura da auditoria antes de qualquer código da 79 e da 80**, e cada linha nova no `PublicAPI` dispara o inventário do D-319 | A `0.8.0` é a única migração de uma vez. Desenhar antes evita que uma fase renomeie e a seguinte renomeie de novo |
-| 79 | **Os nomes e as depreciações.** O 32, o 42 (os dois atributos), o 33 e os três `[Obsolete]` da `0.6.0`, conforme a pergunta 2 | Tudo o que entra em `### Deprecated` e `### Removed` fica numa fase, e o `CHANGELOG` conta a migração num lugar só |
-| 80 | **As superfícies novas e a autorização.** O 34, o 36, o 37, o 38, o 59, o 57 e o 58, mais o 41 e o 31 juntos | Acréscimos depois dos renomes, para nascerem já com os nomes novos. O 41 e o 31 refazem a matriz de autorização uma vez só |
+| 77 | **A rede antes da migração.** O item 74 (o `EventId` fixo), o 77 (o `detect-changes`), o 75 (a frase do README) e o 11. Mais um teste de guarda do ADR-0029, pedido da auditoria: todo `[Obsolete]` do `src` diz na mensagem a versão em que o membro sai. O teste nasce com as mensagens dos três `[Obsolete]` da `0.6.0` dizendo `0.8.0`, e a Fase 79 os remove | O 74 tem de vir antes de qualquer renome. Com a guarda do `[Obsolete]`, cada depreciação da Fase 79 nasce conferida. O resto é barato e protege o que vem |
+| 78 | **O desenho da API, sem código de produto.** A lista dos renomes do 32, com o nome novo de cada um. A superfície do 57 e do 58. O formato do `LimitsOptions` (34). O modelo do papel só leitura (41). O que um cliente do MCP recebe com o `enum` (38). Como o `schema.sql` chega a quem instala (76). Sai no `contratos.md`. Dois desenhos vêm com ADR: o do 57 e do 58, a superfície nova no lugar do `InternalsVisibleTo`, e o do 23, o painel numa API só com JWT. **O desenho passa pela leitura da auditoria antes de qualquer código da 79 e da 80**, e cada linha nova no `PublicAPI` dispara o inventário do D-319 | A `0.8.0` é a única migração de uma vez. Desenhar antes evita que uma fase renomeie e a seguinte renomeie de novo |
+| 79 | **Os nomes e as depreciações.** O 32, o 42 (os dois atributos), o 33 e a remoção dos três `[Obsolete]` da `0.6.0` | Tudo o que entra em `### Deprecated` e `### Removed` fica numa fase, e o `CHANGELOG` conta a migração num lugar só |
+| 80 | **As superfícies novas e a autorização.** O 34, o 36, o 37, o 38, o 59, o 57, o 58 e o 76, mais o 41, o 31 e o 23 juntos | Os acréscimos vêm depois dos renomes, para nascerem já com os nomes novos. O 41, o 31 e o 23 refazem a matriz de autorização uma vez só |
 
 Cada fase fecha com a auditoria e o pacote real antes de a seguinte abrir, como na `0.7.0`. Antes do release, o D-318
 inteiro, com o item 3.
 
-## As perguntas ao dono
-
-1. **O tamanho.** Todo o grupo B na `0.8.0`, com a migração de uma vez (a recomendação, pelo ADR-0029), ou dividido em duas
-   versões?
-2. **Os três `[Obsolete]` da `0.6.0`.** (a) Sair na `0.8.0`, porque terão passado por duas minors publicadas com o aviso, mais
-   do que o ciclo que o ADR-0029 pede. (b) Ficar até a `0.9.0`, com a mensagem da `0.8.0` dizendo a versão em que saem, como o
-   ADR-0029 pede para as depreciações novas. A recomendação é (a), com o `### Removed` dizendo para onde ir, e a auditoria concorda.
-3. **Os candidatos de fora do grupo B** (75, 77 e 11) entram na `0.8.0`?
-4. **As decisões de produto em aberto** que tocam a API: o 76 (o `schema.sql` no `.nupkg`) e o 23 (o painel numa API só com
-   JWT). Entram agora, para a migração ser uma só, ou ficam para depois?
-5. **O critério da `1.0`** (ADR-0029, é do dono). A proposta da Planejadora é pelo menos uma minor depois da versão da API sem
-   nenhuma linha removida do `PublicAPI.Shipped.txt`, e o inventário completo do D-318. Decidir agora diz se a `0.9.0` é
-   candidata à `1.0`.
-
 ## Como a `0.8.0` não vira outra `0.6.0`
 
-O mesmo congelamento da `0.7.0`: vale desde a abertura, e só entra segurança, regressão de uma PR da própria `0.8.0` e o que o
-dono decidir de forma explícita. Achado novo vai para o roadmap. Cada fase fecha com a leitura da auditoria antes de a próxima
-abrir.
+O mesmo congelamento da `0.7.0` vale desde a abertura. Só entra segurança, regressão de uma PR da própria `0.8.0` e o que o
+dono decidir de forma explícita. Achado novo vai para o roadmap. Cada fase fecha com a leitura da auditoria antes de a
+próxima abrir.
 
 ## O que falta
 
-As respostas do dono às cinco perguntas, que a auditoria leva, e a `0.7.0` publicada. Só depois disso a Planejadora escreve
-os arquivos das Fases 77 a 80 e registra a decisão.
+A `0.7.0` publicada. Depois dela, a Planejadora escreve os arquivos das Fases 77 a 80, a começar pela 77, e o `README.md` do
+plano ganha a linha de cada fase quando o arquivo dela existir.
