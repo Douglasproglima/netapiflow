@@ -401,6 +401,7 @@ impressão em preto e branco.
 | ⚠ Lento | Terminou sem erro, no limiar configurado de lentidão ou acima dele |
 | ✕ Erro | Terminou com exceção, ou uma etapa descendente falhou |
 | ∅ Não executado | O blueprint esperava esta etapa, mas a requisição terminou sem alcançá-la (ex.: um retorno antecipado, um ramo que nunca foi seguido) |
+| ⊘ Cancelado | O cliente abortou a requisição e a etapa parou com uma `OperationCanceledException`. Não conta como erro |
 
 O blueprint de um trace é a última execução bem-sucedida do mesmo método e da mesma rota que
 começou antes dele. Um trace nunca é desenhado com etapas que só uma execução posterior rodou,
@@ -419,7 +420,12 @@ registrada". A conta é a união dos intervalos `[startedAt, endedAt)` de cada e
 ingênua das durações. Assim, uma etapa aninhada ou duas branches paralelas de um `Task.WhenAll`
 nunca são contadas em dobro.
 
-Esses seis estados aparecem numa legenda fixa no canto inferior esquerdo do canvas, para não
+Uma etapa só é desenhada como Cancelado quando algo avisa o NetApiFlow de que ela foi cancelada: a
+etapa `Endpoint`, as etapas de HTTP de saída e de banco, e uma etapa manual em que você chama `MarkError`
+com a `OperationCanceledException`. Uma etapa manual que você só descarta, sem `MarkError`, continua
+gravada como Concluído, como diz a nota depois do exemplo do `Flow.Step`.
+
+Esses sete estados aparecem numa legenda fixa no canto inferior esquerdo do canvas, para não
 precisar lembrar o que cada ícone quer dizer. No canto inferior direito ficam os botões de mais
 zoom, menos zoom e "ajustar à tela", com a porcentagem atual. Roda do mouse, arrastar e pinça
 continuam funcionando igual. Os botões só tornam o mesmo zoom alcançável sem gesto.

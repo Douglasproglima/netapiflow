@@ -29,11 +29,20 @@ export function send(base, { method = 'GET', path, headers = {}, body }) {
   });
 }
 
+export function sendAndAbortLater(base, { path }) {
+  const outgoing = httpRequest({ hostname: base.hostname, port: base.port, path, headers: { connection: 'close' } });
+  outgoing.on('error', () => {});
+  outgoing.on('response', (incoming) => incoming.resume());
+  outgoing.end();
+  return { abort: () => outgoing.destroy() };
+}
+
 export function clientFor(baseUrl) {
   const base = new URL(baseUrl);
   return {
     base,
     send: (options) => send(base, options),
+    sendAndAbortLater: (options) => sendAndAbortLater(base, options),
     get: (path, headers = {}) => send(base, { path, headers }),
   };
 }
