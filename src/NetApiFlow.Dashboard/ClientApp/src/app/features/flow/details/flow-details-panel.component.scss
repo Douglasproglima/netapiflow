@@ -111,6 +111,24 @@
   }
 }
 
+.flow-details__reference-gone {
+  margin: 0.625rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--naf-warning-on-tint);
+}
+
+.flow-details__reference-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.flow-details__reference-select {
+  max-width: 100%;
+}
+
 .flow-details__kpis {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -296,6 +296,7 @@ describe('FlowPageComponent', () => {
 
     it('puts the choice in the URL, and takes it out when the default is asked for again', async () => {
       const fixture = await open(null);
+      await flushLiveBlueprint(fixture);
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
       fixture.componentInstance.chooseReference('ref-2');
@@ -318,6 +319,7 @@ describe('FlowPageComponent', () => {
 
     it('lists the successful runs of the same method and route, without the run on screen', async () => {
       const fixture = await open(null);
+      await flushLiveBlueprint(fixture);
 
       fixture.componentInstance.loadReferenceCandidates();
       const request = httpMock.expectOne((r) => r.url === 'api/traces');

@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { FlowTraceDetail, SpanDetail } from '../../../core/models';
 import { formatDurationMicros } from '../../../shared/duration-format';
 import { httpMethodTagClass } from '../../../shared/http-method-style';
@@ -27,7 +27,43 @@ export class FlowDetailsPanelComponent {
   readonly selectedSpan = input<SpanDetail | null>(null);
   readonly slowThresholdMicros = input.required<number>();
   readonly notExecutedCount = input(0);
-  readonly notExecutedReference = input<{ traceId: string; startedAt: string } | null>(null);
+  readonly notExecutedReference = input<{
+    traceId: string;
+    startedAt: string;
+    chosen?: boolean;
+  } | null>(null);
+  readonly referenceCandidates = input<{ traceId: string; startedAt: string }[]>([]);
+  readonly referenceGone = input(false);
+  readonly choosingReference = signal(false);
+
+  readonly candidatesRequested = output<void>();
+  readonly referenceChosen = output<string>();
+  readonly referenceReset = output<void>();
+
+  readonly candidateOptions = computed(() =>
+    this.referenceCandidates().map((candidate) => ({
+      traceId: candidate.traceId,
+      label: `${candidate.traceId.slice(0, 8)} · ${formatStartedAtShort(new Date(candidate.startedAt))}`,
+    })),
+  );
+
+  startChoosingReference(): void {
+    this.choosingReference.set(true);
+    this.candidatesRequested.emit();
+  }
+
+  pickReference(event: Event): void {
+    const traceId = (event.target as HTMLSelectElement).value;
+    if (traceId) {
+      this.choosingReference.set(false);
+      this.referenceChosen.emit(traceId);
+    }
+  }
+
+  resetReference(): void {
+    this.choosingReference.set(false);
+    this.referenceReset.emit();
+  }
 
   readonly referenceStartedAt = computed(() => {
     const reference = this.notExecutedReference();

@@ -402,6 +402,11 @@
         [slowThresholdMicros]="slowThresholdMicros() ?? 0"
         [notExecutedCount]="notExecutedCount()"
         [notExecutedReference]="notExecutedReference()"
+        [referenceCandidates]="referenceCandidates()"
+        [referenceGone]="referenceGone()"
+        (candidatesRequested)="loadReferenceCandidates()"
+        (referenceChosen)="chooseReference($event)"
+        (referenceReset)="resetReference()"
         (backToSummary)="backToSummary()"
         (jumpToSpan)="onNodeSelected($event)"
       />

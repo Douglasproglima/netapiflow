@@ -9,6 +9,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -58,6 +59,8 @@ export const REPLAY_SPEEDS: readonly number[] = [0.25, 0.5, 1, 2, 4];
  * one, it tracks that trace live (`LiveTracePlayerService`) or replays it
  * (`ReplayPlayerService`), rendering its graph and details panel either way.
  */
+const REFERENCE_CANDIDATES_LIMIT = 20;
+
 @Component({
   selector: 'app-flow-page',
   templateUrl: './flow-page.component.html',
@@ -117,6 +120,15 @@ export class FlowPageComponent {
     initialValue: this.route.snapshot.queryParamMap.get('trace'),
   });
 
+  readonly referenceParam = toSignal(
+    this.route.queryParamMap.pipe(map((params) => params.get('reference'))),
+    { initialValue: this.route.snapshot.queryParamMap.get('reference') },
+  );
+
+  private readonly chosenReference = signal<FlowTraceDetail | null>(null);
+  readonly referenceGone = signal(false);
+  readonly referenceCandidates = signal<FlowTraceSummary[]>([]);
+
   readonly liveTraces = signal<FlowTraceSummary[]>([]);
   readonly liveTracesLoading = signal(false);
   readonly liveTracesError = signal(false);
@@ -148,7 +160,10 @@ export class FlowPageComponent {
    * what has executed so far.
    */
   private readonly liveBlueprint = signal<FlowTraceDetail | null>(null);
-  private readonly liveBlueprintSpans = computed(() => this.liveBlueprint()?.spans ?? null);
+  private readonly effectiveBlueprint = computed(
+    () => this.chosenReference() ?? this.liveBlueprint(),
+  );
+  private readonly liveBlueprintSpans = computed(() => this.effectiveBlueprint()?.spans ?? null);
   private liveBlueprintTraceId: string | null = null;
 
   readonly graph = computed<GraphResult>(() => {
@@ -260,6 +275,11 @@ export class FlowPageComponent {
     });
 
     effect(() => {
+      this.referenceParam();
+      untracked(() => this.loadTheChosenReference());
+    });
+
+    effect(() => {
       const trace = this.livePlayer.trace();
       if (!trace || trace.traceId === this.liveBlueprintTraceId) {
         return;
@@ -304,11 +324,76 @@ export class FlowPageComponent {
   }
 
   readonly notExecutedReference = computed(() => {
-    const blueprint = this.liveBlueprint();
+    const blueprint = this.effectiveBlueprint();
     return blueprint && !this.isReplaying() && !this.importedTrace()
-      ? { traceId: blueprint.traceId, startedAt: blueprint.startedAt }
+      ? {
+          traceId: blueprint.traceId,
+          startedAt: blueprint.startedAt,
+          chosen: this.chosenReference() !== null,
+        }
       : null;
   });
+
+  chooseReference(traceId: string): void {
+    void this.router.navigate([], {
+      queryParams: { reference: traceId },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  resetReference(): void {
+    void this.router.navigate([], {
+      queryParams: { reference: null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  loadReferenceCandidates(): void {
+    const trace = this.trace();
+    if (!trace) {
+      return;
+    }
+
+    this.api
+      .getTraces({
+        status: 'Success',
+        method: trace.method,
+        route: trace.routeTemplate,
+        pageSize: REFERENCE_CANDIDATES_LIMIT,
+      })
+      .subscribe({
+        next: (page) =>
+          this.referenceCandidates.set(page.items.filter((item) => item.traceId !== trace.traceId)),
+        error: () => this.referenceCandidates.set([]),
+      });
+  }
+
+  private loadTheChosenReference(): void {
+    const traceId = this.referenceParam();
+    if (!traceId) {
+      this.chosenReference.set(null);
+      this.referenceGone.set(false);
+      return;
+    }
+
+    this.api.getTrace(traceId).subscribe({
+      next: (trace) => {
+        if (this.referenceParam() === traceId) {
+          this.chosenReference.set(trace);
+          this.referenceGone.set(false);
+        }
+      },
+      error: () => {
+        this.chosenReference.set(null);
+        this.referenceGone.set(true);
+        void this.router.navigate([], {
+          queryParams: { reference: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      },
+    });
+  }
 
   readonly replaySpeeds = REPLAY_SPEEDS;
 
