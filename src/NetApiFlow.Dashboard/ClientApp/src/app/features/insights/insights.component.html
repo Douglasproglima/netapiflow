@@ -9,7 +9,7 @@
     <span class="insights__window-label" id="insights-window-label">{{
       'insights.window.label' | t
     }}</span>
-    <div class="naf-seg" role="radiogroup" aria-labelledby="insights-window-label">
+    <div class="naf-seg" role="radiogroup" appRadioGroup aria-labelledby="insights-window-label">
       @for (w of windows; track w) {
         <button
           type="button"

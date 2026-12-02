@@ -10,7 +10,7 @@ const STEP_BY_KEY: Readonly<Record<string, number>> = {
 };
 
 @Directive({
-  selector: '[role="radiogroup"]',
+  selector: '[appRadioGroup]',
   host: { '(keydown)': 'moveWithTheArrowKeys($event)' },
 })
 export class RadioGroupKeyboardDirective {
