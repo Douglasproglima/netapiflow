@@ -6,7 +6,7 @@ import {
   TestRequest,
 } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of, Subject } from 'rxjs';
 import { FlowPageComponent } from './flow-page.component';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -63,7 +63,11 @@ function makeTrace(traceId: string): FlowTraceDetail {
 describe('FlowPageComponent', () => {
   let httpMock: HttpTestingController;
 
-  function configure(traceId: string | null): void {
+  function configure(traceId: string | null, reference: string | null = null): void {
+    const params = {
+      ...(traceId ? { trace: traceId } : {}),
+      ...(reference ? { reference } : {}),
+    };
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -73,8 +77,8 @@ describe('FlowPageComponent', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            queryParamMap: of(convertToParamMap(traceId ? { trace: traceId } : {})),
-            snapshot: { queryParamMap: convertToParamMap(traceId ? { trace: traceId } : {}) },
+            queryParamMap: of(convertToParamMap(params)),
+            snapshot: { queryParamMap: convertToParamMap(params) },
           },
         },
       ],
@@ -220,6 +224,129 @@ describe('FlowPageComponent', () => {
       fixture.componentInstance.graph().nodes.find((n) => n.component === 'NotificationService')
         ?.state,
     ).toBe('not-executed');
+  });
+
+  describe('choosing another run to compare the not executed steps with', () => {
+    function runWithAnExtraStep(traceId: string): FlowTraceDetail {
+      const base = makeTrace(traceId);
+      return {
+        ...base,
+        spans: [
+          ...base.spans,
+          {
+            ...base.spans[0],
+            spanId: `${traceId}-notify`,
+            parentSpanId: 's1',
+            sequence: 1,
+            component: 'NotificationService',
+            operation: 'SendAsync',
+          },
+        ],
+      };
+    }
+
+    async function open(reference: string | null) {
+      configure('t1', reference);
+      const fixture = TestBed.createComponent(FlowPageComponent);
+      await fixture.whenStable();
+      flushAllConfigRequests();
+      httpMock.expectOne('api/traces/t1').flush(makeTrace('t1'));
+      flushWorkspaceChildRequests();
+      await fixture.whenStable();
+      return fixture;
+    }
+
+    function referenceLink(fixture: ComponentFixture<FlowPageComponent>) {
+      return (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+        '.flow-details__reference a',
+      );
+    }
+
+    it('draws the not executed steps against the run named in the URL, and says it was chosen', async () => {
+      const fixture = await open('ref-1');
+      httpMock.expectOne('api/traces/ref-1').flush(runWithAnExtraStep('ref-1'));
+      await flushLiveBlueprint(fixture, runWithAnExtraStep('default-run'));
+      await fixture.whenStable();
+
+      expect(
+        fixture.componentInstance.graph().nodes.find((n) => n.component === 'NotificationService')
+          ?.state,
+      ).toBe('not-executed');
+      expect(referenceLink(fixture)?.getAttribute('href')).toBe('/?trace=ref-1');
+      expect(
+        fixture.nativeElement.querySelector('.flow-details__reference')?.textContent,
+      ).toContain('escolheu');
+    });
+
+    it('says the chosen run is gone and goes back to the default one when it was removed', async () => {
+      const fixture = await open('ref-1');
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      httpMock.expectOne('api/traces/ref-1').flush(null, { status: 404, statusText: 'Not Found' });
+      await flushLiveBlueprint(fixture, runWithAnExtraStep('default-run'));
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.referenceGone()).toBe(true);
+      expect(referenceLink(fixture)?.getAttribute('href')).toBe('/?trace=default-run');
+      expect(navigate).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { reference: null }, replaceUrl: true }),
+      );
+      expect(fixture.nativeElement.querySelector('.flow-details__reference-gone')).not.toBeNull();
+    });
+
+    it('puts the choice in the URL, and takes it out when the default is asked for again', async () => {
+      const fixture = await open(null);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      fixture.componentInstance.chooseReference('ref-2');
+      fixture.componentInstance.resetReference();
+
+      expect(navigate).toHaveBeenNthCalledWith(
+        1,
+        [],
+        expect.objectContaining({
+          queryParams: { reference: 'ref-2' },
+          queryParamsHandling: 'merge',
+        }),
+      );
+      expect(navigate).toHaveBeenNthCalledWith(
+        2,
+        [],
+        expect.objectContaining({ queryParams: { reference: null }, queryParamsHandling: 'merge' }),
+      );
+    });
+
+    it('lists the successful runs of the same method and route, without the run on screen', async () => {
+      const fixture = await open(null);
+
+      fixture.componentInstance.loadReferenceCandidates();
+      const request = httpMock.expectOne((r) => r.url === 'api/traces');
+      expect(request.request.params.get('status')).toBe('Success');
+      expect(request.request.params.get('method')).toBe('GET');
+      expect(request.request.params.get('route')).toBe('/api/orders/{id}');
+      request.flush({
+        totalCount: 3,
+        items: [summaryOf('t1'), summaryOf('older-1'), summaryOf('older-2')],
+      });
+
+      expect(fixture.componentInstance.referenceCandidates().map((c) => c.traceId)).toEqual([
+        'older-1',
+        'older-2',
+      ]);
+    });
+
+    function summaryOf(traceId: string): FlowTraceSummary {
+      return {
+        traceId,
+        method: 'GET',
+        routeTemplate: '/api/orders/{id}',
+        httpStatus: 200,
+        status: 'Success',
+        startedAt: '2026-01-01T00:00:00.000000Z',
+        durationMicros: 100,
+        truncated: false,
+      };
+    }
   });
 
   it('says which run the steps not executed are compared with, and links to it (item 81)', async () => {
