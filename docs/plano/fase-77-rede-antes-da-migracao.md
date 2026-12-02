@@ -1,0 +1,135 @@
+# Fase 77: a rede antes da migração (D-353, primeira fase da `0.8.0`)
+
+**Estado (02/12/2026):** RASCUNHO, numa PR em draft. O `versao-0.8.0.md` manda escrever os arquivos das Fases 77 a 80 depois
+de a `0.7.0` sair. Este rascunho adianta a leitura da auditoria. Depois da publicação, a Planejadora confere o arquivo contra o
+`develop` daquele dia e tira a PR do draft, e a auditoria o lê antes de a fase abrir.
+
+A `0.8.0` é a versão da API: o grupo B inteiro, com a migração de uma vez (D-353). Esta fase vem antes de qualquer renome. Ela
+põe a rede que torna a migração segura: o `EventId` fixo de cada log, o teste que confere a mensagem de todo `[Obsolete]`, o
+`detect-changes` que não roda o pacote real à toa e os testes que falham sem motivo sob carga. O item 75, uma frase do README,
+entra junto por ser pequeno (D-353).
+
+**Esta fase não muda a API pública.** Nenhuma linha nova ou removida no `PublicAPI`. As mensagens dos três `[Obsolete]` mudam, e
+eles só saem na Fase 79.
+
+## Os achados e o que a Planejadora conferiu
+
+Conferido no `develop` em `61cac10`, em 02/12/2026. A conferência se refaz no `develop` da abertura.
+
+| # | Item do roadmap | Conferi |
+|---|---|---|
+| 74 | Fixar o `EventId` e o `EventName` de cada `LoggerMessage` do `src` com o valor que o gerador produz hoje, e um teste que falha se um nascer sem `EventId`. O Serilog e os logs do OpenTelemetry exportam os dois, e quem monta alerta ou filtro usa os dois. Na #541, um renome de método trocou `DashboardWouldAnswer401` (`1424307601`) por `DashboardWouldBeChallenged` (`1166760198`) sem ninguém ver | São 35 atributos `[LoggerMessage]` em 22 arquivos de `src/`, e nenhum fixa o `EventId` nem o `EventName`. O roadmap dizia 33, e dois entraram depois. Sem o `EventId`, o gerador o calcula a partir do nome do método, e por isso um renome o troca |
+| 77 | O `detect-changes` do `ci.yml` compara a ponta do `develop` com a head da PR, e não a merge-base. Quando a branch nasce antes de um merge de código no `develop`, uma PR só de `.md` deixa de ser `docs_only` e roda o pacote real à toa (a #557) | O passo `Determine if only docs changed` faz `git diff --name-only "$BASE_SHA" "$HEAD_SHA"`, com dois argumentos, e no `pull_request` o `BASE_SHA` é o `pull_request.base.sha`. O checkout já usa `fetch-depth: 0`. No `push`, o par é o `before` e o `after`, e ali a comparação direta está certa |
+| 75 | A frase do README sobre o `OpenTelemetry.Instrumentation.AspNetCore` 1.21.0 no `net8.0` diz que "NuGet warns". Quem avisa é o build, pelo `.targets` do próprio pacote (`buildTransitive`, `warning :` sem código), e o `restore --force` não imprime nada. O "app stops answering" vale para a mistura com o SDK 1.20.1, que o `NetApiFlow.OpenTelemetry` traz | A frase está no `README.md`, perto da linha 1041 ("NuGet warns that it does not support `net8.0`"), e no `README.pt-BR.md`, perto da 1054 ("o NuGet avisa que ele não suporta `net8.0`"). O conselho, de não usar a 1.21.0 no .NET 8, está certo, e a página do pacote (`src/NetApiFlow.OpenTelemetry/README.md`) também |
+| 11 | Testes sensíveis a timing sob carga de CI, seis ocorrências: a D-54 (`TracingIntegrationTests.Request_WithTaskWhenAll_ParallelSpansHaveCorrectParent`), a D-125 (`TailSamplingIntegrationTests.GetArchitecture_WithTailSamplingEnabled_...`), a D-127 (o spike do Npgsql), o `CancellationClassificationIntegrationTests.ClientDisconnectingMidRequest_CompletesTraceAsCancelled`, um teste Angular não identificado e o `DashboardSseTests.Stream_WithConcurrentTraces_NeverMixesEventsAcrossTraces` (run `45718648579`) | Li o item e as três decisões. **Não conferi** se os seis testes ainda existem com esse nome: o projeto do spike do Npgsql, por exemplo, não está mais em `tests/` com o nome da D-127 |
+| Sem item | O teste de guarda do ADR-0029, pedido da auditoria (D-353): todo `[Obsolete]` do `src` diz na mensagem a versão em que o membro sai | Há três `[Obsolete]` no `src`, os da `0.6.0`, e os três dizem só "Use ...": `NetApiFlow.cs:6` ("Use NetApiFlow.Flow."), o `UseNetApiFlowDashboard` (`NetApiFlowDashboardEndpointRouteBuilderExtensions.cs:58`) e o `UseNetApiFlowMcp` (`NetApiFlowMcpEndpointRouteBuilderExtensions.cs:36`). O dono decidiu que saem na `0.8.0` (D-353) |
+
+## Ponto de parada
+
+- **O `EventId` fixo é o número que o gerador produz hoje, nunca um número novo.** Um número novo seria uma mudança para quem já
+  filtra. O valor de referência é o da `v0.7.0` publicada. Se um método mudou de nome entre a `0.7.0` e a abertura da fase, a
+  Executora para e relata, porque aí o valor publicado e o de hoje diferem.
+- **Se o analisador do `PublicAPI` pedir uma linha por causa da mensagem de um `[Obsolete]`,** a Executora para e relata. A
+  fase não muda a API pública.
+- **O item 11 não troca uma espera por outra maior.** Um teste instável se corrige pela causa (a ordem, a sincronização, o
+  relógio do teste), ou fica registrado como não reproduzido. Aumentar um timeout ou um `Task.Delay` para o teste passar não
+  conta como conserto. Se a causa estiver no código de produto, e não no teste, a Executora para e relata, porque aí é defeito
+  e entra pela regra do hotfix ou da minor (D-205).
+
+## Tarefa 77.0: o `EventId` fixo (item 74)
+
+1. **Reproduzir antes:** um teste que lista os pares de `EventId` e `EventName` de todos os `LoggerMessage` do `src` e os
+   compara com uma lista guardada no teste. Antes da mudança, um renome de método muda o par e o teste não existe. Com o teste,
+   renomear um método numa branch de prova deixa o teste vermelho. A PR mostra esse vermelho.
+2. **O que muda:** cada `[LoggerMessage]` do `src` ganha o `EventId` e o `EventName` explícitos, com os valores que o gerador
+   produz para a `v0.7.0` publicada. O código gerado (o `LoggerMessage.g.cs` do `obj/`) mostra o par de cada método.
+3. **O teste de nascimento:** um `LoggerMessage` novo, sem `EventId`, falha o teste. Como o teste enxerga o atributo é da
+   Executora: se o atributo não chegar ao assembly compilado, o teste lê o código-fonte de `src/`.
+4. **Os consumidores:**
+   - o app do usuário vê os mesmos pares da `0.7.0`, e de agora em diante um renome interno não os troca;
+   - o `CHANGELOG.md` ganha uma linha em `### Changed` dizendo isso;
+   - o README não tem `EventId` hoje, e não muda;
+   - o MCP, o painel, a demo, os samples, a API pública, o site e o board não mudam.
+5. **A guarda:** a linha no `guards.json` cita o teste dos pares, com o vermelho do renome de prova.
+
+**Pronto quando:** os 35 `[LoggerMessage]`, ou o número do dia, têm o `EventId` e o `EventName` explícitos, iguais aos da
+`v0.7.0`. O teste dos pares e o de nascimento passam, e o vermelho do renome de prova está na PR.
+
+## Tarefa 77.1: o `detect-changes` pela merge-base (item 77)
+
+1. **Reproduzir antes:** o caso da #557. Uma branch nasce, um merge de código entra no `develop`, e a branch muda só um `.md`.
+   Com o diff de dois argumentos, o `docs_only` sai `false`.
+2. **O que muda:** no `pull_request`, o diff é a partir da merge-base (`"$BASE_SHA...$HEAD_SHA"`). O `push` fica como está.
+   O caminho sem `BASE_SHA` utilizável, que trata tudo como build completo, também fica.
+3. **Os consumidores:** o mapa de cobertura do CI. Uma PR de código continua com o próprio código no diff, então nenhum check
+   que devia rodar deixa de rodar. A PR prova os dois lados: uma PR só de `.md` com um merge de código no meio sai
+   `docs_only=true`, e uma PR de código sai `docs_only=false`. O produto, a demo, o painel e o board não mudam.
+4. **A guarda:** se o cálculo sair do YAML para um script em `scripts/`, um teste do tipo `node-test` (item 71) prova o caso
+   da #557, com a linha no `guards.json`. Se ficar no YAML, a PR diz por que não tem guarda (D-266).
+
+**Pronto quando:** uma PR só de documentação, aberta antes de um merge de código no `develop`, sai `docs_only=true`, e uma PR
+de código continua rodando o pacote real. Os dois casos têm o log do `detect-changes` na PR.
+
+## Tarefa 77.2: a frase do "NuGet warns" (item 75)
+
+1. **O que muda:** a frase do `README.md`, perto da linha 1041, e a do `README.pt-BR.md`, perto da 1054, passam a dizer que
+   quem avisa é o build, e que a aplicação para de responder na mistura com o SDK 1.20.1, que o `NetApiFlow.OpenTelemetry`
+   traz (o README diz isso, perto da linha 1025). O conselho continua o mesmo: não usar a 1.21.0 no .NET 8.
+2. **Os consumidores:** o README, sem bloco de código mudado, nos dois idiomas e sem travessão. A página do pacote já está
+   certa. O site, se tiver a frase, a Executora aponta, e a mudança dele é do passo do site do release.
+3. **A guarda:** não tem, porque é a precisão de uma frase. A PR diz isso.
+
+**Pronto quando:** as duas frases dizem o que o build faz e em que caso a aplicação para, e quem lê chega ao mesmo conselho.
+
+## Tarefa 77.3: os testes sensíveis a timing (item 11)
+
+1. **Antes de tudo:** quais dos seis ainda existem, com o nome de hoje, e o teste Angular, se der para achá-lo pelo histórico
+   do CI.
+2. **Reproduzir:** cada um sob carga, rodado muitas vezes seguidas, com o número de rodadas e de falhas na PR. Os testes de
+   .NET nos dois TFMs.
+3. **Cada um termina de um de dois jeitos:** a causa achada e corrigida no teste, com as rodadas antes e depois; ou "não
+   reproduzido em N rodadas", com o N. Nenhum fica com uma espera maior no lugar da causa.
+4. **Os consumidores:** só os testes. O produto não muda, e se mudar, vale o ponto de parada.
+5. **A guarda:** o próprio teste corrigido já roda no CI. A linha no `guards.json` entra para o que tiver um defeito de teste
+   visto falhando antes, e a PR diz o motivo dos que não têm.
+
+**Pronto quando:** cada um dos seis tem um dos dois finais, com os números na PR.
+
+## Tarefa 77.4: o teste de guarda do `[Obsolete]` (ADR-0029)
+
+1. **Reproduzir antes:** um teste que lê todo `[Obsolete]` do `src` e exige, na mensagem, o substituto e a versão em que o
+   membro sai. Hoje os três da `0.6.0` falham, porque dizem só "Use ...".
+2. **O que muda:** as mensagens dos três passam a dizer a versão em que saem, a `0.8.0`, e continuam dizendo o substituto. A
+   Fase 79 os remove. Até lá, o teste vale para toda depreciação nova da Fase 79.
+3. **Os consumidores:** a mensagem do aviso de compilação de quem ainda usa os nomes antigos, que passa a dizer a versão. O
+   `CHANGELOG.md` não ganha linha agora, porque a remoção entra em `### Removed` na Fase 79. A API pública, pelo ponto de
+   parada, não muda.
+4. **A guarda:** a linha no `guards.json` cita o teste, com o vermelho das três mensagens antigas.
+
+**Pronto quando:** o teste passa com as três mensagens novas, e o vermelho das antigas está na PR.
+
+## Fora de escopo
+
+- Qualquer renome, depreciação ou membro novo da API pública: são as Fases 79 e 80.
+- O item 82 do roadmap (o job `visual-quality` que sempre termina verde). O dono não o pôs na `0.8.0`.
+- Os itens 79 e 80 do roadmap, fora da `0.7.0` pelo congelamento e sem decisão para a `0.8.0`.
+
+## Critério que vale para a fase inteira
+
+- `dotnet build`, `dotnet test` e `dotnet format` limpos nos dois TFMs, e o AOT sem aviso `IL`.
+- Nenhuma linha nova ou removida no `PublicAPI`.
+- Cada tarefa com a tabela "Consumidores do contrato" no corpo da PR (`contratos-e-consumidores.md`).
+- Cada correção com a linha no `guards.json`, ou o motivo de não ter (D-266).
+- `CHANGELOG.md`, em inglês: `### Changed` para o `EventId` fixo. O item 77 e o 11 não mudam nada para quem instala.
+
+## Versionamento e fluxo
+
+- `0.8.0`. A fase abre depois de a `0.7.0` sair e de a auditoria ler este arquivo. Uma PR por tarefa, ou duas tarefas pequenas
+  juntas (a 77.2 com a 77.4, por exemplo). Commits pequenos, em inglês, uma linha, sem linha de coautor. Abrir a PR e parar.
+- O congelamento da `0.8.0` vale desde a abertura (`versao-0.8.0.md`).
+- A auditoria fecha a fase com o pacote real antes de a Fase 78 abrir.
+
+## Relatório final
+
+A lista dos pares de `EventId` e `EventName` fixados. O log do `detect-changes` nos dois casos. As duas frases novas do README.
+O final de cada um dos seis testes, com as rodadas. As três mensagens novas dos `[Obsolete]`.
