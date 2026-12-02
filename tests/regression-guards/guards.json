@@ -2566,5 +2566,27 @@
       "test": "NetApiFlow.IntegrationTests.SpanCancelledByTheClientTests.EndpointStep_WhenTheClientAbortsTheRequest_EndsAsCancelled"
     },
     "job": "build-test"
+  },
+  {
+    "id": "73-step-cancelled-by-the-client-in-ci",
+    "defect": "A step that stopped because the client aborted the request was recorded as an error, and counted as one",
+    "fixedIn": "#575",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.SpanCancelledByTheClientTests.Step_WhenTheClientAbortsTheRequest_EndsAsCancelledAndNotAsAnError"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-cancelled-step-is-not-published-as-failed",
+    "defect": "A step the client aborted could be published on the stream as SpanFailed instead of SpanCompleted",
+    "fixedIn": "#575",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.SpanCancelledByTheClientTests.Step_WhenTheClientAbortsTheRequest_IsPublishedAsSpanCompletedAndNeverAsSpanFailed"
+    },
+    "job": "build-test"
   }
 ]
