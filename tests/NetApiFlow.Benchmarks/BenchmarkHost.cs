@@ -14,13 +14,16 @@ internal static class BenchmarkHost
 {
     public const int StepsPerRequest = 250;
 
-    public static TestServer Start(Action<NetApiFlowOptions>? configureNetApiFlow, string pathBase)
+    public static TestServer Start(Action<NetApiFlowOptions>? configureNetApiFlow, string pathBase, bool silentLogging = false)
     {
         var host = Host.CreateDefaultBuilder()
             .ConfigureLogging(logging =>
             {
                 logging.ClearProviders();
-                logging.AddProvider(new CriticalOnlyLoggerProvider());
+                if (!silentLogging)
+                {
+                    logging.AddProvider(new CriticalOnlyLoggerProvider());
+                }
             })
             .ConfigureWebHost(webBuilder =>
             {
@@ -62,6 +65,27 @@ internal static class BenchmarkHost
                 $"GET {path} recorded {recorded} steps and at least {expectedSteps} were expected. " +
                 "A host that does not record the steps measures a cost that leaves out recording them.");
         }
+    }
+
+    public static void FailUnlessATraceIsRecorded(TestServer server, string path)
+    {
+        var store = server.Services.GetRequiredService<ITraceStore>();
+        var tracesBefore = CountTraces(store);
+        using var client = server.CreateClient();
+        using var response = client.GetAsync(path).GetAwaiter().GetResult();
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (DateTime.UtcNow < deadline)
+        {
+            if (CountTraces(store) > tracesBefore)
+            {
+                return;
+            }
+
+            Thread.Sleep(50);
+        }
+
+        throw new InvalidOperationException(
+            $"GET {path} recorded no trace. A host that does not record the request measures a cost that leaves out recording it.");
     }
 
     private static int CountTraces(ITraceStore store) =>
