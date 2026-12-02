@@ -74,6 +74,17 @@ public class ListRecentTracesToolTests
         followUp.IsError.ShouldNotBe(true);
     }
 
+    [Fact]
+    public async Task ListRecentTraces_WithATraceTheClientAborted_ReturnsItsStatusAsCancelled()
+    {
+        await using var fixture = await McpTestFixture.StartAsync();
+        await fixture.Store.SaveAsync(CreateTrace("trace-aborted", "GET", FlowStatus.Cancelled), [], CancellationToken.None);
+
+        var result = await fixture.Client.CallToolAsync("list_recent_traces", cancellationToken: CancellationToken.None);
+
+        ReadTraces(result).Single().GetProperty("status").GetString().ShouldBe("Cancelled");
+    }
+
     private static List<JsonElement> ReadTraces(ModelContextProtocol.Protocol.CallToolResult result)
     {
         var text = result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().Single().Text;
