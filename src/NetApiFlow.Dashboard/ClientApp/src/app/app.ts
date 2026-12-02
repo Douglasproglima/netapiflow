@@ -1,6 +1,7 @@
 import { RadioGroupKeyboardDirective } from './shared/radio-group-keyboard.directive';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   OnDestroy,
@@ -18,6 +19,7 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDialog } from '@angular/material/dialog';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { auditTime, catchError, filter, map, merge, of, startWith, switchMap } from 'rxjs';
 import { AboutDialogComponent } from './features/about/about-dialog.component';
@@ -27,6 +29,7 @@ import { ConfigService } from './core/config.service';
 import { ImportedTraceService } from './core/imported-trace.service';
 import { SSE_REFRESH_AUDIT_MS, SseService } from './core/sse.service';
 import { formatDurationMicros } from './shared/duration-format';
+import { statusLabelKey } from './shared/status-label';
 import { LanguageService } from './core/i18n/language.service';
 import { TranslatePipe } from './core/i18n/translate.pipe';
 import { SupportedLanguage, TranslationKey } from './core/i18n/translations';
@@ -69,6 +72,7 @@ export class App implements OnInit, OnDestroy {
   private readonly theme = inject(ThemeService);
   readonly actionDrawer = inject(ActionDrawerService);
   private readonly importedTrace = inject(ImportedTraceService);
+  private readonly announcer = inject(LiveAnnouncer);
 
   readonly isDemoMode = environment.isDemoMode;
   readonly version = signal<string | null>(null);
@@ -105,6 +109,7 @@ export class App implements OnInit, OnDestroy {
 
   private readonly pageHeading = viewChild<ElementRef<HTMLElement>>('pageHeading');
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private pathShown: string | null = null;
 
   readonly slowThresholdValue = signal<string | null>(null);
@@ -142,6 +147,25 @@ export class App implements OnInit, OnDestroy {
     });
   }
 
+  private announceFinishedRequests(): void {
+    this.sse.events$
+      .pipe(
+        filter((event) => event.type === 'TraceCompleted' && event.trace !== undefined),
+        auditTime(ANNOUNCEMENT_WINDOW_MS),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((event) => {
+        const trace = event.trace!;
+        void this.announcer.announce(
+          this.language.translate('announce.traceCompleted', {
+            method: trace.method,
+            route: trace.routeTemplate,
+            status: this.language.translate(statusLabelKey(trace.status)),
+          }),
+        );
+      });
+  }
+
   skipToTheContent(event: Event): void {
     event.preventDefault();
     document.getElementById('main-content')?.focus();
@@ -160,6 +184,7 @@ export class App implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.sse.connect();
+    this.announceFinishedRequests();
     this.config.config$.subscribe((config) => {
       this.slowThresholdValue.set(formatDurationMicros(config.slowThresholdMicros));
       this.version.set(config.version);
