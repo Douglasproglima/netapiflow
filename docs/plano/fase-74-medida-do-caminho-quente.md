@@ -1,7 +1,7 @@
 # Fase 74: a medida e o caminho quente (D-320, grupo C da `0.7.0`)
 
-**Estado (30/11/2026):** planejada, não iniciada. Abre **depois** de a auditoria fechar a Fase 73 (D-320). A D-334 a
-ajustou ao que a Fase 73 mudou no caminho quente.
+**Estado (02/12/2026):** aberta. A auditoria fechou a Fase 73 (D-348), que é a condição do D-320. A D-334 a ajustou ao que a
+Fase 73 mudou no caminho quente, e a D-349 reduziu a matriz da 74.0. O harness da 74.0 está na #576 (draft), da Executora.
 
 O README publica um custo por requisição, e a `0.6.0` mediu duas coisas que ele não explica. Uma: ninguém mediu esse custo
 com várias requisições ao mesmo tempo, que é onde o `ConcurrentDictionary` e o `Channel` do `FlowRecorder` apareceriam.
@@ -93,13 +93,19 @@ A `0.7.0` **não quebra a API pública** (D-320). Nenhuma tarefa daqui acrescent
 
 ## Tarefa 74.0: o benchmark sob concorrência (item 9)
 
-1. Cenários novos em `tests/NetApiFlow.Benchmarks`, com **requisições em paralelo** (por exemplo 1, 4, 16 e 64) contra o
-   mesmo host: com `Enabled = true`, com `Enabled = false` e sem o NetApiFlow. `ThreadingDiagnoser` ligado (contenção de
-   lock e itens na fila do thread pool) e o `MemoryDiagnoser`. Dois cenários existem por causa da Fase 73 (D-334): uma
-   requisição sem endpoint casado, porque a 73.3 publica a trace na falha do roteamento, e a variante com um ouvinte de
-   métricas do usuário ligado, porque a 73.3 liga o contador do roteamento. A D-331 mediu os dois só com uma requisição por
-   vez. **Cada cenário em duas linhas** (D-342): o caso típico, com a `Activity` do servidor, e o app com o log calado, sem
-   ela, que a 73.7 passou a gravar.
+1. Cenários novos em `tests/NetApiFlow.Benchmarks`, com **requisições em paralelo** contra o mesmo host.
+   `ThreadingDiagnoser` ligado (contenção de lock e itens na fila do thread pool) e o `MemoryDiagnoser`. **A matriz,
+   reduzida pela auditoria (D-349):**
+   - Quatro classes: sem o NetApiFlow (`Absent`), com `Enabled = false` (`Disabled`), com `Enabled = true` (`Enabled`) e com
+     `Enabled = true` e o log calado, sem a `Activity` do servidor, que a 73.7 passou a gravar (D-342).
+   - Em cada classe rodam o `Nested` e o `NoMatchingEndpoint`, em concorrência 1 e 16, que são as linhas da tabela do README
+     e os "16 in flight". O `NoMatchingEndpoint` é a requisição sem endpoint casado, que mede o custo de publicar na falha
+     do roteamento (73.3, D-334). No harness da #576, ele é um método da classe base, ao lado do `Nested`.
+   - O `Enabled` também roda o `Nested` em 4 e 64, para o item 9.
+   - Ficam fora a classe com o ouvinte de métricas do usuário e a combinada, com o ouvinte e o log calado. A alocação delas
+     já foi conferida na 73.3 e na 73.7, e nenhuma frase pública as usa.
+   - Os dois TFMs, em rodadas alternadas, com o job `short`, a mediana, o ruído declarado e a alocação. A estimativa é de
+     cerca de uma hora, com parada aos 90 minutos.
 2. O que se mede: o custo por requisição e a vazão com N em paralelo, a contenção do `FlowRecorder`
    (`ConcurrentDictionary` e `Channel`) e se a fila de gravação (1000) enche e descarta a partir de que carga.
 3. **O mesmo roteiro contra o pacote publicado `0.6.0`** (e contra a `0.5.3` quando a comparação ajudar), para a Planejadora
