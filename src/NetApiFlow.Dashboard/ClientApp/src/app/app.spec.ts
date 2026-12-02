@@ -5,7 +5,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideHttpClient } from '@angular/common/http';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { BehaviorSubject, Subject } from 'rxjs';
-import { App } from './app';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { ANNOUNCEMENT_WINDOW_MS, App } from './app';
 import { SSE_REFRESH_AUDIT_MS, SseService } from './core/sse.service';
 import { FlowEvent } from './core/models';
 import { ThemeService } from './core/theme.service';
@@ -148,6 +149,79 @@ describe('App', () => {
       await TestBed.inject(Router).navigateByUrl('/history?status=Error');
 
       expect(document.activeElement).toBe(language);
+    });
+  });
+
+  describe('announcing to a screen reader what changes by itself', () => {
+    function completedTrace(route: string, status: 'Success' | 'Error' | 'Cancelled'): FlowEvent {
+      return {
+        eventId: 1,
+        type: 'TraceCompleted',
+        traceId: `trace-${route}`,
+        timestamp: '2026-12-02T12:00:00Z',
+        trace: {
+          traceId: `trace-${route}`,
+          method: 'GET',
+          routeTemplate: route,
+          status,
+          startedAt: '2026-12-02T12:00:00Z',
+          spanCount: 1,
+          truncated: false,
+        } as FlowEvent['trace'],
+      };
+    }
+
+    async function openWithAnAnnouncer() {
+      const harness = setup(false);
+      await harness.fixture.whenStable();
+      flushShellRequests();
+      await harness.fixture.whenStable();
+      const announce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+      return { ...harness, announce };
+    }
+
+    function emitAndLetTheWindowPass(emit: () => void): void {
+      vi.useFakeTimers({
+        toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+      });
+      emit();
+      vi.advanceTimersByTime(ANNOUNCEMENT_WINDOW_MS + 100);
+      vi.useRealTimers();
+    }
+
+    it('says which route ended and how, in the language of the panel', async () => {
+      const { sse, announce } = await openWithAnAnnouncer();
+
+      emitAndLetTheWindowPass(() => sse.emit(completedTrace('/api/orders/{id}', 'Error')));
+      await Promise.resolve();
+      httpMock.match('api/traces/live').forEach((request) => request.flush([]));
+
+      expect(announce).toHaveBeenCalledTimes(1);
+      expect(announce.mock.calls[0][0]).toBe('GET /api/orders/{id}: Erro');
+    });
+
+    it('announces a burst of finished requests once, not once per request', async () => {
+      const { sse, announce } = await openWithAnAnnouncer();
+
+      emitAndLetTheWindowPass(() => {
+        for (let request = 0; request < 10; request++) {
+          sse.emit(completedTrace(`/api/items/${request}`, 'Success'));
+        }
+      });
+      await Promise.resolve();
+      httpMock.match('api/traces/live').forEach((request) => request.flush([]));
+
+      expect(announce).toHaveBeenCalledTimes(1);
+    });
+
+    it('says that a request the client aborted was cancelled', async () => {
+      const { sse, announce } = await openWithAnAnnouncer();
+
+      emitAndLetTheWindowPass(() => sse.emit(completedTrace('/aborted', 'Cancelled')));
+      await Promise.resolve();
+      httpMock.match('api/traces/live').forEach((request) => request.flush([]));
+
+      expect(announce.mock.calls[0][0]).toBe('GET /aborted: Cancelado');
     });
   });
 

@@ -41,6 +41,8 @@ const NARROW_BREAKPOINT = '(max-width: 1023px)';
  * content, toggled by the topbar hamburger; at 1024px and up it's always docked open and the
  * hamburger is hidden, since there's nothing left to toggle.
  */
+export const ANNOUNCEMENT_WINDOW_MS = 3000;
+
 @Component({
   imports: [
     RadioGroupKeyboardDirective,
