@@ -203,3 +203,36 @@ describe('what the flow view of the recorded demo has to show', () => {
     expect(cancelled.length).toBeGreaterThan(0);
   });
 });
+
+const REFERENCE_CANDIDATES_LIMIT = 20;
+
+const recordedRoutes = [
+  ...new Map(
+    recordedTraces.map((trace) => [
+      `${trace.method} ${trace.routeTemplate}`,
+      { method: trace.method, routeTemplate: trace.routeTemplate },
+    ]),
+  ).values(),
+];
+
+describe('the choice of another reference in the recorded demo', () => {
+  it.each(recordedRoutes)(
+    'lists the successful runs of $method $routeTemplate that the panel asks for, all of them recorded',
+    ({ method, routeTemplate }) => {
+      const key = `api/traces?method=${method}&pageSize=${REFERENCE_CANDIDATES_LIMIT}&route=${routeTemplate}&status=Success`;
+
+      const file = manifest.routes[key];
+
+      expect(file).toBeDefined();
+      const listed = (
+        fixtureContents[`../../assets/demo-fixtures/${file}`] as {
+          items: { traceId: string; status: string }[];
+        }
+      ).items;
+      expect(listed.every((item) => item.status === 'Success')).toBe(true);
+      expect(listed.filter((item) => !(`api/traces/${item.traceId}` in manifest.routes))).toEqual(
+        [],
+      );
+    },
+  );
+});
