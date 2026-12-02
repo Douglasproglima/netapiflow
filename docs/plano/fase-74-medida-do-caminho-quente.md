@@ -102,6 +102,8 @@ A `0.7.0` **não quebra a API pública** (D-320). Nenhuma tarefa daqui acrescent
      e os "16 in flight". O `NoMatchingEndpoint` é a requisição sem endpoint casado, que mede o custo de publicar na falha
      do roteamento (73.3, D-334). No harness da #576, ele é um método da classe base, ao lado do `Nested`.
    - O `Enabled` também roda o `Nested` em 4 e 64, para o item 9.
+   - O `Simple` roda nas quatro classes, só em concorrência 1 (D-350). É a frase "an endpoint with no steps marked", a
+     primeira que alguém lê sobre custo, no README e no site.
    - Ficam fora a classe com o ouvinte de métricas do usuário e a combinada, com o ouvinte e o log calado. A alocação delas
      já foi conferida na 73.3 e na 73.7, e nenhuma frase pública as usa.
    - Os dois TFMs, em rodadas alternadas, com o job `short`, a mediana, o ruído declarado e a alocação. A estimativa é de
@@ -119,15 +121,14 @@ A `0.7.0` **não quebra a API pública** (D-320). Nenhuma tarefa daqui acrescent
 **Quem escreve o quê.** O `docs/benchmarks/0.7.0.md` é da Executora, no passo 4. As tabelas, a máquina, a carga, os runtimes,
 o commit, o método e as rodadas saem do que ela mediu. A seção do README nos dois idiomas também é dela, no passo 5, a partir
 do rascunho abaixo. O `docs/benchmarks/0.6.0.md` fica como histórico. A frase do site muda no passo 18 do `release-0.7.0.md`,
-numa PR no `netapiflow-site` que a auditoria mergeia. O plano não diz quem a escreve, e a auditoria decide.
+numa PR no `netapiflow-site` que a Executora escreve, como na Fase 76, e a auditoria mergeia (D-350).
 
 ### Rascunho do texto novo de custo (pedido da auditoria, 02/12/2026)
 
 A Planejadora não escreve o README nem o site. O texto abaixo é o ponto de partida, e quem entrega a tabela troca os
 marcadores: `[μs]` é um tempo por requisição, `[KB]` uma alocação por requisição, `[descartes]` o contador
 `persistence.failures` de uma rodada, e `[n]` e `[x]` vêm do método. Uma frase cujo número não vier da medida sai do texto, não
-fica com um número estimado. O rascunho segue a matriz da D-349. **O `Simple` não está nela**, então o rascunho não tem a coluna
-nem a frase "an endpoint with no steps marked". Se o `Simple` voltar à matriz, a coluna volta.
+fica com um número estimado. O rascunho segue a matriz da D-349 e da D-350: o `Simple` está só na tabela de uma requisição por vez.
 
 **README, em inglês**, no lugar da seção "Performance and overhead" inteira:
 
@@ -139,21 +140,22 @@ nem a frase "an endpoint with no steps marked". Se o `Simple` voltar à matriz, 
 >
 > Measured with `tests/NetApiFlow.Benchmarks` (BenchmarkDotNet) on 0.7.0, against a minimal ASP.NET Core pipeline with
 > NetApiFlow **absent** (package not installed), **disabled** (`Enabled = false`) and **enabled** (default options). There are
-> two endpoints. `Nested` has four nested `Flow.Step` calls, mirroring a Controller→Service→Repository→Database chain.
+> three endpoints. `Simple` has no steps marked. `Nested` has four nested `Flow.Step` calls, mirroring a
+> Controller→Service→Repository→Database chain.
 > `No matching endpoint` is a request that no route matches, which NetApiFlow lists as soon as routing fails. Enabled is
 > measured two ways: a typical app, with logging on or OpenTelemetry, and an app with silent logs (`ClearProviders()` and no
 > OpenTelemetry), where no request `Activity` exists.
 >
 > One request at a time:
 >
-> | Scenario | Nested, 4 steps, .NET 8 | Nested, 4 steps, .NET 10 | No matching endpoint, .NET 8 | No matching endpoint, .NET 10 |
-> |---|---|---|---|---|
-> | Absent (package not installed) | [μs] | [μs] | [μs] | [μs] |
-> | Disabled (`Enabled = false`) | [μs] | [μs] | [μs] | [μs] |
-> | Enabled, typical app | [μs] | [μs] | [μs] | [μs] |
-> | Enabled, silent logs | [μs] | [μs] | [μs] | [μs] |
+> | Scenario | Simple, .NET 8 | Simple, .NET 10 | Nested, 4 steps, .NET 8 | Nested, 4 steps, .NET 10 | No matching endpoint, .NET 8 | No matching endpoint, .NET 10 |
+> |---|---|---|---|---|---|---|
+> | Absent (package not installed) | [μs] | [μs] | [μs] | [μs] | [μs] | [μs] |
+> | Disabled (`Enabled = false`) | [μs] | [μs] | [μs] | [μs] | [μs] | [μs] |
+> | Enabled, typical app | [μs] | [μs] | [μs] | [μs] | [μs] | [μs] |
+> | Enabled, silent logs | [μs] | [μs] | [μs] | [μs] | [μs] | [μs] |
 >
-> 16 requests in flight, time per request:
+> 16 requests in flight, time per request, without `Simple`:
 >
 > | Scenario | Nested, 4 steps, .NET 8 | Nested, 4 steps, .NET 10 | No matching endpoint, .NET 8 | No matching endpoint, .NET 10 |
 > |---|---|---|---|---|
@@ -167,8 +169,9 @@ nem a frase "an endpoint with no steps marked". Se o `Simple` voltar à matriz, 
 > by up to [x]. Read the numbers as an order of magnitude. An enabled `Nested` request allocates [KB] on .NET 8 and [KB] on
 > .NET 10.
 >
-> Tracing a request with default options adds about [μs] to the endpoint with four nested steps, and about [μs] to a request
-> that no route matches. With silent logs it adds about [μs] to the nested endpoint. Turning tracing off (`Enabled = false`)
+> Tracing a request with default options adds about [μs] to an endpoint with no steps marked, about [μs] to the endpoint
+> with four nested steps, and about [μs] to a request that no route matches. With silent logs it adds about [μs] to the
+> nested endpoint. Turning tracing off (`Enabled = false`)
 > keeps almost all of that away ([μs] to [μs]) without removing the package.
 >
 > With more requests in flight, the enabled `Nested` request takes about [μs] per request with 4, [μs] with 16 and [μs] with
@@ -197,22 +200,22 @@ nem a frase "an endpoint with no steps marked". Se o `Simple` voltar à matriz, 
 > app com o log ligado.
 >
 > Medido com `tests/NetApiFlow.Benchmarks` (BenchmarkDotNet) na 0.7.0, contra um pipeline mínimo do ASP.NET Core com o
-> NetApiFlow **ausente** (pacote não instalado), **desligado** (`Enabled = false`) e **ligado** (opções padrão). São dois
-> endpoints. O `Nested` tem quatro chamadas aninhadas de `Flow.Step`, espelhando uma cadeia
-> Controller→Service→Repository→Database. O `Sem endpoint casado` é uma requisição que nenhuma rota casa, e que o NetApiFlow
+> NetApiFlow **ausente** (pacote não instalado), **desligado** (`Enabled = false`) e **ligado** (opções padrão). São três
+> endpoints. O `Simple` não tem nenhuma etapa marcada. O `Nested` tem quatro chamadas aninhadas de `Flow.Step`, espelhando
+> uma cadeia Controller→Service→Repository→Database. O `Sem endpoint casado` é uma requisição que nenhuma rota casa, e que o NetApiFlow
 > lista assim que o roteamento falha. O ligado é medido de dois jeitos: um app típico, com o log ligado ou com OpenTelemetry, e
 > um app com o log calado (`ClearProviders()` e sem OpenTelemetry), em que não existe a `Activity` da requisição.
 >
 > Uma requisição por vez:
 >
-> | Cenário | Nested, 4 etapas, .NET 8 | Nested, 4 etapas, .NET 10 | Sem endpoint casado, .NET 8 | Sem endpoint casado, .NET 10 |
-> |---|---|---|---|---|
-> | Ausente (pacote não instalado) | [μs] | [μs] | [μs] | [μs] |
-> | Desligado (`Enabled = false`) | [μs] | [μs] | [μs] | [μs] |
-> | Ligado, app típico | [μs] | [μs] | [μs] | [μs] |
-> | Ligado, log calado | [μs] | [μs] | [μs] | [μs] |
+> | Cenário | Simple, .NET 8 | Simple, .NET 10 | Nested, 4 etapas, .NET 8 | Nested, 4 etapas, .NET 10 | Sem endpoint casado, .NET 8 | Sem endpoint casado, .NET 10 |
+> |---|---|---|---|---|---|---|
+> | Ausente (pacote não instalado) | [μs] | [μs] | [μs] | [μs] | [μs] | [μs] |
+> | Desligado (`Enabled = false`) | [μs] | [μs] | [μs] | [μs] | [μs] | [μs] |
+> | Ligado, app típico | [μs] | [μs] | [μs] | [μs] | [μs] | [μs] |
+> | Ligado, log calado | [μs] | [μs] | [μs] | [μs] | [μs] | [μs] |
 >
-> 16 requisições ao mesmo tempo, tempo por requisição:
+> 16 requisições ao mesmo tempo, tempo por requisição, sem o `Simple`:
 >
 > | Cenário | Nested, 4 etapas, .NET 8 | Nested, 4 etapas, .NET 10 | Sem endpoint casado, .NET 8 | Sem endpoint casado, .NET 10 |
 > |---|---|---|---|---|
@@ -226,8 +229,9 @@ nem a frase "an endpoint with no steps marked". Se o `Simple` voltar à matriz, 
 > diferiram até [x]. Leia os números como ordem de grandeza. Uma requisição `Nested` ligada aloca [KB] no .NET 8 e [KB] no
 > .NET 10.
 >
-> Rastrear uma requisição com opções padrão soma cerca de [μs] no endpoint com quatro etapas aninhadas, e cerca de [μs] numa
-> requisição que nenhuma rota casa. Com o log calado, soma cerca de [μs] no endpoint aninhado. Desligar o rastreamento
+> Rastrear uma requisição com opções padrão soma cerca de [μs] num endpoint sem nenhuma etapa marcada, cerca de [μs] no
+> endpoint com quatro etapas aninhadas, e cerca de [μs] numa requisição que nenhuma rota casa. Com o log calado, soma cerca
+> de [μs] no endpoint aninhado. Desligar o rastreamento
 > (`Enabled = false`) mantém quase tudo isso longe ([μs] a [μs]) sem precisar remover o pacote.
 >
 > Com mais requisições ao mesmo tempo, a requisição `Nested` ligada leva cerca de [μs] por requisição com 4, [μs] com 16 e
@@ -250,7 +254,8 @@ nem a frase "an endpoint with no steps marked". Se o `Simple` voltar à matriz, 
 
 > Coleta assíncrona e desligável por ambiente. Medido na 0.7.0 com BenchmarkDotNet, no .NET 8 e no .NET 10, num notebook que
 > também rodava outros programas, então leia como ordem de grandeza. O rastreamento soma cerca de [μs] microssegundos a uma
-> requisição com quatro etapas aninhadas, todas gravadas, e cerca de [μs] a uma requisição que nenhuma rota casa. Com
+> requisição sem nenhuma etapa marcada, cerca de [μs] com quatro etapas aninhadas, todas gravadas, e cerca de [μs] a uma
+> requisição que nenhuma rota casa. Com
 > Enabled = false soma de [μs] a [μs]. Os números da 0.6.0 eram menores porque o benchmark dela não gravava as etapas. O
 > benchmark publicado, não estimado.
 
@@ -258,7 +263,8 @@ nem a frase "an endpoint with no steps marked". Se o `Simple` voltar à matriz, 
 
 > Asynchronous collection, toggleable per environment. Measured on 0.7.0 with BenchmarkDotNet, on .NET 8 and .NET 10, on one
 > laptop that was also running other programs, so read it as an order of magnitude. Tracing adds about [μs] microseconds to a
-> request with four nested steps, all of them recorded, and about [μs] to a request that no route matches. With
+> request with no steps marked, about [μs] with four nested steps, all of them recorded, and about [μs] to a request that
+> no route matches. With
 > Enabled = false it adds [μs] to [μs]. The 0.6.0 numbers were lower because its benchmark did not record the steps. The
 > benchmark and its method are published.
 

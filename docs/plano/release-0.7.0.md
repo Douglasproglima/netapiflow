@@ -289,7 +289,8 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
 
     As linhas vêm da #541, da #551, da #554, da #556, da D-340, da 73.7 e da 73.6, nessa ordem. A da #551 junta o item 52 e o
     45, porque os dois mudam o que uma trace já gravada mostra.
-18. **O site, no mesmo dia,** numa PR no `netapiflow-site` que a auditoria mergeia. O passo da Fase 76 roda verde contra a `0.7.0`
+18. **O site, no mesmo dia,** numa PR no `netapiflow-site` que a Executora escreve, como na Fase 76, e a auditoria mergeia
+    (D-350). O passo da Fase 76 roda verde contra a `0.7.0`
     recém-publicada. O texto do custo muda se a Fase 74 mudou a frase do README (D-334). A demo do site é refeita das fixtures
     da tag, que a 75.3 mudou, como na Tarefa 62.4.
 19. O back-merge: PR de `main` para `develop`, com **"Create a merge commit"**, nunca squash (passo 12 da skill). O conflito
