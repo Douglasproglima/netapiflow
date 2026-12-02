@@ -2,7 +2,8 @@
 
 **Estado (02/12/2026):** aberta. A auditoria fechou a Fase 74 (D-354), que é a condição do D-320. A D-334 acrescentou o estado "cancelado", que a Tarefa 73.6 criou, à passada do
 teclado e à demo. A D-351 conferiu o plano contra o código do `develop` em `a5f2a44` e trouxe as decisões da auditoria
-sobre os itens 60, 40, 72 e 49. A D-355 pôs o item 81 na fase, a Tarefa 75.4, por decisão do dono.
+sobre os itens 60, 40, 72 e 49. A D-355 pôs o item 81 na fase, a Tarefa 75.4, por decisão do dono, e a D-356 acrescentou a escolha de
+outra referência.
 
 A Fase 68 fez só o essencial do teclado: foco visível, a gaveta como diálogo e o foco que caía no `body`. Esta fase faz o
 resto, mais três ajustes do painel e um buraco da demo pública: ela não tem nenhuma execução que pule um passo, então o nó
@@ -20,7 +21,7 @@ acrescenta nem remove linha do `PublicAPI`.
 | 40 | O painel mostrar o erro de schema ausente (hoje só o log diz) | Li o item (D-236). No código (D-351): o verificador do schema loga o erro e segue, a API REST não trata o erro do storage, e cada consulta sai 500; o `/config` não diz nada do storage, e o painel mostra só "Falha ao carregar" |
 | 72 | A tela Arquitetura escreve "1 execuções nesta janela": o plural em português para o número 1 | Achado da auditoria na `0.6.0` (D-315). No código (D-351): erram com 1, nos dois idiomas, o `architecture.totalExecutions` e o `history.results.count` |
 | 49 | A demo gravada não tem nenhuma execução que pule um passo: nas 20 traces com blueprint anterior, o blueprint tem os mesmos passos da trace. Pede um endpoint de retorno antecipado no sample, gravado na regeneração das fixtures | Auditoria de 21/11/2026 (D-252). **Mexe em código do sample**, por isso não coube na regeneração do release. Nas fixtures (D-351): 26 traces, todas `Success`, 20 com blueprint, nenhuma pula passo e nenhum span sai `Cancelled` |
-| 81 | O painel não diz qual execução serviu de referência para os passos "Não executado". Se ela pegou o cache e pulou o banco, a etapa some do grafo sem explicação. Veio de um comentário de um usuário no LinkedIn, e o dono pôs na `0.7.0` (D-355) | No código do `develop` em `767cf7a`: o fluxo pede o `GET /blueprint` com o `before` da trace e guarda só os passos da resposta (`flow-page.component.ts`, perto da linha 274, `blueprint?.spans`). A resposta já é a trace inteira (`TraceDetailDto`), com o id e o início. A demo responde o `api/blueprint` com um arquivo de trace das próprias fixtures (`manifest.json`). O replay e a trace importada não pedem referência, e a requisição sem endpoint casado também não |
+| 81 | O painel não diz qual execução serviu de referência para os passos "Não executado". Se ela pegou o cache e pulou o banco, a etapa some do grafo sem explicação. Veio de um comentário de um usuário no LinkedIn, e o dono pôs na `0.7.0` (D-355) | No código do `develop` em `767cf7a`: o fluxo pede o `GET /blueprint` com o `before` da trace e guarda só os passos da resposta (`flow-page.component.ts`, perto da linha 274, `blueprint?.spans`). A resposta já é a trace inteira (`TraceDetailDto`), com o id e o início. A demo responde o `api/blueprint` com um arquivo de trace das próprias fixtures (`manifest.json`). O replay e a trace importada não pedem referência, e a requisição sem endpoint casado também não. Para a escolha de outra referência (D-356), o `GET /traces` já filtra por `status=Success`, `method` e `route`, e o `GET /traces/{traceId}` abre a escolhida (`contratos.md`) |
 
 O item 62 (a corrida do formulário do Runner) **não entra**: não foi reproduzido em 100 tentativas. Volta só se alguém o
 reproduzir com um backend real (D-320).
@@ -112,7 +113,8 @@ Em navegador de verdade, só com o teclado, nos dois temas, no desktop e no `390
 
 ## Tarefa 75.4: a referência do "Não executado" (item 81, D-355)
 
-Exceção do dono ao congelamento (D-355). Vem depois da 75.3, porque é ela que põe na demo uma execução que pula um passo,
+Exceção do dono ao congelamento (D-355 e D-356). Pode sair em duas PRs, a referência visível e a escolha. Vem depois da
+75.3, porque é ela que põe na demo uma execução que pula um passo,
 e sem isso a demo não tem "Não executado" para mostrar a referência.
 
 1. **Reproduzir antes:** uma trace com um passo "Não executado" no fluxo, e o painel não diz qual execução serviu de
@@ -124,12 +126,24 @@ e sem isso a demo não tem "Não executado" para mostrar a referência.
    corpo da PR.
 3. **O lugar e o texto** seguem o `docs/design/*/guide.md`, nos dois idiomas do painel. O link é um `<a>` de verdade,
    que o teclado da 75.1 alcança. A Executora propõe o lugar no corpo da PR, com a captura nos dois temas e em 390.
-4. **Fica de fora:** escolher outra referência. O item diz "não é para agora", e a decisão do dono pôs na `0.7.0` a
-   referência visível.
+4. **Escolher outra referência** (D-356, decisão do dono):
+   - Junto da referência, uma ação para trocá-la. Ela lista as execuções bem-sucedidas da mesma rota e do mesmo método,
+     as mais recentes primeiro, pelo `GET /traces` com `status=Success`, `method` e `route`. A trace que o fluxo desenha
+     não entra na lista. A lista e a ação são alcançáveis pelo teclado, como manda a 75.1.
+   - Escolhida uma, o fluxo pede a trace pelo `GET /traces/{traceId}` e desenha o "Não executado" contra os passos dela.
+   - A escolha fica na URL do fluxo, num parâmetro próprio, para sobreviver ao recarregar e ir junto num link. Sem o
+     parâmetro, vale a referência de hoje, a do `GET /blueprint` com o `before`. Uma ação volta a ela.
+   - O texto deixa claro quando a referência é uma escolha, e não a padrão. Uma escolhida pode ser posterior à trace.
+   - Se a trace escolhida não existir mais, porque a retenção a apagou, o fluxo diz isso e volta à referência padrão.
+   - Só execução bem-sucedida entra na lista, porque a referência padrão é um sucesso, e uma execução com erro marcaria
+     como "Não executado" tudo o que ela não chegou a fazer.
 5. **Os consumidores.** O contrato REST não muda. A demo construída mostra a referência no "Não executado" que a 75.3
    gravou, e o link abre a trace dela (D-251). O README ganha uma frase perto da legenda do "Not executed"
-   (`README.md`, perto da linha 398), nos dois idiomas. O MCP não muda. O site é refeito das fixtures no release.
-6. **Ponto de parada:** se a referência não couber sem mudar o `TraceDetailDto` ou a rota, a Executora para e relata.
+   (`README.md`, perto da linha 398), nos dois idiomas, que diz também como escolher outra. O MCP não muda. A demo
+   precisa, para a rota com o "Não executado" da 75.3, da lista de sucessos e da trace escolhida, gravadas na
+   regeneração das fixtures, e o `demo-fixture-coverage` acusa a que faltar. O site é refeito das fixtures no release.
+6. **Ponto de parada:** se a referência ou a escolha não couberem sem mudar o `TraceDetailDto`, uma rota ou um parâmetro
+   da API REST, a Executora para e relata.
 
 ## Fora de escopo
 
@@ -160,4 +174,4 @@ e sem isso a demo não tem "Não executado" para mostrar a referência.
 
 O roteiro do teclado antes e depois, nos dois temas. A contagem de avisos do detector. A captura da demo com o nó "Não
 executado" e o nó "Cancelado". A lista de contadores com o plural que a 75.0 achou. A resposta 503 com o PostgreSQL e com o
-SQL Server, e o painel e o MCP com o schema ausente. A captura do fluxo com a referência do "Não executado", no painel e na demo.
+SQL Server, e o painel e o MCP com o schema ausente. A captura do fluxo com a referência do "Não executado", no painel e na demo, e com outra referência escolhida.
