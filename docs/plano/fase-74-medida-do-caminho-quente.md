@@ -1,11 +1,11 @@
 # Fase 74: a medida e o caminho quente (D-320, grupo C da `0.7.0`)
 
-**Estado (02/12/2026):** aberta. A 74.0 (item 9) entrou pela #576 (`0c9dc8a`), com o `docs/benchmarks/0.7.0.md` e a seção
-de custo do README nos dois idiomas. O item 35 entrou pela #581 (`a3333e2`), na 74.2: um passo gravado não copia mais a
-lista de spans da trace. A #583 (`1e98032`) pôs no README e no relatório o custo de um passo dentro de uma requisição. Os
-dois achados da 74.0 eram a ordem das rodadas e a carga da máquina, e um controle provou isso (D-352). Faltam a 74.1 (item
-65, o `Flow.Step` contra a `0.5.3`) e o item 43 da 74.2. A 74.1 mede depois da #581, que mudou o custo do passo dentro da
-requisição. A Fase 73 fechou antes (D-348), e a D-349 e a D-350 deram a matriz da 74.0.
+**Estado (02/12/2026):** entregue e fechada (D-354). A 74.0 (item 9) entrou pela #576 (`0c9dc8a`), com o
+`docs/benchmarks/0.7.0.md` e a seção de custo do README nos dois idiomas. O item 35 entrou pela #581 (`a3333e2`), na 74.2:
+um passo gravado não copia mais a lista de spans da trace. A #583 (`1e98032`) pôs no README e no relatório o custo de um
+passo dentro de uma requisição. A #585 (`844c679`) fechou a 74.1 (item 65) como não reproduzida e o item 43 como medido, sem
+ganho. Os dois achados da 74.0 eram a ordem das rodadas e a carga da máquina, e um controle provou isso (D-352). A
+auditoria fechou a fase com o pacote real `0.7.0-audit.13`, e a Fase 75 abre.
 
 O README publica um custo por requisição, e a `0.6.0` mediu duas coisas que ele não explica. Uma: ninguém mediu esse custo
 com várias requisições ao mesmo tempo, que é onde o `ConcurrentDictionary` e o `Channel` do `FlowRecorder` apareceriam.
@@ -284,6 +284,11 @@ Os links do site ficam como estão. A linha do custo no "check these first" do `
 
 ## Tarefa 74.1: a causa do custo do `Flow.Step` (item 65)
 
+**Fechada pela #585** (`844c679`, D-354): não reproduzido, e agora mais barato que a `0.5.3`. Com os passos gravados nos dois
+lados, o passo dentro de uma requisição de 250 passos é de 35 a 40% mais rápido e aloca de 55 a 60% menos que na `0.5.3`. Os
++41 ns da D-313 foram medidos com o lado da `0.6.0` sem gravar os passos, então compararam trabalhos diferentes. A bisseção
+não rodou.
+
 A medição pede isolar **uma mudança por vez**. As mudanças do caminho quente desde a `0.5.3` são as Fases 53, 55, 57 e 65 e a
 60.9b, e a Fase 73 (D-334). Na 73, a #551 mexe no fim da requisição, a #554 resolve o estado da requisição por comando SQL e
 por passo de autorização, a 73.3 liga o ouvinte da métrica do roteamento e a 73.6 mexe no `CompleteFlowSpan`. Este último roda
@@ -311,6 +316,8 @@ no fechamento de todo `Flow.Step`, que é o caminho exato que o item 65 mede. A 
 - **43.** Primeiro mede: o custo por evento de `HttpClient` da reflexão no `net8.0`, com a alocação. Se o custo for
   mensurável, trocar por uma leitura que não reflita a cada evento (um acessor guardado por tipo, por exemplo), dentro da
   regra do AOT. Se for ruído, o item fecha com a medida.
+  **Fechado pela #585** (`844c679`, D-354): medido, sem ganho. A leitura por reflexão custa 24,4 ns e não aloca, cerca de
+  50 ns por chamada de saída, e nenhum código mudou.
 - **35.** Um perfil de alocação do caminho quente de uma requisição com `Enabled = true`. Cada alocação que sobra por
   requisição e que se evita sem deixar o código mais difícil de ler entra, com o antes e o depois. As outras ficam no relatório.
   **Entregue pela #581** (`a3333e2`, D-352): o passo é achado do fim da lista de spans, sem copiá-la. O que ainda aloca,

@@ -345,7 +345,6 @@ merge.
 | `netapiflow-site#3` | `1306c3c` | Nada | Nada | Nada | **O primeiro CI do site** (Fase 76, outro repositório): o quick start das duas páginas compilado num projeto novo, nos dois TFMs, com o pacote do nuget.org sem versão. Roda em toda PR, no `push` da `main`, toda segunda e à mão. Não é obrigatório, porque a `main` do site não tem proteção |
 
 **As PRs só de documentação não mudam nenhuma das quatro:** #530, #532 a #536, #539, #544, #547, #549, #550, #552, #553,
-#555, #557 a #561, #563 a #565, #567 a #570, #572 a #574, #577, #579, #580 e #583.
+#555, #557 a #565, #567 a #570, #572 a #574, #577, #579, #580 e #583 a #585.
 
-**O que vem:** a 74.1 (o `Flow.Step` contra a `0.5.3`), o item 43 (a reflexão do `HttpClient` no `net8.0`) e a Fase 75
-(o teclado, o erro de schema no painel, o sample e as fixtures da demo).
+**O que vem:** a Fase 75 (o teclado, o erro de schema no painel, o sample e as fixtures da demo).

@@ -1,7 +1,6 @@
 # Fase 75: o painel, o teclado e a demo (D-320, grupo D da `0.7.0`)
 
-**Estado (02/12/2026):** planejada, não iniciada. Abre **depois** de a auditoria fechar a Fase 74 (D-320), e nada de build
-dela enquanto a medição da 74.0 roda. A D-334 acrescentou o estado "cancelado", que a Tarefa 73.6 criou, à passada do
+**Estado (02/12/2026):** aberta. A auditoria fechou a Fase 74 (D-354), que é a condição do D-320. A D-334 acrescentou o estado "cancelado", que a Tarefa 73.6 criou, à passada do
 teclado e à demo. A D-351 conferiu o plano contra o código do `develop` em `a5f2a44` e trouxe as decisões da auditoria
 sobre os itens 60, 40, 72 e 49.
 
