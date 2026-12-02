@@ -9,7 +9,7 @@ export interface ContainerSize {
 }
 
 /**
- * Below this canvas height, the six-item legend's own full column (guide seção 8) is taller than
+ * Below this canvas height, the legend's own full column (guide seção 8) is taller than
  * half the canvas, the point past which `computeGraphViewBox` gives up on fully clearing it and
  * a real node can render behind it (reproduced live at a 238px canvas). Icons only, in a wrapped
  * row (`FlowGraphComponent` applies the class), cut the legend's footprint enough that the

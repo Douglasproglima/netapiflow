@@ -17,9 +17,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   The `EventName` of the log entry is now `DashboardWouldBeChallenged` and its `EventId` changes with it, so a
   filter or an alert that matches the old name or id has to be updated.
 
+### Added
+
+- `NetApiFlow.Dashboard`: the keyboard reaches more of the panel. The arrow keys move the selection in every group of options (language, status, period and the others), with Tab entering and leaving the group on its selected option. A skip link at the top of the page takes the focus to the main content. Escape closes the step panel and gives the focus back to the node that opened it, while the Try an endpoint drawer keeps its own Escape. A screen reader is told, once every few seconds at most, when a request finishes, with its route and its status.
+
 ### Fixed
 
-- `NetApiFlow.Dashboard`: the Architecture screen and the History screen use the singular for exactly one: "1 execução nesta janela" and "1 resultado" in Portuguese, and "1 execution in this window" and "1 result" in English. They wrote "1 execuções", "1 resultados", "1 executions" and "1 results".
+- `NetApiFlow.Dashboard`: opening another screen moves the keyboard focus to its title, as a page load does, instead of leaving it wherever it was. A change that only touches the query string, such as a filter of the History, keeps the focus where it is.
 - `NetApiFlow.Dashboard`: the Architecture screen and the History screen use the singular for exactly one: "1 execução nesta janela" and "1 resultado" in Portuguese, and "1 execution in this window" and "1 result" in English. They wrote "1 execuções", "1 resultados", "1 executions" and "1 results".
 - `NetApiFlow`: a recorded step no longer copies the whole list of spans of its trace each time it starts and ends, so the memory and the time a step costs inside a request stop growing with the number of steps of that request. In a request with 250 steps, a step allocated about 3.6 KB and took about 2.7 to 3.4 μs, and now allocates about 1.4 to 1.6 KB and takes about 1.8 to 2.3 μs, on a laptop, on .NET 8 and .NET 10.
 - `NetApiFlow`: the steps of a request are recorded when nothing creates the server `Activity` of ASP.NET Core, which is what happens with `ClearProviders()` and no OpenTelemetry. Before, such an app recorded the trace with no step at all, not even the automatic `Endpoint` step of a Minimal API, so the dashboard showed empty traces and an assertion of `NetApiFlow.Testing` passed without looking at anything. A test that passed because nothing was recorded can fail now.

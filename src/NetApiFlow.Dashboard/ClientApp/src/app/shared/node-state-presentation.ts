@@ -3,7 +3,7 @@ import { TranslationKey } from '../core/i18n/translations';
 
 /**
  * Color is never the only signal: every state also carries a distinct icon and
- * a text label, so the six states stay distinguishable with color entirely removed (e.g. a user
+ * a text label, so the states stay distinguishable with color entirely removed (e.g. a user
  * with color blindness, or a black-and-white printout).
  */
 export interface NodeStatePresentation {
