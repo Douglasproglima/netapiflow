@@ -93,7 +93,7 @@ nos dois temas e nos dois tamanhos.**
 | O "Não executado" na demo | 75.3 | Na demo construída: o Fluxo da trace do endpoint de retorno antecipado | Abrir a trace dele na demo |
 | O "Cancelado" na demo | 75.3 | Na demo construída: o Fluxo da trace em que o cliente abortou | Abrir a trace dele na demo |
 | A demo com 33 traces | 75.3 (#590) | `node scripts/verify-built-demo.mjs --directory src/NetApiFlow.Dashboard/ClientApp/dist/demo/browser` | O script diz 33 de 33 traces e 6 de 6 telas, sem erro. Na `0.6.0` eram 26 traces |
-| O alerta do storage sem tabelas | 75.2 (#589) | No host vivo com o PostgreSQL: o alerta (`role="alert"`) no alto do Histórico, nos dois temas, em 1440 e em 390, e o `503` com o `type` no `curl` de `/flow/api/traces` | Um banco vazio e `AddNetApiFlowPostgreSqlStorage(..., options => options.AutoCreateSchema = false)`. Depois de rodar o `schema.sql`, a mesma tela volta e o alerta some, sem reiniciar. Com a #595, o botão de limpar também dá o `503`. O job do banco real não tem esse cenário |
+| O alerta do storage sem tabelas | 75.2 (#589) | No host vivo com o PostgreSQL: o alerta (`role="alert"`) no alto do Histórico, nos dois temas, em 1440 e em 390, e o `503` com o `type` no `curl` de `/flow/api/traces` | Um banco vazio e `AddNetApiFlowPostgreSqlStorage(..., options => options.AutoCreateSchema = false)`. Depois de rodar o `schema.sql`, a mesma tela volta e o alerta some, sem reiniciar. O botão de limpar também dá o `503` (#595). O job do banco real não tem esse cenário |
 | A referência do "Não executado" | 75.4 (#593) | Na demo construída e no host vivo: o painel de detalhes do Fluxo, nos dois temas e em 390 | Abrir a trace do retorno antecipado (`/summary?cached=true`). A linha diz com qual execução os passos foram comparados, e o link abre essa execução |
 | A escolha de outra referência e os avisos da D-357 | 75.4 (#596, PENDENTE) | O mesmo painel, nos dois temas e em 390 | "Escolher outra execução" e uma da lista: a URL ganha o `reference=`, o texto diz que a referência foi escolhida, e recarregar a mantém. Um `reference=` de uma trace apagada dá "não existe mais", e um de outra rota dá o aviso de referência inválida. Os dois avisos ficam na tela depois que a URL perde o parâmetro. Trocar de trace tira o `reference=` |
 
@@ -259,7 +259,7 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
     muda para quem mantém o log ou usa o OpenTelemetry (pedido da auditoria, 01/12/2026). A da 73.6 ficou definitiva com a
     #575 (`7d0d58f`), com o passo manual sem `MarkError`, que continua `Success`. A frase do stream ("It is sent on the stream
     as `SpanCompleted`") tem a prova da #578 e da sonda da auditoria (D-348). A do storage sem tabelas vem da #589 (item 40),
-    e a frase do `DELETE /traces` espera a #595:
+    e a do `DELETE /traces`, da #595:
 
     > **If you update from 0.6.0, check these first:**
     >
@@ -307,8 +307,8 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
     >   `application/problem+json` and the type `urn:netapiflow:problem:storage-schema-missing`. The dashboard shows an
     >   alert that tells you to run the `schema.sql`, and the MCP tools return the same sentence as their error. Nothing is
     >   remembered: once the tables exist, the same query answers again, with no restart. If you watch the dashboard API
-    >   or read it from your own client, expect the `503` and its type where you got a `500`. *(Pending #595: clearing the
-    >   traces, `DELETE /traces`, answers the same `503`.)*
+    >   or read it from your own client, expect the `503` and its type where you got a `500`. Clearing the traces,
+    >   `DELETE /traces`, answers the same `503`.
 
     As linhas vêm da #541, da #551, da #554, da #556, da D-340 com a #576, da 73.7, da 73.6 e da #589, nessa ordem. A da #551 junta o item 52 e o
     45, porque os dois mudam o que uma trace já gravada mostra.
@@ -365,6 +365,7 @@ merge.
 | #588 | `767cf7a` | Nada | Nada | Nada | Nada além do painel. O resto do teclado (itens 39 e 60): as setas nos grupos de opção, o link de pular, o foco no título quando o caminho muda, o `Esc` no painel da etapa e a região `live`. O roteiro com as capturas está em `tests/manual-verification/Fase75TecladoVerification/`. Cinco guardas, e o `build-test` lista 246, todas achadas e passando. O `comparison` segue com 22 cenários e 10 diferenças |
 | #590 | `ef2029f` | Nada | Nada | Nada | **A demo** (item 49 e o passo cancelado da D-334). Ela passa de 26 para 33 traces: um "Não executado" no `/summary`, com retorno antecipado, e dois "Cancelado" no `/export`, abortado pelo cliente. A trace abortada fica `Success`/499 em `Development` (item 80), como manda a D-351, e o README diz isso. O `demo-fixture-coverage` ganhou 2 testes, e o `build-test` lista 254 guardas, todas achadas e passando. O `comparison` segue com 22 cenários e 10 diferenças. A auditoria conferiu a demo construída, sem erro de console, e o `verify-built-demo` deu 33 de 33 e 6 de 6 |
 | #593 | `e3c99af` | Nada | Nada | Nada | Nada além do painel. O fluxo diz com qual execução os passos "Não executado" são comparados, com o id, o horário e um link que a abre (item 81, primeira parte da 75.4, D-355). A API REST não mudou. Duas guardas vitest, e o `build-test` lista 256, todas achadas e passando. O `comparison` segue com 22 cenários e 10 diferenças. A auditoria conferiu na demo: a `b7ed9456` mostra a linha, e o clique abre a `a3e57c5d` |
+| #595 | `21c48e2` | Nada | O storage sem tabelas, na retenção (item 40): o decorator passa a traduzir o `ApplyRetentionAsync`, e o `DELETE /traces` responde o mesmo `503` com o `type` estável, no lugar do erro cru do driver. O serviço de retenção registra a falha a cada ciclo, com um aviso, e continua rodando. A auditoria conferiu pelo patch-id que o código rebaseado é o do head `a5a1f4b` que ela aprovou | Nada | A guarda `75-storage-schema-missing-retention` (`ClearingTheTraces_WhenTheDecoratedStoreFindsNoTables_AnswersTheSame503`). O run `46985014867` lista 257 guardas, todas achadas e passando, e o `comparison` segue com 22 cenários e 10 diferenças |
 | `netapiflow-site#3` | `1306c3c` | Nada | Nada | Nada | **O primeiro CI do site** (Fase 76, outro repositório): o quick start das duas páginas compilado num projeto novo, nos dois TFMs, com o pacote do nuget.org sem versão. Roda em toda PR, no `push` da `main`, toda segunda e à mão. Não é obrigatório, porque a `main` do site não tem proteção |
 
 **As PRs só de documentação não mudam nenhuma das quatro:** #530, #532 a #536, #539, #544, #547, #549, #550, #552, #553,
