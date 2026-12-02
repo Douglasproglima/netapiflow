@@ -737,6 +737,7 @@ Base configurável, padrão `/flow/api`. Só DTO, JSON camelCase. Todo campo de 
 (`yyyy-MM-ddTHH:mm:ss.ffffffZ`). Parâmetro de query ausente = sem filtro naquele campo.
 Erro de validação de entrada (ex.: `page < 1`) responde `400` com
 `application/problem+json` (`ProblemDetails` padrão do ASP.NET Core), sem corpo customizado.
+O storage sem tabelas responde `503`, com um `type` próprio ("O storage sem tabelas: `503`", no fim desta seção).
 
 As rotas do próprio NetApiFlow nunca são rastreadas (nunca aparecem como span `Endpoint` ou
 `Controller` no próprio dashboard). Congelado na tarefa 3.1: a partir daqui, mudança é decisão
@@ -1105,6 +1106,41 @@ timeline. `201` com o `DeployAnnotation` criado no corpo.
 `from`/`to` obrigatórios na query string (`400` se faltar um), janela de busca por
 `DeployAnnotation.Timestamp`, inclusive dos dois lados. Usado por `/history` para popular os
 marcos intercalados com as execuções.
+
+### O storage sem tabelas: `503`
+
+Acrescentado na Tarefa 75.2 (o item 40 do roadmap, "o painel mostrar o erro de schema ausente"), pela #589, squash
+`e9b01c1`. Com o PostgreSQL ou o SQL Server sem as tabelas, como com `AutoCreateSchema = false` e sem o `schema.sql`
+aplicado, a rota que consulta o storage responde `503` com `application/problem+json`. Os campos que o NetApiFlow fixa
+são estes:
+
+```json
+{
+  "type": "urn:netapiflow:problem:storage-schema-missing",
+  "title": "The trace storage has no tables",
+  "status": 503,
+  "detail": "The trace storage has no tables yet. Run the schema.sql of the storage package against the database, or leave AutoCreateSchema on."
+}
+```
+
+- **O `type` é o contrato.** Um cliente reconhece o caso pelo `type`, e não pelo `503` sozinho. O painel faz assim.
+- **Quais rotas.** As que leem o `ITraceStore` (`GET /traces`, `GET /traces/{traceId}`, `GET /traces/{traceId}/spans/{spanId}`,
+  `GET /blueprint`, `GET /metrics`, `GET /metrics/components`, `GET /metrics/routes` e `GET /architecture`) e as duas de
+  deploy (`POST /deploys` e `GET /deploys`). O filtro é do grupo `/flow/api`, mas só uma consulta ao storage o dispara: o
+  `GET /traces/live`, o `GET /endpoints`, o `GET /config` e o `GET /stream` não mudam.
+- **O que não muda.** A gravação das traces e a retenção não passam pela tradução. O `DELETE /traces` usa a retenção e não
+  responde esse `503`. O documento OpenAPI do app do usuário também não muda, porque o grupo segue fora da descrição.
+- **Como se detecta.** Um decorator interno do núcleo envolve o store dos dois pacotes de storage e traduz o `42P01` do
+  PostgreSQL (`undefined_table`) e o `208` do SQL Server (`Invalid object name`). Nenhum membro público é novo.
+- **Sem estado.** Cada consulta decide de novo. Depois de aplicar o `schema.sql`, a mesma rota responde `200`, sem reiniciar
+  o host.
+- **A autorização vem antes.** O filtro do `503` roda depois do controle de acesso do painel, então o `404` e o `403` do fim
+  desta seção continuam valendo antes dele.
+- **O MCP.** O `get_trace`, o `list_recent_traces` e o `get_component_stats` devolvem como erro da ferramenta a mesma frase
+  do `detail`, e não mais o erro genérico. O MCP não tem `InternalsVisibleTo` do núcleo e reconhece o caso pela chave
+  `netapiflow.schema-missing` no `Exception.Data`.
+- **O painel.** Um interceptor HTTP reconhece o `503` com esse `type` e mostra um alerta (`role="alert"`) no alto da tela, nos
+  dois idiomas, com a instrução. O alerta some quando a mesma rota volta a responder.
 
 ---
 
