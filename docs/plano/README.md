@@ -18,6 +18,7 @@ Este diretório é escrito e mantido só pela IA Planejadora. A IA Executora lê
 | `advisories-0.6.0.md` | Os quatro advisories da `0.6.0` num lugar só, com nota e vetor, para o dono confirmar e a auditoria publicar (D-292) |
 | `release-0.6.0-notes.md` | A abertura, em inglês, do texto do GitHub Release da `0.6.0`, e como montá-lo a partir do `CHANGELOG.md` (D-303) |
 | `versao-0.7.0.md` | Rascunho da `0.7.0`: os itens do roadmap marcados `0.7.0` por tema, a recomendação da Planejadora e as perguntas ao dono e à auditoria. Não é plano até o dono responder (D-317) |
+| `versao-0.8.0.md` | O plano da `0.8.0`, a versão da API: o grupo B inteiro, mais o 75, o 77, o 11, o 76 e o 23, as Fases 77 a 80 em ordem e as respostas do dono (D-353). Os arquivos das fases saem depois do release da `0.7.0` |
 | `fase-0-fundacao.md` … `fase-19-npgsql-investigacao.md` | Tarefas de cada fase, uma por commit, com critério de pronto |
 
 ## Estado das fases
@@ -25,6 +26,8 @@ Este diretório é escrito e mantido só pela IA Planejadora. A IA Executora lê
 **A `0.6.0` foi publicada em 25/11/2026** (a tag `v0.6.0`, o `release.yml` no run `45732534378`, os quatro advisories e o Release), e o registro está no D-316. As linhas das Fases 50 a 71 que dizem "fechada" dizem agora também "publicada em `v0.6.0`". A Fase 62 também está fechada: a Tarefa 62.4, o site, foi publicada no mesmo dia (D-319), e a `0.6.0` está inteira.
 
 **A `0.7.0` está aberta (D-320, 26/11/2026).** O dono confirmou, pelo relato da auditoria, os grupos A, C, D, E e F, sem quebra de API pública, e deixou o grupo B (a API) para a versão seguinte. O ADR-0029, a política de depreciação, foi aceito em 30/11/2026 (D-327). O escopo está congelado desde a abertura. São as Fases 72 a 76, na ordem da seção "Ordem de execução da `0.7.0`". A divulgação não é passo do plano: o dono a faz, e a `0.7.0` só se divulga depois de pronta (D-329). O passo 19 do release (a baseline em `0.6.0`) foi feito na #531, e a `0.7.0` está em rascunho em `versao-0.7.0.md` (D-317).
+
+**A `0.8.0` está planejada (D-353, 02/12/2026).** O dono respondeu as cinco perguntas, pela auditoria. O grupo B entra inteiro, com a migração de uma vez. Os três `[Obsolete]` da `0.6.0` saem. O 75, o 77, o 11, o 76 e o 23 entram, e não há critério da `1.0` por enquanto. O plano está em `versao-0.8.0.md`, e os arquivos das Fases 77 a 80 saem depois do release da `0.7.0`.
 
 | Fase | Nome | Status | Observação |
 |---|---|---|---|
