@@ -1,3 +1,4 @@
+import { RadioGroupKeyboardDirective } from './shared/radio-group-keyboard.directive';
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -30,6 +31,7 @@ const NARROW_BREAKPOINT = '(max-width: 1023px)';
  */
 @Component({
   imports: [
+    RadioGroupKeyboardDirective,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,

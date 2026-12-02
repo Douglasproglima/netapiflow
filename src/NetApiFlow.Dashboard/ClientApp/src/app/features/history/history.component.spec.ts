@@ -348,6 +348,7 @@ describe('HistoryComponent', () => {
 
     function answerTheRefetch(): void {
       httpMock.match((r) => r.url === 'api/traces').forEach((request) => request.flush(EMPTY_PAGE));
+      httpMock.match((r) => r.url === 'api/deploys').forEach((request) => request.flush([]));
     }
 
     it('moves the selection and the focus to the next radio with the right arrow', async () => {

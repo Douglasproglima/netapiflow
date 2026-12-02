@@ -1,3 +1,4 @@
+import { RadioGroupKeyboardDirective } from '../../shared/radio-group-keyboard.directive';
 import {
   Component,
   DestroyRef,
@@ -61,6 +62,7 @@ export const REPLAY_SPEEDS: readonly number[] = [0.25, 0.5, 1, 2, 4];
   templateUrl: './flow-page.component.html',
   styleUrl: './flow-page.component.scss',
   imports: [
+    RadioGroupKeyboardDirective,
     FlowGraphComponent,
     FlowDetailsPanelComponent,
     MetricCardsComponent,
