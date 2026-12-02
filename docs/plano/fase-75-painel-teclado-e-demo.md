@@ -1,7 +1,6 @@
 # Fase 75: o painel, o teclado e a demo (D-320, grupo D da `0.7.0`)
 
-**Estado (02/12/2026):** RASCUNHO DO FECHAMENTO (D-358), à espera do merge da #595 e da #596 e da auditoria de
-fechamento. As PRs de código: #586 (72), #588 (39 e 60), #589 e #595 (40), #590 (49 e o passo cancelado), #593 e #596 (81).
+**Estado (02/12/2026):** RASCUNHO DO FECHAMENTO (D-358), à espera da auditoria de fechamento. As PRs de código: #586 (72), #588 (39 e 60), #589 e #595 (40), #590 (49 e o passo cancelado), #593 e #596 (81).
 A fase abriu com o fechamento da Fase 74 (D-354). A D-334 acrescentou o estado "cancelado", que a Tarefa 73.6 criou, à passada do
 teclado e à demo. A D-351 conferiu o plano contra o código do `develop` em `a5f2a44` e trouxe as decisões da auditoria
 sobre os itens 60, 40, 72 e 49. A D-355 pôs o item 81 na fase, a Tarefa 75.4, por decisão do dono, e a D-356 acrescentou a escolha de
