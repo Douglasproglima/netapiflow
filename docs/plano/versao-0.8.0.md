@@ -17,6 +17,7 @@ As respostas vieram pela auditoria, nas palavras do dono. As da pergunta 4 viera
 | 3. O 75, o 77 e o 11 | "os 3 itens podem entrar juntos" | Os três entram na Fase 77 |
 | 4. O 76 e o 23 | "Entram na 0.8.0" | O desenho de cada um sai na Fase 78, e o código, na Fase 80 |
 | 5. O critério da `1.0` | "não temos critério para chegar na versão 1.0 pois o projeto pode está opensource se sujeito a várias issues e novidades desde a versão 0.6.0" | Por enquanto, não há critério da `1.0`, e a `0.9.0` não é candidata a ela. O ADR-0029 não muda, porque diz que o critério é do dono, e o dono ainda não fixou um |
+| Depois: o item 82 (02/12/2026) | "Aprovado, concordo", à proposta da auditoria e da Planejadora na #605 | O job `visual-quality` do CI passa a provar o portão de contraste e texto pequeno, na Fase 77 (D-362) |
 
 ## De onde a `0.8.0` parte
 
@@ -67,6 +68,7 @@ O texto curto de cada item está aqui porque a tabela do roadmap é renumerada.
 | 11 | Testes sensíveis a timing sob carga de CI, seis ocorrências | Investigados juntos, de uma vez. Na Fase 77 |
 | 76 | Decidir se o `schema.sql` dos storages vai no `.nupkg`. Hoje não vai, e o README manda pegá-lo no repositório, na tag da versão | O formato do `schema.sql` é contrato (`contratos-e-consumidores.md`). A Fase 78 decide como ele chega a quem instala, e a Fase 80 faz. Se ele entrar no pacote, o banco do `real-package` passa a usar o `schema.sql` do próprio pacote, que é o que a 72.1(a) supôs |
 | 23 | O painel numa API só com JWT. A navegação até `/flow` não leva o bearer, e hoje o caminho é um `IFlowAccessFilter` próprio com `AllowAnonymous()` | Uma forma nova de autenticar o painel, que pede ADR na Fase 78, dizendo como ela convive com o `IFlowAccessFilter` do ADR-0015. O código entra na Fase 80, junto do 41 e do 31 |
+| 82 | O job `visual-quality` do CI sempre termina verde: roda o detector com `\|\| true`, sem trocar de tema e contra uma URL que redireciona | O job emula os dois temas e os dois tamanhos por CDP, contra a demo construída, com a sonda de cada execução, e falha só em `low-contrast` e `undersized-ui-text`. Na Fase 77 (D-362) |
 
 **Fica de fora, por precisar de decisão de produto ou de arquitetura antes:**
 - os itens 2, 4, 5, 6, 7, 10, 13 e 14;
@@ -79,7 +81,7 @@ Os itens 1, 20 e 21 continuam com o dono (D-329).
 
 | Fase | O que faz | Por que nesta ordem |
 |---|---|---|
-| 77 | **A rede antes da migração.** O item 74 (o `EventId` fixo), o 77 (o `detect-changes`), o 75 (a frase do README) e o 11. Mais um teste de guarda do ADR-0029, pedido da auditoria: todo `[Obsolete]` do `src` diz na mensagem a versão em que o membro sai. O teste nasce com as mensagens dos três `[Obsolete]` da `0.6.0` dizendo `0.8.0`, e a Fase 79 os remove | O 74 tem de vir antes de qualquer renome. Com a guarda do `[Obsolete]`, cada depreciação da Fase 79 nasce conferida. O resto é barato e protege o que vem |
+| 77 | **A rede antes da migração.** O item 74 (o `EventId` fixo), o 77 (o `detect-changes`), o 75 (a frase do README) e o 11, e o 82 (o `visual-quality` que prova o detector, D-362). Mais um teste de guarda do ADR-0029, pedido da auditoria: todo `[Obsolete]` do `src` diz na mensagem a versão em que o membro sai. O teste nasce com as mensagens dos três `[Obsolete]` da `0.6.0` dizendo `0.8.0`, e a Fase 79 os remove | O 74 tem de vir antes de qualquer renome. Com a guarda do `[Obsolete]`, cada depreciação da Fase 79 nasce conferida. O resto é barato e protege o que vem |
 | 78 | **O desenho da API, sem código de produto.** A lista dos renomes do 32, com o nome novo de cada um. A superfície do 57 e do 58. O formato do `LimitsOptions` (34). O modelo do papel só leitura (41). O que um cliente do MCP recebe com o `enum` (38). Como o `schema.sql` chega a quem instala (76). Sai no `contratos.md`. Dois desenhos vêm com ADR: o do 57 e do 58, a superfície nova no lugar do `InternalsVisibleTo`, e o do 23, o painel numa API só com JWT. **O desenho passa pela leitura da auditoria antes de qualquer código da 79 e da 80**, e cada linha nova no `PublicAPI` dispara o inventário do D-319 | A `0.8.0` é a única migração de uma vez. Desenhar antes evita que uma fase renomeie e a seguinte renomeie de novo |
 | 79 | **Os nomes e as depreciações.** O 32, o 42 (os dois atributos), o 33 e a remoção dos três `[Obsolete]` da `0.6.0` | Tudo o que entra em `### Deprecated` e `### Removed` fica numa fase, e o `CHANGELOG` conta a migração num lugar só |
 | 80 | **As superfícies novas e a autorização.** O 34, o 36, o 37, o 38, o 59, o 57, o 58 e o 76, mais o 41, o 31 e o 23 juntos | Os acréscimos vêm depois dos renomes, para nascerem já com os nomes novos. O 41, o 31 e o 23 refazem a matriz de autorização uma vez só |
