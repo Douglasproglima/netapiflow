@@ -66,16 +66,20 @@ internal sealed partial class FlowConventionWarningHostedService(
     private static partial class Log
     {
         [LoggerMessage(
+            EventId = 1863707835,
+            EventName = "RegisteredAfter",
             Level = LogLevel.Warning,
             Message = "NetApiFlow: TrackFlowByConvention did not track these registrations, because they were registered after the call: {Types}. Call it after your own registrations.")]
         public static partial void RegisteredAfter(ILogger logger, string types);
 
         [LoggerMessage(
+            EventId = 1638117938,
+            EventName = "RegisteredByFactory",
             Level = LogLevel.Warning,
             Message = "NetApiFlow: TrackFlowByConvention cannot track these services, because they are registered by factory and the concrete type is unknown until the factory runs: {Services}. Register them by type, or use AddFlowTracked<TInterface, TImplementation>.")]
         public static partial void RegisteredByFactory(ILogger logger, string services);
 
-        [LoggerMessage(Level = LogLevel.Warning, Message = "NetApiFlow: could not check which registrations TrackFlowByConvention missed.")]
+        [LoggerMessage(EventId = 1528224035, EventName = "ScanFailed", Level = LogLevel.Warning, Message = "NetApiFlow: could not check which registrations TrackFlowByConvention missed.")]
         public static partial void ScanFailed(ILogger logger, Exception exception);
     }
 }

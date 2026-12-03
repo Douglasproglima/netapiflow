@@ -37,7 +37,7 @@ internal sealed partial class FlowAuthorizationFilterListenerWarmupHostedService
 
     private static partial class Log
     {
-        [LoggerMessage(Level = LogLevel.Warning, Message = "NetApiFlow: could not start the Authorization filter listener. Authorization filter steps will not be recorded.")]
+        [LoggerMessage(EventId = 13747146, EventName = "StartFailed", Level = LogLevel.Warning, Message = "NetApiFlow: could not start the Authorization filter listener. Authorization filter steps will not be recorded.")]
         public static partial void StartFailed(ILogger logger, Exception exception);
     }
 }
