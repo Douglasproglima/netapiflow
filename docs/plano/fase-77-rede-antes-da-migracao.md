@@ -6,8 +6,8 @@ de a `0.7.0` sair. Este rascunho adianta a leitura da auditoria. Depois da publi
 
 A `0.8.0` é a versão da API: o grupo B inteiro, com a migração de uma vez (D-353). Esta fase vem antes de qualquer renome. Ela
 põe a rede que torna a migração segura: o `EventId` fixo de cada log, o teste que confere a mensagem de todo `[Obsolete]`, o
-`detect-changes` que não roda o pacote real à toa e os testes que falham sem motivo sob carga. O item 75, uma frase do README,
-entra junto por ser pequeno (D-353).
+`detect-changes` que não roda o pacote real à toa, os testes que falham sem motivo sob carga e o job `visual-quality` que
+prova o detector de verdade (item 82, D-362). O item 75, uma frase do README, entra junto por ser pequeno (D-353).
 
 **Esta fase não muda a API pública.** Nenhuma linha nova ou removida no `PublicAPI`. As mensagens dos três `[Obsolete]` mudam, e
 eles só saem na Fase 79.
@@ -23,6 +23,7 @@ Conferido no `develop` em `61cac10`, em 02/12/2026. A conferência se refaz no `
 | 75 | A frase do README sobre o `OpenTelemetry.Instrumentation.AspNetCore` 1.21.0 no `net8.0` diz que "NuGet warns". Quem avisa é o build, pelo `.targets` do próprio pacote (`buildTransitive`, `warning :` sem código), e o `restore --force` não imprime nada. O "app stops answering" vale para a mistura com o SDK 1.20.1, que o `NetApiFlow.OpenTelemetry` traz | A frase está no `README.md`, perto da linha 1041 ("NuGet warns that it does not support `net8.0`"), e no `README.pt-BR.md`, perto da 1054 ("o NuGet avisa que ele não suporta `net8.0`"). O conselho, de não usar a 1.21.0 no .NET 8, está certo, e a página do pacote (`src/NetApiFlow.OpenTelemetry/README.md`) também |
 | 11 | Testes sensíveis a timing sob carga de CI, seis ocorrências: a D-54 (`TracingIntegrationTests.Request_WithTaskWhenAll_ParallelSpansHaveCorrectParent`), a D-125 (`TailSamplingIntegrationTests.GetArchitecture_WithTailSamplingEnabled_...`), a D-127 (o spike do Npgsql), o `CancellationClassificationIntegrationTests.ClientDisconnectingMidRequest_CompletesTraceAsCancelled`, um teste Angular não identificado e o `DashboardSseTests.Stream_WithConcurrentTraces_NeverMixesEventsAcrossTraces` (run `45718648579`) | Li o item e as três decisões. **Não conferi** se os seis testes ainda existem com esse nome: o projeto do spike do Npgsql, por exemplo, não está mais em `tests/` com o nome da D-127 |
 | Sem item | O teste de guarda do ADR-0029, pedido da auditoria (D-353): todo `[Obsolete]` do `src` diz na mensagem a versão em que o membro sai | Há três `[Obsolete]` no `src`, os da `0.6.0`, e os três dizem só "Use ...": `NetApiFlow.cs:6` ("Use NetApiFlow.Flow."), o `UseNetApiFlowDashboard` (`NetApiFlowDashboardEndpointRouteBuilderExtensions.cs:58`) e o `UseNetApiFlowMcp` (`NetApiFlowMcpEndpointRouteBuilderExtensions.cs:36`). O dono decidiu que saem na `0.8.0` (D-353) |
+| 82 | O job `visual-quality` do CI sempre termina verde e não prova o portão de contraste e texto pequeno (D-76). O dono o pôs nesta fase ("Aprovado, concordo", D-362) | No `ci.yml`, o job roda o sample vivo em `Development`, faz três requisições e chama o `npx impeccable detect --github` duas vezes, em `390x844` e no tamanho padrão, contra seis URLs. As duas chamadas terminam com `\|\| true`. Nenhuma troca o tema, e a primeira URL é o `/flow?trace=`, que o painel redireciona para o `/flow/?trace=` (`design-quality.md`). O job só roda quando o `ClientApp` muda (`clientapp_changed`). O roteiro `detect-matrix.mjs` do D-288 já faz o trabalho, medido com o Edge no Windows |
 
 ## Ponto de parada
 
@@ -108,10 +109,33 @@ de código continua rodando o pacote real. Os dois casos têm o log do `detect-c
 
 **Pronto quando:** o teste passa com as três mensagens novas, e o vermelho das antigas está na PR.
 
+## Tarefa 77.5: o `visual-quality` que prova o detector (item 82, D-362)
+
+1. **Reproduzir antes:** uma PR de prova com um texto abaixo de 11 px ou um contraste abaixo de 4,5:1 numa tela. Com o job de
+   hoje, ela fica verde. A PR mostra esse verde falso.
+2. **O que muda:** o job constrói a demo (`npm run build:demo`), a serve e roda o detector pelo roteiro do D-288 ou por um
+   script em `scripts/` que faça o mesmo:
+   - os dois temas e os dois tamanhos (`1440x900` e `390x844`), emulados por CDP;
+   - a sonda de cada execução (`design-quality.md`): sem ela, a execução é inválida, e o job falha;
+   - o alvo é a URL final, sem o redirecionamento do `/flow?trace=`;
+   - o job falha só em `low-contrast` e `undersized-ui-text` (D-76), e os outros achados aparecem como aviso no resumo;
+   - uma falha do navegador no CI, como a porta de depuração que não abre, se reexecuta, e não se cala com `|| true`. Se a
+     reexecução também falhar, o job falha.
+   O roteiro do D-288 foi medido com o Edge no Windows. No runner do ubuntu, a Executora diz qual navegador usa e prova a
+   sonda nele.
+3. **Os consumidores:** o mapa de cobertura do CI. O job continua rodando só quando o `ClientApp` muda. O produto, a demo,
+   o README e o site não mudam. Tornar o job obrigatório na proteção do `develop` é da auditoria com o dono
+   (`git-workflow.md`), e a PR só pergunta. Depois do merge, a Planejadora atualiza o `design-quality.md` para dizer que o CI
+   prova o portão.
+4. **A guarda:** se a decisão de falhar sair para um script em `scripts/`, um teste `node-test` prova que um `low-contrast`
+   falha e um `ai-color-palette` não, com a linha no `guards.json`. Se não sair, a PR diz por que não tem guarda (D-266).
+
+**Pronto quando:** o job fica vermelho na PR de prova, com um `low-contrast` ou um `undersized-ui-text`, e verde no
+`develop`. Cada execução tem a sonda, e nenhum `|| true` sobra no passo do detector.
+
 ## Fora de escopo
 
 - Qualquer renome, depreciação ou membro novo da API pública: são as Fases 79 e 80.
-- O item 82 do roadmap (o job `visual-quality` que sempre termina verde). O dono não o pôs na `0.8.0`.
 - Os itens 79 e 80 do roadmap, fora da `0.7.0` pelo congelamento e sem decisão para a `0.8.0`.
 
 ## Critério que vale para a fase inteira
@@ -120,7 +144,7 @@ de código continua rodando o pacote real. Os dois casos têm o log do `detect-c
 - Nenhuma linha nova ou removida no `PublicAPI`.
 - Cada tarefa com a tabela "Consumidores do contrato" no corpo da PR (`contratos-e-consumidores.md`).
 - Cada correção com a linha no `guards.json`, ou o motivo de não ter (D-266).
-- `CHANGELOG.md`, em inglês: `### Changed` para o `EventId` fixo. O item 77 e o 11 não mudam nada para quem instala.
+- `CHANGELOG.md`, em inglês: `### Changed` para o `EventId` fixo. O item 77, o 11 e o 82 não mudam nada para quem instala.
 
 ## Versionamento e fluxo
 
@@ -132,4 +156,5 @@ de código continua rodando o pacote real. Os dois casos têm o log do `detect-c
 ## Relatório final
 
 A lista dos pares de `EventId` e `EventName` fixados. O log do `detect-changes` nos dois casos. As duas frases novas do README.
-O final de cada um dos seis testes, com as rodadas. As três mensagens novas dos `[Obsolete]`.
+O final de cada um dos seis testes, com as rodadas. As três mensagens novas dos `[Obsolete]`. O run vermelho e o verde do
+`visual-quality`, com a sonda de cada execução.
