@@ -34,7 +34,9 @@ confirmação de quem pediu.
 - **O 5, o Trusted Publishing:** o dono confirmou que a política do nuget.org continua apontando para este repositório e
   para o `release.yml` (D-361).
 
-**A tag sai em 03/12/2026, com o dono presente,** e o `CHANGELOG.md` com `## [0.7.0] - 2026-12-03` (D-361). Do corte do
+**A tag sai em 03/12/2026, com o dono presente,** e o `CHANGELOG.md` com `## [0.7.0] - 2026-12-03` (D-361). A
+`EXECUTORA-RELEASE` pode empurrar a `release/0.7.0` e abrir a PR para a `main` antes, e o merge e a tag ficam para o dia,
+com o dono (D-362). Do corte do
 `release/0.7.0` ao back-merge, nenhuma PR que mexa no `CHANGELOG.md` entra no `develop` (D-315). As de `docs/plano/` podem
 entrar. O texto da página de Release ainda está com o dono.
 
