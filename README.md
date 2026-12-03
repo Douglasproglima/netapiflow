@@ -96,7 +96,8 @@ MVC controllers and Minimal API endpoints become a step on their own, with nothi
 includes the default `dotnet new webapi` template. A Minimal API endpoint gets one `Endpoint` step
 for each traced request, from the moment routing picks it to the end of the request, so the step
 also counts the middleware that runs in between, such as authentication. A request that matches
-no route, a 404 or a static file for example, is still recorded and listed, with zero steps.
+no route, a 404 or a static file for example, is still recorded and listed. It has no steps unless something it runs records one, such as an EF Core or
+`HttpClient` call in a terminal middleware (see the note on `(unmatched)` further down).
 
 To turn the automatic step off, set `CaptureMinimalApiEndpoints = false`. A Minimal API endpoint
 then becomes a step only with `.WithNetApiFlowTracking()`, on the endpoint or on a whole group

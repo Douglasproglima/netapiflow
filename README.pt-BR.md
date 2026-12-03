@@ -98,8 +98,9 @@ Controllers MVC e endpoints de Minimal API viram uma etapa sozinhos, sem nada pa
 inclui o modelo padrão `dotnet new webapi`. Um endpoint de Minimal API ganha uma etapa `Endpoint`
 por requisição rastreada, do momento em que o roteamento o escolhe até o fim da requisição, então
 a etapa também conta os middlewares que rodam no meio, como a autenticação. Uma requisição que não
-casa com nenhuma rota, um 404 ou um arquivo estático por exemplo, continua gravada e listada, com
-zero etapas.
+casa com nenhuma rota, um 404 ou um arquivo estático por exemplo, continua gravada e listada. Não tem
+etapas, a não ser que algo que ela executa grave uma, como uma chamada de EF Core ou de `HttpClient` num middleware
+terminal (veja a nota sobre `(unmatched)` mais adiante).
 
 Para desligar a etapa automática, defina `CaptureMinimalApiEndpoints = false`. Um endpoint de
 Minimal API então só vira etapa com `.WithNetApiFlowTracking()`, no endpoint ou num grupo inteiro
