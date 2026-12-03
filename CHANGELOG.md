@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `NetApiFlow`: the trace of a request the client aborts now ends as `Cancelled`, not as `Success`, when an exception page or an exception handler (`UseDeveloperExceptionPage`, `UseExceptionHandler`) swallows the cancellation before NetApiFlow sees it, which is the usual case in `Development`. The HTTP status recorded stays 499, and the `Endpoint` step of a Minimal API endpoint ends as `Cancelled` too. A request that finishes before the client leaves is still `Success`, and a real error is still `Error`.
+
 ## [0.7.0] - 2026-12-03
 
 ### Changed
