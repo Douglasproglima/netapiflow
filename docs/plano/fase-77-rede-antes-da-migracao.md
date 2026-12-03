@@ -238,10 +238,78 @@ passos, e a trace ficou de fora.
 **Pronto quando:** em `Development`, a trace que o cliente aborta sai `Cancelled` com o 499, a de um erro de verdade sai
 `Error`, e a PR diz o que mediu em `Production`.
 
+## Tarefa 77.8: a trace cancelada que grava HTTP 200 em `Production` sem tratador (item 91, D-372)
+
+Entrou por decisão do dono, em 03/12/2026 ("Sim, o 91 entra como 77.8 na Fase 77"). Vem depois da 77.5. É o achado da
+revisão da #621, defeito antigo, igual na `0.7.0`.
+
+1. **Reproduzir antes:** um teste de integração em que o cliente aborta a requisição, em três arranjos: `Production` sem
+   tratador de exceção, `Production` com o `UseExceptionHandler` e `Development` com a página de exceção. Hoje, no primeiro, a
+   trace sai `Cancelled` com HTTP 200. Nos outros dois ela sai `Cancelled` com HTTP 499. A PR mostra o vermelho e a causa: o
+   `HttpStatusSentFor` do `NetApiFlowMiddleware` devolve o `context.Response.StatusCode` quando o status é `Cancelled`, e sem
+   tratador esse valor ainda é o 200 padrão.
+2. **O que muda:** a trace `Cancelled` cuja resposta ainda não começou grava HTTP 499 nos três arranjos, como o próprio
+   ASP.NET Core faz. **O que fica igual:** a trace `Cancelled` cuja resposta já começou continua gravando o status que foi
+   enviado; a trace `Success` e a `Error` gravam o que gravavam; o 499 que o tratador ou a página de exceção já gravam
+   continua o mesmo. O NetApiFlow **só muda o número gravado na trace**, nunca o status que o ASP.NET Core envia ao cliente.
+3. **Os consumidores:**
+   - o REST (`httpStatus` da trace), o stream SSE e o MCP: o número gravado muda de 200 para 499 nesse arranjo, e o
+     `contratos.md` é conferido;
+   - o painel: já mostra o status gravado, e o gate do front basta;
+   - o job do pacote real: o `comparison` roda o cenário `steps-of-a-request-the-client-aborts` na variante `default`, que é
+     `Development` (`VARIANTS.default` em `scripts/compare-with-published.mjs`). Ele lê o HTTP gravado: a observação
+     "traces after" usa o `describeTrace`, que monta "método rota httpStatus", e observa também "trace status after" e
+     "steps after". Em `Development` o 499 já é gravado, então a 77.8 não muda esse cenário. `Production` sem tratador não
+     tem cenário de abort no `comparison`. A 77.8 acrescenta o cenário de abort numa variante de `Production` com o REST
+     aberto (a `production-open-dashboard`, que o `unhandled-exception-in-production` já usa). A diferença de 200 para 499 na
+     "traces after" entra no `expected-differences.json`, com a frase dela no `CHANGELOG.md` (D-310 e D-315). Conferido pela
+     auditoria no `develop` em `4ec4b85`;
+   - a demo: a PR diz se alguma fixture tem trace `Cancelled` com 200, e regenera as fixtures se tiver (D-251);
+   - o `CHANGELOG.md`, em `### Changed`, porque muda um número que quem consulta o REST e o MCP já lê;
+   - o README: se alguma frase diz o HTTP de uma trace cancelada, muda nos dois idiomas;
+   - os samples, a API pública, o site e o board não mudam.
+4. **A guarda:** a linha no `guards.json` cita o teste do passo 1, com o vermelho de antes.
+
+**Ponto de parada:** se o conserto exigir mudar o status que o servidor envia, ou uma linha no `PublicAPI`, a Executora para e
+relata.
+
+**Pronto quando:** a trace que o cliente aborta grava 499 nos três arranjos, a que terminou antes de o cliente sair continua
+`Success`, e a de um erro de verdade continua `Error`.
+
+## Tarefa 77.9: o passo `Endpoint` que some quando o cliente aborta e uma `SqlException` sobe (item 92, D-372)
+
+Entrou por decisão do dono, em 03/12/2026 ("Sim, o 92 entra na 0.8.0, como tarefa da Fase 77 depois da 77.8, com o ponto de
+parada se mexer na API"). Vem depois da 77.8. É defeito antigo, igual na `0.7.0`, achado pela auditoria na sonda da #622.
+
+1. **Reproduzir antes, com SQL Server real:** um Minimal API que roda um comando do SqlClient direto (`WAITFOR DELAY`) com o
+   `HttpContext.RequestAborted` como token, e um cliente que abandona a requisição no meio. A trace tem o passo `SqlClient` e
+   não tem o passo `Endpoint`. Os controles que a auditoria mediu, e que a PR refaz: com um `Task.Delay` abortado no lugar
+   do comando, o passo `Endpoint` aparece, e com o `CommandTimeout` e sem abort ele também aparece. A PR mede também se o EF
+   Core com SQL Server perde o passo do mesmo jeito, e em `Development` e em `Production`.
+2. **Achar a causa antes de corrigir.** A PR diz onde o passo `Endpoint` deixa de ser aberto ou de ser gravado nesse caminho, com
+   o arquivo e a linha, e por que o `Task.Delay` e o `CommandTimeout` não caem nele. Sem a causa provada, a Executora não
+   conserta: relata.
+3. **O que muda:** a trace desse caminho tem o passo `Endpoint`, com o status `Cancelled` da regra da 77.6, e o resto da trace
+   não muda.
+4. **A relação com o item 79** (o `RequestDelegate` sem o passo `Endpoint`, D-345) é medida e dita na PR: é a mesma causa ou
+   não. **O 79 não entra junto sem decisão.**
+5. **Os consumidores:** um cenário permanente no `package-database-scenarios.mjs` do `real-package`, porque o achado se
+   reproduz de fora (`contratos-e-consumidores.md`), como o da 77.6; a linha no `guards.json`, com o vermelho de antes e o
+   teste com SQL Server real; o `CHANGELOG.md`, em `### Fixed`. O README, a demo, os samples, o site e o board não mudam,
+   salvo achado da própria PR.
+
+**Pontos de parada:** (a) se o conserto mexer na API pública (uma linha no `PublicAPI`), a Executora para e relata, por
+palavra do dono; (b) se a causa estiver no ASP.NET Core ou no driver, e não no NetApiFlow, para e relata; (c) o 79 não entra
+junto.
+
+**Pronto quando:** o teste com SQL Server real mostra o passo `Endpoint` com o cliente abortando o comando, e o cenário
+permanente do pacote real passa. A PR traz a causa, a medição do EF Core e a relação com o 79.
+
 ## Fora de escopo
 
 - Qualquer renome, depreciação ou membro novo da API pública: são as Fases 79 e 80.
-- O item 79 do roadmap, fora da `0.7.0` pelo congelamento e sem decisão para a `0.8.0`. O 80 entrou nesta fase (D-366).
+- O item 79 do roadmap, fora da `0.7.0` pelo congelamento e sem decisão para a `0.8.0`. O 80 entrou nesta fase (D-366), e o
+  91 e o 92 também (D-372). A 77.9 mede a relação do 92 com o 79, e não conserta o 79.
 - O item 88, o cartão "Bem-sucedidas": o desenho é da Fase 78, e o código, da Fase 80 (D-366).
 
 ## Critério que vale para a fase inteira
@@ -252,13 +320,16 @@ passos, e a trace ficou de fora.
 - Cada correção com a linha no `guards.json`, ou o motivo de não ter (D-266).
 - `CHANGELOG.md`, em inglês: `### Changed` para o `EventId` fixo e para o passo do SqlClient direto que o cliente cancela
   (83), que muda a contagem de erro do componente, como a 73.6. `### Fixed` para a trace que o cliente aborta em
-  `Development` (80). O item 77, o 11 e o 82 não mudam nada para quem instala.
+  `Development` (80) e para o passo `Endpoint` que some (92). `### Changed` também para o HTTP 499 gravado na trace cancelada
+  (91). O item 77, o 11 e o 82 não mudam nada para quem instala.
 
 ## Versionamento e fluxo
 
 - `0.8.0`. A fase abre depois de a `0.7.0` sair e de a auditoria ler este arquivo. Uma PR por tarefa, ou duas tarefas pequenas
   juntas (a 77.2 com a 77.4, por exemplo). Commits pequenos, em inglês, uma linha, sem linha de coautor. Abrir a PR e parar.
 - O congelamento da `0.8.0` vale desde a abertura (`versao-0.8.0.md`).
+- **A ordem da fila da Executora (D-372):** a 77.0, a 77.1, a 77.2 com a 77.4, a 77.3, a 77.5, a 77.8 e a 77.9. A 77.6 e a 77.7
+  já entraram (#622 e #621).
 - A auditoria fecha a fase com o pacote real antes de a Fase 78 abrir.
 
 ## Relatório final
@@ -266,5 +337,6 @@ passos, e a trace ficou de fora.
 O que o SqlClient entrega no cancelamento, o teste vermelho e o verde do item 83 e o cenário novo do pacote real. O vermelho
 e o verde do item 80, com o que se mediu em `Production`. A lista dos pares de `EventId` e `EventName` fixados, com a
 comparação das duas DLLs. O log do `detect-changes` nos dois casos. As duas frases novas do README.
+O vermelho e o verde do item 91, com os três arranjos, e do item 92, com a causa, o EF Core e a relação com o 79.
 O final de cada um dos seis testes, com as rodadas, e a reexecução da abertura do navegador. As três mensagens novas dos `[Obsolete]`. O run vermelho e o verde do
 `visual-quality`, com a sonda de cada execução.
