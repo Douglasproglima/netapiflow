@@ -161,6 +161,8 @@ internal sealed partial class NetApiFlowMiddleware(
         var status = caughtException switch
         {
             OperationCanceledException when context.RequestAborted.IsCancellationRequested => FlowStatus.Cancelled,
+            not null when context.RequestAborted.IsCancellationRequested && DriverCancellation.IsReportedBy(caughtException) => FlowStatus.Cancelled,
+            null when context.RequestAborted.IsCancellationRequested && FailureSwallowedByAnExceptionPage(context) is { } swallowed && DriverCancellation.IsReportedBy(swallowed) => FlowStatus.Cancelled,
             OperationCanceledException => FlowStatus.Timeout,
             not null => FlowStatus.Error,
             null when context.Response.StatusCode >= 500 => FlowStatus.Error,
@@ -173,6 +175,10 @@ internal sealed partial class NetApiFlowMiddleware(
 
     private static bool ClientAbortWasSwallowedByTheFramework(HttpContext context, FlowRequestState state) =>
         state.ClientAbortedTheRequest && context.Response.StatusCode == StatusCodes.Status499ClientClosedRequest;
+
+    private static Exception? FailureSwallowedByAnExceptionPage(HttpContext context) =>
+        context.Features.Get<IExceptionHandlerFeature>()?.Error
+        ?? (context.Items.TryGetValue(FlowHttpContextItems.SwallowedException, out var swallowed) ? swallowed as Exception : null);
 
     private static int HttpStatusSentFor(HttpContext context, FlowStatus status, Exception? caughtException)
     {

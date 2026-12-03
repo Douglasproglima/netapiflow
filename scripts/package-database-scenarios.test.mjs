@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CHECK_IDS, checkSeveralCommands, KINDS } from './package-database-scenarios.mjs';
+import { CHECK_IDS, checkClientAbortedCommand, checkSeveralCommands, KINDS } from './package-database-scenarios.mjs';
 
 const CONTROLLER_SPAN_ID = 'c0';
 const BEFORE = { label: 'before', id: '00-trace-span-01', isStopped: false };
@@ -79,5 +79,29 @@ test('CHECK_IDS_NameEveryScenarioOfEveryKind_AndOnlyThoseOfTheRegressionGuards',
   assert.ok(CHECK_IDS.includes('database:sqlserver:several-commands'));
   assert.ok(CHECK_IDS.includes('database:postgres:restart'));
   assert.equal(new Set(CHECK_IDS).size, CHECK_IDS.length);
-  assert.equal(CHECK_IDS.length, Object.keys(KINDS).length * 4);
+  assert.equal(CHECK_IDS.length, Object.keys(KINDS).length * 4 + 1);
+  assert.ok(CHECK_IDS.includes('database:sqlserver:client-aborts-a-command'));
+  assert.ok(!CHECK_IDS.includes('database:postgres:client-aborts-a-command'));
 });
+
+function abortedDetail(commandStatus, controllerStatus = 'Cancelled') {
+  return {
+    spans: [
+      { sequence: 1, spanId: 'c0', parentSpanId: null, component: 'Controller', type: 'Controller', status: controllerStatus },
+      { sequence: 2, spanId: 's1', parentSpanId: 'c0', component: 'SqlClient', type: 'Database', status: commandStatus },
+    ],
+  };
+}
+
+test('checkClientAbortedCommand_WhenTheStepAndTheTraceAreCancelled_Accepts', () => {
+  assert.doesNotThrow(() => checkClientAbortedCommand(abortedDetail('Cancelled'), { status: 'Cancelled' }, 'sqlserver'));
+});
+
+test('checkClientAbortedCommand_WhenTheCommandStepEndedAsError_Fails', () => {
+  assert.throws(() => checkClientAbortedCommand(abortedDetail('Error'), { status: 'Cancelled' }, 'sqlserver'), /is Error, expected Cancelled/);
+});
+
+test('checkClientAbortedCommand_WhenTheTraceEndedAsError_Fails', () => {
+  assert.throws(() => checkClientAbortedCommand(abortedDetail('Cancelled'), { status: 'Error' }, 'sqlserver'), /trace is Error, expected Cancelled/);
+});
+
