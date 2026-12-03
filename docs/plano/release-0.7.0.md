@@ -25,13 +25,32 @@ confirmação de quem pediu.
 
 **O registro dos portões (02/12/2026),** pelo relato da auditoria:
 
-- **Passaram o 1, o 2, o 3, o 4, o 7, o 8 e o 9** (D-359 e D-360). O 1: as Fases 72 (D-326), 73 (D-348), 74 (D-354), 75
+- **Passaram o 1, o 2, o 3, o 4, o 5, o 7, o 8 e o 9** (D-359, D-360 e D-361). O 1: as Fases 72 (D-326), 73 (D-348), 74 (D-354), 75
   (D-358) e 76 (D-338, no site) estão fechadas. O 2: o anexo cobre as 23 PRs de código desde o back-merge da `0.6.0`
   (`a35ebb7`), conferidas por first-parent. O 3: o núcleo fixo, com o `0.7.0-audit.21` do `develop` em `bb4034d`. O 8: o
   custo fechou com a Fase 74, e a frase do site muda no passo 18. O 9: nenhum achado de segurança, então nenhum advisory.
-- **O 6 é da `EXECUTORA-RELEASE`, no corte.** Hoje o `bb4034d` está com todos os checks verdes (run `46990227418`), e o
+- **O 6 é da `EXECUTORA-RELEASE`, no corte.** A `EXECUTORA-RELEASE` é a `EXECUTORA-0.7.0` (D-272, D-361). Hoje o `bb4034d` está com todos os checks verdes (run `46990227418`), e o
   `d093fbd` também.
-- **O 5, o Trusted Publishing, espera o dono.**
+- **O 5, o Trusted Publishing:** o dono confirmou que a política do nuget.org continua apontando para este repositório e
+  para o `release.yml` (D-361).
+
+**A tag sai em 03/12/2026, com o dono presente,** e o `CHANGELOG.md` com `## [0.7.0] - 2026-12-03` (D-361). A
+`EXECUTORA-RELEASE` pode empurrar a `release/0.7.0` e abrir a PR para a `main` antes, e o merge e a tag ficam para o dia,
+com o dono (D-362). Do corte do
+`release/0.7.0` ao back-merge, nenhuma PR que mexa no `CHANGELOG.md` entra no `develop` (D-315). As de `docs/plano/` podem
+entrar. O texto da página de Release está aprovado pelo dono (D-362).
+
+**Em 03/12/2026 (D-363):** a #608 entrou na `main` às 08:56, squash `dae8c1d`. O CI da `main` passou, e o Dependabot aceitou
+a configuração nova (passo 9). A tag espera a conferência de coerência das docs e a PR que a corrige (passos 10 e 11).
+A #610, a PR de docs, entrou na `main` com o squash `dc87f79`. Depois, o dono decidiu que "o que agrega valor entra na
+0.7.0" (D-364), e os itens 84, 85 e 87 do roadmap, de texto, entram pela #612 (`release/0.7.0-docs-2`). A #612 entrou na
+`main` com o squash `0e071d6`. A Planejadora sincronizou o board da Miro com ele em 03/12/2026, nos dois idiomas, conferido
+com um print sem login de cada um.
+
+**O passo 10 e o 11 (03/12/2026):** a auditoria conferiu o board com prints sem login dos quatro quadros, a 1920x1300. Os
+fluxogramas em inglês e em português batem com as 22 setas do Mermaid em `0e071d6`. Os seis textos que citam o commit dizem
+`0e071d6`, e o diff do `docs/architecture.md` entre o subtítulo e o release é zero. A tag `v0.7.0`, anotada, saiu sobre o
+`0e071d6` às 13:52 UTC, com a confirmação do dono. O `release.yml` é o run `47120306286`.
 
 ## O roteiro do núcleo fixo (portão 3, D-343)
 
@@ -199,18 +218,38 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
 
 8. A PR roda os checks. A `main` exige os 8 desde a `0.6.0` (D-261, D-262 e D-270). Se o teste instável conhecido falhar no
    `build-test` do windows (item 11 do roadmap), reexecuta-se o job. Merge em squash, com o título `0.7.0` ou em Conventional
-   Commits (`pr-lint.yml`).
+   Commits (`pr-lint.yml`). **O merge só depois de o dono ver o conteúdo da PR e dar o ok** (D-363). Uma pergunta de status
+   não é o ok, e a exceção do D-109 não vale para a `main`. A regra nasceu da #608, que entrou antes de o dono ver o que
+   entrava.
 9. **O `dependabot.yml` passa a valer.** O Dependabot lê a `main`, então o `NetApiFlow*` no `ignore` (item 70, Fase 72) só vale
    depois deste merge. Conferir que a configuração foi aceita. A partir daqui, a nota do `dependencies.md` sobre fechar à mão
    a PR que suba o `NetApiFlow` do `Fase59DesempenhoVerification` deixa de ser necessária, e a Planejadora a tira.
 
 ### C. A tag e o `release.yml`
 
-10. **Antes da tag, o board da Miro** (D-328, `.claude/rules/board-miro.md`): o `git diff` do `docs/architecture.md` entre o
-    commit do subtítulo do board e o commit do release, sem mudança nos blocos Mermaid nem na seção "Components", e um print
-    de cada idioma sem login. A 73.3 muda a sequência, e a Planejadora sincroniza o board depois do merge dela. Se o diff
-    mostrar mudança depois do subtítulo, a tag espera a sincronização.
-11. Confirmação explícita do dono, e a tag `v0.7.0` no commit do squash em `main`. A tag dispara o `release.yml`.
+10. **Antes da tag, duas conferências.**
+    - **A coerência das docs com a `0.7.0`** (D-363), decisão do dono: o README em inglês e em português, os READMEs dos
+      pacotes, o `docs/architecture.md`, o `docs/benchmarks/0.7.0.md` e o site, lidos contra a seção `[0.7.0]` do
+      `CHANGELOG.md`, frase a frase nos trechos sobre o que mudou. A auditoria a fez em 03/12/2026, com a `main` em
+      `dae8c1d`. No README, quatro pontos: o passo de banco que o cliente cancela fica `Error` com o SqlClient direto,
+      porque o driver avisa com `SqlException` (medido com SQL Server real, nos drivers `5.2.2` e `6.1.8`), e o README diz
+      `Cancelled`; a lista do que vira `Cancelled` está incompleta; falta o `503` do storage sem tabelas; e "never drawn
+      with steps of a later execution" deixou de valer com a escolha da referência. Mais os números da seção de
+      desempenho, os códigos internos do plano no `docs/benchmarks/0.7.0.md` e o "more than twice" contra o exemplo com 3
+      no README do `NetApiFlow.Testing`. A `EXECUTORA-RELEASE` corrige numa PR de docs, `release/0.7.0-docs`, para a
+      `main`. A auditoria a revisa e mostra o diff ao dono, e faz o merge com o ok dele. A #610 entrou com o squash
+      `dc87f79`, com o item 86 do roadmap (o `503` nos READMEs dos storages, D-363). Os itens 84, 85 e 87, de texto, entram
+      por uma segunda PR, a #612, por decisão do dono (D-364). O 83, de código, fica para a `0.8.0`. O site corrige o dele no
+      passo 18.
+    - **O board da Miro** (D-328, `.claude/rules/board-miro.md`): o `git diff` do `docs/architecture.md` entre o commit do
+      subtítulo do board e o commit do release, sem mudança nos blocos Mermaid nem na seção "Components", e um print de
+      cada idioma sem login. A 73.3 muda a sequência, e a Planejadora sincroniza o board depois do merge dela. Se o diff
+      mostrar mudança depois do subtítulo, a tag espera a sincronização. **A #612 muda o fluxograma** (item 84: o SqlClient
+      ganha caminho próprio, por `DiagnosticListener` ao `SqlClientCommandListener`), então o board está afetado. Depois
+      do merge dela, a Planejadora sincroniza os quadros do fluxograma nos dois idiomas, com o squash da #612 na `main` no
+      subtítulo, e a auditoria tira os prints sem login. A tag espera os dois (D-364).
+11. Confirmação explícita do dono, e a tag `v0.7.0` no `0e071d6`, o squash da #612 na `main` (D-364). Não no `dc87f79` da
+    #610, nem no `dae8c1d` da #608. A tag dispara o `release.yml`.
 12. **Acompanhar o `release.yml`.** O que mudou desde a `v0.6.0`: o job `real-package`, que é `needs` da publicação, sobe
     PostgreSQL 16 e SQL Server 2022 como serviços (item 56, Fase 72), e a suíte roda também o
     `NetApiFlow.Npgsql8.IntegrationTests` (item 55), nos dois runtimes. **Onde falhar é seguro:** tudo até o push para o
@@ -245,15 +284,16 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
       passed because nothing was recorded, such as `ShouldNeverCall`, `ShouldCallAtMost` or `ShouldHaveNoErrors`, can fail
       now, and that failure is real."; e o storage sem tabelas, que responde `503` e não mais `500` (item 40, #589);
     - depois, a seção `[0.7.0]` do `CHANGELOG.md`.
-    **O texto de abertura passa pelo dono antes de publicar.** Sem advisory, a página sai logo depois do passo 16.
-    **Rascunho do parágrafo de abertura, para o dono aprovar** (D-342). Cada frase depende de a tarefa dela entrar, e a
-    Planejadora o reescreve se uma fase mudar:
+    **O dono aprovou a abertura e as 8 linhas do "check these first" em 02/12/2026** (D-362), como estão abaixo, que é o texto
+    do `develop` em `61cac10`. Em 03/12/2026, ele aprovou na abertura a exceção do SqlClient direto (D-363), que o resto da
+    frase do cancelamento não cobria. Sem advisory, a página sai logo depois do passo 16.
+    **O parágrafo de abertura, aprovado** (D-342, D-362 e D-363):
 
     > NetApiFlow 0.7.0 changes no public API. It makes the flow you see match what the request did. A request answered by
     > an exception handler or a status code page keeps its own route, and an exception that nothing handles in Production
     > is recorded with the status the client gets. A request that no endpoint matches shows up live as soon as routing
-    > fails, and a step the client cancels is shown as cancelled, not as an error. Steps are now recorded even when the app
-    > clears its logging providers. The cost of tracing was measured again with the steps recorded, which the 0.6.0
+    > fails, and a step the client cancels is shown as cancelled, not as an error, except a command sent straight through
+    > SqlClient. Steps are now recorded even when the app clears its logging providers. The cost of tracing was measured again with the steps recorded, which the 0.6.0
     > numbers left out. The dashboard says when the storage has no tables yet, instead of failing on every query, and it
     > shows which run the steps that did not execute were compared with. You can choose another run to compare with.
     > More of it works with the keyboard: the arrow keys in a group of options, a link that skips to the
@@ -264,8 +304,8 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
     frase. O plural (72, #586) é uma correção de texto que o `CHANGELOG` já diz. A demo nova (49, #590) chega a quem lê pelo
     site, no passo 18, e não pelo pacote.
 
-    **RASCUNHO da lista "check these first", em inglês, no tom da página da `v0.6.0`.** Pedido da auditoria, para o dono
-    aprovar junto com a abertura. Cada linha diz o que mudou e o que a pessoa faz. A do custo ficou
+    **A lista "check these first", em inglês, no tom da página da `v0.6.0`, aprovada pelo dono** (D-362). Pedido da
+    auditoria. Cada linha diz o que mudou e o que a pessoa faz. A do custo ficou
     definitiva com a #576 (`0c9dc8a`), a #581 e a #583, com os números do README (D-352). A da 73.7 ficou definitiva com a #571 (`fe0eca2`), e diz também que nada
     muda para quem mantém o log ou usa o OpenTelemetry (pedido da auditoria, 01/12/2026). A da 73.6 ficou definitiva com a
     #575 (`7d0d58f`), com o passo manual sem `MarkError`, que continua `Success`. A frase do stream ("It is sent on the stream
@@ -326,16 +366,18 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
 18. **O site, no mesmo dia,** numa PR no `netapiflow-site` que a Executora escreve, como na Fase 76, e a auditoria mergeia
     (D-350). O passo da Fase 76 roda verde contra a `0.7.0`
     recém-publicada. O texto do custo muda, porque a #576 mudou a frase do README (D-334, D-352). A demo do site é refeita das fixtures
-    da tag, que a 75.3 mudou, como na Tarefa 62.4.
+    da tag, que a 75.3 mudou, como na Tarefa 62.4. A conferência do D-363 achou mais três pontos no site: o custo "medido na
+    0.6.0", o "Tempo esgotado" entre os estados de etapa e o SqlClient, que falta no cartão de interoperabilidade.
 19. O back-merge: PR de `main` para `develop`, com **"Create a merge commit"**, nunca squash (passo 12 da skill). O conflito
-    nas linhas do título do `CHANGELOG.md` se resolve ficando com a versão da `main` (D-316).
+    nas linhas do título do `CHANGELOG.md` se resolve ficando com a versão da `main` (D-316). O back-merge leva ao `develop`
+    também as duas PRs de docs do passo 10, a #610 e a #612 (D-363 e D-364).
 20. **A PR de `chore/*` no `develop`, só depois da publicação e do back-merge (D-260),** e só depois do passo 15, porque o
     nuget.org demora a indexar: `previous-published-version.txt` para `0.7.0` e `expected-differences.json` para `[]`. Nada
     a mover do `PublicAPI.Unshipped.txt` para o `Shipped` se ele seguir só com `#nullable enable` na tag (D-265), e nenhum
     `CompatibilitySuppressions.xml` a apagar.
     **Entre o corte do `release/0.7.0` e o back-merge, nenhuma PR que mexa no `CHANGELOG.md` entra no `develop`** (D-315).
-21. A Planejadora registra o release (o README do plano e o `decisoes.md`), tira a nota do `dependencies.md` do passo 9 e abre a
-    versão seguinte, a da API (grupo B, com o ADR-0029).
+21. A Planejadora registra o release (o README do plano e o `decisoes.md`) e abre a versão seguinte, a da API (grupo B, com o
+    ADR-0029). A nota do `dependencies.md` do passo 9 já saiu em 03/12/2026, logo depois do merge da #608 (D-363).
 
 ## O que a Planejadora não conferiu
 

@@ -72,6 +72,11 @@ Planejadora e a Executora continuam sem executar nenhuma delas, e abrem a PR e p
 produto (escopo, posicionamento, datas) fica com o dono, e uma decisão explícita dele vale acima da
 auditoria. Os passos de código do `/release` ficam com uma `EXECUTORA-RELEASE`, que abre as PRs e para (D-272).
 
+**Uma PR para a `main` só se mergeia depois de o dono ver o conteúdo e dar o ok (D-363).** Vale para o `release/*`, o
+`hotfix/*` e uma PR de docs do release. A auditoria mostra ao dono o que entra, e uma pergunta de status dele não é o ok. A
+exceção do D-109, abaixo, não vale para a `main`, nem numa PR só de `.md`. A regra nasceu em 03/12/2026, quando a #608
+entrou na `main` antes de o dono ver o que entrava.
+
 ### Exceção: PR só de documentação (D-109, critério ajustado pela D-154)
 
 O critério é **nenhum arquivo de código no diff**, não o diretório onde o arquivo mora: um `.md`
