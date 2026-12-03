@@ -1157,3 +1157,19 @@ Autorização vale para as quinze rotas acima, sem exceção (ADR-0006): fora de
 `IHostEnvironment.IsDevelopment()`, sem `RequireAuthorization` nem
 `IDashboardAuthorizationFilter` configurado, toda rota responde `404`. Com um dos dois
 configurado e o usuário sem a claim exigida, `403` (risco R-09, mitigação na Fase 5).
+
+---
+
+## 4. A folha da API da `0.8.0`
+
+Rascunho. Cada linha nasce de um relatório da Executora, comentado na PR que abre esta seção, e só vira contrato depois da decisão da Planejadora. Cada membro novo, renomeado, depreciado ou removido segue o ADR-0029: o nome novo entra ao lado, o antigo ganha `[Obsolete]` com mensagem que cita o substituto e a `0.9.0`, e sai na `0.9.0`.
+
+| Tarefa | Itens | Membro ou contrato | Caminho do ADR-0029 | Linha do `PublicAPI.Unshipped.txt` | Estado |
+|---|---|---|---|---|---|
+| 78.0 | 32, 42, 33 | A preencher | | | Sem relatório |
+| 78.1 | 57, 58 | A preencher | | | Sem relatório |
+| 78.2 | 41, 31, 23 | A preencher | | | Sem relatório |
+| 78.3 | 34, 36, 59 | A preencher | | | Sem relatório |
+| 78.4 | 37, 38, 76 | A preencher | | | Sem relatório |
+| 78.5 | 88 | A preencher | | | Sem relatório |
+| 78.6 | 89 | A preencher | | | Sem relatório |
