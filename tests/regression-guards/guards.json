@@ -2907,5 +2907,16 @@
       "test": "FlowPageComponent choosing another run to compare the not executed steps with opens the reference run with no choice of its own in the URL"
     },
     "job": "build-test"
+  },
+  {
+    "id": "77-7-aborted-trace-behind-exception-page",
+    "defect": "The trace of a request the client aborts ended as Success when an exception page or handler swallowed the cancellation",
+    "fixedIn": "#621",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.CancellationClassificationIntegrationTests.ClientDisconnectingMidRequest_WhenAnExceptionPageOrHandlerRunsFirst_CompletesTraceAsCancelled"
+    },
+    "job": "build-test"
   }
 ]

@@ -91,6 +91,18 @@ public readonly struct FlowStep : IDisposable
         _activity.SetStatus(ActivityStatusCode.Error);
     }
 
+    internal void MarkCancelledByTheClient()
+    {
+        if (_activity is null)
+        {
+            return;
+        }
+
+        _activity.SetTag(FlowTagNames.ErrorIsCancellation, bool.TrueString);
+        _activity.SetTag(FlowTagNames.ErrorOrigin, bool.TrueString);
+        _activity.SetStatus(ActivityStatusCode.Error);
+    }
+
     internal void MarkFailedWithoutException()
     {
         if (_activity is null)
