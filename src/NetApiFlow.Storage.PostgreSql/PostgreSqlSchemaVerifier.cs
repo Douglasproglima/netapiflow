@@ -103,10 +103,12 @@ internal static partial class PostgreSqlSchemaVerifier
 
     private static partial class Log
     {
-        [LoggerMessage(Level = LogLevel.Error, Message = "NetApiFlow.Storage.PostgreSql: AutoCreateSchema is off and the schema could not be checked.")]
+        [LoggerMessage(EventId = 1104412306, EventName = "CheckFailed", Level = LogLevel.Error, Message = "NetApiFlow.Storage.PostgreSql: AutoCreateSchema is off and the schema could not be checked.")]
         public static partial void CheckFailed(ILogger logger, Exception exception);
 
         [LoggerMessage(
+            EventId = 321449974,
+            EventName = "SchemaMissing",
             Level = LogLevel.Error,
             Message = "NetApiFlow.Storage.PostgreSql: AutoCreateSchema is off and the database is missing {Missing}. Nothing was created or changed. Run schema.sql ({ScriptUrl}) against this database: it creates and upgrades the tables and is safe to run again.")]
         public static partial void SchemaMissing(ILogger logger, string missing, string scriptUrl);

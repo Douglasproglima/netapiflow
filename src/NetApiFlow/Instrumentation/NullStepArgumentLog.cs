@@ -56,16 +56,22 @@ internal sealed partial class NullStepArgumentLog
     private static partial class Log
     {
         [LoggerMessage(
+            EventId = 1153016751,
+            EventName = "NullStepArgument",
             Level = LogLevel.Warning,
             Message = "NetApiFlow: Flow.Step was called with a null component or operation, so that step is not recorded. The request was not affected. This is logged at most once every 30 seconds.")]
         public static partial void NullStepArgument(ILogger logger);
 
         [LoggerMessage(
+            EventId = 1789498507,
+            EventName = "NullTagArgument",
             Level = LogLevel.Warning,
             Message = "NetApiFlow: FlowStep.Tag was called with a null key or value, so that tag is not recorded. The request was not affected. This is logged at most once every 30 seconds.")]
         public static partial void NullTagArgument(ILogger logger);
 
         [LoggerMessage(
+            EventId = 327040269,
+            EventName = "NullErrorArgument",
             Level = LogLevel.Warning,
             Message = "NetApiFlow: FlowStep.MarkError was called with a null exception, so no error is recorded on that step. The request was not affected. This is logged at most once every 30 seconds.")]
         public static partial void NullErrorArgument(ILogger logger);

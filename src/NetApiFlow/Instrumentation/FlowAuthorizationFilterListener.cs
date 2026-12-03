@@ -163,7 +163,7 @@ internal sealed partial class FlowAuthorizationFilterListener
 
     private static partial class Log
     {
-        [LoggerMessage(Level = LogLevel.Warning, Message = "NetApiFlow: pre-pipeline event processing failed for {DiagnosticEvent}")]
+        [LoggerMessage(EventId = 1506321729, EventName = "EventProcessingFailed", Level = LogLevel.Warning, Message = "NetApiFlow: pre-pipeline event processing failed for {DiagnosticEvent}")]
         public static partial void EventProcessingFailed(ILogger logger, string diagnosticEvent, Exception exception);
     }
 }

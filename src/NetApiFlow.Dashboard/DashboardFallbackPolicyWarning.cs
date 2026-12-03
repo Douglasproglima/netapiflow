@@ -61,11 +61,13 @@ internal sealed partial class DashboardFallbackPolicyWarning(
     private static partial class Log
     {
         [LoggerMessage(
+            EventId = 1166760198,
+            EventName = "DashboardWouldBeChallenged",
             Level = LogLevel.Warning,
             Message = "NetApiFlow.Dashboard: the application has an authorization FallbackPolicy and the dashboard routes under {BasePath} carry neither AllowAnonymous() nor RequireAuthorization(), so the authorization middleware answers with the challenge of the application's authentication scheme instead of serving the dashboard. In Development, chain AllowAnonymous() on MapNetApiFlowDashboard(). Outside Development, chain RequireAuthorization(\"YourPolicy\") alone, or chain AllowAnonymous() and register an IFlowAccessFilter. Chaining AllowAnonymous() together with RequireAuthorization() authorizes nothing.")]
         public static partial void DashboardWouldBeChallenged(ILogger logger, string basePath);
 
-        [LoggerMessage(Level = LogLevel.Debug, Message = "NetApiFlow.Dashboard: the check for the authorization FallbackPolicy failed and was skipped.")]
+        [LoggerMessage(EventId = 1104412306, EventName = "CheckFailed", Level = LogLevel.Debug, Message = "NetApiFlow.Dashboard: the check for the authorization FallbackPolicy failed and was skipped.")]
         public static partial void CheckFailed(ILogger logger, Exception exception);
     }
 }
