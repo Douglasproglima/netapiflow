@@ -122,6 +122,73 @@ public class ReExecutionTracingTests
     }
 
     [Fact]
+    public async Task ExceptionHandlerReExecution_AfterAnEndpointThrew_RecordsTheRouteOfTheOriginalRequest()
+    {
+        await using var app = await PathBaseApp.StartAsync(new PathBaseSetup
+        {
+            BeforeRouting = builder => builder.UseExceptionHandler("/error"),
+            Map = endpoints =>
+            {
+                endpoints.MapGet("/boom", () => Task.FromException<string>(new InvalidOperationException("The endpoint failed.")));
+                endpoints.MapGet("/error", () => "error page");
+            },
+        });
+
+        var response = await app.GetAsync("/boom");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+        var stored = (await app.StoredAsync(response)).Trace;
+        stored.RouteTemplate.ShouldBe("/boom");
+        stored.Status.ShouldBe(FlowStatus.Error);
+        stored.HttpStatus.ShouldBe(500);
+        (await app.RoutesInTheStoreAsync()).ShouldBe(["/boom", "/control"]);
+    }
+
+    [Fact]
+    public async Task ExceptionHandlerReExecution_AfterAFailureBeforeRouting_RecordsTheRequestAsUnmatched()
+    {
+        await using var app = await PathBaseApp.StartAsync(WithExceptionHandler(_ => { }));
+
+        var response = await app.GetAsync("/crash");
+
+        (await app.StoredAsync(response)).Trace.RouteTemplate.ShouldBe("(unmatched)");
+    }
+
+    [Fact]
+    public async Task StatusCodePageReExecution_AfterAnEndpointAnswered404_RecordsTheRouteOfTheOriginalRequest()
+    {
+        await using var app = await PathBaseApp.StartAsync(new PathBaseSetup
+        {
+            BeforeRouting = builder => builder.UseStatusCodePagesWithReExecute("/error/{0}"),
+            Map = endpoints =>
+            {
+                endpoints.MapGet("/orders/{id:int}", () => Results.NotFound());
+                endpoints.MapGet("/error/{code}", (string code) => $"error {code}");
+            },
+        });
+
+        var response = await app.GetAsync("/orders/42");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var stored = (await app.StoredAsync(response)).Trace;
+        stored.RouteTemplate.ShouldBe("/orders/{id:int}");
+        stored.HttpStatus.ShouldBe(404);
+    }
+
+    [Fact]
+    public async Task StatusCodePageReExecution_ForAUrlNoEndpointMatches_RecordsTheRequestAsUnmatched()
+    {
+        await using var app = await PathBaseApp.StartAsync(WithStatusCodePages(_ => { }));
+
+        var response = await app.GetAsync("/missing");
+
+        var stored = (await app.StoredAsync(response)).Trace;
+        stored.RouteTemplate.ShouldBe("(unmatched)");
+        stored.HttpStatus.ShouldBe(404);
+        (await app.RoutesInTheStoreAsync()).ShouldBe(["(unmatched)", "/control"]);
+    }
+
+    [Fact]
     public async Task ExceptionHandlerReExecution_AfterAnEndpointExcludedByItsPathFailed_LeavesNoTrace()
     {
         await using var app = await PathBaseApp.StartAsync(new PathBaseSetup

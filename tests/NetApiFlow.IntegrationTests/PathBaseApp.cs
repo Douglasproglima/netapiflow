@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Primitives;
 using NetApiFlow.Dashboard;
 using NetApiFlow.Dashboard.Endpoints;
@@ -28,7 +29,11 @@ internal sealed record PathBaseSetup
 
     public Action<IApplicationBuilder>? BeforeRouting { get; init; }
 
+    public Action<IApplicationBuilder>? AfterRouting { get; init; }
+
     public Action<IEndpointRouteBuilder>? Map { get; init; }
+
+    public bool SilentLogging { get; init; }
 
     public bool Dashboard { get; init; }
 
@@ -74,6 +79,13 @@ internal sealed class PathBaseApp : IAsyncDisposable
     public static async Task<PathBaseApp> StartAsync(PathBaseSetup setup)
     {
         var host = await Host.CreateDefaultBuilder()
+            .ConfigureLogging(logging =>
+            {
+                if (setup.SilentLogging)
+                {
+                    logging.ClearProviders();
+                }
+            })
             .ConfigureWebHost(webBuilder =>
             {
                 webBuilder.UseTestServer();
@@ -117,6 +129,7 @@ internal sealed class PathBaseApp : IAsyncDisposable
                     }
 
                     app.UseRouting();
+                    setup.AfterRouting?.Invoke(app);
                     app.UseEndpoints(endpoints =>
                     {
                         endpoints.MapGet(ControlRoute, () => "control");

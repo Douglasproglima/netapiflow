@@ -1,3 +1,4 @@
+import { RadioGroupKeyboardDirective } from '../../shared/radio-group-keyboard.directive';
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, firstValueFrom, of, switchMap } from 'rxjs';
@@ -90,7 +91,7 @@ function inlineComputedPresentation(live: Element, cloned: Element): void {
   selector: 'app-architecture',
   templateUrl: './architecture.component.html',
   styleUrl: './architecture.component.scss',
-  imports: [TranslatePipe, FlowGraphComponent],
+  imports: [RadioGroupKeyboardDirective, TranslatePipe, FlowGraphComponent],
 })
 export class ArchitectureComponent {
   private readonly api = inject(ApiService);
@@ -107,6 +108,12 @@ export class ArchitectureComponent {
   readonly map = signal<ArchitectureMap | null>(null);
   readonly tailSamplingEnabled = signal(false);
   readonly successSampleRate = signal(0);
+
+  readonly totalExecutionsKey = computed<TranslationKey>(() =>
+    this.map()?.totalExecutions === 1
+      ? 'architecture.totalExecutions.one'
+      : 'architecture.totalExecutions.many',
+  );
 
   readonly tailSamplingRateLabel = computed(() => `${Math.round(this.successSampleRate() * 100)}%`);
 

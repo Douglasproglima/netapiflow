@@ -21,7 +21,7 @@ internal static class GetTraceTool
         ITraceStore store,
         CancellationToken cancellationToken = default)
     {
-        var detail = await store.GetAsync(traceId, cancellationToken);
+        var detail = await StorageSchemaMissing.ReadAsync(() => store.GetAsync(traceId, cancellationToken));
 
         return detail is null
             ? new TraceLookupResult { Found = false, Message = $"No trace found with id '{traceId}'." }

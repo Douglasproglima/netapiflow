@@ -54,7 +54,8 @@ public sealed class PostgreSqlSchemaScriptTests(PostgreSqlContainerFixture fixtu
         var tablePrefix = NewPrefix("e");
         var stores = BuildStores(tablePrefix, autoCreateSchema: false);
 
-        await Should.ThrowAsync<PostgresException>(async () => await stores.Traces.GetAsync("x", CancellationToken.None));
+        var failure = await Should.ThrowAsync<TraceStoreSchemaMissingException>(async () => await stores.Traces.GetAsync("x", CancellationToken.None));
+        failure.InnerException.ShouldBeOfType<PostgresException>();
 
         (await CountTablesAsync(tablePrefix)).ShouldBe(0);
         stores.Logs.Lines.ShouldContain(line =>

@@ -372,6 +372,7 @@
             <div
               class="flow-workspace__speed"
               role="radiogroup"
+              appRadioGroup
               [attr.aria-label]="'replay.speedAria' | t"
             >
               @for (speed of replaySpeeds; track speed) {
@@ -400,6 +401,12 @@
         [selectedSpan]="selectedSpanDetail()"
         [slowThresholdMicros]="slowThresholdMicros() ?? 0"
         [notExecutedCount]="notExecutedCount()"
+        [notExecutedReference]="notExecutedReference()"
+        [referenceCandidates]="referenceCandidates()"
+        [referenceNotice]="referenceNotice()"
+        (candidatesRequested)="loadReferenceCandidates()"
+        (referenceChosen)="chooseReference($event)"
+        (referenceReset)="resetReference()"
         (backToSummary)="backToSummary()"
         (jumpToSpan)="onNodeSelected($event)"
       />

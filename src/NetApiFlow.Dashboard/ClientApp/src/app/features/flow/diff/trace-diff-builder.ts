@@ -76,6 +76,10 @@ function aggregatedState(spans: FlowSpan[], slowThresholdMicros: number): NodeVi
     return 'running';
   }
 
+  if (spans.some((span) => span.status === 'Cancelled')) {
+    return 'cancelled';
+  }
+
   return stateFromSpanStatus('Success', aggregatedDuration(spans), slowThresholdMicros);
 }
 

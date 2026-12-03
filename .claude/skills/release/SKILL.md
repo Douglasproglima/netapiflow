@@ -4,7 +4,7 @@ description: Calcula a próxima versão SemVer, abre release/<versao> a partir d
 argument-hint: "[major|minor|patch]"
 ---
 
-Para a `0.6.0`, a checklist passo a passo, com os portões e a conferência do `release.yml`, está em `docs/plano/release-0.6.0.md`.
+Para a `0.6.0`, a checklist passo a passo, com os portões e a conferência do `release.yml`, está em `docs/plano/release-0.6.0.md`. Para a `0.7.0`, em `docs/plano/release-0.7.0.md` (D-337).
 
 Prepare a release: $ARGUMENTS (padrão: `minor`, a menos que haja breaking change na API pública
 listada em `docs/plano/contratos.md` desde a última release, caso em que é `major`, mas
@@ -18,6 +18,7 @@ em `src/*/PublicAPI.*.txt`, que a Planejadora não escreve.
 
 0. **Para a `0.6.0`:** confirme com a `AUDITORIA` que a auditoria de base está fechada
    (`.claude/rules/planning.md`, D-205). Sem esse fechamento, pare e relate. A Tarefa 62.4 (o site conferido contra os pacotes `0.6.0` e atualizado no mesmo dia) é **depois da publicação**: confirme só que ela está pronta para o dia.
+   **Para as minors seguintes (D-318):** confirme com a `AUDITORIA` as matrizes atualizadas, o núcleo fixo refeito com o pacote real e, se a minor mudou a API pública (uma linha nova ou removida no `PublicAPI.Shipped.txt` ou no `PublicAPI.Unshipped.txt` já conta) ou é a `1.0`, o inventário completo (`.claude/rules/planning.md`).
 1. Rode `git status` em `develop`. Working tree precisa estar limpo.
 2. Leia `CHANGELOG.md`, seção `[Unreleased]`, e `docs/plano/README.md` para confirmar quais fases
    foram concluídas desde a última tag (`git tag --sort=-v:refname | head -1`).
@@ -67,7 +68,10 @@ em `src/*/PublicAPI.*.txt`, que a Planejadora não escreve.
 10. Depois do merge em `main` (squash): **só na `0.6.0`, a `AUDITORIA` torna `real-package / real-package`, `real-package /
     comparison` e `built-demo` checks obrigatórios na `main`** (D-261, D-262, D-270). Os três já são obrigatórios no `develop`. A
     `main` ficou de fora até aqui de propósito: o `ci.yml` dela ainda é o antigo, sem os jobs, e um `hotfix/*` nasce da `main` e
-    nunca produziria os checks, então torná-los obrigatórios antes travaria qualquer `0.5.x`. A configuração é da auditoria, com a autorização do dono. Depois disso,
+    nunca produziria os checks, então torná-los obrigatórios antes travaria qualquer `0.5.x`. A configuração é da auditoria, com a autorização do dono. **Antes da tag, a `AUDITORIA` confere o board da Miro
+    (D-328, `.claude/rules/board-miro.md`):** o `git diff` do `docs/architecture.md` entre o commit do subtítulo do board e o
+    commit do release, sem mudança nos blocos Mermaid nem na seção "Components", e um print de cada idioma num navegador sem
+    login, com os nós e as setas comparados com o Mermaid. Se falhar, a tag espera a Planejadora sincronizar o board. Depois disso,
     criar a tag `v<versao>` (**só com confirmação explícita**),
     que dispara `release.yml` (Trusted Publishing, sem API key guardada). Confirme antes de criar
     a tag que a política de Trusted Publishing já foi configurada no nuget.org (tarefa 7.7 em
@@ -80,11 +84,11 @@ em `src/*/PublicAPI.*.txt`, que a Planejadora não escreve.
     tag existe e o nuget.org recebe o pacote, mas `gh release list` continua mostrando a versão
     anterior como "Latest" (achado real, v0.2.0 e v0.3.0 ficaram sem Release por duas rodadas
     seguidas). Criar com `gh release create v<versao> --title v<versao> --notes-file <corpo>`,
-    corpo sendo a seção `[<versao>]` que acabou de sair de `CHANGELOG.md`.
+    corpo sendo a seção `[<versao>]` que acabou de sair de `CHANGELOG.md`. Se a versão tem advisory, **publique os advisories antes** e crie a página depois, para o corpo já ter os números como link (D-316).
 12. Depois da tag: merge de `main` de volta em `develop`. `main` e `develop` têm proteção de
     branch (push direto é rejeitado pelo próprio GitHub), então isso sempre é PR, nunca
     fast-forward direto. Mergear com "Create a merge commit" (nunca squash), senão a PR perde o
-    vínculo de ancestralidade que o merge deveria estabelecer.
+    vínculo de ancestralidade que o merge deveria estabelecer. O back-merge conflita nas linhas do título do `CHANGELOG.md` (`[Unreleased]` e `[<versao>]`): resolva ficando com a versão da `main` (D-316).
 13. **Depois da publicação e do back-merge, nunca antes da tag (D-260),** num PR de `chore/*` no `develop`: apontar
     `tests/real-package/previous-published-version.txt` para a versão nova e esvaziar `tests/real-package/expected-differences.json`
     (`[]`). A tag publica com a lista cheia, porque o job `comparison` roda na tag e faz parte do `needs` da publicação: esvaziar

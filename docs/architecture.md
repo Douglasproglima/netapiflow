@@ -4,30 +4,116 @@ NetApiFlow instruments a request once, at the ASP.NET Core middleware pipeline, 
 result out to two independent consumers: a persistent store and a live SSE stream. Neither
 consumer blocks the request thread.
 
+Solid arrows run while the request is in flight or right after it. Dashed arrows are readers that only
+exist when the optional package is installed.
+
 ```mermaid
 flowchart TD
-    User[User's API] --> MW[NetApiFlowMiddleware]
-    MW --> AL[FlowActivityListener]
-    MW --> REC[FlowRecorder]
-    STEPS[Steps: NetApiFlow.Step, MediatR behavior,<br/>EF Core interceptor] --> AL
-    DRV[Native sources: HttpClient · Npgsql<br/>SqlClient listener] --> AL
-    AL --> REC
-    REC -- TraceReadyForPersistence --> PW[PersistenceWriter<br/>Channel + BackgroundService]
-    REC -- IFlowEventListener --> EP[Event Publisher]
-    EP --> SSE[SSE: GET /flow/api/stream]
-    PW --> STORE[(ITraceStore<br/>in-memory · PostgreSQL · SQL Server)]
-    STORE --> DASH[NetApiFlow.Dashboard<br/>REST /flow/api/* + embedded Angular UI]
+    USER("User's API<br/>incoming HTTP request") --> MW["NetApiFlowMiddleware<br/>reserves the trace"]
+    MW -- routing raises EndpointMatched --> EML["EndpointMatchedListener<br/>publishes it if the route is traced"]
+    MW -- routing reports a failed match --> RFL["RoutingFailureListener<br/>publishes it as (unmatched)"]
+    MW -- TryReserveTrace --> REC["FlowRecorder<br/>active and recently completed traces"]
+    EML -- PublishReserved --> REC
+    RFL -- PublishReserved --> REC
+    DRV["Native sources (ExternalSources)<br/>HttpClient, Npgsql, SqlClient"] -- Activity --> AL["FlowActivityListener<br/>samples each span"]
+    STEPS["Steps<br/>NetApiFlow.Step, MediatR behavior, EF Core interceptor"] -- Activity --> AL
+    AL -- TryAddSpan, CompleteSpan --> REC
+    STEPS -. ActivitySource NetApiFlow .-> OTEL("NetApiFlow.OpenTelemetry<br/>OTLP export")
+    REC -. recently completed buffer .-> TEST("NetApiFlow.Testing<br/>assertions in integration tests")
+    REC -- TraceReadyForPersistence --> PW["PersistenceWriter<br/>bounded Channel + BackgroundService"]
+    REC -- trace and span events --> EP["FlowEventPublisher<br/>BackgroundService"]
+    REC -. active traces .-> DASH("NetApiFlow.Dashboard<br/>REST + embedded Angular UI")
+    PW -- SaveAsync --> STORE[("ITraceStore<br/>in-memory, PostgreSQL, SQL Server")]
+    PW -- TraceSaved --> EP
+    EP --> SSE["SseBroadcaster<br/>GET /flow/api/stream"]
+    STORE --> MCP("NetApiFlow.Mcp<br/>read-only MCP tools")
+    STORE --> DASH
     SSE --> DASH
-    STORE --> MCP[NetApiFlow.Mcp<br/>read-only MCP tools]
-    AL -. ActivitySource NetApiFlow .-> OTEL[NetApiFlow.OpenTelemetry<br/>OTLP export]
-    REC -. recently completed trace .-> TEST[NetApiFlow.Testing<br/>assertions in integration tests]
 ```
+
+One traced request, step by step:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Client
+    participant MW as NetApiFlowMiddleware
+    participant EML as EndpointMatchedListener
+    participant RFL as RoutingFailureListener
+    participant Code as Your code<br/>(Step, MediatR, EF Core)
+    participant AL as FlowActivityListener
+    participant REC as FlowRecorder
+    participant PW as PersistenceWriter
+    participant Store as ITraceStore
+    participant EP as FlowEventPublisher
+    participant Dash as Dashboard (SSE)
+
+    Client->>MW: HTTP request
+    MW->>REC: TryReserveTrace(traceId)
+    Note over MW,REC: Reserved but not visible yet. Route is "(unmatched)"
+    alt routing matches an endpoint
+        MW->>EML: next(), routing raises EndpointMatched
+        opt RequestTracingDecider accepts the route
+            EML->>REC: PublishReserved(traceId, routeTemplate)
+            REC-->>EP: TraceStarted
+            Note over EML: For a Minimal API endpoint, it also opens the Endpoint step
+        end
+    else routing matches nothing
+        MW->>RFL: next(), routing reports match_status failure
+        opt the full path is traced
+            RFL->>REC: PublishReserved(traceId, "(unmatched)")
+            REC-->>EP: TraceStarted
+        end
+    end
+    MW->>Code: next() reaches the endpoint
+    loop each step
+        Code->>AL: StartActivity on source NetApiFlow
+        AL->>REC: Sample accepts, TryAddSpan
+        REC-->>EP: SpanStarted
+        Code->>AL: Activity stopped
+        AL->>REC: CompleteSpan
+        REC-->>EP: SpanCompleted or SpanFailed
+    end
+    Code-->>MW: response starts: OnStarting adds X-NetApiFlow-TraceId if EmitTraceIdHeader
+    Code-->>MW: returns or throws
+    Note over MW: finally block. Any instrumentation error is logged and swallowed
+    MW->>REC: CompleteTrace(httpStatus, status)
+    Note over MW,REC: Status is Success, Error (exception or 5xx), Cancelled or Timeout
+    REC-->>EP: TraceCompleted
+    REC-->>PW: TraceReadyForPersistence
+    Note over PW: Enqueue: tail sampling, then Channel.TryWrite (dropped if full)
+    MW-->>Client: response completes (exception rethrown unchanged)
+    Note over PW,Dash: Background services, off the request thread
+    PW->>Store: SaveAsync(trace, spans)
+    PW-->>EP: TraceSaved, published as TracePersisted
+    EP->>Dash: every event, through SseBroadcaster, GET /flow/api/stream
+```
+
+The same two diagrams are drawn on a [Miro board](https://miro.com/app/board/uXjVEIPM8uk=/), in English and
+Portuguese. The board is a read-only copy of the two diagrams in this file. Its subtitle names the `develop` commit
+it was drawn from. When the two disagree, this file is right.
 
 ## Components
 
-- **`NetApiFlowMiddleware`**: opens a `FlowTrace` per request via `FlowRecorder`, closes it when
-  the response finishes. Decides whether a route is traced via `IncludePaths`/`ExcludePaths`
-  (route glob matching).
+- **`NetApiFlowMiddleware`**: reserves a trace at the start of each request
+  (`FlowRecorder.TryReserveTrace`). A reserved trace is not visible yet. In its `finally` block it
+  publishes the trace with the route `(unmatched)` when routing reported neither a match nor a
+  failure (a terminal middleware that runs before an explicit `UseRouting`) and the full request
+  path is traced, releases a reservation that was never used, closes the steps left open, and
+  completes the trace with its status. `RequestTracingDecider` decides whether a request is traced,
+  from `IncludePaths`, `ExcludePaths` and the matched endpoint.
+- **`EndpointMatchedListener`**: observes the `Microsoft.AspNetCore.Routing.EndpointMatched` event
+  of the `"Microsoft.AspNetCore"` `DiagnosticListener`. When `RequestTracingDecider` accepts the
+  matched endpoint, it publishes the reserved trace with the route template (`PublishReserved`).
+  For a Minimal API endpoint, it also opens the `Endpoint` step.
+- **`RoutingFailureListener`**: a `MeterListener` on the `aspnetcore.routing.match_attempts`
+  instrument of the `"Microsoft.AspNetCore.Routing"` meter, and only on the instrument that the
+  `IMeterFactory` of its own host created. When the measurement says `match_status` is `failure`,
+  it finds the request through the `AsyncLocal` of `FlowTraceResolver` and publishes the reserved
+  trace as `(unmatched)` if the full path is traced, so a terminal middleware or a WebSocket shows
+  as running. A branch with its own `UseRouting` fails the routing of the app first, so the trace
+  is corrected to the template of the branch endpoint when it matches, or dropped from the
+  recorder, with none of its steps, when that endpoint is excluded.
 - **`FlowActivityListener`**: bridges `System.Diagnostics.Activity` into `FlowRecorder`. Every
   `NetApiFlow.Step(...)` call becomes an `Activity`; this listener is the only place that decides,
   per span, whether to record it (`ActivityListener.Sample`). It takes no OpenTelemetry SDK
@@ -39,9 +125,12 @@ flowchart TD
   source of truth both the dashboard's live view and the persistence path read from.
 - **`PersistenceWriter`**: a `BackgroundService` draining a bounded `Channel` of completed traces.
   Nothing calls `ITraceStore.SaveAsync` from the request thread, so persistence I/O never adds
-  request latency.
-- **Event Publisher** (`IFlowEventListener`, `SseBroadcaster`): turns the same completed-trace and
-  span events into the wire format served by `GET /flow/api/stream`.
+  request latency. After each save it raises `TraceSaved`.
+- **`FlowEventPublisher`**: a `BackgroundService`. It subscribes to the trace and span events of
+  `FlowRecorder` and to `PersistenceWriter.TraceSaved`, published as `TracePersisted`, and queues
+  each one as a `FlowEvent` for every `IFlowEventListener`. Each listener's queue holds at most
+  5000 events, and dropped events are counted. `SseBroadcaster` is the dashboard's listener and
+  serves `GET /flow/api/stream`.
 - **`ITraceStore`**: the one interface every storage package implements. Default is in-memory;
   `NetApiFlow.Storage.PostgreSql` and `NetApiFlow.Storage.SqlServer` persist the same shape via
   raw ADO.NET (see [ADR-0004](adr/0004-storages-ado-net-direto.md)).

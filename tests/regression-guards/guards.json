@@ -2338,5 +2338,574 @@
       "test": "NetApiFlow.Tests.Instrumentation.FlowActivityListenerDisposeTests.Dispose_CalledTwiceOnAnEnabledListener_DoesNotSilenceAnotherEnabledListener"
     },
     "job": "build-test"
+  },
+  {
+    "id": "72-fallback-policy-warning-challenge",
+    "defect": "The FallbackPolicy startup warning said the authorization middleware answers 401, but with cookie authentication it answers a 302 to the login page",
+    "fixedIn": "#541",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardFallbackPolicyWarningTests.Start_WithAFallbackPolicyAndTheAuthenticationSchemeOfTheApp_WarnsAboutItsChallengeWhateverTheStatusCode"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "72-compare-renamed-changelog",
+    "defect": "The comparison read only the Unreleased section, so a release that moved the text into its own section announced none of the expected differences",
+    "fixedIn": "#526",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/compare-with-published.test.mjs",
+      "test": "entriesMissingFromTheChangelog_WhenTheReleaseMovedTheEntryAboveTheLastPublishedVersion_FindsIt"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "72-compare-older-entry",
+    "defect": "The comparison counted a sentence of an old release as the announcement of a new difference",
+    "fixedIn": "#526",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/compare-with-published.test.mjs",
+      "test": "entriesMissingFromTheChangelog_WhenTheEntryIsBelowTheLastPublishedVersion_IsMissing"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "72-compare-reworded-entry",
+    "defect": "A CHANGELOG entry reworded away from the sentence that expected-differences.json requires made the comparison fail, and only a pull request that also changed a README turned the job on",
+    "fixedIn": "#520",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/compare-with-published.test.mjs",
+      "test": "entriesMissingFromTheChangelog_WhenNothingAnnouncesTheLine_IsMissing"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "72-design-md-generator",
+    "defect": "The DESIGN.md generator stopped with Expected 7 typography rows when the scale moved from the guide to tokens.md, and nothing in the CI ran it",
+    "fixedIn": "#540",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/generate-design-md.test.mjs",
+      "test": "the committed DESIGN.md is what the generator writes from docs/brand/tokens.md"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "72-citations-workflows-scripts",
+    "defect": "The comments of the workflows and of the scripts cited decisions, tasks and pull requests, because the citation check read only src/ and tests/",
+    "fixedIn": "#540",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/check-citations.test.mjs",
+      "test": "a comment of a workflow or of a script that cites a decision is reported"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "72-changelog-turns-on-comparison",
+    "defect": "A pull request that changed only the CHANGELOG left the real-package and comparison jobs off, so a reworded entry broke the comparison in the next pull request",
+    "fixedIn": "#540",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/detect-changes.test.mjs",
+      "test": "the CHANGELOG turns the real-package job on, because the comparison reads it"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "72-db-sqlserver-several-commands",
+    "defect": "With several commands in one method the SqlClient listener left the current activity stuck, so one step was recorded for four commands and every later step got the wrong parent, and no scenario of the published package ran against a database",
+    "fixedIn": "#493",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "database:sqlserver:several-commands"
+    },
+    "job": "real-package"
+  },
+  {
+    "id": "72-db-postgres-route-filter",
+    "defect": "The PostgreSQL store compared the route filter with the stored route key without normalizing the filter, and no scenario of the published package filtered against a database",
+    "fixedIn": "#504",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "database:postgres:filters"
+    },
+    "job": "real-package"
+  },
+  {
+    "id": "72-db-sqlserver-route-filter",
+    "defect": "The SQL Server store compared the route filter with the stored route key without normalizing the filter, and no scenario of the published package filtered against a database",
+    "fixedIn": "#504",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "database:sqlserver:filters"
+    },
+    "job": "real-package"
+  },
+  {
+    "id": "73-exception-handler-original-route",
+    "defect": "A request that UseExceptionHandler answered was recorded with the route of the error page, so a GET /boom that threw was recorded as GET /error",
+    "fixedIn": "#551",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.ReExecutionTracingTests.ExceptionHandlerReExecution_AfterAnEndpointThrew_RecordsTheRouteOfTheOriginalRequest"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-status-page-original-route",
+    "defect": "A request that UseStatusCodePagesWithReExecute answered was recorded with the route of the error page, and a URL no endpoint matches was recorded as GET /error/{code}",
+    "fixedIn": "#551",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.ReExecutionTracingTests.StatusCodePageReExecution_ForAUrlNoEndpointMatches_RecordsTheRequestAsUnmatched"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-unhandled-exception-status",
+    "defect": "An exception that nothing handles in Production was recorded with HttpStatus 200, because the middleware read the status before the server set the 500",
+    "fixedIn": "#551",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.UnhandledExceptionTraceIdHeaderTests.UnhandledException_BeforeTheResponseStarted_RecordsTheStatusTheServerSends"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-sqlclient-listener-other-host",
+    "defect": "With two hosts in one process, the SqlClient listener of each host recorded the commands of the other host's requests, so a command was recorded twice, or in a host that does not record the driver",
+    "fixedIn": "#554",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Instrumentation.SqlClientCommandListenerTwoHostsTests.OnNext_WithTwoHostsThatRecordTheDriver_RecordsTheCommandOfARequestOnce"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-authorization-listener-other-host",
+    "defect": "With two hosts in one process, the authorization filter listener of each host opened a step in the requests of the other host, so the step was recorded twice, or in a host with CapturePrePipelineSteps off",
+    "fixedIn": "#554",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.TwoHostsInOneProcessTests.AuthorizationFilterStep_WithTwoHostsThatRecordIt_IsRecordedOncePerRequest"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-detach-server-activity",
+    "defect": "The holder of the request kept the server Activity after the request ended, so an ExecutionContext captured during the request kept the Activity alive",
+    "fixedIn": "#554",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Instrumentation.FlowTraceResolverDetachTests.Detach_ForAContextCapturedDuringTheRequest_StopsHoldingTheServerActivity"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-request-without-endpoint-live",
+    "defect": "A request that no endpoint matches (a terminal middleware, a WebSocket) was listed only when it ended, and what it did while it ran, such as an EF Core or HttpClient call, showed up only then",
+    "fixedIn": "#556",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.RequestWithoutEndpointLiveTests.RequestNoEndpointMatches_AfterRoutingFailed_IsVisibleWhileItRuns"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-excluded-nested-endpoint-starts-no-step",
+    "defect": "A request published as (unmatched) when routing failed, whose branch endpoint turned out to be excluded, kept recording its steps (Flow.Step, EF Core, HttpClient) in the live trace and in the SSE until it ended",
+    "fixedIn": "#556",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.RequestWithoutEndpointLiveTests.RequestNoEndpointMatches_ThenAnEndpointExcludedByItsIdentityMatches_StartsNoStepOfIt"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-steps-without-the-server-activity",
+    "defect": "With ClearProviders() and no OpenTelemetry nothing creates the server Activity, and NetApiFlow recorded every trace with no step, so a NetApiFlow.Testing assertion passed without looking at anything",
+    "fixedIn": "#571",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.StepsWithoutTheServerActivityTests.TestServerRequest_WhateverTheLogProviders_RecordsTheEndpointStepAndTheManualStep"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-testing-assertions-with-silent-logs",
+    "defect": "With silent logs ShouldHaveCalled failed, and ShouldNeverCall, ShouldCallAtMost and ShouldHaveNoErrors passed without a step to look at",
+    "fixedIn": "#571",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.FlowTraceAssertionsWithSilentLogsTests.ShouldNeverCall_ForAStepOfARequestWithSilentLogs_Fails"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-step-cancelled-by-the-client",
+    "defect": "A step that stopped because the client aborted the request was recorded as an error, and counted as one",
+    "fixedIn": "#575",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.SpanCancelledByTheClientTests.EndpointStep_WhenTheClientAbortsTheRequest_EndsAsCancelled"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-step-cancelled-by-the-client-in-ci",
+    "defect": "A step that stopped because the client aborted the request was recorded as an error, and counted as one",
+    "fixedIn": "#575",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.SpanCancelledByTheClientTests.Step_WhenTheClientAbortsTheRequest_EndsAsCancelledAndNotAsAnError"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "73-cancelled-step-is-not-published-as-failed",
+    "defect": "A step the client aborted could be published on the stream as SpanFailed instead of SpanCompleted",
+    "fixedIn": "#575",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.SpanCancelledByTheClientTests.Step_WhenTheClientAbortsTheRequest_IsPublishedAsSpanCompletedAndNeverAsSpanFailed"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "74-step-recording-copies-the-span-list",
+    "defect": "Every recorded step copied the whole span list of its trace, so a request with many steps allocated and spent time quadratically",
+    "fixedIn": "#581",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.StepRecordingAllocationTests.Step_InARequestWithManySteps_AllocatesAFixedAmountPerStep"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-architecture-total-singular-for-one",
+    "defect": "The total of executions of the Architecture screen used the plural for exactly one, in both languages",
+    "fixedIn": "#586",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/architecture/architecture.component.spec.ts",
+      "test": "ArchitectureComponent writes the total of executions in pt-BR with the singular for exactly one (1)"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-history-results-singular-for-one",
+    "defect": "The count of results of the History screen used the plural for exactly one, in both languages",
+    "fixedIn": "#586",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/history/history.component.spec.ts",
+      "test": "HistoryComponent counts the results in pt-BR with the singular for exactly one (1)"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-radiogroup-arrow-keys",
+    "defect": "A group of options in the panel did not move its selection with the arrow keys",
+    "fixedIn": "#588",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/history/history.component.spec.ts",
+      "test": "HistoryComponent the status radiogroup, by keyboard moves the selection and the focus to the next radio with the right arrow"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-skip-link",
+    "defect": "The panel had no link to skip the top bar and go to the main content",
+    "fixedIn": "#588",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.spec.ts",
+      "test": "App moving around by keyboard starts with a link that skips to the main content, and moves the focus there"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-focus-on-new-screen",
+    "defect": "Opening another screen left the keyboard focus where it was",
+    "fixedIn": "#588",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.spec.ts",
+      "test": "App moving around by keyboard moves the focus to the title of the new screen when the path changes"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-escape-closes-step-panel",
+    "defect": "Escape did not close the step panel nor give the focus back to its node",
+    "fixedIn": "#588",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent the step panel and the Escape key closes the panel and puts the focus back on the node that opened it"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-announce-finished-request",
+    "defect": "A finished request was not announced to a screen reader",
+    "fixedIn": "#588",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.spec.ts",
+      "test": "App announcing to a screen reader what changes by itself announces a burst of finished requests once, not once per request"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-storage-schema-missing-rest-503",
+    "defect": "A dashboard route answered a generic 500 when the storage had no tables",
+    "fixedIn": "#589",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.StorageSchemaMissingRestTests.EveryQueryOfTheStore_WhenItsTablesAreMissing_AnswersA503ThatPointsAtTheSchema"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-storage-schema-missing-postgresql",
+    "defect": "A PostgreSQL storage without its tables surfaced the driver error instead of the missing schema",
+    "fixedIn": "#589",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlMissingSchemaQueryTests.TraceStore_WhenItsTablesDoNotExist_ReportsTheMissingSchemaInsteadOfTheDriverError"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-storage-schema-missing-sqlserver",
+    "defect": "A SQL Server storage without its tables surfaced the driver error instead of the missing schema",
+    "fixedIn": "#589",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerMissingSchemaQueryTests.TraceStore_WhenItsTablesDoNotExist_ReportsTheMissingSchemaInsteadOfTheDriverError"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-storage-schema-missing-mcp",
+    "defect": "An MCP tool answered a generic error when the storage had no tables",
+    "fixedIn": "#589",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Mcp.Tests",
+      "test": "NetApiFlow.Mcp.Tests.StorageSchemaMissingMcpTests.Tool_WhenTheStorageHasNoTables_ReturnsTheSentenceThatPointsAtTheSchemaAsAnError"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-storage-schema-missing-interceptor",
+    "defect": "The panel did not notice a 503 of the storage",
+    "fixedIn": "#589",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/core/storage-status.interceptor.spec.ts",
+      "test": "storageStatusInterceptor flags the missing schema when a route answers the 503 of the storage"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-storage-schema-missing-banner",
+    "defect": "The panel did not tell the user to run the schema when the storage had no tables",
+    "fixedIn": "#589",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.spec.ts",
+      "test": "App when the trace storage has no tables shows an alert that says to run the schema, and takes it away once the storage answers"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-demo-skipped-step",
+    "defect": "The recorded demo had no run that skips a step, so the not-executed node never showed in it",
+    "fixedIn": "#590",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/core/demo-fixture-coverage.spec.ts",
+      "test": "what the flow view of the recorded demo has to show records a run that skips a step the previous run of its route executed"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-demo-cancelled-step",
+    "defect": "The recorded demo had no step the client cancelled, so the cancelled state never showed in it",
+    "fixedIn": "#590",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/core/demo-fixture-coverage.spec.ts",
+      "test": "what the flow view of the recorded demo has to show records a step the client cancelled"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81-flow-names-the-reference-run",
+    "defect": "The flow did not say which run the not executed steps were compared with",
+    "fixedIn": "#593",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent says which run the steps not executed are compared with, and links to it (item 81)"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81-details-panel-reference",
+    "defect": "The details panel had nowhere to name the reference run of the not executed steps",
+    "fixedIn": "#593",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/details/flow-details-panel.component.spec.ts",
+      "test": "FlowDetailsPanelComponent the run that the not executed steps are compared with names the run and links to it when steps were not executed"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "75-storage-schema-missing-retention",
+    "defect": "Clearing the traces of a storage with no tables answered the raw driver error",
+    "fixedIn": "#595",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.StorageSchemaMissingRestTests.ClearingTheTraces_WhenTheDecoratedStoreFindsNoTables_AnswersTheSame503"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81b-choose-reference-url",
+    "defect": "The flow could not compare the not executed steps with a run the user chose",
+    "fixedIn": "#596",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent choosing another run to compare the not executed steps with draws the not executed steps against the run named in the URL, and says it was chosen"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81b-chosen-reference-gone",
+    "defect": "A chosen reference removed by the retention was not reported",
+    "fixedIn": "#596",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent choosing another run to compare the not executed steps with says the chosen run is gone and goes back to the default one when it was removed"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81b-reference-candidates",
+    "defect": "The panel could not list the runs to choose a reference from",
+    "fixedIn": "#596",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent choosing another run to compare the not executed steps with lists the successful runs of the same method and route, without the run on screen"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81b-demo-reference-candidates",
+    "defect": "The recorded demo had no list of runs to choose a reference from",
+    "fixedIn": "#596",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/core/demo-fixture-coverage.spec.ts",
+      "test": "the choice of another reference in the recorded demo lists the successful runs of GET /api/orders/{id:int}/summary that the panel asks for, all of them recorded"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81b-warning-survives-url-change",
+    "defect": "The warning of a removed reference was erased by the change of the URL it caused",
+    "fixedIn": "#596",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent choosing another run to compare the not executed steps with keeps the warning on screen after the 404 takes the parameter out of the real URL"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81b-unavailable-keeps-the-url",
+    "defect": "Any failure of the chosen reference was reported as the run being gone, and dropped the choice",
+    "fixedIn": "#596",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent choosing another run to compare the not executed steps with keeps the choice in the URL and says the run could not be loaded when the failure is not a 404"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81b-invalid-reference",
+    "defect": "A chosen run of another route, method or status was used as a reference",
+    "fixedIn": "#596",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent choosing another run to compare the not executed steps with refuses a chosen run of another route, says so, and goes back to the default one"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81b-self-reference",
+    "defect": "The run on screen could be its own reference",
+    "fixedIn": "#596",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent choosing another run to compare the not executed steps with refuses the run on screen as its own reference"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81b-choice-belongs-to-the-trace",
+    "defect": "The chosen reference followed the user to another trace",
+    "fixedIn": "#596",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent choosing another run to compare the not executed steps with leaves the choice behind when another trace is opened"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "81b-reference-link-keeps-no-choice",
+    "defect": "The link of the reference run carried the choice to the run it opens",
+    "fixedIn": "#596",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent choosing another run to compare the not executed steps with opens the reference run with no choice of its own in the URL"
+    },
+    "job": "build-test"
   }
 ]

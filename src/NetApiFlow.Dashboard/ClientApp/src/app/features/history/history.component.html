@@ -80,7 +80,7 @@
         <span class="history__lbl" id="history-period-label">{{
           'history.filter.period.label' | t
         }}</span>
-        <div class="naf-seg" role="radiogroup" aria-labelledby="history-period-label">
+        <div class="naf-seg" role="radiogroup" appRadioGroup aria-labelledby="history-period-label">
           @for (preset of periodPresets; track preset) {
             <button
               type="button"
@@ -159,7 +159,7 @@
         <span class="history__lbl" id="history-status-label">{{
           'history.filter.status.label' | t
         }}</span>
-        <div class="naf-seg" role="radiogroup" aria-labelledby="history-status-label">
+        <div class="naf-seg" role="radiogroup" appRadioGroup aria-labelledby="history-status-label">
           <button
             type="button"
             role="radio"
@@ -223,6 +223,7 @@
         <div
           class="naf-seg history__seg--verbs"
           role="radiogroup"
+          appRadioGroup
           aria-labelledby="history-method-label"
         >
           <button
@@ -304,7 +305,7 @@
       <h2>{{ 'history.results.title' | t }}</h2>
       @if (result(); as page) {
         <span class="naf-mono history__muted history__results-count">
-          {{ 'history.results.count' | t: { n: page.totalCount } }}
+          {{ resultsCountKey() | t: { n: page.totalCount } }}
         </span>
       }
       <div class="history__card-header-end">

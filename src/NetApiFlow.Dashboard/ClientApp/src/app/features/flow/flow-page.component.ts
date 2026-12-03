@@ -1,11 +1,16 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { RadioGroupKeyboardDirective } from '../../shared/radio-group-keyboard.directive';
 import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -18,7 +23,6 @@ import { ActionDrawerService } from '../../core/action-drawer.service';
 import { ApiService } from '../../core/api.service';
 import { ConfigService } from '../../core/config.service';
 import {
-  FlowSpan,
   FlowTraceDetail,
   FlowTraceSummary,
   SpanDetail,
@@ -48,6 +52,19 @@ import { ImportedTraceService } from '../../core/imported-trace.service';
 
 export const REPLAY_SPEEDS: readonly number[] = [0.25, 0.5, 1, 2, 4];
 
+const REFERENCE_CANDIDATES_LIMIT = 20;
+
+export type ReferenceNotice = 'gone' | 'unavailable' | 'invalid';
+
+function isAValidReferenceFor(reference: FlowTraceDetail, trace: FlowTraceDetail): boolean {
+  return (
+    reference.traceId !== trace.traceId &&
+    reference.method === trace.method &&
+    reference.routeTemplate === trace.routeTemplate &&
+    reference.status === 'Success'
+  );
+}
+
 /**
  * Default screen (`/flow`): a dense workspace, metric cards always visible on
  * top, the action panel (shared `EndpointFormComponent`) on the left, the graph with replay
@@ -61,6 +78,7 @@ export const REPLAY_SPEEDS: readonly number[] = [0.25, 0.5, 1, 2, 4];
   templateUrl: './flow-page.component.html',
   styleUrl: './flow-page.component.scss',
   imports: [
+    RadioGroupKeyboardDirective,
     FlowGraphComponent,
     FlowDetailsPanelComponent,
     MetricCardsComponent,
@@ -72,6 +90,7 @@ export const REPLAY_SPEEDS: readonly number[] = [0.25, 0.5, 1, 2, 4];
     TranslatePipe,
   ],
   providers: [LiveTracePlayerService, ReplayPlayerService],
+  host: { '(document:keydown.escape)': 'closeTheStepPanelOnEscape($event)' },
 })
 export class FlowPageComponent {
   private readonly route = inject(ActivatedRoute);
@@ -85,6 +104,8 @@ export class FlowPageComponent {
   readonly replayPlayer = inject(ReplayPlayerService);
 
   readonly actionDrawer = inject(ActionDrawerService);
+  private readonly injector = inject(Injector);
+  private nodeThatOpenedThePanel: HTMLElement | null = null;
 
   /** Below 1600px the action panel leaves the grid and becomes a drawer (guide seção 5.2). */
   readonly isActionDrawer = toSignal(
@@ -110,6 +131,21 @@ export class FlowPageComponent {
   readonly traceId = toSignal(this.route.queryParamMap.pipe(map((params) => params.get('trace'))), {
     initialValue: this.route.snapshot.queryParamMap.get('trace'),
   });
+
+  readonly referenceParam = toSignal(
+    this.route.queryParamMap.pipe(map((params) => params.get('reference'))),
+    { initialValue: this.route.snapshot.queryParamMap.get('reference') },
+  );
+
+  private readonly loadedReference = signal<FlowTraceDetail | null>(null);
+  readonly referenceNotice = signal<ReferenceNotice | null>(null);
+  readonly referenceGone = computed(() => this.referenceNotice() === 'gone');
+  private readonly chosenReference = computed(() => {
+    const reference = this.loadedReference();
+    const trace = this.trace();
+    return reference && trace && isAValidReferenceFor(reference, trace) ? reference : null;
+  });
+  readonly referenceCandidates = signal<FlowTraceSummary[]>([]);
 
   readonly liveTraces = signal<FlowTraceSummary[]>([]);
   readonly liveTracesLoading = signal(false);
@@ -141,7 +177,11 @@ export class FlowPageComponent {
    * shown up as "not-executed" the same way a replay already can, instead of only ever reporting
    * what has executed so far.
    */
-  private readonly liveBlueprintSpans = signal<FlowSpan[] | null>(null);
+  private readonly liveBlueprint = signal<FlowTraceDetail | null>(null);
+  private readonly effectiveBlueprint = computed(
+    () => this.chosenReference() ?? this.liveBlueprint(),
+  );
+  private readonly liveBlueprintSpans = computed(() => this.effectiveBlueprint()?.spans ?? null);
   private liveBlueprintTraceId: string | null = null;
 
   readonly graph = computed<GraphResult>(() => {
@@ -237,7 +277,7 @@ export class FlowPageComponent {
       this.selectedNodeId.set(null);
       this.selectedSpanDetail.set(null);
       this.isReplaying.set(false);
-      this.liveBlueprintSpans.set(null);
+      this.liveBlueprint.set(null);
       this.liveBlueprintTraceId = null;
 
       if (traceId) {
@@ -253,6 +293,24 @@ export class FlowPageComponent {
     });
 
     effect(() => {
+      this.referenceParam();
+      untracked(() => this.loadTheChosenReference());
+    });
+
+    effect(() => {
+      this.traceId();
+      untracked(() => this.referenceNotice.set(null));
+    });
+
+    effect(() => {
+      const reference = this.loadedReference();
+      const trace = this.trace();
+      if (reference && trace && !isAValidReferenceFor(reference, trace)) {
+        untracked(() => this.goBackToTheDefaultReference('invalid'));
+      }
+    });
+
+    effect(() => {
       const trace = this.livePlayer.trace();
       if (!trace || trace.traceId === this.liveBlueprintTraceId) {
         return;
@@ -264,7 +322,7 @@ export class FlowPageComponent {
       }
 
       this.api.getBlueprint(trace.method, trace.routeTemplate, trace.startedAt).subscribe({
-        next: (blueprint) => this.applyBlueprint(trace.traceId, blueprint?.spans ?? null),
+        next: (blueprint) => this.applyBlueprint(trace.traceId, blueprint),
         error: () => this.applyBlueprint(trace.traceId, null),
       });
     });
@@ -290,10 +348,95 @@ export class FlowPageComponent {
 
   private lastReplayLoadKey: string | null = null;
 
-  private applyBlueprint(traceId: string, spans: FlowSpan[] | null): void {
+  private applyBlueprint(traceId: string, blueprint: FlowTraceDetail | null): void {
     if (traceId === this.liveBlueprintTraceId) {
-      this.liveBlueprintSpans.set(spans);
+      this.liveBlueprint.set(blueprint);
     }
+  }
+
+  readonly notExecutedReference = computed(() => {
+    const blueprint = this.effectiveBlueprint();
+    return blueprint && !this.isReplaying() && !this.importedTrace()
+      ? {
+          traceId: blueprint.traceId,
+          startedAt: blueprint.startedAt,
+          chosen: this.chosenReference() !== null,
+        }
+      : null;
+  });
+
+  chooseReference(traceId: string): void {
+    this.referenceNotice.set(null);
+    void this.router.navigate([], {
+      queryParams: { reference: traceId },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  resetReference(): void {
+    this.referenceNotice.set(null);
+    void this.router.navigate([], {
+      queryParams: { reference: null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  loadReferenceCandidates(): void {
+    const trace = this.trace();
+    if (!trace) {
+      return;
+    }
+
+    this.api
+      .getTraces({
+        status: 'Success',
+        method: trace.method,
+        route: trace.routeTemplate,
+        pageSize: REFERENCE_CANDIDATES_LIMIT,
+      })
+      .subscribe({
+        next: (page) =>
+          this.referenceCandidates.set(page.items.filter((item) => item.traceId !== trace.traceId)),
+        error: () => this.referenceCandidates.set([]),
+      });
+  }
+
+  private loadTheChosenReference(): void {
+    const traceId = this.referenceParam();
+    if (!traceId) {
+      this.loadedReference.set(null);
+      return;
+    }
+
+    this.api.getTrace(traceId).subscribe({
+      next: (reference) => {
+        if (this.referenceParam() === traceId) {
+          this.loadedReference.set(reference);
+        }
+      },
+      error: (error: unknown) => {
+        if (this.referenceParam() !== traceId) {
+          return;
+        }
+
+        this.loadedReference.set(null);
+        if (error instanceof HttpErrorResponse && error.status === 404) {
+          this.goBackToTheDefaultReference('gone');
+        } else {
+          this.referenceNotice.set('unavailable');
+        }
+      },
+    });
+  }
+
+  private goBackToTheDefaultReference(notice: ReferenceNotice): void {
+    this.loadedReference.set(null);
+    this.referenceNotice.set(notice);
+    void this.router.navigate([], {
+      queryParams: { reference: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   readonly replaySpeeds = REPLAY_SPEEDS;
@@ -407,6 +550,10 @@ export class FlowPageComponent {
   }
 
   onNodeSelected(nodeId: string): void {
+    if (this.selectedNodeId() === null && document.activeElement instanceof HTMLElement) {
+      this.nodeThatOpenedThePanel = document.activeElement;
+    }
+
     this.selectedNodeId.set(nodeId);
 
     if (isGhostNodeId(nodeId)) {
@@ -432,6 +579,19 @@ export class FlowPageComponent {
   backToSummary(): void {
     this.selectedNodeId.set(null);
     this.selectedSpanDetail.set(null);
+  }
+
+  closeTheStepPanelOnEscape(event: Event): void {
+    const drawerOwnsEscape = this.actionDrawer.isDrawer() && this.actionDrawer.open();
+    if (event.defaultPrevented || drawerOwnsEscape || this.selectedNodeId() === null) {
+      return;
+    }
+
+    event.preventDefault();
+    const opener = this.nodeThatOpenedThePanel;
+    this.nodeThatOpenedThePanel = null;
+    this.backToSummary();
+    afterNextRender(() => opener?.isConnected && opener.focus(), { injector: this.injector });
   }
 
   toggleLivePause(): void {

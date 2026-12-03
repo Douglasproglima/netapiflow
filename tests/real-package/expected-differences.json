@@ -1,87 +1,120 @@
 [
   {
-    "scenario": "endpoint-that-throws-with-nothing-handling-it",
-    "aspect": "GET /boom header",
-    "old": false,
-    "new": true,
-    "reason": "In Development an exception that nothing handles reaches the developer exception page, which rewrote the response before the header was written. The header is now written when the response starts.",
-    "changelog": "The header is now written at the moment the response starts."
+    "scenario": "status-page-reexecution-recorded-path",
+    "aspect": "traces after",
+    "old": [
+      "GET /error/{code} 404"
+    ],
+    "new": [
+      "GET (unmatched) 404"
+    ],
+    "reason": "No endpoint matched the original URL. The request is recorded as (unmatched), not with the route of the error page.",
+    "changelog": "is recorded with the route of the original request"
+  },
+  {
+    "scenario": "status-page-reexecution-excluded-error-path",
+    "aspect": "traces after",
+    "old": [
+      "GET /error/{code} 404"
+    ],
+    "new": [
+      "GET (unmatched) 404"
+    ],
+    "reason": "No endpoint matched the original URL. The request is recorded as (unmatched), not with the route of the error page.",
+    "changelog": "is recorded with the route of the original request"
+  },
+  {
+    "scenario": "status-page-reexecution-of-an-endpoint-that-answered-404",
+    "aspect": "traces after",
+    "old": [
+      "GET /error/{code} 404"
+    ],
+    "new": [
+      "GET /gone 404"
+    ],
+    "reason": "The endpoint matched the original request and answered 404. The page that re-executes it no longer replaces its route.",
+    "changelog": "is recorded with the route of the original request"
   },
   {
     "scenario": "exception-handler-reexecution-recorded-path",
-    "aspect": "GET /crash header",
-    "old": false,
-    "new": true,
-    "reason": "The exception handler answers the 500 after the headers set before were reset. The header is now written when the response starts, so the 500 carries it.",
-    "changelog": "The header is now written at the moment the response starts."
+    "aspect": "traces after",
+    "old": [
+      "GET /error-handler 500"
+    ],
+    "new": [
+      "GET (unmatched) 500"
+    ],
+    "reason": "The failure happened before routing, so no endpoint matched the original request. The request is recorded as (unmatched), not with the route of the error page.",
+    "changelog": "is recorded with the route of the original request"
   },
   {
     "scenario": "exception-handler-reexecution-excluded-error-path",
-    "aspect": "GET /crash header",
-    "old": false,
-    "new": true,
-    "reason": "The exception handler answers the 500 after the headers set before were reset. The header is now written when the response starts, so the 500 carries it.",
-    "changelog": "The header is now written at the moment the response starts."
+    "aspect": "traces after",
+    "old": [
+      "GET /error-handler 500"
+    ],
+    "new": [
+      "GET (unmatched) 500"
+    ],
+    "reason": "The failure happened before routing, so no endpoint matched the original request. The request is recorded as (unmatched), not with the route of the error page.",
+    "changelog": "is recorded with the route of the original request"
   },
   {
-    "scenario": "include-paths-on-a-matched-endpoint",
-    "aspect": "GET /boom header",
-    "old": false,
-    "new": true,
-    "reason": "In Development an exception that nothing handles reaches the developer exception page, which rewrote the response before the header was written. The header is now written when the response starts.",
-    "changelog": "The header is now written at the moment the response starts."
+    "scenario": "exception-handler-reexecution-of-an-endpoint-that-threw",
+    "aspect": "traces after",
+    "old": [
+      "GET /error-handler 500"
+    ],
+    "new": [
+      "GET /boom 500"
+    ],
+    "reason": "The endpoint that threw is the route of the request. The page that the exception handler re-executes no longer replaces it.",
+    "changelog": "is recorded with the route of the original request"
+  },
+  {
+    "scenario": "unhandled-exception-in-production",
+    "aspect": "traces after",
+    "old": [
+      "GET /boom 200"
+    ],
+    "new": [
+      "GET /boom 500"
+    ],
+    "reason": "Nothing handles the exception in Production, so Kestrel answers 500 after the middleware has read the status. The trace now records the 500 the server sends. The response the client receives did not change.",
+    "changelog": "is recorded with the status the server sends"
   },
   {
     "scenario": "slow-request-in-a-terminal-middleware",
     "aspect": "traces during",
-    "old": [
+    "old": [],
+    "new": [
       "GET (unmatched) Running steps=1"
     ],
-    "new": [],
-    "reason": "A request that matches no endpoint is published when it ends, so it is not listed as running while it is in progress and its steps wait for the end too.",
-    "changelog": "a request that matches no endpoint is now recorded only when it ends."
+    "reason": "A request that no endpoint matches is published as soon as routing fails, so it is listed as running while a terminal middleware holds it, with the steps it opened. The published package listed it only when it ended.",
+    "changelog": "is listed as running, as `(unmatched)`, as soon as routing fails"
   },
   {
-    "scenario": "exclude-paths-under-a-path-base",
-    "aspect": "GET /health header",
-    "old": true,
-    "new": false,
-    "reason": "Under UsePathBase the patterns are compared with the path the application sees, so ExcludePaths(\"/health\") now excludes /api/health.",
-    "changelog": "compared the full path, `/api/health`, with patterns written for `/health`, so none of them matched."
-  },
-  {
-    "scenario": "exclude-paths-under-a-path-base",
-    "aspect": "traces after",
+    "scenario": "steps-of-a-request-with-silent-logs",
+    "aspect": "traces during",
     "old": [
-      "GET /health 200",
-      "GET /orders/{id:int} 200"
+      "GET /held Running steps=0"
     ],
     "new": [
-      "GET /orders/{id:int} 200"
+      "GET /held Running steps=1"
     ],
-    "reason": "Under UsePathBase the patterns are compared with the path the application sees, so ExcludePaths(\"/health\") now excludes /api/health.",
-    "changelog": "compared the full path, `/api/health`, with patterns written for `/health`, so none of them matched."
+    "reason": "With ClearProviders() nothing creates the server Activity, and the published package recorded the trace with no step at all. The build records the step the endpoint opens.",
+    "changelog": "the steps of a request are recorded when nothing creates the server `Activity`"
   },
   {
-    "scenario": "trace-id-header-in-production",
-    "aspect": "GET /orders/1 header",
-    "old": true,
-    "new": false,
-    "reason": "The trace id header is sent only in Development by default from 0.6.0.",
-    "changelog": "from 0.6.0 the `X-NetApiFlow-TraceId` response header is sent only in Development by default."
-  },
-  {
-    "scenario": "requests-that-share-a-traceparent",
-    "aspect": "traces after",
+    "scenario": "steps-of-a-request-the-client-aborts",
+    "aspect": "steps after",
     "old": [
-      "GET /orders/{id:int} 200"
+      "AbortedWork Error"
     ],
     "new": [
-      "GET /items/{id:int} 200",
-      "GET /orders/{id:int} 200",
-      "GET /orders/{id:int} 200"
+      "AbortedWork Cancelled"
     ],
-    "reason": "The published package used the W3C trace id of the request as the id of its trace, so requests that carry the same traceparent replaced one another in the store. Each request has its own id now, so each one is a trace.",
-    "changelog": "Each request is now its own trace"
+    "reason": "The client aborts the request while a step waits, and the step is closed with the OperationCanceledException. The published package recorded the step as an error, and the build records it as cancelled.",
+    "changelog": "a step ends as `Cancelled`, not as `Error`, when the client aborts the request"
   }
 ]

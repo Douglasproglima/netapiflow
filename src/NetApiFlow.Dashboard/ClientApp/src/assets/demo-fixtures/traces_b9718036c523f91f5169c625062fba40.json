@@ -1,0 +1,69 @@
+{
+  "traceId": "b9718036c523f91f5169c625062fba40",
+  "method": "GET",
+  "routeTemplate": "/api/orders/sequential",
+  "httpStatus": 200,
+  "status": "Success",
+  "startedAt": "2026-12-02T20:11:41.831400Z",
+  "endedAt": "2026-12-02T20:11:42.115911Z",
+  "durationMicros": 284510,
+  "spanCount": 3,
+  "truncated": false,
+  "errorMessage": null,
+  "tags": {
+    "w3c.trace_id": "a6e465769fb3306df17ee750ed50f6e6"
+  },
+  "spans": [
+    {
+      "spanId": "d861b5c560bdb443",
+      "parentSpanId": null,
+      "sequence": 1,
+      "component": "OrdersController",
+      "operation": "GetSequential",
+      "type": "Controller",
+      "startedAt": "2026-12-02T20:11:42.111633Z",
+      "endedAt": "2026-12-02T20:11:42.114738Z",
+      "durationMicros": 3105,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    },
+    {
+      "spanId": "9632b59208546f54",
+      "parentSpanId": "d861b5c560bdb443",
+      "sequence": 2,
+      "component": "OrderService",
+      "operation": "GetManySequentiallyAsync",
+      "type": "Service",
+      "startedAt": "2026-12-02T20:11:42.112726Z",
+      "endedAt": "2026-12-02T20:11:42.114691Z",
+      "durationMicros": 1965,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    },
+    {
+      "spanId": "6eb1ff0ea36f4148",
+      "parentSpanId": "9632b59208546f54",
+      "sequence": 3,
+      "component": "OrderRepository",
+      "operation": "FindManyAsync",
+      "type": "Repository",
+      "startedAt": "2026-12-02T20:11:42.113098Z",
+      "endedAt": "2026-12-02T20:11:42.114615Z",
+      "durationMicros": 1516,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    }
+  ]
+}

@@ -12,6 +12,11 @@ var reExecutesExceptions = variant is "handler-exclude-internal" or "handler-exc
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
+if (variant == "silent-logs")
+{
+    builder.Logging.ClearProviders();
+}
+
 builder.Services.AddNetApiFlow(options =>
 {
     switch (variant)
@@ -32,12 +37,20 @@ builder.Services.AddNetApiFlow(options =>
         case "pathbase":
             options.ExcludePaths("/health");
             break;
+        case "open-dashboard":
+            options.ExcludePaths("/__probe/**");
+            options.EmitTraceIdHeader = true;
+            break;
         default:
             options.ExcludePaths("/__probe/**");
             break;
     }
 });
 builder.Services.AddNetApiFlowDashboard();
+if (variant == "open-dashboard")
+{
+    builder.Services.AddSingleton<IFlowAccessFilter, EveryoneMayRead>();
+}
 
 var app = builder.Build();
 
@@ -67,7 +80,7 @@ if (reExecutesExceptions)
 
 app.UseStaticFiles(new StaticFileOptions { FileProvider = new InMemoryFiles("site.css", "body { color: black; }") });
 
-app.Map("/terminal", branch => branch.Run(async context =>
+async Task HoldAsync(HttpContext context)
 {
     var gate = Gates.Of("terminal");
     using (Flow.Step("TerminalWork", "Hold"))
@@ -77,7 +90,19 @@ app.Map("/terminal", branch => branch.Run(async context =>
     }
 
     await context.Response.WriteAsync("done");
-}));
+}
+
+app.Map("/terminal", branch => branch.Run(HoldAsync));
+
+app.Map("/nested", branch =>
+{
+    branch.UseRouting();
+    branch.UseEndpoints(endpoints =>
+    {
+        endpoints.MapGet("/held", HoldAsync);
+        endpoints.MapGet("/excluded-held", HoldAsync).WithoutNetApiFlowTracking();
+    });
+});
 
 app.UseNetApiFlowDashboard();
 app.MapControllers();
@@ -85,9 +110,25 @@ app.MapControllers();
 app.MapGet("/hello", () => "Hello");
 app.MapGet("/control", () => "control");
 app.MapGet("/health", () => "ok");
+app.MapGet("/aborted", async (HttpContext context) =>
+{
+    using var step = Flow.Step("AbortedWork", "Wait");
+    try
+    {
+        Gates.Of("terminal").Inside.TrySetResult();
+        await Task.Delay(Timeout.Infinite, context.RequestAborted);
+    }
+    catch (OperationCanceledException exception)
+    {
+        step.MarkError(exception);
+        throw;
+    }
+});
+app.MapGet("/held", HoldAsync);
 app.MapGet("/internal/ping", () => "pong");
 app.MapGet("/orders/{id:int}", (int id) => $"order-{id}");
 app.MapGet("/boom", string () => throw new InvalidOperationException("The endpoint failed on purpose."));
+app.MapGet("/gone", () => Results.NotFound());
 app.MapGet("/error/{code}", (string code) => $"error {code}");
 app.MapGet("/error-handler", () => "error page");
 

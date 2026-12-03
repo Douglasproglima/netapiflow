@@ -19,13 +19,18 @@ export const VARIANTS = {
   'handler-exclude-error': { environment: 'Development', pathBase: '' },
   include: { environment: 'Development', pathBase: '' },
   pathbase: { environment: 'Development', pathBase: '/api' },
+  'silent-logs': { environment: 'Development', pathBase: '' },
   production: { environment: 'Production', pathBase: '', appVariant: 'default', dashboard: false },
+  'production-open-dashboard': { environment: 'Production', pathBase: '', appVariant: 'open-dashboard' },
 };
 
 export const SCENARIOS = [
   { id: 'status-page-reexecution-excluded-path', variant: 'exclude-internal', requests: ['/internal/missing'] },
   { id: 'status-page-reexecution-recorded-path', variant: 'exclude-internal', requests: ['/missing'] },
   { id: 'status-page-reexecution-excluded-error-path', variant: 'exclude-error', requests: ['/missing'] },
+  { id: 'status-page-reexecution-of-an-endpoint-that-answered-404', variant: 'exclude-internal', requests: ['/gone'] },
+  { id: 'exception-handler-reexecution-of-an-endpoint-that-threw', variant: 'handler-exclude-internal', requests: ['/boom'] },
+  { id: 'unhandled-exception-in-production', variant: 'production-open-dashboard', requests: ['/boom'] },
   { id: 'exception-handler-reexecution-excluded-path', variant: 'handler-exclude-internal', requests: ['/internal/crash'] },
   { id: 'exception-handler-reexecution-recorded-path', variant: 'handler-exclude-internal', requests: ['/crash'] },
   { id: 'exception-handler-reexecution-excluded-error-path', variant: 'handler-exclude-error', requests: ['/crash'] },
@@ -37,6 +42,10 @@ export const SCENARIOS = [
   { id: 'exclude-paths-under-a-path-base', variant: 'pathbase', requests: ['/health', '/orders/1'] },
   { id: 'trace-id-header-in-production', variant: 'production', requests: ['/orders/1'] },
   { id: 'slow-request-in-a-terminal-middleware', variant: 'default', hold: '/terminal' },
+  { id: 'steps-of-a-request-with-silent-logs', variant: 'silent-logs', hold: '/held' },
+  { id: 'steps-of-a-request-the-client-aborts', variant: 'default', abort: '/aborted' },
+  { id: 'slow-request-in-a-nested-routing', variant: 'default', hold: '/nested/held' },
+  { id: 'slow-request-of-an-excluded-endpoint-in-a-nested-routing', variant: 'default', hold: '/nested/excluded-held' },
   {
     id: 'requests-that-share-a-traceparent',
     variant: 'default',
@@ -63,6 +72,7 @@ function siteFor(baseUrl, variant) {
     variant,
     get: (path, headers) => client.get(variant.pathBase + path, headers),
     send: (options) => client.send({ ...options, path: variant.pathBase + options.path }),
+    sendAndAbortLater: (options) => client.sendAndAbortLater({ ...options, path: variant.pathBase + options.path }),
   };
 }
 
@@ -157,7 +167,42 @@ async function observeHeldRequest(site, scenario) {
   return observation;
 }
 
+async function untilTheAbortedTraceIsStored(site) {
+  const deadline = Date.now() + STORED_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const listing = JSON.parse((await site.get(`${DASHBOARD_PREFIX}/api/traces?pageSize=200`)).text);
+    const aborted = listing.items.filter(isTraceOfTheApp);
+    if (aborted.length > 0) {
+      return aborted;
+    }
+
+    await delay(100);
+  }
+
+  throw new Error(`The aborted request was not stored in ${STORED_TIMEOUT_MS} ms.`);
+}
+
+async function observeAbortedRequest(site, scenario) {
+  const observation = {};
+  await clearTraces(site);
+  await site.get('/__probe/reset/terminal');
+  const sent = site.sendAndAbortLater({ path: scenario.abort });
+  await site.get('/__probe/inside/terminal');
+  sent.abort();
+  const stored = await untilTheAbortedTraceIsStored(site);
+  observation['traces after'] = stored.map(describeTrace).sort();
+  const details = await Promise.all(stored.map((trace) => site.get(`${DASHBOARD_PREFIX}/api/traces/${trace.traceId}`)));
+  observation['steps after'] = details
+    .flatMap((detail) => JSON.parse(detail.text).spans.map((span) => `${span.component} ${span.status}`))
+    .sort();
+  return observation;
+}
+
 export async function observe(site, scenario) {
+  if (scenario.abort) {
+    return observeAbortedRequest(site, scenario);
+  }
+
   return scenario.hold ? observeHeldRequest(site, scenario) : observeRequests(site, scenario);
 }
 

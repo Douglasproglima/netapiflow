@@ -162,3 +162,77 @@ describe('the blueprints of the recorded demo', () => {
     },
   );
 });
+
+interface RecordedSpan {
+  component: string;
+  operation: string;
+  status: string;
+}
+
+function spansOfFixture(file: string): RecordedSpan[] {
+  const fixture = fixtureContents[`../../assets/demo-fixtures/${file}`] as {
+    spans: RecordedSpan[];
+  };
+  return fixture.spans;
+}
+
+function stepsOf(spans: RecordedSpan[]): Set<string> {
+  return new Set(spans.map((span) => `${span.component} ${span.operation}`));
+}
+
+describe('what the flow view of the recorded demo has to show', () => {
+  it('records a run that skips a step the previous run of its route executed', () => {
+    const runsWithASkippedStep = recordedTraces.filter((trace) => {
+      const blueprintFile = manifest.routes[blueprintKeyOf(trace)];
+      if (!blueprintFile) {
+        return false;
+      }
+
+      const executed = stepsOf(spansOfFixture(trace.file));
+      return [...stepsOf(spansOfFixture(blueprintFile))].some((step) => !executed.has(step));
+    });
+
+    expect(runsWithASkippedStep.length).toBeGreaterThan(0);
+  });
+
+  it('records a step the client cancelled', () => {
+    const cancelled = recordedTraces.filter((trace) =>
+      spansOfFixture(trace.file).some((span) => span.status === 'Cancelled'),
+    );
+
+    expect(cancelled.length).toBeGreaterThan(0);
+  });
+});
+
+const REFERENCE_CANDIDATES_LIMIT = 20;
+
+const recordedRoutes = [
+  ...new Map(
+    recordedTraces.map((trace) => [
+      `${trace.method} ${trace.routeTemplate}`,
+      { method: trace.method, routeTemplate: trace.routeTemplate },
+    ]),
+  ).values(),
+];
+
+describe('the choice of another reference in the recorded demo', () => {
+  it.each(recordedRoutes)(
+    'lists the successful runs of $method $routeTemplate that the panel asks for, all of them recorded',
+    ({ method, routeTemplate }) => {
+      const key = `api/traces?method=${method}&pageSize=${REFERENCE_CANDIDATES_LIMIT}&route=${routeTemplate}&status=Success`;
+
+      const file = manifest.routes[key];
+
+      expect(file).toBeDefined();
+      const listed = (
+        fixtureContents[`../../assets/demo-fixtures/${file}`] as {
+          items: { traceId: string; status: string }[];
+        }
+      ).items;
+      expect(listed.every((item) => item.status === 'Success')).toBe(true);
+      expect(listed.filter((item) => !(`api/traces/${item.traceId}` in manifest.routes))).toEqual(
+        [],
+      );
+    },
+  );
+});

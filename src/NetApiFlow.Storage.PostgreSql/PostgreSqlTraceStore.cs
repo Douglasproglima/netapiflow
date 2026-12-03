@@ -291,10 +291,12 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
 
         await using var totalCommand = new NpgsqlCommand($"""
             SELECT COUNT(*) FROM {_tracesTable}
-            WHERE method ILIKE @method AND route_key = @routeKey
+            WHERE method IN (@method, @methodUpper, @methodLower) AND route_key = @routeKey
               AND (@from::timestamptz IS NULL OR started_at >= @from) AND (@to::timestamptz IS NULL OR started_at <= @to)
             """, connection);
         totalCommand.Parameters.AddWithValue("method", method);
+        totalCommand.Parameters.AddWithValue("methodUpper", method.ToUpperInvariant());
+        totalCommand.Parameters.AddWithValue("methodLower", method.ToLowerInvariant());
         totalCommand.Parameters.AddWithValue("routeKey", routeKey);
         totalCommand.Parameters.AddWithValue("from", NpgsqlDbType.TimestampTz, (object?)query.From ?? DBNull.Value);
         totalCommand.Parameters.AddWithValue("to", NpgsqlDbType.TimestampTz, (object?)query.To ?? DBNull.Value);
@@ -305,10 +307,12 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
             FROM {_spansTable} s
             JOIN {_tracesTable} t ON s.trace_id = t.trace_id
             LEFT JOIN {_spansTable} p ON s.parent_span_id = p.span_id AND s.trace_id = p.trace_id
-            WHERE t.method ILIKE @method AND t.route_key = @routeKey
+            WHERE t.method IN (@method, @methodUpper, @methodLower) AND t.route_key = @routeKey
               AND (@from::timestamptz IS NULL OR t.started_at >= @from) AND (@to::timestamptz IS NULL OR t.started_at <= @to)
             """, connection);
         command.Parameters.AddWithValue("method", method);
+        command.Parameters.AddWithValue("methodUpper", method.ToUpperInvariant());
+        command.Parameters.AddWithValue("methodLower", method.ToLowerInvariant());
         command.Parameters.AddWithValue("routeKey", routeKey);
         command.Parameters.AddWithValue("from", NpgsqlDbType.TimestampTz, (object?)query.From ?? DBNull.Value);
         command.Parameters.AddWithValue("to", NpgsqlDbType.TimestampTz, (object?)query.To ?? DBNull.Value);
@@ -345,11 +349,13 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
         await using var command = new NpgsqlCommand($"""
             SELECT trace_id, method, route_template, http_status, status, started_at, ended_at, duration_micros, span_count, truncated, error_message, tags
             FROM {_tracesTable}
-            WHERE method ILIKE @method AND route_key = @routeKey AND status = 'Success' {startedBefore}
+            WHERE method IN (@method, @methodUpper, @methodLower) AND route_key = @routeKey AND status = 'Success' {startedBefore}
             ORDER BY started_at DESC
             LIMIT 1
             """, connection);
         command.Parameters.AddWithValue("method", method);
+        command.Parameters.AddWithValue("methodUpper", method.ToUpperInvariant());
+        command.Parameters.AddWithValue("methodLower", method.ToLowerInvariant());
         command.Parameters.AddWithValue("routeKey", routeKey);
         if (before is not null)
         {
@@ -406,8 +412,10 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
 
         if (query.Method is not null)
         {
-            conditions.Add("method ILIKE @method");
+            conditions.Add("method IN (@method, @methodUpper, @methodLower)");
             command.Parameters.AddWithValue("method", query.Method);
+            command.Parameters.AddWithValue("methodUpper", query.Method.ToUpperInvariant());
+            command.Parameters.AddWithValue("methodLower", query.Method.ToLowerInvariant());
         }
 
         if (query.RouteTemplate is not null)

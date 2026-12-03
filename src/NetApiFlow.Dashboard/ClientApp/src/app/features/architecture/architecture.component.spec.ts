@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideHttpClient } from '@angular/common/http';
 import { ArchitectureComponent } from './architecture.component';
 import { ArchitectureMap, DashboardConfig, EndpointDescriptor } from '../../core/models';
+import { LanguageService } from '../../core/i18n/language.service';
 
 const ENDPOINTS: EndpointDescriptor[] = [
   { method: 'GET', routeTemplate: '/api/orders/{id}', displayName: 'GET /api/orders/{id}' },
@@ -61,8 +62,48 @@ describe('ArchitectureComponent', () => {
   });
 
   afterEach(() => {
+    TestBed.inject(LanguageService).setLanguage('pt-BR');
     httpMock.verify();
   });
+
+  it.each([
+    ['pt-BR', 1, '1 execução nesta janela'],
+    ['pt-BR', 2, '2 execuções nesta janela'],
+    ['en', 1, '1 execution in this window'],
+    ['en', 2, '2 executions in this window'],
+  ] as const)(
+    'writes the total of executions in %s with the singular for exactly one (%i)',
+    async (language, total, expected) => {
+      const fixture = TestBed.createComponent(ArchitectureComponent);
+      const languageService = TestBed.inject(LanguageService);
+      languageService.setLanguage(language);
+      await fixture.whenStable();
+      httpMock.expectOne((req) => req.url === 'api/endpoints').flush(ENDPOINTS);
+      httpMock.expectOne((req) => req.url === 'api/config').flush(CONFIG);
+      await fixture.whenStable();
+      selectRoute(fixture, 'GET', '/api/orders/{id}');
+      await fixture.whenStable();
+      httpMock
+        .expectOne((req) => req.url === 'api/architecture')
+        .flush({
+          totalExecutions: total,
+          nodes: [
+            {
+              component: 'OrdersController',
+              operation: 'GetOrder',
+              type: 'Controller',
+              executionCount: total,
+            },
+          ],
+          edges: [],
+        } satisfies ArchitectureMap);
+      await fixture.whenStable();
+
+      expect(fixture.nativeElement.querySelector('.architecture__total').textContent.trim()).toBe(
+        expected,
+      );
+    },
+  );
 
   it('prompts to select a route before any route is chosen', async () => {
     const fixture = TestBed.createComponent(ArchitectureComponent);

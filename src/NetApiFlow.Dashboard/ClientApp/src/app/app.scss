@@ -25,6 +25,37 @@
   }
 }
 
+.app-skip-link {
+  position: absolute;
+  z-index: 1000;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--naf-radius-sm);
+  border: 1px solid var(--naf-border);
+  background: var(--naf-bg);
+  color: var(--naf-text);
+  font-family: var(--naf-font-ui);
+  font-size: 0.8125rem;
+  transform: translateY(-300%);
+
+  &:focus-visible {
+    transform: none;
+    outline: 2px solid var(--naf-focus);
+    outline-offset: 2px;
+  }
+}
+
+.app-storage-banner {
+  margin: 0;
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--naf-border);
+  border-left: 4px solid var(--naf-warning-on-tint);
+  background: var(--naf-warning-tint);
+  color: var(--naf-warning-on-tint);
+  font-size: 0.8125rem;
+}
+
 .app-topbar__title {
   // Shrinkable, not fixed: at the widest point the content size is all it ever claims (same
   // result as `flex: none`), but once `.app-topbar__sub` next to it has already given up its own

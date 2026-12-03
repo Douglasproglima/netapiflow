@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -28,12 +29,17 @@ public static class NetApiFlowSqlServerServiceCollectionExtensions
         configure?.Invoke(options);
 
         services.Replace(ServiceDescriptor.Singleton<ITraceStore>(
-            provider => new SqlServerTraceStore(connectionString, options, LoggerFor(provider))));
+            provider => new SchemaMissingTraceStore(new SqlServerTraceStore(connectionString, options, LoggerFor(provider)), IsMissingTable)));
         services.Replace(ServiceDescriptor.Singleton<IDeployAnnotationStore>(
-            provider => new SqlServerDeployAnnotationStore(connectionString, options, LoggerFor(provider))));
+            provider => new SchemaMissingDeployAnnotationStore(new SqlServerDeployAnnotationStore(connectionString, options, LoggerFor(provider)), IsMissingTable)));
 
         return services;
     }
+
+    private const int InvalidObjectName = 208;
+
+    private static bool IsMissingTable(Exception exception) =>
+        exception is SqlException { Number: InvalidObjectName };
 
     private static ILogger LoggerFor(IServiceProvider provider) =>
         provider.GetService<ILoggerFactory>()?.CreateLogger(LoggerCategory) ?? NullLogger.Instance;

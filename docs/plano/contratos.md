@@ -307,7 +307,7 @@ NetApiFlow. Duas requisições com o mesmo W3C trace id são duas traces.
 
 **Exclusão por metadado (ADR-0027, Fase 53).** `WithoutNetApiFlowTracking()` grava um metadado interno no endpoint, e o núcleo decide no `EndpointMatched`, que é onde o `Request.Path` já é relativo ao `PathBase`. O painel (REST, SSE, estáticos) e o MCP a chamam nos grupos deles, e é por isso que as rotas do NetApiFlow nunca são rastreadas. A extensão é genérica sobre `IEndpointConventionBuilder` (cobre `MapGet`, grupo, `MapControllers()` e `MapHealthChecks()`), o tipo do metadado é `internal`, e o metadado **vence** `ExcludePaths`, `IncludePaths` e `WithNetApiFlowTracking()` no mesmo endpoint. Controller por atributo não existe.
 
-**O que a Fase 53 entregou, no contrato (#420, D-258).** `ExcludePaths`, `IncludePaths` e `OpenApiDocumentPath` valem contra o caminho relativo ao `PathBase` quando há endpoint casado, e contra o caminho cheio quando nenhum endpoint casa (um arquivo estático, um 404), que é o limite dito no README. A decisão de uma requisição reexecutada (`UseStatusCodePagesWithReExecute`, `UseExceptionHandler`) segue a da requisição original, como na `0.5.3`. **Duas mudanças visíveis:** (1) a trace de uma requisição que casa um endpoint abre já com a rota conhecida, então `TraceStarted`, a lista ao vivo e a lista REST mostram `/orders/{id}` onde mostravam `(unmatched)` até o fim; (2) uma requisição que não casa nenhum endpoint (middleware terminal, WebSocket) é gravada **só quando termina**, junto com os spans dela, e não aparece em `/traces/live`, no stream nem em `GET /traces/{traceId}` enquanto roda (D-256). A API pública nova é só a extensão acima.
+**O que a Fase 53 entregou, no contrato (#420, D-258).** `ExcludePaths`, `IncludePaths` e `OpenApiDocumentPath` valem contra o caminho relativo ao `PathBase` quando há endpoint casado, e contra o caminho cheio quando nenhum endpoint casa (um arquivo estático, um 404), que é o limite dito no README. A decisão de uma requisição reexecutada (`UseStatusCodePagesWithReExecute`, `UseExceptionHandler`) segue a da requisição original, como na `0.5.3`. A partir da `0.7.0`, a rota gravada também segue a original (#551): o `/boom` tratado por `UseExceptionHandler` grava `GET /boom`, e uma URL que nenhum endpoint casa grava `(unmatched)`. **Duas mudanças visíveis:** (1) a trace de uma requisição que casa um endpoint abre já com a rota conhecida, então `TraceStarted`, a lista ao vivo e a lista REST mostram `/orders/{id}` onde mostravam `(unmatched)` até o fim; (2) uma requisição que não casa nenhum endpoint (middleware terminal, WebSocket) é gravada **só quando termina**, junto com os spans dela, e não aparece em `/traces/live`, no stream nem em `GET /traces/{traceId}` enquanto roda (D-256). **O item (2) mudou na `0.7.0`** (D-330, #556): a requisição aparece assim que o roteamento falha, como diz o parágrafo do `TraceStarted` na seção do stream. A API pública nova é só a extensão acima.
 
 **Nome da etapa `Endpoint` de um Minimal API (Tarefa 51.9).** O par `(component, operation)` sai de
 metadados do endpoint, nunca do `DisplayName`, e é o mesmo para a etapa de `WithNetApiFlowTracking()` e
@@ -677,7 +677,30 @@ Eventos de `TraceStarted` e `TraceCompleted` trazem a chave `trace` (forma de `F
 de `span`. Os seis tipos de evento são os da seção 6.5 do prompt: `TraceStarted`, `SpanStarted`,
 `SpanCompleted`, `SpanFailed`, `TraceCompleted`, `TracePersisted`.
 
-O `TraceStarted` de uma requisição que casa um endpoint traz a rota real. Uma requisição que não casa nenhum endpoint emite o `TraceStarted`, e os eventos dos spans dela, só quando termina (D-256).
+**Um span com status `Cancelled` sai como `SpanCompleted`** (D-332, a partir da `0.7.0`). O `SpanFailed` é só para o status
+`Error`, e o status vem no corpo do span. Um span vira `Cancelled` só quando a exceção dele é um cancelamento e o cliente
+abortou a requisição. Até a `0.6.0`, esse span saía `Error`, como `SpanFailed`.
+
+O `TraceStarted` de uma requisição que casa um endpoint traz a rota real. **Uma requisição que não casa nenhum endpoint**
+(middleware terminal, WebSocket) emite o `TraceStarted` como `(unmatched)` no instante em que o roteamento diz que não casou
+nada, e os eventos dos spans dela saem enquanto ela roda (D-330, a partir da `0.7.0`). O aviso vem da métrica
+`aspnetcore.routing.match_attempts` do ASP.NET Core, com `aspnetcore.routing.match_status` igual a `failure`, e cada host só
+ouve a do próprio `IMeterFactory`. Até a `0.6.0`, essa requisição só aparecia quando terminava (D-256).
+
+Dois casos continuam aparecendo só no fim: um middleware terminal antes de um `UseRouting` explícito, que não emite a métrica,
+e um host sem `IMeterFactory`, que não a assina.
+
+**No roteamento aninhado** (um `Map` ou um branch com `UseRouting` próprio), toda requisição do branch falha antes no
+roteamento de fora e sai como `(unmatched)`. Se o branch casa um endpoint rastreado, a rota é corrigida em memória: a lista ao
+vivo passa a mostrar o template real, e o `TraceCompleted` o traz. O `TraceStarted` já enviado fica com `(unmatched)`, e não
+há evento novo de correção. Se o branch casa um endpoint excluído por identidade (`.WithoutNetApiFlowTracking()`), a trace é
+descartada no instante do casamento: nenhum passo dele começa, nada é gravado, e não há `TracePersisted`. O stream recebe um
+`TraceCompleted` dela com `status` `Success` e zero spans, e ao vivo ela só apareceu como `(unmatched)`. O `TraceCompleted` é
+o único jeito de fechar no stream uma trace que já saiu como `TraceStarted`: sem ele, um cliente a deixaria em `Running` para
+sempre, e um evento novo seria mudança do contrato do SSE. O `Success` com zero spans é neutro de propósito, para não revelar
+nada de um endpoint que o usuário excluiu. **Um `TraceCompleted` sem `TracePersisted` pode ser uma trace descartada**, e quem
+conta execuções conta pelo `TracePersisted` ou pela API REST, não pelo `TraceCompleted`. O painel já faz assim: usa o
+`TraceCompleted` só para recarregar as listas pela API REST, então não mostra essa trace.
 
 Regras do stream:
 
@@ -714,6 +737,7 @@ Base configurável, padrão `/flow/api`. Só DTO, JSON camelCase. Todo campo de 
 (`yyyy-MM-ddTHH:mm:ss.ffffffZ`). Parâmetro de query ausente = sem filtro naquele campo.
 Erro de validação de entrada (ex.: `page < 1`) responde `400` com
 `application/problem+json` (`ProblemDetails` padrão do ASP.NET Core), sem corpo customizado.
+O storage sem tabelas responde `503`, com um `type` próprio ("O storage sem tabelas: `503`", no fim desta seção).
 
 As rotas do próprio NetApiFlow nunca são rastreadas (nunca aparecem como span `Endpoint` ou
 `Controller` no próprio dashboard). Congelado na tarefa 3.1: a partir daqui, mudança é decisão
@@ -780,6 +804,8 @@ Resposta `200`, forma de `PagedResult<FlowTraceSummary>`:
 
 Traces em andamento (`FlowStatus.Running`), direto do `FlowRecorder` em memória, nunca do
 `ITraceStore`. Sem paginação: o teto é o próprio limite de 500 traces simultâneos (seção 6.7).
+A partir da `0.7.0`, a lista inclui a requisição que não casou nenhum endpoint, como `(unmatched)`, desde a falha do
+roteamento (D-330). Os limites estão no parágrafo do `TraceStarted`, na seção do stream.
 
 Resposta `200`, `FlowTraceSummary[]` (mesma forma da lista acima; `httpStatus` e
 `durationMicros` vêm `null` enquanto o trace não termina).
@@ -1080,6 +1106,44 @@ timeline. `201` com o `DeployAnnotation` criado no corpo.
 `from`/`to` obrigatórios na query string (`400` se faltar um), janela de busca por
 `DeployAnnotation.Timestamp`, inclusive dos dois lados. Usado por `/history` para popular os
 marcos intercalados com as execuções.
+
+### O storage sem tabelas: `503`
+
+Acrescentado na Tarefa 75.2 (o item 40 do roadmap, "o painel mostrar o erro de schema ausente"), pela #589, squash
+`e9b01c1`. Com o PostgreSQL ou o SQL Server sem as tabelas, como com `AutoCreateSchema = false` e sem o `schema.sql`
+aplicado, a rota que consulta o storage responde `503` com `application/problem+json`. Os campos que o NetApiFlow fixa
+são estes:
+
+```json
+{
+  "type": "urn:netapiflow:problem:storage-schema-missing",
+  "title": "The trace storage has no tables",
+  "status": 503,
+  "detail": "The trace storage has no tables yet. Run the schema.sql of the storage package against the database, or leave AutoCreateSchema on."
+}
+```
+
+- **O `type` é o contrato.** Um cliente reconhece o caso pelo `type`, e não pelo `503` sozinho. O painel faz assim.
+- **Quais rotas.** As que leem o `ITraceStore` (`GET /traces`, `GET /traces/{traceId}`, `GET /traces/{traceId}/spans/{spanId}`,
+  `GET /blueprint`, `GET /metrics`, `GET /metrics/components`, `GET /metrics/routes` e `GET /architecture`) e as duas de
+  deploy (`POST /deploys` e `GET /deploys`), e o `DELETE /traces`, que limpa as traces pela retenção (#595, `21c48e2`).
+  O filtro é do grupo `/flow/api`, mas só uma consulta ao storage o dispara: o `GET /traces/live`, o `GET /endpoints`,
+  o `GET /config` e o `GET /stream` não mudam.
+- **A gravação e a retenção.** A gravação das traces não passa pela tradução: quem grava é o `PersistenceWriter`, em
+  segundo plano, e ele loga a falha. A retenção passa desde a #595, e o serviço de retenção registra a falha a cada ciclo,
+  com um aviso, e continua rodando.
+- **O OpenAPI do app.** O documento OpenAPI do app do usuário não muda, porque o grupo segue fora da descrição.
+- **Como se detecta.** Um decorator interno do núcleo envolve o store dos dois pacotes de storage e traduz o `42P01` do
+  PostgreSQL (`undefined_table`) e o `208` do SQL Server (`Invalid object name`). Nenhum membro público é novo.
+- **Sem estado.** Cada consulta decide de novo. Depois de aplicar o `schema.sql`, a mesma rota responde `200`, sem reiniciar
+  o host.
+- **A autorização vem antes.** O filtro do `503` roda depois do controle de acesso do painel, então o `404` e o `403` do fim
+  desta seção continuam valendo antes dele.
+- **O MCP.** O `get_trace`, o `list_recent_traces` e o `get_component_stats` devolvem como erro da ferramenta a mesma frase
+  do `detail`, e não mais o erro genérico. O MCP não tem `InternalsVisibleTo` do núcleo e reconhece o caso pela chave
+  `netapiflow.schema-missing` no `Exception.Data`.
+- **O painel.** Um interceptor HTTP reconhece o `503` com esse `type` e mostra um alerta (`role="alert"`) no alto da tela, nos
+  dois idiomas, com a instrução. O alerta some quando a mesma rota volta a responder.
 
 ---
 

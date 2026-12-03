@@ -181,6 +181,62 @@
         </div>
       </div>
 
+      @if (referenceNoticeKey(); as noticeKey) {
+        <p
+          class="flow-details__reference-notice"
+          [class.flow-details__reference-gone]="referenceNotice() === 'gone'"
+          role="status"
+        >
+          {{ noticeKey | t }}
+        </p>
+      }
+
+      @if (notExecutedCount() > 0 && notExecutedReference(); as reference) {
+        <p class="flow-details__reference">
+          {{ (reference.chosen ? 'details.reference.chosen' : 'details.reference.label') | t }}
+          <a
+            class="naf-mono"
+            routerLink="/"
+            [queryParams]="{ trace: reference.traceId }"
+            [attr.aria-label]="'details.reference.open' | t: { id: reference.traceId.slice(0, 8) }"
+            >{{ reference.traceId.slice(0, 8) }} · {{ referenceStartedAt() }}</a
+          >
+        </p>
+        <div class="flow-details__reference-actions">
+          @if (choosingReference()) {
+            <select
+              #referenceSelect
+              class="flow-details__reference-select naf-ctl"
+              [attr.aria-label]="'details.reference.select' | t"
+              (change)="pickReference($event)"
+            >
+              <option value="" disabled selected>{{ 'details.reference.pick' | t }}</option>
+              @for (option of candidateOptions(); track option.traceId) {
+                <option [value]="option.traceId">{{ option.label }}</option>
+              }
+            </select>
+          } @else {
+            <button
+              #referenceChange
+              type="button"
+              class="naf-btn flow-details__reference-change"
+              (click)="startChoosingReference()"
+            >
+              {{ 'details.reference.change' | t }}
+            </button>
+          }
+          @if (reference.chosen) {
+            <button
+              type="button"
+              class="naf-btn flow-details__reference-reset"
+              (click)="resetReference()"
+            >
+              {{ 'details.reference.reset' | t }}
+            </button>
+          }
+        </div>
+      }
+
       @if (trace().errorMessage) {
         <div class="flow-details__errbox">
           <b

@@ -76,5 +76,7 @@ public static class NetApiFlowServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IDeveloperPageExceptionFilter, FlowDeveloperPageExceptionFilter>());
         services.AddSingleton<EndpointMatchedListener>();
         services.AddHostedService<EndpointMatchedListenerWarmupHostedService>();
+        services.AddSingleton<RoutingFailureListener>();
+        services.AddHostedService<RoutingFailureListenerWarmupHostedService>();
     }
 }

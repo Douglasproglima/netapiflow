@@ -25,7 +25,12 @@
       <span class="architecture__window-label" id="architecture-window-label">{{
         'architecture.window.label' | t
       }}</span>
-      <div class="naf-seg" role="radiogroup" aria-labelledby="architecture-window-label">
+      <div
+        class="naf-seg"
+        role="radiogroup"
+        appRadioGroup
+        aria-labelledby="architecture-window-label"
+      >
         @for (w of windows; track w) {
           <button
             type="button"
@@ -52,7 +57,7 @@
     } @else {
       <div class="architecture__summary">
         <p class="architecture__total">
-          {{ 'architecture.totalExecutions' | t: { count: map.totalExecutions } }}
+          {{ totalExecutionsKey() | t: { count: map.totalExecutions } }}
         </p>
         <div class="architecture__exports">
           <button type="button" class="naf-btn" (click)="exportMermaid()">

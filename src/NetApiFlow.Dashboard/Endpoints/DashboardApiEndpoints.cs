@@ -12,6 +12,7 @@ using NetApiFlow.Dashboard.Sse;
 using NetApiFlow.Domain;
 using NetApiFlow.Recording;
 using NetApiFlow.Routing;
+using NetApiFlow.Storage;
 
 namespace NetApiFlow.Dashboard.Endpoints;
 
@@ -27,6 +28,7 @@ internal static class DashboardApiEndpoints
 
         var group = endpoints.MapGroup(basePath + "/api");
         group.AddEndpointFilter(DashboardAccessGate.EnforceAsync);
+        group.AddEndpointFilter(AnswerA503WhenTheStorageHasNoTablesAsync);
         group.ExcludeFromDescription();
         group.WithoutNetApiFlowTracking();
 
@@ -63,6 +65,22 @@ internal static class DashboardApiEndpoints
         ["asc"] = SortDirection.Ascending,
         ["desc"] = SortDirection.Descending,
     };
+
+    private static async ValueTask<object?> AnswerA503WhenTheStorageHasNoTablesAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        try
+        {
+            return await next(context);
+        }
+        catch (TraceStoreSchemaMissingException)
+        {
+            return Results.Problem(
+                type: TraceStoreSchemaMissingException.ProblemType,
+                title: "The trace storage has no tables",
+                detail: TraceStoreSchemaMissingException.MessageForTheUser,
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+    }
 
     private static async Task<IResult> GetTraces(
         FlowStatus? status, string? method, string? route, string? tenant,

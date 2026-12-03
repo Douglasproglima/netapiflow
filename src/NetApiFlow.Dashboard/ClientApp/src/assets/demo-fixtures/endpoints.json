@@ -21,6 +21,11 @@
   },
   {
     "method": "GET",
+    "routeTemplate": "/api/orders/{id:int}/export",
+    "displayName": "SampleApi.Controllers.Controllers.OrdersController.Export (SampleApi.Controllers)"
+  },
+  {
+    "method": "GET",
     "routeTemplate": "/api/orders/{id:int}/shipping-status",
     "displayName": "SampleApi.Controllers.Controllers.OrdersController.GetShippingStatus (SampleApi.Controllers)"
   },
@@ -28,5 +33,10 @@
     "method": "GET",
     "routeTemplate": "/api/orders/{id:int}/slow",
     "displayName": "SampleApi.Controllers.Controllers.OrdersController.GetSlowly (SampleApi.Controllers)"
+  },
+  {
+    "method": "GET",
+    "routeTemplate": "/api/orders/{id:int}/summary",
+    "displayName": "SampleApi.Controllers.Controllers.OrdersController.GetSummary (SampleApi.Controllers)"
   }
 ]

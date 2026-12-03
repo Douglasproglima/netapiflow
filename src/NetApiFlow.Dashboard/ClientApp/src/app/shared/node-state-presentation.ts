@@ -3,7 +3,7 @@ import { TranslationKey } from '../core/i18n/translations';
 
 /**
  * Color is never the only signal: every state also carries a distinct icon and
- * a text label, so the six states stay distinguishable with color entirely removed (e.g. a user
+ * a text label, so the states stay distinguishable with color entirely removed (e.g. a user
  * with color blindness, or a black-and-white printout).
  */
 export interface NodeStatePresentation {
@@ -24,11 +24,11 @@ export const NODE_STATE_PRESENTATION: Readonly<Record<NodeVisualState, NodeState
 };
 
 /**
- * States a graph node (a span) can actually show: cancellation and timeout are a whole trace's
+ * States a graph node (a span) can actually show: timeout is a whole trace's
  * own status, never a single span's. `/history`, the diff view and
  * recent-executions keep reading every key of `NODE_STATE_PRESENTATION` directly for a trace's
  * own status, untouched by this narrower list — it only governs the live graph's legend.
  */
 export const GRAPH_NODE_VISUAL_STATES: readonly NodeVisualState[] = (
   Object.keys(NODE_STATE_PRESENTATION) as NodeVisualState[]
-).filter((state) => state !== 'cancelled' && state !== 'timeout');
+).filter((state) => state !== 'timeout');

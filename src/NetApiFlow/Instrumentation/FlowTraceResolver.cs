@@ -21,6 +21,7 @@ internal static class FlowTraceResolver
         {
             holder.ServerActivity?.SetCustomProperty(RequestStateProperty, null);
             holder.State = null;
+            holder.ServerActivity = null;
         }
 
         AmbientRequest.Value = null;
@@ -36,7 +37,7 @@ internal static class FlowTraceResolver
     {
         var current = Activity.Current;
         var ambient = AmbientRequest.Value?.State;
-        if (ambient is not null && (current is null ? !ambient.HasW3CTraceId : ambient.W3CTraceId == current.TraceId))
+        if (ambient is not null && (!ambient.HasW3CTraceId || (current is not null && ambient.W3CTraceId == current.TraceId)))
         {
             return ambient;
         }
@@ -47,7 +48,7 @@ internal static class FlowTraceResolver
     private static FlowRequestState? FromAmbientRequest(ActivityTraceId traceId)
     {
         var ambient = AmbientRequest.Value?.State;
-        return ambient is not null && ambient.HasW3CTraceId && ambient.W3CTraceId == traceId ? ambient : null;
+        return ambient is not null && (!ambient.HasW3CTraceId || ambient.W3CTraceId == traceId) ? ambient : null;
     }
 
     private static FlowRequestState? FromParents(Activity? start)
@@ -67,6 +68,6 @@ internal static class FlowTraceResolver
     {
         public FlowRequestState? State { get; set; } = state;
 
-        public Activity? ServerActivity { get; } = serverActivity;
+        public Activity? ServerActivity { get; set; } = serverActivity;
     }
 }

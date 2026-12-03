@@ -401,12 +401,17 @@ impressão em preto e branco.
 | ⚠ Lento | Terminou sem erro, no limiar configurado de lentidão ou acima dele |
 | ✕ Erro | Terminou com exceção, ou uma etapa descendente falhou |
 | ∅ Não executado | O blueprint esperava esta etapa, mas a requisição terminou sem alcançá-la (ex.: um retorno antecipado, um ramo que nunca foi seguido) |
+| ⊘ Cancelado | O cliente abortou a requisição e a etapa parou com uma `OperationCanceledException`. Não conta como erro |
 
 O blueprint de um trace é a última execução bem-sucedida do mesmo método e da mesma rota que
 começou antes dele. Um trace nunca é desenhado com etapas que só uma execução posterior rodou,
 então um trace antigo continua igual ao que era quando terminou. A primeira execução de um endpoint
 não tem blueprint, então não mostra nó Aguardando nem Não executado. Se a retenção já removeu a
 execução que seria o blueprint, o trace é desenhado a partir da anterior a ela, ou sem nenhuma.
+Quando um trace tem etapas não executadas, o painel de detalhes diz com qual execução elas foram
+comparadas, com o horário, e leva até ela por um link. "Escolher outra execução" lista as execuções
+bem-sucedidas da mesma rota e do mesmo método, e a escolha vai na URL (`reference=<id do trace>`),
+então sobrevive ao recarregar e a um link copiado. "Voltar à referência padrão" a tira.
 
 Um nó `Database` também mostra um selo de N+1, por exemplo `⚠ ×12`, quando 3 ou mais etapas
 `Database` do mesmo trace compartilham o mesmo componente e a mesma operação, mesmo sob pais
@@ -419,7 +424,12 @@ registrada". A conta é a união dos intervalos `[startedAt, endedAt)` de cada e
 ingênua das durações. Assim, uma etapa aninhada ou duas branches paralelas de um `Task.WhenAll`
 nunca são contadas em dobro.
 
-Esses seis estados aparecem numa legenda fixa no canto inferior esquerdo do canvas, para não
+Uma etapa só é desenhada como Cancelado quando algo avisa o NetApiFlow de que ela foi cancelada: a
+etapa `Endpoint`, as etapas de HTTP de saída e de banco, e uma etapa manual em que você chama `MarkError`
+com a `OperationCanceledException`. Uma etapa manual que você só descarta, sem `MarkError`, continua
+gravada como Concluído, como diz a nota depois do exemplo do `Flow.Step`.
+
+Esses sete estados aparecem numa legenda fixa no canto inferior esquerdo do canvas, para não
 precisar lembrar o que cada ícone quer dizer. No canto inferior direito ficam os botões de mais
 zoom, menos zoom e "ajustar à tela", com a porcentagem atual. Roda do mouse, arrastar e pinça
 continuam funcionando igual. Os botões só tornam o mesmo zoom alcançável sem gesto.
@@ -806,7 +816,7 @@ inalcançável. A exceção completa é registrada em `Debug`.
 > `AllowAnonymous` vence a policy, então sem `IFlowAccessFilter` toda rota responde 404.
 >
 > Quando a aplicação sobe com um `FallbackPolicy` e um dashboard sem `.AllowAnonymous()` nem
-> `.RequireAuthorization()`, o NetApiFlow registra um aviso que nomeia o 401 e o caminho para
+> `.RequireAuthorization()`, o NetApiFlow registra um aviso que nomeia o desafio e o caminho para
 > resolver, para ele não ficar sem explicação.
 
 ### Quais `Host` e `Origin` são aceitos
@@ -1142,11 +1152,19 @@ O NetApiFlow nunca captura, em nenhuma configuração:
 > o próprio documento OpenAPI estiverem poluindo o histórico com ruído de `(unmatched)`,
 > `ExcludePaths` tira os dois do rastreamento de vez.
 >
-> Uma requisição que não casa com nenhuma rota só é gravada quando termina. Enquanto está em
-> andamento ela não aparece como em execução, e nada do que ela faz aparece antes disso, como uma
-> chamada de EF Core ou de `HttpClient` dentro de um middleware terminal ou de um tratador de
-> WebSocket. Uma requisição que casa um endpoint aparece como em execução desde o momento em que o
-> roteamento o escolhe.
+> Uma requisição que não casa com nenhuma rota aparece como em execução, como `(unmatched)`, assim
+> que o roteamento falha. O que ela faz depois disso aparece enquanto ela roda, como uma chamada de
+> EF Core ou de `HttpClient` dentro de um middleware terminal ou de um tratador de WebSocket. Uma
+> requisição que casa um endpoint aparece como em execução desde o momento em que o roteamento o
+> escolhe.
+>
+> Dois casos não funcionam assim. Um middleware terminal que roda antes de um `UseRouting` explícito
+> nunca chega ao roteamento, então essa requisição continua aparecendo só quando termina. E um
+> branch com `UseRouting` próprio falha antes o roteamento do app, porque os endpoints do branch não
+> estão mapeados lá: as requisições dele aparecem como `(unmatched)` por um instante, até o
+> roteamento do branch casar, e daí em diante com o template do endpoint do branch. Se esse endpoint estiver excluído com `WithoutNetApiFlowTracking()`,
+> a requisição pode aparecer como `(unmatched)` por um instante, entre os dois roteamentos, sem
+> nenhuma etapa dela. Ela nunca é gravada: a trace é descartada quando o roteamento do branch a casa.
 
 Mensagem de erro é sanitizada e depois truncada em 300 caracteres, em toda saída: o dashboard, as
 ferramentas do MCP, o trace gravado, o log correlacionado e a tag `netapiflow.error.message` da
@@ -1202,42 +1220,70 @@ nenhuma sanitização.
 
 ## Desempenho e overhead
 
-Medido com `tests/NetApiFlow.Benchmarks` (BenchmarkDotNet), comparando o custo de uma requisição
-contra um pipeline mínimo do ASP.NET Core com o NetApiFlow **ausente** (pacote não instalado),
-**desligado** (`Enabled = false`) e **ligado** (opções padrão), em dois endpoints: `Simple`
-(nenhuma etapa marcada) e `Nested` (quatro chamadas aninhadas de `Flow.Step`, espelhando
-uma cadeia Controller→Service→Repository→Database).
+**Os números publicados com a 0.6.0 estavam baixos demais.** O host do benchmark limpava os provedores de log, então o
+ASP.NET Core não criava a `Activity` da requisição, e o NetApiFlow não gravava nenhuma etapa: as linhas ligadas mediram uma
+requisição sem as etapas dela. Agora o host mantém um provedor de log que não escreve nada, e toda etapa é gravada, como num
+app com o log ligado.
+
+Medido com `tests/NetApiFlow.Benchmarks` (BenchmarkDotNet) na 0.7.0, contra um pipeline mínimo do ASP.NET Core com o
+NetApiFlow **ausente** (pacote não instalado), **desligado** (`Enabled = false`) e **ligado** (opções padrão). São três
+endpoints. O `Simple` não tem nenhuma etapa marcada. O `Nested` tem quatro chamadas aninhadas de `Flow.Step`, espelhando
+uma cadeia Controller→Service→Repository→Database. O `Sem endpoint casado` é uma requisição que nenhuma rota casa, e que o
+NetApiFlow lista assim que o roteamento falha. O ligado é medido de dois jeitos: um app típico, com o log ligado ou com
+OpenTelemetry, e um app com o log calado (`ClearProviders()` e sem OpenTelemetry), em que não existe a `Activity` da
+requisição.
+
+Uma requisição por vez, em microssegundos por requisição:
 
 | Cenário | Simple, .NET 8 | Simple, .NET 10 | Nested, 4 etapas, .NET 8 | Nested, 4 etapas, .NET 10 |
 |---|---|---|---|---|
-| Ausente (pacote não instalado) | 5,9 μs | 5,4 μs | 7,3 μs | 7,4 μs |
-| Desligado (`Enabled = false`) | 6,9 μs | 5,9 μs | 9,0 μs | 7,8 μs |
-| Ligado (opções padrão) | 18,7 μs | 19,6 μs | 29,9 μs | 23,1 μs |
+| Ausente (pacote não instalado) | 8 | 8 | 11 | 13 |
+| Desligado (`Enabled = false`) | 10 | 15 | 23 | 24 |
+| Ligado, app típico | 44 | 34 | 62 | 65 |
+| Ligado, log calado | 25 | 37 | 45 | 61 |
 
-Tempo médio por requisição, mediana de duas rodadas, num notebook Intel Core i7-1255U de 12ª
-geração (10 núcleos, 12 threads) com Windows 10, com .NET 8.0.34 e .NET 10.0.15. A máquina estava
-dividida com outros programas, então as rodadas diferem entre si: a requisição `Simple` ligada
-levou entre 15,7 e 23,5 μs no .NET 10. Leia os números como ordem de grandeza.
+16 requisições ao mesmo tempo, o tempo do lote dividido por 16, em microssegundos por requisição:
 
-Rastrear uma requisição com opções padrão soma cerca de 13 a 14 μs num endpoint sem nenhuma
-etapa marcada, e cerca de 16 a 23 μs no endpoint com quatro etapas aninhadas. Desligar o
-rastreamento (`Enabled = false`) mantém quase tudo isso longe (0,4 a 1,7 μs) sem precisar remover
-o pacote. Com 16 requisições ao mesmo tempo, o tempo por requisição é menor porque elas se
-sobrepõem, e o rastreamento soma cerca de 4 a 5 μs por requisição.
+| Cenário | Nested, 4 etapas, .NET 8 | Nested, 4 etapas, .NET 10 | Sem endpoint casado, .NET 8 | Sem endpoint casado, .NET 10 |
+|---|---|---|---|---|
+| Ausente (pacote não instalado) | 7 | 14 | 5 | 9 |
+| Desligado (`Enabled = false`) | 7 | 18 | 5 | 12 |
+| Ligado, app típico | 33 | 58 | 12 | 25 |
+| Ligado, log calado | 24 | 63 | 15 | 15 |
 
-O `Flow.Step` em si, comparado com a 0.5.3 publicada, na mesma máquina:
+Mediana de 2 rodadas, com as duas versões medidas em ordem alternada, num notebook Intel Core i7-1255U de 12ª geração com
+Windows 10, com o .NET 8.0.34 e o .NET 10.0.15. Uma requisição por vez usa o job médio do BenchmarkDotNet, e 16 ao mesmo
+tempo usa o job curto. O notebook estava dividido com outros programas, com a carga de CPU entre 6% e 71%, e duas rodadas do
+mesmo lado diferiram até 4 vezes. **Leia os tempos como ordem de grandeza.**
 
-- Com `Enabled = false` um passo ficou muito mais barato: cerca de 0,5 ns e nenhuma alocação fora
-  de uma requisição rastreada, contra 68 a 84 ns e 232 bytes na 0.5.3.
-- Com `Enabled = true`, um passo dentro de uma requisição rastreada custou cerca de 41 ns a mais
-  que na 0.5.3 no .NET 8 (cerca de 15%, e mais alto em 8 de 8 rodadas). No .NET 10 a diferença
-  ficou dentro do ruído da máquina.
-- A memória alocada por passo é a mesma.
+O que se sustenta melhor que o tempo absoluto é a diferença dentro da mesma rodada. Rastrear uma requisição com as opções
+padrão soma cerca de 15 a 55 μs ao `Simple` e cerca de 35 a 65 μs ao `Nested`, o que é de 3 a 8 vezes o custo da mesma
+requisição sem o pacote. Com o log calado, soma cerca de 12 a 32 μs ao `Simple` e cerca de 30 a 55 μs ao `Nested`. Desligar o
+rastreamento (`Enabled = false`) afasta quase tudo isso sem remover o pacote: soma de 2 a 9 μs ao `Simple` e de 2 a 23 μs ao
+`Nested` nesta medição. A memória é mais estável que o tempo. Uma requisição `Simple` ligada aloca cerca de 12 KB e uma
+`Nested` ligada, de 18 a 20 KB, contra cerca de 7 KB de uma requisição sem o pacote.
 
-Método: cada cenário roda no seu próprio processo, isolando o registro do listener de
-`ActivitySource` do .NET, que é por processo: assim um cenário não contamina o outro. O relatório
-completo (em inglês) tem todas as tabelas com as faixas, o hardware, a carga da máquina e os
-comandos para repetir a medição: [docs/benchmarks/0.6.0.md](docs/benchmarks/0.6.0.md).
+Com mais requisições ao mesmo tempo, a requisição `Nested` ligada levou cerca de 33 μs por requisição com 16 no .NET 8 e
+cerca de 58 μs no .NET 10. **Com 16 e 64 requisições ao mesmo tempo, a fila de persistência descartou traces em algumas
+rodadas**, de algumas centenas a alguns milhares numa execução (o contador `persistence.failures`), e até uns 19 000 nas
+requisições que nenhuma rota casa. Uma trace descartada não é gravada, então essas linhas deixam de fora o custo de gravá-la. A
+0.6.0 descarta do mesmo jeito quando a fila de 1000 traces enche.
+
+O `Flow.Step` em si, comparado com a 0.5.3 publicada na mesma máquina (medido para a 0.6.0, não repetido aqui):
+
+- Com `Enabled = false`, um passo custa cerca de 0,5 ns e não aloca nada fora de uma requisição rastreada, contra 68 a 84 ns e
+  232 bytes na 0.5.3.
+- Com `Enabled = true`, dentro de uma requisição rastreada, um passo aloca cerca de 1,4 a 1,6 KB e leva cerca de 1,8 a 2,3 μs
+  numa requisição de 250 passos, nesta versão. A 0.6.0 alocava cerca de 3,6 a 4 KB e levava cerca de 2,7 a 3,4 μs no mesmo
+  passo, porque copiava a lista de spans da trace a cada início e fim de passo, então o custo de um passo crescia com o número
+  de passos da requisição. Os 350 bytes publicados para a 0.6.0 deixavam de fora a gravação dos passos. Comparado com a 0.5.3
+  na mesma requisição, com os passos gravados nas duas, esta versão é mais barata: a 0.5.3 alocava de 3,4 a 3,7 KB e levava de
+  2,9 a 3,9 μs por passo. Os +41 ns da 0.6.0 sobre a 0.5.3 foram medidos sem a gravação e não são um custo em que se apoiar.
+
+Método: cada cenário roda como um processo próprio, isolando o registro do listener de `ActivitySource` do .NET, que vale para
+o processo todo, para que um cenário não enviese outro. O relatório completo traz todas as tabelas com as faixas, o hardware, a
+carga da máquina e os comandos para repetir a medição: [docs/benchmarks/0.7.0.md](docs/benchmarks/0.7.0.md). O relatório da
+0.6.0 continua em [docs/benchmarks/0.6.0.md](docs/benchmarks/0.6.0.md), e as linhas ligadas dele não têm as etapas gravadas.
 
 ## Limitações conhecidas
 

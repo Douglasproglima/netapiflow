@@ -9,6 +9,10 @@ export type SupportedLanguage = 'pt-BR' | 'en';
 
 const en = {
   'nav.ariaLabel': 'Main navigation',
+  'skip.toContent': 'Skip to the main content',
+  'announce.traceCompleted': '{method} {route}: {status}',
+  'storage.schemaMissing':
+    'The trace storage has no tables yet. Run the schema.sql of the storage package against the database, or leave AutoCreateSchema on.',
   'nav.flow': 'Flow',
   'nav.history': 'History',
   'nav.components': 'Components',
@@ -173,6 +177,19 @@ const en = {
   'details.kpi.total': 'Total',
   'details.kpi.executed': 'Executed',
   'details.kpi.notExecuted': 'Not executed',
+  'details.reference.label': 'Steps not executed compared with the run of',
+  'details.reference.open': 'Open the reference run {id}',
+  'details.reference.chosen': 'Steps not executed compared with the run you chose:',
+  'details.reference.change': 'Choose another run',
+  'details.reference.reset': 'Back to the default reference',
+  'details.reference.select': 'Reference run',
+  'details.reference.pick': 'Pick a run',
+  'details.reference.gone':
+    'The run chosen as reference no longer exists. Showing the default one.',
+  'details.reference.unavailable':
+    'Could not load the run you chose. Showing the default one for now.',
+  'details.reference.invalid':
+    'The run you chose is not a reference for this route. Showing the default one.',
   'details.error.failedAt': 'Failed at {component}.{operation}',
   'details.summary.traceId': 'Trace',
   'details.summary.w3cTraceId': 'W3C trace',
@@ -274,7 +291,8 @@ const en = {
   'architecture.loading': 'Loading…',
   'architecture.error': 'Failed to load the architecture map.',
   'architecture.empty': 'No execution recorded for this route in this window.',
-  'architecture.totalExecutions': '{count} executions in this window',
+  'architecture.totalExecutions.one': '{count} execution in this window',
+  'architecture.totalExecutions.many': '{count} executions in this window',
   'architecture.export.mermaid': 'Export Mermaid',
   'architecture.export.svg': 'Export SVG',
 
@@ -293,8 +311,6 @@ const en = {
   'history.filter.period.to': 'To',
   'history.filter.clear': 'Clear filters',
   'history.filter.clear.count': 'Clear ({count})',
-  'history.filter.activeCount.one': '{count} active filter',
-  'history.filter.activeCount.many': '{count} active filters',
   'history.filter.status.label': 'Status',
   'history.filter.status.all': 'All',
   'history.filter.status.success': 'Success',
@@ -308,7 +324,8 @@ const en = {
   'history.filter.slowOnly.threshold': '≥ {value}',
   'history.filter.minDuration.label': 'Min duration',
   'history.results.title': 'Executions',
-  'history.results.count': '{n} results',
+  'history.results.count.one': '{n} result',
+  'history.results.count.many': '{n} results',
   'history.results.refresh': 'Refresh',
   'history.table.status': 'Status',
   'history.table.method': 'Method',
@@ -364,6 +381,10 @@ const en = {
 
 const ptBr: Record<keyof typeof en, string> = {
   'nav.ariaLabel': 'Navegação principal',
+  'skip.toContent': 'Pular para o conteúdo principal',
+  'announce.traceCompleted': '{method} {route}: {status}',
+  'storage.schemaMissing':
+    'O armazenamento de traces ainda não tem as tabelas. Rode o schema.sql do pacote de storage no banco, ou deixe o AutoCreateSchema ligado.',
   'nav.flow': 'Fluxo',
   'nav.history': 'Histórico',
   'nav.components': 'Componentes',
@@ -529,6 +550,19 @@ const ptBr: Record<keyof typeof en, string> = {
   'details.kpi.total': 'Total',
   'details.kpi.executed': 'Executadas',
   'details.kpi.notExecuted': 'Não executadas',
+  'details.reference.label': 'Passos não executados comparados com a execução de',
+  'details.reference.open': 'Abrir a execução de referência {id}',
+  'details.reference.chosen': 'Passos não executados comparados com a execução que você escolheu:',
+  'details.reference.change': 'Escolher outra execução',
+  'details.reference.reset': 'Voltar à referência padrão',
+  'details.reference.select': 'Execução de referência',
+  'details.reference.pick': 'Escolha uma execução',
+  'details.reference.gone':
+    'A execução escolhida como referência não existe mais. Mostrando a padrão.',
+  'details.reference.unavailable':
+    'Não foi possível carregar a execução escolhida. Mostrando a padrão por enquanto.',
+  'details.reference.invalid':
+    'A execução escolhida não serve de referência para esta rota. Mostrando a padrão.',
   'details.error.failedAt': 'Falhou em {component}.{operation}',
   'details.summary.traceId': 'Trace',
   'details.summary.w3cTraceId': 'W3C trace',
@@ -630,7 +664,8 @@ const ptBr: Record<keyof typeof en, string> = {
   'architecture.loading': 'Carregando…',
   'architecture.error': 'Falha ao carregar o mapa de arquitetura.',
   'architecture.empty': 'Nenhuma execução registrada para esta rota nesta janela.',
-  'architecture.totalExecutions': '{count} execuções nesta janela',
+  'architecture.totalExecutions.one': '{count} execução nesta janela',
+  'architecture.totalExecutions.many': '{count} execuções nesta janela',
   'architecture.export.mermaid': 'Exportar Mermaid',
   'architecture.export.svg': 'Exportar SVG',
 
@@ -649,8 +684,6 @@ const ptBr: Record<keyof typeof en, string> = {
   'history.filter.period.to': 'Até',
   'history.filter.clear': 'Limpar filtros',
   'history.filter.clear.count': 'Limpar ({count})',
-  'history.filter.activeCount.one': '{count} filtro ativo',
-  'history.filter.activeCount.many': '{count} filtros ativos',
   'history.filter.status.label': 'Status',
   'history.filter.status.all': 'Todos',
   'history.filter.status.success': 'Sucesso',
@@ -664,7 +697,8 @@ const ptBr: Record<keyof typeof en, string> = {
   'history.filter.slowOnly.threshold': '≥ {value}',
   'history.filter.minDuration.label': 'Duração mínima',
   'history.results.title': 'Execuções',
-  'history.results.count': '{n} resultados',
+  'history.results.count.one': '{n} resultado',
+  'history.results.count.many': '{n} resultados',
   'history.results.refresh': 'Atualizar',
   'history.table.status': 'Status',
   'history.table.method': 'Método',

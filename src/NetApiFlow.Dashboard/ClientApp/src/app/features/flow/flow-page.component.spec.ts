@@ -1,3 +1,4 @@
+import { ActionDrawerService } from '../../core/action-drawer.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   HttpTestingController,
@@ -5,7 +6,8 @@ import {
   TestRequest,
 } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { of, Subject } from 'rxjs';
 import { FlowPageComponent } from './flow-page.component';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -62,7 +64,11 @@ function makeTrace(traceId: string): FlowTraceDetail {
 describe('FlowPageComponent', () => {
   let httpMock: HttpTestingController;
 
-  function configure(traceId: string | null): void {
+  function configure(traceId: string | null, reference: string | null = null): void {
+    const params = {
+      ...(traceId ? { trace: traceId } : {}),
+      ...(reference ? { reference } : {}),
+    };
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -72,8 +78,8 @@ describe('FlowPageComponent', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            queryParamMap: of(convertToParamMap(traceId ? { trace: traceId } : {})),
-            snapshot: { queryParamMap: convertToParamMap(traceId ? { trace: traceId } : {}) },
+            queryParamMap: of(convertToParamMap(params)),
+            snapshot: { queryParamMap: convertToParamMap(params) },
           },
         },
       ],
@@ -219,6 +225,323 @@ describe('FlowPageComponent', () => {
       fixture.componentInstance.graph().nodes.find((n) => n.component === 'NotificationService')
         ?.state,
     ).toBe('not-executed');
+  });
+
+  describe('choosing another run to compare the not executed steps with', () => {
+    function runWithAnExtraStep(traceId: string): FlowTraceDetail {
+      const base = makeTrace(traceId);
+      return {
+        ...base,
+        spans: [
+          ...base.spans,
+          {
+            ...base.spans[0],
+            spanId: `${traceId}-notify`,
+            parentSpanId: 's1',
+            sequence: 1,
+            component: 'NotificationService',
+            operation: 'SendAsync',
+          },
+        ],
+      };
+    }
+
+    async function open(reference: string | null) {
+      configure('t1', reference);
+      const fixture = TestBed.createComponent(FlowPageComponent);
+      await fixture.whenStable();
+      flushAllConfigRequests();
+      httpMock.expectOne('api/traces/t1').flush(makeTrace('t1'));
+      flushWorkspaceChildRequests();
+      await fixture.whenStable();
+      return fixture;
+    }
+
+    function referenceLink(fixture: ComponentFixture<FlowPageComponent>) {
+      return (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+        '.flow-details__reference a',
+      );
+    }
+
+    it('draws the not executed steps against the run named in the URL, and says it was chosen', async () => {
+      const fixture = await open('ref-1');
+      httpMock.expectOne('api/traces/ref-1').flush(runWithAnExtraStep('ref-1'));
+      await flushLiveBlueprint(fixture, runWithAnExtraStep('default-run'));
+      await fixture.whenStable();
+
+      expect(
+        fixture.componentInstance.graph().nodes.find((n) => n.component === 'NotificationService')
+          ?.state,
+      ).toBe('not-executed');
+      expect(referenceLink(fixture)?.getAttribute('href')).toBe('/?trace=ref-1');
+      expect(
+        fixture.nativeElement.querySelector('.flow-details__reference')?.textContent,
+      ).toContain('escolheu');
+    });
+
+    it('says the chosen run is gone and goes back to the default one when it was removed', async () => {
+      const fixture = await open('ref-1');
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      httpMock.expectOne('api/traces/ref-1').flush(null, { status: 404, statusText: 'Not Found' });
+      await flushLiveBlueprint(fixture, runWithAnExtraStep('default-run'));
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.referenceGone()).toBe(true);
+      expect(referenceLink(fixture)?.getAttribute('href')).toBe('/?trace=default-run');
+      expect(navigate).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { reference: null }, replaceUrl: true }),
+      );
+      expect(fixture.nativeElement.querySelector('.flow-details__reference-gone')).not.toBeNull();
+    });
+
+    async function openWithTheRealRouter(url: string) {
+      TestBed.configureTestingModule({
+        providers: [
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideRouter([{ path: '', component: FlowPageComponent }]),
+          { provide: SseService, useValue: fakeSse },
+        ],
+      });
+      httpMock = TestBed.inject(HttpTestingController);
+      const harness = await RouterTestingHarness.create(url);
+      const fixture = harness.fixture as unknown as ComponentFixture<FlowPageComponent>;
+      flushAllConfigRequests();
+      return { harness, fixture, router: TestBed.inject(Router) };
+    }
+
+    function notice(harness: RouterTestingHarness): string {
+      return (
+        harness.routeNativeElement?.querySelector('.flow-details__reference-notice')?.textContent ??
+        ''
+      ).trim();
+    }
+
+    function drainPendingRequests(): void {
+      for (const request of httpMock.match(() => true)) {
+        request.flush(null, { status: 204, statusText: 'No Content' });
+      }
+    }
+
+    async function settle(
+      fixture: ComponentFixture<FlowPageComponent>,
+      reference: { id: string; answer: () => TestRequest | void } | null,
+    ) {
+      httpMock.expectOne('api/traces/t1').flush(makeTrace('t1'));
+      flushWorkspaceChildRequests();
+      await fixture.whenStable();
+      reference?.answer();
+      await flushLiveBlueprint(fixture, runWithAnExtraStep('default-run'));
+      await fixture.whenStable();
+    }
+
+    it('keeps the warning on screen after the 404 takes the parameter out of the real URL', async () => {
+      const { harness, fixture, router } = await openWithTheRealRouter(
+        '/?trace=t1&reference=ref-1',
+      );
+      await settle(fixture, {
+        id: 'ref-1',
+        answer: () =>
+          httpMock
+            .expectOne('api/traces/ref-1')
+            .flush(null, { status: 404, statusText: 'Not Found' }),
+      });
+
+      expect(router.url).not.toContain('reference');
+      expect(notice(harness)).toContain('não existe mais');
+      expect(referenceLink(fixture)?.getAttribute('href')).toBe('/?trace=default-run');
+    });
+
+    it('keeps the choice in the URL and says the run could not be loaded when the failure is not a 404', async () => {
+      const { harness, fixture, router } = await openWithTheRealRouter(
+        '/?trace=t1&reference=ref-1',
+      );
+      await settle(fixture, {
+        id: 'ref-1',
+        answer: () =>
+          httpMock
+            .expectOne('api/traces/ref-1')
+            .flush(null, { status: 503, statusText: 'Service Unavailable' }),
+      });
+
+      expect(router.url).toContain('reference=ref-1');
+      expect(notice(harness)).toContain('Não foi possível carregar a execução escolhida');
+      expect(referenceLink(fixture)?.getAttribute('href')).toBe('/?trace=default-run');
+    });
+
+    it.each([
+      ['another route', { routeTemplate: '/api/other' }],
+      ['an error status', { status: 'Error' as const }],
+      ['another method', { method: 'POST' }],
+    ])(
+      'refuses a chosen run of %s, says so, and goes back to the default one',
+      async (_name, difference) => {
+        const { harness, fixture, router } = await openWithTheRealRouter(
+          '/?trace=t1&reference=ref-1',
+        );
+        await settle(fixture, {
+          id: 'ref-1',
+          answer: () =>
+            httpMock
+              .expectOne('api/traces/ref-1')
+              .flush({ ...runWithAnExtraStep('ref-1'), ...difference }),
+        });
+
+        expect(router.url).not.toContain('reference');
+        expect(notice(harness)).toContain('não serve de referência');
+        expect(referenceLink(fixture)?.getAttribute('href')).toBe('/?trace=default-run');
+      },
+    );
+
+    it('refuses the run on screen as its own reference', async () => {
+      const { harness, fixture, router } = await openWithTheRealRouter('/?trace=t1&reference=t1');
+      httpMock.match('api/traces/t1').forEach((request) => request.flush(makeTrace('t1')));
+      flushWorkspaceChildRequests();
+      await fixture.whenStable();
+      await flushLiveBlueprint(fixture, runWithAnExtraStep('default-run'));
+      await fixture.whenStable();
+
+      expect(router.url).not.toContain('reference');
+      expect(notice(harness)).toContain('não serve de referência');
+    });
+
+    it('leaves the choice behind when another trace is opened', async () => {
+      const { harness, fixture, router } = await openWithTheRealRouter(
+        '/?trace=t1&reference=ref-1',
+      );
+      await settle(fixture, {
+        id: 'ref-1',
+        answer: () => httpMock.expectOne('api/traces/ref-1').flush(runWithAnExtraStep('ref-1')),
+      });
+      expect(router.url).toContain('reference=ref-1');
+
+      (harness.routeDebugElement!.componentInstance as FlowPageComponent).openTrace('t2');
+      await fixture.whenStable();
+
+      expect(router.url).not.toContain('reference');
+      drainPendingRequests();
+    });
+
+    it('opens the reference run with no choice of its own in the URL', async () => {
+      const { fixture, router } = await openWithTheRealRouter('/?trace=t1&reference=ref-1');
+      await settle(fixture, {
+        id: 'ref-1',
+        answer: () => httpMock.expectOne('api/traces/ref-1').flush(runWithAnExtraStep('ref-1')),
+      });
+
+      referenceLink(fixture)!.click();
+      await fixture.whenStable();
+
+      expect(router.url).toBe('/?trace=ref-1');
+      drainPendingRequests();
+    });
+
+    it('puts the choice in the URL, and takes it out when the default is asked for again', async () => {
+      const fixture = await open(null);
+      await flushLiveBlueprint(fixture);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      fixture.componentInstance.chooseReference('ref-2');
+      fixture.componentInstance.resetReference();
+
+      expect(navigate).toHaveBeenNthCalledWith(
+        1,
+        [],
+        expect.objectContaining({
+          queryParams: { reference: 'ref-2' },
+          queryParamsHandling: 'merge',
+        }),
+      );
+      expect(navigate).toHaveBeenNthCalledWith(
+        2,
+        [],
+        expect.objectContaining({ queryParams: { reference: null }, queryParamsHandling: 'merge' }),
+      );
+    });
+
+    it('lists the successful runs of the same method and route, without the run on screen', async () => {
+      const fixture = await open(null);
+      await flushLiveBlueprint(fixture);
+
+      fixture.componentInstance.loadReferenceCandidates();
+      const request = httpMock.expectOne((r) => r.url === 'api/traces');
+      expect(request.request.params.get('status')).toBe('Success');
+      expect(request.request.params.get('method')).toBe('GET');
+      expect(request.request.params.get('route')).toBe('/api/orders/{id}');
+      request.flush({
+        totalCount: 3,
+        items: [summaryOf('t1'), summaryOf('older-1'), summaryOf('older-2')],
+      });
+
+      expect(fixture.componentInstance.referenceCandidates().map((c) => c.traceId)).toEqual([
+        'older-1',
+        'older-2',
+      ]);
+    });
+
+    function summaryOf(traceId: string): FlowTraceSummary {
+      return {
+        traceId,
+        method: 'GET',
+        routeTemplate: '/api/orders/{id}',
+        httpStatus: 200,
+        status: 'Success',
+        startedAt: '2026-01-01T00:00:00.000000Z',
+        durationMicros: 100,
+        truncated: false,
+      };
+    }
+  });
+
+  it('says which run the steps not executed are compared with, and links to it (item 81)', async () => {
+    configure('t1');
+    const fixture = TestBed.createComponent(FlowPageComponent);
+    await fixture.whenStable();
+    flushAllConfigRequests();
+    httpMock.expectOne('api/traces/t1').flush(makeTrace('t1'));
+    flushWorkspaceChildRequests();
+    await fixture.whenStable();
+    const blueprint: FlowTraceDetail = {
+      ...makeTrace('previous-run'),
+      startedAt: '2026-01-01T00:00:00.000000Z',
+      spans: [
+        ...makeTrace('previous-run').spans,
+        {
+          ...makeTrace('previous-run').spans[0],
+          spanId: 'bp-notify',
+          parentSpanId: 's1',
+          sequence: 1,
+          component: 'NotificationService',
+          operation: 'SendAsync',
+        },
+      ],
+    };
+
+    await flushLiveBlueprint(fixture, blueprint);
+    await fixture.whenStable();
+
+    const link = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+      '.flow-details__reference a',
+    );
+    expect(link?.getAttribute('href')).toBe('/?trace=previous-run');
+  });
+
+  it('shows no reference when the route has no earlier success to compare with', async () => {
+    configure('t1');
+    const fixture = TestBed.createComponent(FlowPageComponent);
+    await fixture.whenStable();
+    flushAllConfigRequests();
+    httpMock.expectOne('api/traces/t1').flush(makeTrace('t1'));
+    flushWorkspaceChildRequests();
+    await fixture.whenStable();
+
+    await flushLiveBlueprint(fixture, null);
+    await fixture.whenStable();
+
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.flow-details__reference'),
+    ).toBeNull();
   });
 
   async function openTraceWithBlueprint(
@@ -1050,6 +1373,61 @@ describe('FlowPageComponent', () => {
     fixture.componentInstance.onNodeSelected('s1');
     expect(fixture.componentInstance.selectedSpanDetail()?.span.spanId).toBe('s1');
     expect(fixture.componentInstance.selectedSpanDetail()?.medianDurationMicros).toBeNull();
+  });
+
+  describe('the step panel and the Escape key', () => {
+    async function openAStepFromTheKeyboard() {
+      configure(null);
+      const fixture = TestBed.createComponent(FlowPageComponent);
+      await fixture.whenStable();
+      flushAllConfigRequests();
+      httpMock.expectOne('api/traces/live').flush([]);
+      flushWorkspaceChildRequests();
+      await fixture.whenStable();
+      await fixture.componentInstance.onImportFileSelected(
+        fileSelectEvent(JSON.stringify(makeTrace('imported-1'))),
+      );
+      await fixture.whenStable();
+      const node = (fixture.nativeElement as HTMLElement).querySelector<SVGGElement>(
+        '.flow-graph__node',
+      )!;
+      node.focus();
+      node.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await fixture.whenStable();
+      return { fixture, node };
+    }
+
+    function pressEscape(): KeyboardEvent {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      document.dispatchEvent(event);
+      return event;
+    }
+
+    it('closes the panel and puts the focus back on the node that opened it', async () => {
+      const { fixture, node } = await openAStepFromTheKeyboard();
+      expect(fixture.componentInstance.selectedNodeId()).not.toBeNull();
+
+      pressEscape();
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.selectedNodeId()).toBeNull();
+      expect(document.activeElement).toBe(node);
+    });
+
+    it('leaves the Escape to the action drawer while it is open', async () => {
+      const { fixture } = await openAStepFromTheKeyboard();
+      TestBed.inject(ActionDrawerService).isDrawer.set(true);
+      TestBed.inject(ActionDrawerService).open.set(true);
+
+      pressEscape();
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.selectedNodeId()).not.toBeNull();
+    });
   });
 
   it('shows an error and keeps the current view when the imported file is not valid JSON', async () => {

@@ -6,6 +6,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { HistoryComponent } from './history.component';
 import { PagedResult, FlowTraceSummary } from '../../core/models';
+import { LanguageService } from '../../core/i18n/language.service';
 
 @Component({ template: '', selector: 'app-diff-dummy' })
 class DiffDummyComponent {}
@@ -296,6 +297,91 @@ describe('HistoryComponent', () => {
       (r) => r.params.get('sort') === 'route' && r.params.get('order') === 'asc',
     );
     req.flush(EMPTY_PAGE);
+  });
+
+  it.each([
+    ['pt-BR', 0, '0 resultados'],
+    ['pt-BR', 1, '1 resultado'],
+    ['pt-BR', 2, '2 resultados'],
+    ['en', 0, '0 results'],
+    ['en', 1, '1 result'],
+    ['en', 2, '2 results'],
+  ] as const)(
+    'counts the results in %s with the singular for exactly one (%i)',
+    async (language, count, expected) => {
+      await mount();
+      const languageService = TestBed.inject(LanguageService);
+      languageService.setLanguage(language);
+      try {
+        flushConfig();
+        flushTraces({ items: [], totalCount: count });
+        await harness.fixture.whenStable();
+        httpMock.match((r) => r.url === 'api/deploys').forEach((request) => request.flush([]));
+        await harness.fixture.whenStable();
+
+        const counter = harness.routeNativeElement!.querySelector('.history__results-count');
+
+        expect(counter!.textContent!.trim()).toBe(expected);
+      } finally {
+        languageService.setLanguage('pt-BR');
+      }
+    },
+  );
+
+  describe('the status radiogroup, by keyboard', () => {
+    async function mountWithTheStatusGroup(): Promise<HTMLButtonElement[]> {
+      await mount();
+      flushConfig();
+      flushTraces({ items: [makeSummary('t1')], totalCount: 1 });
+      await harness.fixture.whenStable();
+      httpMock.match((r) => r.url === 'api/deploys').forEach((request) => request.flush([]));
+      await harness.fixture.whenStable();
+      const group = harness.routeNativeElement!.querySelector(
+        '[aria-labelledby="history-status-label"]',
+      )!;
+      return Array.from(group.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+    }
+
+    function press(target: HTMLElement, key: string): void {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    }
+
+    function answerTheRefetch(): void {
+      httpMock.match((r) => r.url === 'api/traces').forEach((request) => request.flush(EMPTY_PAGE));
+      httpMock.match((r) => r.url === 'api/deploys').forEach((request) => request.flush([]));
+    }
+
+    it('moves the selection and the focus to the next radio with the right arrow', async () => {
+      const radios = await mountWithTheStatusGroup();
+      radios[0].focus();
+
+      press(radios[0], 'ArrowRight');
+      await harness.fixture.whenStable();
+      answerTheRefetch();
+
+      expect(radios[1].getAttribute('aria-checked')).toBe('true');
+      expect(document.activeElement).toBe(radios[1]);
+    });
+
+    it('wraps from the first radio to the last with the left arrow', async () => {
+      const radios = await mountWithTheStatusGroup();
+      radios[0].focus();
+
+      press(radios[0], 'ArrowLeft');
+      await harness.fixture.whenStable();
+      answerTheRefetch();
+
+      expect(radios[radios.length - 1].getAttribute('aria-checked')).toBe('true');
+      expect(document.activeElement).toBe(radios[radios.length - 1]);
+    });
+
+    it('lets Tab reach only the selected radio of the group', async () => {
+      const radios = await mountWithTheStatusGroup();
+
+      expect(radios.map((radio) => radio.tabIndex)).toEqual(
+        radios.map((_, i) => (i === 0 ? 0 : -1)),
+      );
+    });
   });
 
   it('puts the focus back on the sort button of the column that was sorted, once the rows are back', async () => {

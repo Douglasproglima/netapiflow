@@ -1,5 +1,13 @@
+<a class="app-skip-link" href="#main-content" (click)="skipToTheContent($event)">{{
+  'skip.toContent' | t
+}}</a>
+
 @if (isDemoMode) {
   <p class="app-demo-banner" role="status">{{ 'demo.banner' | t }}</p>
+}
+
+@if (storageStatus.schemaMissing()) {
+  <p class="app-storage-banner" role="alert">{{ 'storage.schemaMissing' | t }}</p>
 }
 
 <header class="app-topbar">
@@ -21,7 +29,7 @@
       <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
     </svg>
   </button>
-  <h1 class="app-topbar__title">{{ pageTitle() | t }}</h1>
+  <h1 #pageHeading class="app-topbar__title" tabindex="-1">{{ pageTitle() | t }}</h1>
   <span class="app-topbar__sub">{{ pageSubtitle() | t }}</span>
   <div class="app-topbar__right">
     @if (onFlowRoute() && actionDrawer.isDrawer()) {
@@ -56,6 +64,7 @@
     <div
       class="app-topbar__lang app-topbar__lang--full"
       role="radiogroup"
+      appRadioGroup
       [attr.aria-label]="'language.selectorAria' | t"
     >
       <button
@@ -134,6 +143,7 @@
       <div
         class="app-topbar__prefs-lang"
         role="radiogroup"
+        appRadioGroup
         [attr.aria-label]="'language.selectorAria' | t"
       >
         <button
@@ -407,7 +417,7 @@
     </button>
   </mat-sidenav>
 
-  <mat-sidenav-content class="app-content">
+  <mat-sidenav-content id="main-content" class="app-content" tabindex="-1">
     <router-outlet />
   </mat-sidenav-content>
 </mat-sidenav-container>

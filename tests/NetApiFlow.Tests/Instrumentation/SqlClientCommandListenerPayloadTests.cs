@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NetApiFlow.Instrumentation;
+using NetApiFlow.Recording;
 using Shouldly;
 using Xunit;
 
@@ -34,6 +35,7 @@ public class SqlClientCommandListenerPayloadTests
 
     private static SqlClientCommandListener CreateSubject(CapturingLogger logger) =>
         new(
+            new FlowRecorder(Options.Create(new NetApiFlowOptions())),
             Options.Create(new NetApiFlowOptions { ExternalSources = ExternalActivitySource.SqlClient }),
             logger);
 

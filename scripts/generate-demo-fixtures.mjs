@@ -9,6 +9,8 @@ const outputDirectory = join(clientAppDirectory, 'src/assets/demo-fixtures');
 const options = parseArguments(process.argv.slice(2));
 const apiRoot = `${options.baseUrl}${options.dashboardPath}/api`;
 
+const REFERENCE_CANDIDATES_LIMIT = 20;
+
 const SCENARIOS = [
   { path: '/api/orders/1', times: 6 },
   { path: '/api/orders/parallel', times: 3 },
@@ -17,6 +19,9 @@ const SCENARIOS = [
   { path: '/api/orders/1/confirm', times: 2 },
   { path: '/api/orders/1/slow', times: 2 },
   { path: '/api/orders/1/shipping-status', times: 2 },
+  { path: '/api/orders/1/summary', times: 1 },
+  { path: '/api/orders/1/summary?cached=true', times: 2 },
+  { path: '/api/orders/1/export?holdMs=30000', times: 2, abortAfterMs: 400 },
 ];
 
 const DELAY_HEADER = 'X-NetApiFlow-Demo-Delay-Ms';
@@ -30,6 +35,11 @@ await main();
 async function main() {
   if (options.anchorBlueprintsOnly) {
     await anchorBlueprintsOfTheRecordedFixtures();
+    return;
+  }
+
+  if (options.referenceCandidatesOnly) {
+    await recordReferenceCandidatesOfTheRecordedFixtures();
     return;
   }
 
@@ -72,6 +82,7 @@ async function main() {
 
   await captureOpenApiDocumentTheRunnerReads(manifest);
   await anchorBlueprints(manifest);
+  await recordReferenceCandidates(manifest);
   await writeManifest(manifest);
 
   console.log(`Wrote ${Object.keys(manifest.routes).length} fixtures to ${outputDirectory}`);
@@ -96,6 +107,55 @@ async function anchorBlueprintsOfTheRecordedFixtures() {
   console.log(
     `Anchored ${Object.keys(manifest.routes).filter((name) => name.startsWith('api/blueprint')).length} blueprints, ${manifest.noContent.length} answered with no content.`,
   );
+}
+
+async function recordReferenceCandidatesOfTheRecordedFixtures() {
+  const manifest = JSON.parse(await readFile(join(outputDirectory, 'manifest.json'), 'utf8'));
+  for (const key of Object.keys(manifest.routes).filter((name) => name.startsWith('api/traces?'))) {
+    if (key.includes('status=Success')) {
+      delete manifest.routes[key];
+    }
+  }
+
+  const routeCount = await recordReferenceCandidates(manifest);
+  await writeManifest(manifest);
+  console.log(`Recorded the reference candidates of ${routeCount} routes.`);
+}
+
+async function recordReferenceCandidates(manifest) {
+  const traces = await readRecordedTraces(manifest);
+  const successes = traces
+    .filter((trace) => trace.status === 'Success')
+    .sort((left, right) => right.startedAt.localeCompare(left.startedAt));
+  const routes = new Set(traces.map((trace) => `${trace.method} ${trace.routeTemplate}`));
+
+  for (const route of routes) {
+    const [method, ...template] = route.split(' ');
+    const routeTemplate = template.join(' ');
+    const items = successes
+      .filter((trace) => trace.method === method && trace.routeTemplate === routeTemplate)
+      .slice(0, REFERENCE_CANDIDATES_LIMIT)
+      .map((trace) => ({
+        traceId: trace.traceId,
+        method: trace.method,
+        routeTemplate: trace.routeTemplate,
+        httpStatus: trace.httpStatus,
+        status: trace.status,
+        startedAt: trace.startedAt,
+        durationMicros: trace.durationMicros,
+        truncated: trace.truncated,
+      }));
+    const key = `api/traces?method=${method}&pageSize=${REFERENCE_CANDIDATES_LIMIT}&route=${routeTemplate}&status=Success`;
+    const fileName = `${key.replace(/^api\//, '').replace(/[^a-zA-Z0-9.-]/g, '_')}.json`;
+    await writeFile(
+      join(outputDirectory, fileName),
+      `${JSON.stringify({ items, totalCount: items.length }, null, 2)}\n`,
+      'utf8',
+    );
+    manifest.routes[key] = fileName;
+  }
+
+  return routes.size;
 }
 
 async function anchorBlueprints(manifest) {
@@ -179,9 +239,16 @@ async function runScenarios() {
   for (const scenario of SCENARIOS) {
     for (let attempt = 0; attempt < scenario.times; attempt++) {
       const delay = attempt % 2 === 0 ? '250' : '0';
+      const abort = new AbortController();
+      const abortTimer =
+        scenario.abortAfterMs === undefined
+          ? undefined
+          : setTimeout(() => abort.abort(), scenario.abortAfterMs);
       await fetch(`${options.baseUrl}${scenario.path}`, {
         headers: { [DELAY_HEADER]: delay },
+        signal: abort.signal,
       }).catch(() => undefined);
+      clearTimeout(abortTimer);
     }
   }
 }
@@ -331,10 +398,18 @@ async function getJson(requestKey) {
 }
 
 function parseArguments(argv) {
-  const parsed = { baseUrl: 'http://localhost:5080', dashboardPath: '/flow', anchorBlueprintsOnly: false };
+  const parsed = {
+    baseUrl: 'http://localhost:5080',
+    dashboardPath: '/flow',
+    anchorBlueprintsOnly: false,
+    referenceCandidatesOnly: false,
+  };
   for (let i = 0; i < argv.length; i += 2) {
     if (argv[i] === '--anchor-blueprints-only') {
       parsed.anchorBlueprintsOnly = true;
+      i -= 1;
+    } else if (argv[i] === '--reference-candidates-only') {
+      parsed.referenceCandidatesOnly = true;
       i -= 1;
     } else if (argv[i] === '--base-url') {
       parsed.baseUrl = argv[i + 1].replace(/\/$/, '');

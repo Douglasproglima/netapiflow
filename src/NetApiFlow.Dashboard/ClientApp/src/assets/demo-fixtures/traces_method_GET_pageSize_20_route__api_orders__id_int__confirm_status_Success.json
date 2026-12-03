@@ -1,0 +1,35 @@
+{
+  "items": [
+    {
+      "traceId": "c8af4f2b581d2f9e872b4337455dfe02",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}/confirm",
+      "httpStatus": 200,
+      "status": "Success",
+      "startedAt": "2026-12-02T20:11:51.016881Z",
+      "durationMicros": 15833,
+      "truncated": false
+    },
+    {
+      "traceId": "29166a79c5effe3f2a56fb1f2cce8521",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}/confirm",
+      "httpStatus": 200,
+      "status": "Success",
+      "startedAt": "2026-12-02T20:11:42.992661Z",
+      "durationMicros": 11351,
+      "truncated": false
+    },
+    {
+      "traceId": "cf773bcefecd534dbfd95e4f81b58fc9",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}/confirm",
+      "httpStatus": 200,
+      "status": "Success",
+      "startedAt": "2026-12-02T20:11:42.694060Z",
+      "durationMicros": 296094,
+      "truncated": false
+    }
+  ],
+  "totalCount": 3
+}

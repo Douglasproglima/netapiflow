@@ -1,10 +1,24 @@
-import { Component, computed, input, output } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FlowTraceDetail, SpanDetail } from '../../../core/models';
 import { formatDurationMicros } from '../../../shared/duration-format';
 import { httpMethodTagClass } from '../../../shared/http-method-style';
 import { buildWaterfall, computeUnexplainedTime } from './waterfall';
 import { findNPlusOneGroup } from '../graph/graph-builder';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { TranslationKey } from '../../../core/i18n/translations';
+import { formatStartedAtShort } from '../../../shared/started-at-format';
 import { statusLabelKey } from '../../../shared/status-label';
 
 const W3C_TRACE_ID_TAG = 'w3c.trace_id';
@@ -18,13 +32,83 @@ const W3C_TRACE_ID_TAG = 'w3c.trace_id';
   selector: 'app-flow-details-panel',
   templateUrl: './flow-details-panel.component.html',
   styleUrl: './flow-details-panel.component.scss',
-  imports: [TranslatePipe],
+  imports: [RouterLink, TranslatePipe],
 })
 export class FlowDetailsPanelComponent {
   readonly trace = input.required<FlowTraceDetail>();
   readonly selectedSpan = input<SpanDetail | null>(null);
   readonly slowThresholdMicros = input.required<number>();
   readonly notExecutedCount = input(0);
+  readonly notExecutedReference = input<{
+    traceId: string;
+    startedAt: string;
+    chosen?: boolean;
+  } | null>(null);
+  readonly referenceCandidates = input<{ traceId: string; startedAt: string }[]>([]);
+  readonly referenceNotice = input<'gone' | 'unavailable' | 'invalid' | null>(null);
+
+  readonly referenceNoticeKey = computed<TranslationKey | null>(() => {
+    switch (this.referenceNotice()) {
+      case 'gone':
+        return 'details.reference.gone';
+      case 'unavailable':
+        return 'details.reference.unavailable';
+      case 'invalid':
+        return 'details.reference.invalid';
+      default:
+        return null;
+    }
+  });
+  readonly choosingReference = signal(false);
+
+  readonly candidatesRequested = output<void>();
+  readonly referenceChosen = output<string>();
+  readonly referenceReset = output<void>();
+
+  readonly candidateOptions = computed(() =>
+    this.referenceCandidates().map((candidate) => ({
+      traceId: candidate.traceId,
+      label: `${candidate.traceId.slice(0, 8)} · ${formatStartedAtShort(new Date(candidate.startedAt))}`,
+    })),
+  );
+
+  private readonly injector = inject(Injector);
+  private readonly referenceSelect = viewChild<ElementRef<HTMLSelectElement>>('referenceSelect');
+  private readonly referenceChange = viewChild<ElementRef<HTMLButtonElement>>('referenceChange');
+
+  startChoosingReference(): void {
+    this.choosingReference.set(true);
+    this.candidatesRequested.emit();
+    afterNextRender(() => this.referenceSelect()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  pickReference(event: Event): void {
+    const traceId = (event.target as HTMLSelectElement).value;
+    if (traceId) {
+      this.choosingReference.set(false);
+      this.referenceChosen.emit(traceId);
+      this.focusTheChangeAction();
+    }
+  }
+
+  resetReference(): void {
+    this.choosingReference.set(false);
+    this.referenceReset.emit();
+    this.focusTheChangeAction();
+  }
+
+  private focusTheChangeAction(): void {
+    afterNextRender(() => this.referenceChange()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  readonly referenceStartedAt = computed(() => {
+    const reference = this.notExecutedReference();
+    return reference ? formatStartedAtShort(new Date(reference.startedAt)) : '';
+  });
 
   readonly backToSummary = output<void>();
   readonly jumpToSpan = output<string>();

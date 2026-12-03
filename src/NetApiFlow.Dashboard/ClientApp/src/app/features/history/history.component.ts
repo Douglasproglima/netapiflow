@@ -1,3 +1,4 @@
+import { RadioGroupKeyboardDirective } from '../../shared/radio-group-keyboard.directive';
 import {
   Component,
   ElementRef,
@@ -224,7 +225,7 @@ function describeError(error: HttpErrorResponse): string {
   selector: 'app-history',
   templateUrl: './history.component.html',
   styleUrl: './history.component.scss',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RadioGroupKeyboardDirective, RouterLink, TranslatePipe],
 })
 export class HistoryComponent {
   private readonly api = inject(ApiService);
@@ -292,10 +293,8 @@ export class HistoryComponent {
     return 'data';
   });
 
-  readonly activeCountKey = computed<TranslationKey>(() =>
-    this.activeFilterCount() === 1
-      ? 'history.filter.activeCount.one'
-      : 'history.filter.activeCount.many',
+  readonly resultsCountKey = computed<TranslationKey>(() =>
+    this.result()?.totalCount === 1 ? 'history.results.count.one' : 'history.results.count.many',
   );
 
   readonly emptyFilteredBodyKey = computed<TranslationKey>(() =>

@@ -1,13 +1,15 @@
-import { Component, signal } from '@angular/core';
+import { ApplicationRef, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, Routes } from '@angular/router';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { BehaviorSubject, Subject } from 'rxjs';
-import { App } from './app';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { ANNOUNCEMENT_WINDOW_MS, App } from './app';
 import { SSE_REFRESH_AUDIT_MS, SseService } from './core/sse.service';
 import { FlowEvent } from './core/models';
+import { StorageStatusService } from './core/storage-status.service';
 import { ThemeService } from './core/theme.service';
 
 @Component({ selector: 'app-stub', template: '' })
@@ -99,6 +101,153 @@ describe('App', () => {
 
   afterEach(() => {
     httpMock?.verify();
+  });
+
+  describe('moving around by keyboard', () => {
+    async function open(url: string) {
+      const harness = setup(false);
+      await TestBed.inject(Router).navigateByUrl(url);
+      await harness.fixture.whenStable();
+      flushShellRequests();
+      await harness.fixture.whenStable();
+      return harness.fixture.nativeElement as HTMLElement;
+    }
+
+    it('starts with a link that skips to the main content, and moves the focus there', async () => {
+      const page = await open('/history');
+      const skipLink = page.querySelector<HTMLAnchorElement>('a');
+
+      expect(skipLink?.classList.contains('app-skip-link')).toBe(true);
+      skipLink!.click();
+
+      expect(document.activeElement?.id).toBe('main-content');
+    });
+
+    it('does not move the focus when the page loads for the first time', async () => {
+      await open('/history');
+
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('moves the focus to the title of the new screen when the path changes', async () => {
+      const page = await open('/history');
+
+      await TestBed.inject(Router).navigateByUrl('/components');
+      await TestBed.inject(Router).navigateByUrl('/components?x=1');
+      await TestBed.inject(Router).navigateByUrl('/runner');
+      await TestBed.inject(ApplicationRef).whenStable();
+
+      const title = page.querySelector<HTMLElement>('.app-topbar__title')!;
+      expect(title.getAttribute('tabindex')).toBe('-1');
+      expect(document.activeElement).toBe(title);
+    });
+
+    it('leaves the focus where it is when only the query string changes', async () => {
+      const page = await open('/history');
+      const language = page.querySelector<HTMLButtonElement>('[lang="en"]')!;
+      language.focus();
+
+      await TestBed.inject(Router).navigateByUrl('/history?status=Error');
+
+      expect(document.activeElement).toBe(language);
+    });
+  });
+
+  describe('announcing to a screen reader what changes by itself', () => {
+    function completedTrace(route: string, status: 'Success' | 'Error' | 'Cancelled'): FlowEvent {
+      return {
+        eventId: 1,
+        type: 'TraceCompleted',
+        traceId: `trace-${route}`,
+        timestamp: '2026-12-02T12:00:00Z',
+        trace: {
+          traceId: `trace-${route}`,
+          method: 'GET',
+          routeTemplate: route,
+          status,
+          startedAt: '2026-12-02T12:00:00Z',
+          spanCount: 1,
+          truncated: false,
+        } as FlowEvent['trace'],
+      };
+    }
+
+    async function openWithAnAnnouncer() {
+      const harness = setup(false);
+      await harness.fixture.whenStable();
+      flushShellRequests();
+      await harness.fixture.whenStable();
+      const announce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+      return { ...harness, announce };
+    }
+
+    function emitAndLetTheWindowPass(emit: () => void): void {
+      vi.useFakeTimers({
+        toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+      });
+      emit();
+      vi.advanceTimersByTime(ANNOUNCEMENT_WINDOW_MS + 100);
+      vi.useRealTimers();
+    }
+
+    it('says which route ended and how, in the language of the panel', async () => {
+      const { sse, announce } = await openWithAnAnnouncer();
+
+      emitAndLetTheWindowPass(() => sse.emit(completedTrace('/api/orders/{id}', 'Error')));
+      await Promise.resolve();
+      httpMock.match('api/traces/live').forEach((request) => request.flush([]));
+
+      expect(announce).toHaveBeenCalledTimes(1);
+      expect(announce.mock.calls[0][0]).toBe('GET /api/orders/{id}: Erro');
+    });
+
+    it('announces a burst of finished requests once, not once per request', async () => {
+      const { sse, announce } = await openWithAnAnnouncer();
+
+      emitAndLetTheWindowPass(() => {
+        for (let request = 0; request < 10; request++) {
+          sse.emit(completedTrace(`/api/items/${request}`, 'Success'));
+        }
+      });
+      await Promise.resolve();
+      httpMock.match('api/traces/live').forEach((request) => request.flush([]));
+
+      expect(announce).toHaveBeenCalledTimes(1);
+    });
+
+    it('says that a request the client aborted was cancelled', async () => {
+      const { sse, announce } = await openWithAnAnnouncer();
+
+      emitAndLetTheWindowPass(() => sse.emit(completedTrace('/aborted', 'Cancelled')));
+      await Promise.resolve();
+      httpMock.match('api/traces/live').forEach((request) => request.flush([]));
+
+      expect(announce.mock.calls[0][0]).toBe('GET /aborted: Cancelado');
+    });
+  });
+
+  describe('when the trace storage has no tables', () => {
+    it('shows an alert that says to run the schema, and takes it away once the storage answers', async () => {
+      const { fixture } = setup(false);
+      await TestBed.inject(Router).navigateByUrl('/');
+      await fixture.whenStable();
+      flushShellRequests();
+      await fixture.whenStable();
+      const status = TestBed.inject(StorageStatusService);
+      const banner = () => fixture.nativeElement.querySelector('.app-storage-banner');
+      expect(banner()).toBeNull();
+
+      status.reportMissingSchema('api/traces');
+      await fixture.whenStable();
+
+      expect(banner()?.getAttribute('role')).toBe('alert');
+      expect(banner()?.textContent).toContain('schema.sql');
+
+      status.reportAnswered('api/traces');
+      await fixture.whenStable();
+
+      expect(banner()).toBeNull();
+    });
   });
 
   it('should create the app', async () => {

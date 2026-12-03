@@ -23,6 +23,8 @@ internal sealed class FlowRequestState
     private bool _reservationHeld;
     private bool _decided;
     private bool _headerRegistered;
+    private bool _publishedWhenRoutingFailed;
+    private bool _routeSettled;
     private bool _finished;
 
     public FlowRequestState(
@@ -53,11 +55,17 @@ internal sealed class FlowRequestState
 
     public bool HasW3CTraceId => W3CTraceId != default;
 
+    public bool RecordsTo(FlowRecorder recorder) => ReferenceEquals(_recorder, recorder);
+
     public bool Opened { get; private set; }
 
-    public bool IsRecording => !_finished && (Opened || _reservationHeld);
+    public bool Discarded { get; private set; }
+
+    public bool IsRecording => !_finished && !Discarded && (Opened || _reservationHeld);
 
     public void MarkFinished() => _finished = true;
+
+    public bool ClientAbortedTheRequest => !_finished && _response.HttpContext.RequestAborted.IsCancellationRequested;
 
     public bool CaptureMinimalApiEndpoints => _options.CaptureMinimalApiEndpoints;
 
@@ -69,8 +77,33 @@ internal sealed class FlowRequestState
         }
     }
 
+    public void OpenWhenRoutingFailed(FlowRecorder recorder)
+    {
+        if (!RecordsTo(recorder) || _decided || _finished || !_traceByFullPath)
+        {
+            return;
+        }
+
+        _decided = true;
+        try
+        {
+            Open(_response.HttpContext, NetApiFlowMiddleware.UnmatchedRouteTemplate);
+            _publishedWhenRoutingFailed = Opened;
+        }
+        catch (Exception exception)
+        {
+            _decider.LogFailure(exception);
+        }
+    }
+
     public void OpenForTheMatchedEndpoint(HttpContext context)
     {
+        if (_publishedWhenRoutingFailed)
+        {
+            SettleTheRoutePublishedWhenRoutingFailed(context);
+            return;
+        }
+
         if (_decided)
         {
             return;
@@ -79,16 +112,14 @@ internal sealed class FlowRequestState
         _decided = true;
         try
         {
-            if (!AcceptsTheMatchedEndpoint(context))
+            var reExecution = IsReExecution(context);
+            if (!AcceptsTheMatchedEndpoint(context, reExecution))
             {
                 ReleaseReservation();
                 return;
             }
 
-            var routeTemplate = context.GetEndpoint() is RouteEndpoint { RoutePattern.RawText: { } rawText }
-                ? RouteTemplateNormalizer.Normalize(rawText)
-                : NetApiFlowMiddleware.UnmatchedRouteTemplate;
-            Open(context, routeTemplate);
+            Open(context, RouteTemplateOf(context, reExecution));
         }
         catch (Exception exception)
         {
@@ -97,12 +128,43 @@ internal sealed class FlowRequestState
         }
     }
 
+    private void SettleTheRoutePublishedWhenRoutingFailed(HttpContext context)
+    {
+        if (_routeSettled || IsReExecution(context))
+        {
+            return;
+        }
+
+        _routeSettled = true;
+        try
+        {
+            if (!_decider.ShouldTraceMatchedEndpoint(context.GetEndpoint(), context.Request.Path.Value ?? "/"))
+            {
+                Discarded = true;
+                context.Items.Remove(FlowHttpContextItems.TraceStarted);
+                _recorder.DiscardPublished(TraceId);
+                return;
+            }
+
+            _recorder.CorrectRouteTemplate(TraceId, RouteTemplateOf(context, reExecution: false));
+        }
+        catch (Exception exception)
+        {
+            _decider.LogFailure(exception);
+        }
+    }
+
+    private static string RouteTemplateOf(HttpContext context, bool reExecution) =>
+        !reExecution && context.GetEndpoint() is RouteEndpoint { RoutePattern.RawText: { } rawText }
+            ? RouteTemplateNormalizer.Normalize(rawText)
+            : NetApiFlowMiddleware.UnmatchedRouteTemplate;
+
     private static bool IsReExecution(HttpContext context) =>
         context.Features.Get<IStatusCodeReExecuteFeature>() is not null
         || context.Features.Get<IExceptionHandlerFeature>() is not null;
 
-    private bool AcceptsTheMatchedEndpoint(HttpContext context) =>
-        IsReExecution(context)
+    private bool AcceptsTheMatchedEndpoint(HttpContext context, bool reExecution) =>
+        reExecution
             ? _traceByFullPath
             : _decider.ShouldTraceMatchedEndpoint(context.GetEndpoint(), context.Request.Path.Value ?? "/");
 
@@ -116,7 +178,7 @@ internal sealed class FlowRequestState
         _decided = true;
         try
         {
-            Open(context, NetApiFlowMiddleware.UnmatchedRouteTemplate);
+            Open(context, RouteTemplateOf(context, IsReExecution(context)));
         }
         catch (Exception exception)
         {
@@ -192,7 +254,7 @@ internal sealed class FlowRequestState
     private static Task WriteTraceIdHeaderWhenRecorded(object state)
     {
         var request = (FlowRequestState)state;
-        var recorded = request.Opened || (!request._decided && request._traceByFullPath && request._reservationHeld);
+        var recorded = (request.Opened && !request.Discarded) || (!request._decided && request._traceByFullPath && request._reservationHeld);
         if (recorded)
         {
             request._response.Headers[TraceIdHeaderName] = request.TraceId;
