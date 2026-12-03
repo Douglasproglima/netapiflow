@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-03
+
 ### Changed
 
 - `NetApiFlow`: a step ends as `Cancelled`, not as `Error`, when the client aborts the request and the step failed with an `OperationCanceledException`. The `Endpoint` step, the outbound HTTP step, the Npgsql command and a step you close with `MarkError` all follow this rule, and the steps above one that was cancelled become `Cancelled` too, unless a sibling failed for real, which stays `Error`. The error count of a component no longer includes them. It is sent on the stream as `SpanCompleted`, not as `SpanFailed`. A manual `Flow.Step` that you only dispose, without `MarkError`, still ends as `Success` when the exception passes through it, as before. The dashboard draws a cancelled step in the neutral color of a step that did not run, with its own icon and label.

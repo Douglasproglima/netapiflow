@@ -15,7 +15,9 @@ flowchart TD
     MW -- TryReserveTrace --> REC["FlowRecorder<br/>active and recently completed traces"]
     EML -- PublishReserved --> REC
     RFL -- PublishReserved --> REC
-    DRV["Native sources (ExternalSources)<br/>HttpClient, Npgsql, SqlClient"] -- Activity --> AL["FlowActivityListener<br/>samples each span"]
+    DRV["Native sources (ExternalSources)<br/>HttpClient, Npgsql"] -- Activity --> AL["FlowActivityListener<br/>samples each span"]
+    SQLDRV["Microsoft.Data.SqlClient 6.0 or later<br/>(ExternalSources)"] -- DiagnosticListener events --> SCL["SqlClientCommandListener<br/>opens one step per command"]
+    SCL -- Activity, source NetApiFlow --> AL
     STEPS["Steps<br/>NetApiFlow.Step, MediatR behavior, EF Core interceptor"] -- Activity --> AL
     AL -- TryAddSpan, CompleteSpan --> REC
     STEPS -. ActivitySource NetApiFlow .-> OTEL("NetApiFlow.OpenTelemetry<br/>OTLP export")
