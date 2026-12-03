@@ -396,16 +396,16 @@ black-and-white printout.
 | ⚠ Slow | Finished without error, at or above the configured slow threshold |
 | ✕ Error | Finished with an exception, or a descendant step failed |
 | ∅ Not executed | The blueprint expected this step, but the request finished without reaching it (e.g. an early return, a short-circuited branch) |
-| ⊘ Cancelled | The client aborted the request and the step stopped with an `OperationCanceledException`. It is not counted as an error |
+| ⊘ Cancelled | The client aborted the request and the step stopped with an `OperationCanceledException`, or a step below it was cancelled. It is not counted as an error |
 
 The blueprint of a trace is the last successful execution of the same method and route that started
-before it. A trace is never drawn with steps that only a later execution ran, so an old trace looks
+before it. By default, a trace is never drawn with steps that only a later execution ran, so an old trace looks
 the same today as it did when it ended. The first execution of an endpoint has no blueprint, so it
 shows no Waiting or Not executed node. If retention already removed the execution that would have
 been the blueprint, the trace is drawn from the one before it, or with none. When a trace has steps
 that were not executed, the details panel names the execution they were compared with, with its
 time, and links to it. "Choose another run" lists the successful executions of the same route and
-method, and the choice goes in the URL (`reference=<trace id>`), so it survives a reload and a
+method, and you may pick one that ran after the trace. The choice goes in the URL (`reference=<trace id>`), so it survives a reload and a
 copied link. "Back to the default reference" takes it out.
 
 A `Database` node also shows an N+1 badge, e.g. `⚠ ×12`, when 3 or more `Database` steps in the
@@ -418,10 +418,20 @@ e.g. "30% of the time (55 ms of 183 ms) is not covered by any recorded step." Th
 union of every step's `[startedAt, endedAt)` interval, not a naive sum of durations, so a nested
 step or two parallel branches of a `Task.WhenAll` never get counted twice.
 
-A step is only drawn as Cancelled when something tells NetApiFlow that it was cancelled: the `Endpoint`
-step, the outbound HTTP and database steps, and a manual step on which you call `MarkError` with the
-`OperationCanceledException`. A manual step you only dispose, without `MarkError`, is still recorded as
-Completed, as the note after the `Flow.Step` example says.
+A step is only drawn as Cancelled when something tells NetApiFlow that it was cancelled. These steps become Cancelled:
+
+- the `Endpoint` step;
+- the outbound HTTP call;
+- the Npgsql command;
+- the EF Core command;
+- the steps NetApiFlow opens around your code, which close with the exception: the controller action, the MediatR
+  handler, and the classes registered with `AddFlowTracked` or `TrackFlowByConvention`;
+- a manual step on which you call `MarkError` with the `OperationCanceledException`.
+
+The steps above a cancelled step become Cancelled too, unless a sibling step failed for real. A manual step you only
+dispose, without `MarkError`, is still recorded as Completed, as the note after the `Flow.Step` example says, as long as
+no step below it was cancelled. A command sent straight through SqlClient, with Dapper or plain ADO.NET, ends as Error,
+because the driver reports the cancellation as a `SqlException`.
 
 The same seven states are listed in a fixed legend in the bottom-left corner of the canvas, so you
 never have to recall what an icon means. The bottom-right corner has zoom in, zoom out and "fit to
@@ -756,6 +766,13 @@ installed (`https://github.com/Douglasproglima/netapiflow/tree/v<version>/src`).
 `TablePrefix`, replace `netapiflow_` in the script first. The script creates what is missing and
 upgrades tables written by an earlier version, and it is safe to run again. The SQL Server script
 separates its batches with `GO`, so run it with `sqlcmd`, SSMS or Azure Data Studio.
+
+While the tables are missing, the dashboard says so instead of failing in silence. Every route of the dashboard API
+answers 503 with `application/problem+json`, with the type `urn:netapiflow:problem:storage-schema-missing` and the message
+"The trace storage has no tables yet. Run the schema.sql of the storage package against the database, or leave
+AutoCreateSchema on." The panel shows an alert with that sentence, the tools of the MCP server return it as their error,
+and the button that clears the traces (`DELETE /flow/api/traces`) answers the same 503. Nothing is remembered: once the
+schema exists, the same routes answer 200 with no restart.
 
 Until the tables exist, the traces your application produces cannot be saved. A save that fails
 logs a warning with the type and the message of the exception, and the next trace is tried
@@ -1232,28 +1249,29 @@ One request at a time, in microseconds per request:
 
 Median of 2 rounds, with the two versions measured in alternating order, on a 12th Gen Intel Core i7-1255U laptop running
 Windows 10, with .NET 8.0.34 and .NET 10.0.15. One request at a time uses the BenchmarkDotNet medium job, and 16 in flight
-uses the short job. The laptop was shared with other programs, with the CPU load between 6% and 71%, and two rounds of the
+uses the short job. The laptop was shared with other programs, with the CPU load at 69% and 59% at the start of the runs and 6% at the end of the last one, and two rounds of the
 same side differed by up to 4 times. **Read the times as an order of magnitude.**
 
 What holds up better than the absolute times is the difference inside the same round. Tracing a request with default options
 adds about 15 to 55 μs to `Simple` and about 35 to 65 μs to `Nested`, which is 3 to 8 times the cost of the same request
 without the package. With silent logs it adds about 12 to 32 μs to `Simple` and about 30 to 55 μs to `Nested`. Turning
 tracing off (`Enabled = false`) keeps most of that away without removing the package: it adds 2 to 9 μs to `Simple` and 2 to 23 μs to
-`Nested` in this run. The memory is more stable than the time. An enabled `Simple` request allocates about 12 KB
+`Nested` in this run. The 23 μs comes from the order of the rounds and from the machine load, not from the code: a control on a quiet
+machine, with the order swapped, measured 8.6 to 9.5 μs for the disabled `Nested` request against 7.3 to 8.2 μs without the package. The memory is more stable than the time. An enabled `Simple` request allocates about 12 KB
 and an enabled `Nested` request about 18 to 20 KB, against about 7 KB for a request without the package.
 
 With more requests in flight, the enabled `Nested` request took about 33 μs per request with 16 on .NET 8 and about 58 μs
 on .NET 10. **With 16 and 64 requests in flight, the persistence queue dropped traces in some rounds**, from a few hundred to
-a few thousand in one run (the `persistence.failures` counter), and up to about 19 000 for requests that no route matches. A
+a few thousand in one run (the `persistence.failures` counter), and up to about 22 000 in 0.7.0 and about 18 000 in 0.6.0, in one round, for requests that no route matches. A
 dropped trace is not written, so those rows leave out the cost of writing it. 0.6.0 drops traces the same way when the queue
 of 1000 traces is full.
 
-`Flow.Step` itself, compared with the published 0.5.3 on the same machine (measured for 0.6.0, not repeated here):
+`Flow.Step` itself, compared with the published 0.5.3 on the same machine:
 
 - With `Enabled = false` a step costs about 0.5 ns and allocates nothing outside a traced request, against 68 to 84 ns and
-  232 bytes in 0.5.3.
+  232 bytes in 0.5.3 (measured for 0.6.0, not repeated here).
 - With `Enabled = true`, inside a traced request, a step allocates about 1.4 to 1.6 KB and takes about 1.8 to 2.3 μs in a
-  request with 250 steps, on this build. 0.6.0 allocated about 3.6 to 4 KB and took about 2.7 to 3.4 μs for the same step,
+  request with 250 steps, on this build (measured for 0.7.0). 0.6.0 allocated about 3.6 to 4 KB and took about 2.7 to 3.4 μs for the same step,
   because it copied the list of spans of the trace each time a step started and ended, so the cost of a step grew with the
   number of steps of the request. The 350 bytes published for 0.6.0 left out the recording of the steps. Compared with
   0.5.3 on the same request, with the steps recorded in both, this build is cheaper: 0.5.3 allocated 3.4 to 3.7 KB and
