@@ -271,14 +271,15 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
       now, and that failure is real."; e o storage sem tabelas, que responde `503` e não mais `500` (item 40, #589);
     - depois, a seção `[0.7.0]` do `CHANGELOG.md`.
     **O dono aprovou a abertura e as 8 linhas do "check these first" em 02/12/2026** (D-362), como estão abaixo, que é o texto
-    do `develop` em `61cac10`. Sem advisory, a página sai logo depois do passo 16.
-    **O parágrafo de abertura, aprovado** (D-342 e D-362):
+    do `develop` em `61cac10`. Em 03/12/2026, ele aprovou na abertura a exceção do SqlClient direto (D-363), que o resto da
+    frase do cancelamento não cobria. Sem advisory, a página sai logo depois do passo 16.
+    **O parágrafo de abertura, aprovado** (D-342, D-362 e D-363):
 
     > NetApiFlow 0.7.0 changes no public API. It makes the flow you see match what the request did. A request answered by
     > an exception handler or a status code page keeps its own route, and an exception that nothing handles in Production
     > is recorded with the status the client gets. A request that no endpoint matches shows up live as soon as routing
-    > fails, and a step the client cancels is shown as cancelled, not as an error. Steps are now recorded even when the app
-    > clears its logging providers. The cost of tracing was measured again with the steps recorded, which the 0.6.0
+    > fails, and a step the client cancels is shown as cancelled, not as an error, except a command sent straight through
+    > SqlClient. Steps are now recorded even when the app clears its logging providers. The cost of tracing was measured again with the steps recorded, which the 0.6.0
     > numbers left out. The dashboard says when the storage has no tables yet, instead of failing on every query, and it
     > shows which run the steps that did not execute were compared with. You can choose another run to compare with.
     > More of it works with the keyboard: the arrow keys in a group of options, a link that skips to the

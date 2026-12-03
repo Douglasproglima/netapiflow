@@ -77,11 +77,12 @@ O texto curto de cada item está aqui porque a tabela do roadmap é renumerada.
 
 Os itens 1, 20 e 21 continuam com o dono (D-329).
 
-**À espera do dono (D-363):** os itens 83 a 87, da conferência de coerência das docs antes da tag da `0.7.0`. A auditoria os
-propõe para a `0.8.0`. O 83 é de produto: o passo do SqlClient direto que o cliente cancela fica `Error`. Os outros são de
-texto: o fluxograma do `docs/architecture.md` (84, que muda o board da Miro), a requisição sem rota com zero passos no
-README (85), o `503` nos READMEs dos storages (86) e o "Não executado" no README do sample (87). Se o dono os puser, a
-Planejadora sugere a Fase 77, porque são pequenos e não dependem do desenho da Fase 78.
+**À espera do dono (D-363):** quatro itens da conferência de coerência das docs antes da tag da `0.7.0`, o 83, o 84, o 85 e
+o 87. A auditoria os propõe para a `0.8.0`. O 83 é de produto: o passo do SqlClient direto que o cliente cancela fica
+`Error`. Os outros são de texto: o fluxograma do `docs/architecture.md` (84, que muda o board da Miro), a requisição sem
+rota com zero passos no README (85) e o "Não executado" no README do sample (87). Se o dono os puser, a Planejadora sugere
+a Fase 77, porque são pequenos e não dependem do desenho da Fase 78. O 86, o `503` nos READMEs dos storages, entrou na PR
+de docs da `0.7.0` (#610), por decisão do dono.
 
 ## As fases, em ordem
 
