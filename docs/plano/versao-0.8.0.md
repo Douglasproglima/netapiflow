@@ -114,4 +114,7 @@ próxima abrir.
 
 A `0.7.0` saiu em 03/12/2026 (D-365). O arquivo da Fase 77 está pronto, lido pela auditoria (D-366). Depois, a
 Planejadora escreve os das Fases 78 a 80, a começar pela 78, e o `README.md` do plano ganha a linha de cada fase quando o
-arquivo dela existir.
+arquivo dela existir. O da Fase 78 já existe (D-367).
+
+**À espera do dono:** o item 91, a trace cancelada que grava HTTP 200 em `Production` sem tratador, proposto como uma
+tarefa pequena da Fase 77, a 77.8 (D-370).
