@@ -1,8 +1,10 @@
-# O release da `0.7.0`: a checklist, passo a passo (rascunho)
+# O release da `0.7.0`: a checklist, passo a passo (D-337)
 
-**Estado em 30/11/2026: aprovada pela auditoria, com três acertos já feitos (D-337).** A Planejadora escreveu a checklist a
-partir da régua do D-318 e do `versao-0.7.0.md`, e a auditoria a revisou. As Fases 73 a 76 ainda estão abertas, então os
-portões 1, 2, 3 e 8 dependem delas.
+**Estado em 03/12/2026: publicada, e o release está completo, do passo 1 ao 20 (D-365).** A tag `v0.7.0` está no `0e071d6`,
+o squash da #612 na `main`. Os 9 pacotes estão no nuget.org, e a página de Release está no ar. O back-merge (#616, merge
+commit `a886843`) entrou no `develop`, o site saiu com a `0.7.0` (`netapiflow-site#4`, squash `3127a7e`), e o passo 20 entrou
+pela #617 (squash `6d3e4e0`). A Planejadora escreveu a checklist a partir da régua do D-318 e do `versao-0.7.0.md`, e a
+auditoria a aprovou em 30/11/2026, com três acertos (D-337).
 
 Quem segue: a `AUDITORIA`, com a `EXECUTORA-RELEASE` nos passos de código (D-272). Esta página junta a skill `/release`
 (`.claude/skills/release/SKILL.md`) com o que é específico da `0.7.0`, e o molde é o `release-0.6.0.md`. Em conflito, vale a
@@ -51,6 +53,30 @@ com um print sem login de cada um.
 fluxogramas em inglês e em português batem com as 22 setas do Mermaid em `0e071d6`. Os seis textos que citam o commit dizem
 `0e071d6`, e o diff do `docs/architecture.md` entre o subtítulo e o release é zero. A tag `v0.7.0`, anotada, saiu sobre o
 `0e071d6` às 13:52 UTC, com a confirmação do dono. O `release.yml` é o run `47120306286`.
+
+**Os passos 12 a 20 (03/12/2026),** pelo relato da auditoria (D-365):
+
+- **12 e 13.** A tentativa 1 do run `47120306286` falhou no passo que abre o painel num navegador real ("The browser did not
+  open its debugging port 35123 in 30000 ms"). Foi uma falha do runner, e nada foi publicado. A auditoria reexecutou só o
+  job que falhou, como manda o passo 12. A tentativa 2 passou, com o `real-package`, o `comparison` e o `pack-and-publish`
+  verdes e 27 linhas "Your package was pushed".
+- **14.** Os 9 pacotes em `0.7.0` no nuget.org, os 8 satélites pedindo `[0.7.0]`, README e ícone em todos, e o núcleo só
+  com a `FrameworkReference`. O README publicado do `NetApiFlow.Testing` diz "three times", e o dos storages traz o `503`. O
+  PDB do núcleo é servido pelo symbols.nuget.org.
+- **15.** Um app novo, com `nuget.config` limpo e cache próprio: o `net10.0` com o bloco `quickstart:program` colado inteiro,
+  e o `net8.0` com o template e a nota do `OpenApiDocumentPath`. Os dois compilam com 0 aviso e 0 erro. O painel mostra
+  `v0.7.0` e a trace com o passo `Endpoint`, o Runner lista o endpoint, e o console não tem erro.
+- **16.** O cache global sem nenhuma pasta `0.7.0*`, e as pastas de sonda removidas.
+- **17.** A página de Release no ar às 14:37 UTC, como a mais recente, com a abertura aprovada, as 8 linhas do "check these
+  first" e o `[0.7.0]` do `CHANGELOG.md`, no molde da `v0.6.0`.
+- **18.** O site conferido servido como o GitHub Pages: o custo da `0.7.0` (15 a 55), sem "13 a 14" e sem o chip de
+  `Timeout`, o SqlClient no cartão, a demo com `v0.7.0`, 33 traces, o "Não executado" com a linha da referência e o
+  "Cancelado", e 390 px sem rolagem horizontal. O `netapiflow-site#4` entrou com o ok do dono, squash `3127a7e`.
+- **19.** A #616 entrou como merge commit, `a886843`, com os pais `48f8a66` e `d39a749`. Os conflitos vieram do merge-base
+  `2175e57`, e cada arquivo foi pego inteiro do lado certo. As branches `release/0.7.0` e `chore/back-merge-0.7.0` saíram.
+- **20.** A #617 entrou, squash `6d3e4e0`: o `previous-published-version.txt` em `0.7.0`, o `expected-differences.json` em
+  `[]`, e a comparação com 22 cenários, 0 diferenças e 0 esperadas. Os `PublicAPI.Unshipped.txt` estavam vazios, sem nada
+  a mover.
 
 ## O roteiro do núcleo fixo (portão 3, D-343)
 
@@ -381,9 +407,12 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
 
 ## O que a Planejadora não conferiu
 
-O `release.yml` rodando com os serviços de banco, que só roda na tag. O workflow do site, que entrou na Fase 76 e só roda
-contra a `0.7.0` depois da publicação. A
-política do Trusted Publishing. Os portões 1, 2, 3 e 8, que dependem de fases abertas.
+Os passos 10 a 20 são relato da auditoria. A Planejadora conferiu, no GitHub e no nuget.org, em 03/12/2026: a tag anotada
+no `0e071d6`; o run `47120306286` com `success` na tentativa 2; a página de Release publicada às 14:37:54Z e marcada como a
+mais recente; o `NetApiFlow`, o `NetApiFlow.Dashboard` e o `NetApiFlow.Testing` com `0.7.0` no índice do nuget.org; os pais
+do `a886843` e a `main` ancestral do `develop`; a #617 e o `netapiflow-site#4` como MERGED; e, no `develop` em `6d3e4e0`, o
+`previous-published-version.txt` com `0.7.0` e o `expected-differences.json` com `[]`. Não conferiu os `.nuspec`, os
+símbolos, o app novo, o cache, o site servido, a comparação de 22 cenários e a política do Trusted Publishing.
 
 ## Anexo: o que cada PR da `0.7.0` muda nas matrizes do D-318
 
