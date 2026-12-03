@@ -7,7 +7,9 @@ de a `0.7.0` sair. Este rascunho adianta a leitura da auditoria. Depois da publi
 A `0.8.0` é a versão da API: o grupo B inteiro, com a migração de uma vez (D-353). Esta fase vem antes de qualquer renome. Ela
 põe a rede que torna a migração segura: o `EventId` fixo de cada log, o teste que confere a mensagem de todo `[Obsolete]`, o
 `detect-changes` que não roda o pacote real à toa, os testes que falham sem motivo sob carga e o job `visual-quality` que
-prova o detector de verdade (item 82, D-362). O item 75, uma frase do README, entra junto por ser pequeno (D-353).
+prova o detector de verdade (item 82, D-362). O item 75, uma frase do README, entra junto por ser pequeno (D-353). O item
+83, o passo do SqlClient direto que o cliente cancela e fica `Error`, é o primeiro item da `0.8.0`, por decisão do dono
+(D-364), e a Executora o faz antes das outras tarefas.
 
 **Esta fase não muda a API pública.** Nenhuma linha nova ou removida no `PublicAPI`. As mensagens dos três `[Obsolete]` mudam, e
 eles só saem na Fase 79.
@@ -23,6 +25,7 @@ Conferido no `develop` em `61cac10`, em 02/12/2026. A conferência se refaz no `
 | 75 | A frase do README sobre o `OpenTelemetry.Instrumentation.AspNetCore` 1.21.0 no `net8.0` diz que "NuGet warns". Quem avisa é o build, pelo `.targets` do próprio pacote (`buildTransitive`, `warning :` sem código), e o `restore --force` não imprime nada. O "app stops answering" vale para a mistura com o SDK 1.20.1, que o `NetApiFlow.OpenTelemetry` traz | A frase está no `README.md`, perto da linha 1041 ("NuGet warns that it does not support `net8.0`"), e no `README.pt-BR.md`, perto da 1054 ("o NuGet avisa que ele não suporta `net8.0`"). O conselho, de não usar a 1.21.0 no .NET 8, está certo, e a página do pacote (`src/NetApiFlow.OpenTelemetry/README.md`) também |
 | 11 | Testes sensíveis a timing sob carga de CI, seis ocorrências: a D-54 (`TracingIntegrationTests.Request_WithTaskWhenAll_ParallelSpansHaveCorrectParent`), a D-125 (`TailSamplingIntegrationTests.GetArchitecture_WithTailSamplingEnabled_...`), a D-127 (o spike do Npgsql), o `CancellationClassificationIntegrationTests.ClientDisconnectingMidRequest_CompletesTraceAsCancelled`, um teste Angular não identificado e o `DashboardSseTests.Stream_WithConcurrentTraces_NeverMixesEventsAcrossTraces` (run `45718648579`) | Li o item e as três decisões. **Não conferi** se os seis testes ainda existem com esse nome: o projeto do spike do Npgsql, por exemplo, não está mais em `tests/` com o nome da D-127 |
 | Sem item | O teste de guarda do ADR-0029, pedido da auditoria (D-353): todo `[Obsolete]` do `src` diz na mensagem a versão em que o membro sai | Há três `[Obsolete]` no `src`, os da `0.6.0`, e os três dizem só "Use ...": `NetApiFlow.cs:6` ("Use NetApiFlow.Flow."), o `UseNetApiFlowDashboard` (`NetApiFlowDashboardEndpointRouteBuilderExtensions.cs:58`) e o `UseNetApiFlowMcp` (`NetApiFlowMcpEndpointRouteBuilderExtensions.cs:36`). O dono decidiu que saem na `0.8.0` (D-353) |
+| 83 | Com o SqlClient direto, o passo que o cliente cancela fica `Error`, e não `Cancelled`, porque o driver avisa o cancelamento com uma `SqlException`. A auditoria mediu com SQL Server real, nos drivers `5.2.2` e `6.1.8` (D-363). O dono o pôs como o primeiro item da `0.8.0` (D-364) | Li no `develop` em `48f8a66`. O `SqlClientCommandListener` fecha o passo com `step.MarkError(exception)` no evento de erro do comando (`SqlClientCommandListener.cs`, perto da linha 176). O `FlowStep.MarkError` só põe a marca de cancelamento quando a exceção é `OperationCanceledException` (`FlowStep.cs`, perto da linha 86). O `FlowActivityListener` só classifica `Cancelled` com essa marca e com o `ClientAbortedTheRequest` (perto das linhas 290 a 292). A `SqlException` não passa no primeiro teste. **Não conferi** o que o driver põe na exceção quando o token é cancelado, nem o caminho do EF Core com SQL Server |
 | 82 | O job `visual-quality` do CI sempre termina verde e não prova o portão de contraste e texto pequeno (D-76). O dono o pôs nesta fase ("Aprovado, concordo", D-362) | No `ci.yml`, o job roda o sample vivo em `Development`, faz três requisições e chama o `npx impeccable detect --github` duas vezes, em `390x844` e no tamanho padrão, contra seis URLs. As duas chamadas terminam com `\|\| true`. Nenhuma troca o tema, e a primeira URL é o `/flow?trace=`, que o painel redireciona para o `/flow/?trace=` (`design-quality.md`). O job só roda quando o `ClientApp` muda (`clientapp_changed`). O roteiro `detect-matrix.mjs` do D-288 já faz o trabalho, medido com o Edge no Windows |
 
 ## Ponto de parada
@@ -36,6 +39,10 @@ Conferido no `develop` em `61cac10`, em 02/12/2026. A conferência se refaz no `
   relógio do teste), ou fica registrado como não reproduzido. Aumentar um timeout ou um `Task.Delay` para o teste passar não
   conta como conserto. Se a causa estiver no código de produto, e não no teste, a Executora para e relata, porque aí é defeito
   e entra pela regra do hotfix ou da minor (D-205).
+
+- **O item 83 não decide pelo texto da mensagem.** O texto é do driver e pode mudar com a versão ou com o idioma. O critério
+  usa o que a exceção carrega (o tipo, o `Number`, a `Class`, o `InnerException`) mais o `ClientAbortedTheRequest`. Se nada além da mensagem separar o cancelamento de um erro de verdade,
+  a Executora para e relata, e a Planejadora decide se o `ClientAbortedTheRequest` sozinho basta.
 
 ## Tarefa 77.0: o `EventId` fixo (item 74)
 
@@ -133,6 +140,36 @@ de código continua rodando o pacote real. Os dois casos têm o log do `detect-c
 **Pronto quando:** o job fica vermelho na PR de prova, com um `low-contrast` ou um `undersized-ui-text`, e verde no
 `develop`. Cada execução tem a sonda, e nenhum `|| true` sobra no passo do detector.
 
+## Tarefa 77.6: o cancelamento pelo cliente no SqlClient direto (item 83, D-364)
+
+A primeira tarefa a abrir PR, por decisão do dono. A 73.6 fez o passo que o cliente cancela sair `Cancelled` quando ele para
+com uma `OperationCanceledException`. O SqlClient direto ficou de fora, porque o driver avisa com uma `SqlException`, e o
+README da `0.7.0` diz isso.
+
+1. **Reproduzir antes:** um teste no `NetApiFlow.SqlClient.IntegrationTests`, com SQL Server real, em que o cliente aborta a
+   requisição no meio de um comando lento (um `WAITFOR DELAY`, por exemplo). Hoje o passo do comando sai `Error`. A PR mostra
+   esse vermelho e diz o que o driver entrega no evento de erro: o tipo da exceção, o `Number`, a `Class` e o
+   `InnerException`, no `6.1.8` e no piso que o listener lê (o `6.0`).
+2. **O que muda:** o passo do comando que falha depois de o cliente abortar a requisição sai `Cancelled`, com a mesma regra
+   da 73.6: os passos acima dele também viram `Cancelled`, a não ser que um irmão tenha falhado de verdade, e o erro não
+   conta na contagem do componente. Um erro de banco de verdade, sem o cliente ter abortado, continua `Error`. O critério
+   segue o ponto de parada: nada de comparar o texto da mensagem.
+3. **Os consumidores:**
+   - o stream SSE: o span passa a sair como `SpanCompleted`, não `SpanFailed`;
+   - o MCP: as ferramentas que devolvem o status do passo e a contagem de erro do componente;
+   - o painel: já desenha o "Cancelado" da 73.6, e o gate do front basta;
+   - o README, nos dois idiomas: a frase da `0.7.0` que diz que o SqlClient direto fica `Error` muda;
+   - o job do pacote real: um cenário permanente com o cliente abortando um comando do SqlClient no SQL Server, porque o
+     achado se reproduz de fora (`contratos-e-consumidores.md`). Na comparação com a `0.7.0` publicada, a diferença do
+     status entra no `expected-differences.json`, com a frase dela no `CHANGELOG.md` (D-310 e D-315);
+   - a demo e o site não mudam, porque a demo não tem um passo do SqlClient cancelado.
+   A Executora confere também o mesmo cenário pelo EF Core com SQL Server. Se ele já sai `Cancelled`, a PR diz. Se sai
+   `Error`, a Executora para e relata, e a Planejadora decide se entra nesta tarefa ou vira item novo.
+4. **A guarda:** a linha no `guards.json` cita o teste do passo 1, com o vermelho de antes.
+
+**Pronto quando:** o teste com SQL Server real sai `Cancelled` com o cliente abortando e `Error` com um erro de banco de
+verdade, o cenário novo do pacote real passa, e o README e o `CHANGELOG.md` dizem o mesmo que o código.
+
 ## Fora de escopo
 
 - Qualquer renome, depreciação ou membro novo da API pública: são as Fases 79 e 80.
@@ -144,7 +181,8 @@ de código continua rodando o pacote real. Os dois casos têm o log do `detect-c
 - Nenhuma linha nova ou removida no `PublicAPI`.
 - Cada tarefa com a tabela "Consumidores do contrato" no corpo da PR (`contratos-e-consumidores.md`).
 - Cada correção com a linha no `guards.json`, ou o motivo de não ter (D-266).
-- `CHANGELOG.md`, em inglês: `### Changed` para o `EventId` fixo. O item 77, o 11 e o 82 não mudam nada para quem instala.
+- `CHANGELOG.md`, em inglês: `### Changed` para o `EventId` fixo e para o passo do SqlClient direto que o cliente cancela
+  (83), que muda a contagem de erro do componente, como a 73.6. O item 77, o 11 e o 82 não mudam nada para quem instala.
 
 ## Versionamento e fluxo
 
@@ -155,6 +193,7 @@ de código continua rodando o pacote real. Os dois casos têm o log do `detect-c
 
 ## Relatório final
 
-A lista dos pares de `EventId` e `EventName` fixados. O log do `detect-changes` nos dois casos. As duas frases novas do README.
+O que o SqlClient entrega no cancelamento, o teste vermelho e o verde do item 83 e o cenário novo do pacote real. A lista dos
+pares de `EventId` e `EventName` fixados. O log do `detect-changes` nos dois casos. As duas frases novas do README.
 O final de cada um dos seis testes, com as rodadas. As três mensagens novas dos `[Obsolete]`. O run vermelho e o verde do
 `visual-quality`, com a sonda de cada execução.
