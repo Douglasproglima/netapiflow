@@ -25,13 +25,18 @@ confirmação de quem pediu.
 
 **O registro dos portões (02/12/2026),** pelo relato da auditoria:
 
-- **Passaram o 1, o 2, o 3, o 4, o 7, o 8 e o 9** (D-359 e D-360). O 1: as Fases 72 (D-326), 73 (D-348), 74 (D-354), 75
+- **Passaram o 1, o 2, o 3, o 4, o 5, o 7, o 8 e o 9** (D-359, D-360 e D-361). O 1: as Fases 72 (D-326), 73 (D-348), 74 (D-354), 75
   (D-358) e 76 (D-338, no site) estão fechadas. O 2: o anexo cobre as 23 PRs de código desde o back-merge da `0.6.0`
   (`a35ebb7`), conferidas por first-parent. O 3: o núcleo fixo, com o `0.7.0-audit.21` do `develop` em `bb4034d`. O 8: o
   custo fechou com a Fase 74, e a frase do site muda no passo 18. O 9: nenhum achado de segurança, então nenhum advisory.
-- **O 6 é da `EXECUTORA-RELEASE`, no corte.** Hoje o `bb4034d` está com todos os checks verdes (run `46990227418`), e o
+- **O 6 é da `EXECUTORA-RELEASE`, no corte.** A `EXECUTORA-RELEASE` é a `EXECUTORA-0.7.0` (D-272, D-361). Hoje o `bb4034d` está com todos os checks verdes (run `46990227418`), e o
   `d093fbd` também.
-- **O 5, o Trusted Publishing, espera o dono.**
+- **O 5, o Trusted Publishing:** o dono confirmou que a política do nuget.org continua apontando para este repositório e
+  para o `release.yml` (D-361).
+
+**A tag sai em 03/12/2026, com o dono presente,** e o `CHANGELOG.md` com `## [0.7.0] - 2026-12-03` (D-361). Do corte do
+`release/0.7.0` ao back-merge, nenhuma PR que mexa no `CHANGELOG.md` entra no `develop` (D-315). As de `docs/plano/` podem
+entrar. O texto da página de Release ainda está com o dono.
 
 ## O roteiro do núcleo fixo (portão 3, D-343)
 
