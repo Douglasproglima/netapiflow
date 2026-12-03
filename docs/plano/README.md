@@ -28,7 +28,7 @@ Este diretório é escrito e mantido só pela IA Planejadora. A IA Executora lê
 
 **A `0.7.0` foi publicada em 03/12/2026** (a tag `v0.7.0` no `0e071d6`, o `release.yml` no run `47120306286` e o Release), e o registro está no D-365. O release está completo, do passo 1 ao 20: o back-merge é a #616, o site saiu no `netapiflow-site#4`, e a base do `comparison` passou à `0.7.0` na #617. As linhas das Fases 72 a 75 dizem agora também "publicada em `v0.7.0`". A `0.7.0` não mudou a API pública, como o dono pediu (D-320). A divulgação é do dono (D-329).
 
-**A `0.8.0` está aberta (D-365, 03/12/2026).** O plano é o `versao-0.8.0.md`, que o dono decidiu em 02/12/2026 (D-353): o grupo B inteiro, com a migração de uma vez, a saída dos três `[Obsolete]` da `0.6.0`, e os itens 75, 77, 11, 76, 23, 82 e 83. Não há critério da `1.0` por enquanto. São as Fases 77 a 80, na ordem da seção "Ordem de execução da `0.8.0`". O arquivo da Fase 77 está em rascunho na #605, e a auditoria o lê antes de a fase abrir. Os das Fases 78 a 80 vêm depois, a começar pela 78.
+**A `0.8.0` está aberta (D-365, 03/12/2026).** O plano é o `versao-0.8.0.md`, que o dono decidiu em 02/12/2026 (D-353): o grupo B inteiro, com a migração de uma vez, a saída dos três `[Obsolete]` da `0.6.0`, e os itens 75, 77, 11, 76, 23, 82, 83, 80 e 88. Não há critério da `1.0` por enquanto. São as Fases 77 a 80, na ordem da seção "Ordem de execução da `0.8.0`". O arquivo da Fase 77 está pronto, lido pela auditoria (D-366). Os das Fases 78 a 80 vêm depois, a começar pela 78.
 
 | Fase | Nome | Status | Observação |
 |---|---|---|---|
@@ -109,6 +109,7 @@ Este diretório é escrito e mantido só pela IA Planejadora. A IA Executora lê
 | 74 | A medida e o caminho quente | **Entregue em `develop` (#576 e #581) e fechada; publicada em `v0.7.0`** (D-354, 02/12/2026). A 74.0 (9) e o 35 entregues, o 65 não reproduzido e o 43 medido sem ganho (#585) | D-320, grupo C. O benchmark sob concorrência (9), a causa do custo do `Flow.Step` no `net8.0` (65), e a reflexão e as alocações (43 e 35), só com número. Plano em `fase-74-medida-do-caminho-quente.md`. |
 | 75 | O painel, o teclado e a demo | **Entregue em `develop` (#586, #588, #589, #590, #593, #595 e #596) e fechada; publicada em `v0.7.0`** (D-358, 02/12/2026) | D-320, grupo D. O resto do teclado (39), o foco na troca de rota (60), o erro de schema no painel (40), o plural (72), a demo que pula um passo (49) e a referência do "Não executado" (81, exceção do dono, D-355). Plano em `fase-75-painel-teclado-e-demo.md`. |
 | 76 | O site com uma rede | **Entregue e auditada** em 30/11/2026: `netapiflow-site#3` (squash `1306c3c`), mergeada pela auditoria (D-338). O site da `0.7.0` saiu em 03/12/2026, no passo 18 do release (`netapiflow-site#4`, squash `3127a7e`, D-365) | D-320, grupo F. O passo que cola e compila o quick start do site (50), no repositório `netapiflow-site`. Os itens 1, 20 e 21 ficam fora, porque o escopo está congelado, e não esperam mais data de divulgação (D-329). Plano em `fase-76-site-com-rede.md`. |
+| 77 | A rede antes da migração | **Planejada** (D-366). A auditoria leu o plano, e a fase abre quando ela liberar a fila da Executora | D-353, a primeira fase da `0.8.0`. O `EventId` fixo (74), o `detect-changes` pela merge-base (77), a frase do README sobre o "NuGet warns" (75), os testes sensíveis a timing (11), o teste de guarda do `[Obsolete]` (ADR-0029) e o `visual-quality` que prova o detector (82, D-362). O cancelamento do SqlClient direto (83, D-364) é o primeiro item, e a trace que o cliente aborta em `Development` (80, D-366) vem logo depois. Plano em `fase-77-rede-antes-da-migracao.md`. |
 
 `0.3.0` publicada (D-120, MINOR por causa do `OpenApiDocumentPath` da Fase 29,
 `FlowStatus.Cancelled`/`Timeout` da Fase 27 e `IDeployAnnotationStore` da Fase 28). Fases 8 a 30
@@ -230,7 +231,7 @@ O ADR-0029 (a política de depreciação) não é passo da execução. O dono o 
 
 | Passo | Fase | O que |
 |---|---|---|
-| 1 | 77 | A rede antes da migração. A primeira tarefa é o item 83, o SqlClient direto (D-364) |
+| 1 | 77 | A rede antes da migração. A primeira tarefa é o item 83, o SqlClient direto (D-364), e a segunda, o item 80, a trace abortada em `Development` (D-366) |
 | 2 | 78 | O desenho da API, sem código de produto. A auditoria o lê antes de qualquer código da 79 e da 80 |
 | 3 | 79 | Os nomes e as depreciações, e a saída dos três `[Obsolete]` da `0.6.0` |
 | 4 | 80 | As superfícies novas e a autorização |
