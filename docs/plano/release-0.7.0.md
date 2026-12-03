@@ -43,8 +43,9 @@ entrar. O texto da página de Release está aprovado pelo dono (D-362).
 **Em 03/12/2026 (D-363):** a #608 entrou na `main` às 08:56, squash `dae8c1d`. O CI da `main` passou, e o Dependabot aceitou
 a configuração nova (passo 9). A tag espera a conferência de coerência das docs e a PR que a corrige (passos 10 e 11).
 A #610, a PR de docs, entrou na `main` com o squash `dc87f79`. Depois, o dono decidiu que "o que agrega valor entra na
-0.7.0" (D-364), e os itens 84, 85 e 87 do roadmap, de texto, entram pela #612 (`release/0.7.0-docs-2`). A tag espera a
-#612 e o board da Miro sincronizado com ela.
+0.7.0" (D-364), e os itens 84, 85 e 87 do roadmap, de texto, entram pela #612 (`release/0.7.0-docs-2`). A #612 entrou na
+`main` com o squash `0e071d6`. A Planejadora sincronizou o board da Miro com ele em 03/12/2026, nos dois idiomas, conferido
+com um print sem login de cada um. A tag espera os prints da auditoria.
 
 ## O roteiro do núcleo fixo (portão 3, D-343)
 
@@ -242,7 +243,7 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
       ganha caminho próprio, por `DiagnosticListener` ao `SqlClientCommandListener`), então o board está afetado. Depois
       do merge dela, a Planejadora sincroniza os quadros do fluxograma nos dois idiomas, com o squash da #612 na `main` no
       subtítulo, e a auditoria tira os prints sem login. A tag espera os dois (D-364).
-11. Confirmação explícita do dono, e a tag `v0.7.0` no commit do squash da #612 na `main` (D-364). Não no `dc87f79` da
+11. Confirmação explícita do dono, e a tag `v0.7.0` no `0e071d6`, o squash da #612 na `main` (D-364). Não no `dc87f79` da
     #610, nem no `dae8c1d` da #608. A tag dispara o `release.yml`.
 12. **Acompanhar o `release.yml`.** O que mudou desde a `v0.6.0`: o job `real-package`, que é `needs` da publicação, sobe
     PostgreSQL 16 e SQL Server 2022 como serviços (item 56, Fase 72), e a suíte roda também o
