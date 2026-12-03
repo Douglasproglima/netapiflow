@@ -13,6 +13,7 @@ O que sai dela:
   que muda, com o caminho do ADR-0029 para cada um;
 - dois ADRs, como pede o `versao-0.8.0.md`: o ADR-0030, a superfície pública no lugar dos `InternalsVisibleTo` (itens 57 e
   58), e o ADR-0031, o painel numa API só com JWT (item 23);
+- o critério de "explicar o trace lento" (item 89, D-369), e o contrato dele, se o cálculo for no servidor;
 - a lista das linhas que cada `PublicAPI.Unshipped.txt` vai ganhar nas Fases 79 e 80. Cada linha nova dispara o inventário
   do D-318, item 3, e a auditoria decide.
 
@@ -53,6 +54,7 @@ Conferido no `develop` em `e26557a`, em 03/12/2026. A Executora refaz cada núme
 | 38 | Schema e `enum` nas tools do MCP | O `NetApiFlow.Mcp` tem 6 métodos com `[McpServerTool]`. **Não conferi** os parâmetros |
 | 59 | Os satélites conferirem a versão do núcleo na partida e avisarem quando diferir | Li o item. Não há linha pública prevista |
 | 76 | Decidir se o `schema.sql` dos storages vai no `.nupkg` | Os dois `schema.sql` estão em `src/NetApiFlow.Storage.PostgreSql/` e `src/NetApiFlow.Storage.SqlServer/`, e nenhum `.csproj` dos storages os cita, então eles não entram no pacote |
+| 89 | Explicar o trace lento: apontar a etapa que fugiu da própria mediana, como "`OrderRepository.FindAsync` levou 480 ms, e a mediana dele é 12 ms". Feedback de um usuário de Datadog: o APM diz que o serviço está lento, mas não diz onde (D-369) | O `ComponentStat` é público e já tem, por componente e operação, o `ExecutionCount`, a `MedianDurationMicros` e a `P95DurationMicros` (`PublicAPI.Shipped.txt` do núcleo, linhas 48, 52 e 56), e o `GET /metrics/components` os devolve com `from` e `to` (`contratos.md`). O tail sampling descarta a execução rápida de sucesso (o teste `GetArchitecture_WithTailSamplingEnabled_ReflectsOnlyPersistedExecutions_DroppedFastSuccessPathNeverAppears`), então a mediana guardada pode sair maior que a real |
 | 88 | O cartão "Bem-sucedidas" conta a trace `Cancelled` como sucesso: total menos erros (D-366) | O `TraceStats` é público (`Contracts/TraceStats.cs:4`). O `MetricsSummary` do painel é interno. O `ErrorCount` conta `Error` e `Timeout` nos três storages, e o cartão faz `totalTraces - errorCount` (`metric-cards.component.ts:127`) |
 
 ## Ponto de parada
@@ -181,6 +183,36 @@ Os três mudam a matriz de autorização, que a Fase 80 refaz uma vez só (`vers
 
 **Pronto quando:** o 88 tem a proposta, com as linhas do `PublicAPI` previstas e o que muda no REST e no MCP.
 
+## Tarefa 78.6: explicar o trace lento (item 89, D-369)
+
+O pedido veio de um usuário de Datadog: o APM diz que o serviço está lento, mas não diz onde, e o dev acaba espalhando log.
+Num trace lento, o painel aponta a etapa que fugiu da própria mediana. O painel diz onde o tempo foi, e o porquê o dev
+investiga a partir da etapa. O código é da Fase 80.
+
+1. **Onde o cálculo mora.** O relatório compara duas opções:
+   - no painel, com o `/metrics/components` que ele já lê, sem campo novo no REST;
+   - no servidor, com um campo novo no detalhe da trace e no MCP, para que um agente de IA também receba a explicação.
+   No servidor, as linhas do `PublicAPI` e o contrato do REST e do MCP entram na folha da API.
+2. **O critério de "fugiu".** A proposta de partida, que o relatório testa contra traces reais (a demo e o sample) antes
+   de a Planejadora fixar os números:
+   - a etapa passa do `p95` do próprio componente e operação **e** leva pelo menos três vezes a mediana. Só o `p95`
+     marcaria, por definição, uma em cada vinte execuções, e numa trace com vinte etapas quase sempre haveria uma marcada;
+   - entre as que fugiram, o painel aponta primeiro a que mais passou da mediana em tempo (a duração menos a mediana),
+     porque é ela que explica para onde o tempo foi;
+   - um piso em tempo, para não apontar uma etapa de 0,1 ms que levou 0,4 ms. O relatório propõe o valor.
+   O relatório diz quantas etapas cada variante marca nas traces medidas.
+3. **Sem histórico.** Com poucas execuções na janela, a mediana não serve. A proposta: abaixo de um mínimo de execuções,
+   que o relatório propõe, a etapa não é apontada, e o painel diz "sem histórico suficiente" em vez de comparar. A própria
+   execução lenta entra na estatística, e o relatório diz o quanto isso pesa com poucas execuções.
+4. **A janela e o que fica guardado.** Qual período a mediana usa, e o efeito da retenção e do tail sampling, que descarta a
+   execução rápida de sucesso e puxa a mediana para cima. Se o critério só funcionar com um dado que o storage não guarda,
+   a Executora para e relata.
+5. **O texto.** Onde o painel mostra a explicação (o detalhe da trace, a cascata) e a frase, nos dois idiomas do painel.
+
+**Pronto quando:** o relatório traz as duas opções do lugar do cálculo, o critério testado com os números, a regra sem
+histórico e o efeito do tail sampling. A Planejadora fixa o critério e, se o cálculo for no servidor, escreve o contrato na
+folha da API.
+
 ## O que a Planejadora escreve no fechamento
 
 - **O `contratos.md`:** uma seção "A API da `0.8.0`", com os renomes, os acréscimos, as remoções (os três `[Obsolete]` da
@@ -197,7 +229,7 @@ Os três mudam a matriz de autorização, que a Fase 80 refaz uma vez só (`vers
 
 ## Critério que vale para a fase inteira
 
-- Cada item do grupo B, mais o 76, o 23 e o 88, tem o desenho escrito no `contratos.md` ou num dos dois ADRs.
+- Cada item do grupo B, mais o 76, o 23, o 88 e o 89, tem o desenho escrito no `contratos.md` ou num dos dois ADRs.
 - Cada linha nova ou removida do `PublicAPI` nas Fases 79 e 80 está prevista no `contratos.md`.
 - Os dois ADRs estão aceitos pelo dono, e a auditoria leu o desenho inteiro.
 - Nenhuma branch `spike/78-*` nem worktree de sonda sobra (`temporary-files.md`).
@@ -215,4 +247,4 @@ Os três mudam a matriz de autorização, que a Fase 80 refaz uma vez só (`vers
 
 O inventário dos nove pacotes. A proposta de cada renome, com o caminho do ciclo. A lista exata das três concessões e a
 proposta do 57 e do 58. A matriz de autorização de hoje e as propostas do 41, do 31 e do 23. As propostas do 34, do 36, do 59,
-do 37, do 38, do 76 e do 88. As linhas do `PublicAPI` previstas, por pacote. O que ficou parado, e por quê.
+do 37, do 38, do 76, do 88 e do 89, este com o critério testado. As linhas do `PublicAPI` previstas, por pacote. O que ficou parado, e por quê.
