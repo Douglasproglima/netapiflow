@@ -1,7 +1,7 @@
 # NetApiFlow.Testing
 
 Assertions over the flow a request actually took, for integration tests. Turns "this endpoint
-must not hit the database more than twice" into a test that fails when it does, instead of
+must not hit the database more than three times" into a test that fails when it does, instead of
 something you notice by eye in the dashboard.
 
 ```csharp

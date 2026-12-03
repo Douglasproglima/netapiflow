@@ -401,16 +401,16 @@ impressão em preto e branco.
 | ⚠ Lento | Terminou sem erro, no limiar configurado de lentidão ou acima dele |
 | ✕ Erro | Terminou com exceção, ou uma etapa descendente falhou |
 | ∅ Não executado | O blueprint esperava esta etapa, mas a requisição terminou sem alcançá-la (ex.: um retorno antecipado, um ramo que nunca foi seguido) |
-| ⊘ Cancelado | O cliente abortou a requisição e a etapa parou com uma `OperationCanceledException`. Não conta como erro |
+| ⊘ Cancelado | O cliente abortou a requisição e a etapa parou com uma `OperationCanceledException`, ou uma etapa abaixo dela foi cancelada. Não conta como erro |
 
 O blueprint de um trace é a última execução bem-sucedida do mesmo método e da mesma rota que
-começou antes dele. Um trace nunca é desenhado com etapas que só uma execução posterior rodou,
+começou antes dele. Por padrão, um trace nunca é desenhado com etapas que só uma execução posterior rodou,
 então um trace antigo continua igual ao que era quando terminou. A primeira execução de um endpoint
 não tem blueprint, então não mostra nó Aguardando nem Não executado. Se a retenção já removeu a
 execução que seria o blueprint, o trace é desenhado a partir da anterior a ela, ou sem nenhuma.
 Quando um trace tem etapas não executadas, o painel de detalhes diz com qual execução elas foram
 comparadas, com o horário, e leva até ela por um link. "Escolher outra execução" lista as execuções
-bem-sucedidas da mesma rota e do mesmo método, e a escolha vai na URL (`reference=<id do trace>`),
+bem-sucedidas da mesma rota e do mesmo método, e dá para escolher uma que rodou depois do trace. A escolha vai na URL (`reference=<id do trace>`),
 então sobrevive ao recarregar e a um link copiado. "Voltar à referência padrão" a tira.
 
 Um nó `Database` também mostra um selo de N+1, por exemplo `⚠ ×12`, quando 3 ou mais etapas
@@ -424,10 +424,20 @@ registrada". A conta é a união dos intervalos `[startedAt, endedAt)` de cada e
 ingênua das durações. Assim, uma etapa aninhada ou duas branches paralelas de um `Task.WhenAll`
 nunca são contadas em dobro.
 
-Uma etapa só é desenhada como Cancelado quando algo avisa o NetApiFlow de que ela foi cancelada: a
-etapa `Endpoint`, as etapas de HTTP de saída e de banco, e uma etapa manual em que você chama `MarkError`
-com a `OperationCanceledException`. Uma etapa manual que você só descarta, sem `MarkError`, continua
-gravada como Concluído, como diz a nota depois do exemplo do `Flow.Step`.
+Uma etapa só é desenhada como Cancelado quando algo avisa o NetApiFlow de que ela foi cancelada. Estas etapas viram Cancelado:
+
+- a etapa `Endpoint`;
+- a chamada HTTP de saída;
+- o comando do Npgsql;
+- o comando do EF Core;
+- as etapas que o NetApiFlow abre em volta do seu código, que fecham com a exceção: a action do controller, o handler do
+  MediatR e as classes registradas com `AddFlowTracked` ou `TrackFlowByConvention`;
+- uma etapa manual em que você chama `MarkError` com a `OperationCanceledException`.
+
+As etapas acima de uma etapa cancelada também viram Cancelado, a não ser que uma etapa irmã tenha falhado de verdade. Uma
+etapa manual que você só descarta, sem `MarkError`, continua gravada como Concluído, como diz a nota depois do exemplo do
+`Flow.Step`, desde que nenhuma etapa abaixo dela tenha sido cancelada. Um comando enviado direto pelo SqlClient, com Dapper
+ou ADO.NET puro, termina como Erro, porque o driver avisa o cancelamento como uma `SqlException`.
 
 Esses sete estados aparecem numa legenda fixa no canto inferior esquerdo do canvas, para não
 precisar lembrar o que cada ícone quer dizer. No canto inferior direito ficam os botões de mais
@@ -766,6 +776,14 @@ repositório, na tag da versão que você instalou
 troque `netapiflow_` no script antes. O script cria o que falta e atualiza tabelas gravadas por uma
 versão anterior, e pode ser rodado de novo sem problema. O script do SQL Server separa os lotes com
 `GO`, então rode com `sqlcmd`, SSMS ou Azure Data Studio.
+
+Enquanto as tabelas não existem, o dashboard avisa em vez de falhar em silêncio. Toda rota da API do dashboard que lê os
+traces gravados (a lista do Histórico, um trace terminado, as métricas, o mapa de arquitetura e a referência do fluxo)
+responde 503 com `application/problem+json`, com o type `urn:netapiflow:problem:storage-schema-missing` e a mensagem "The trace
+storage has no tables yet. Run the schema.sql of the storage package against the database, or leave AutoCreateSchema on."
+(em inglês no corpo da resposta). O painel mostra um alerta com essa frase, as ferramentas do servidor MCP a devolvem como
+erro, e o botão que limpa os traces (`DELETE /flow/api/traces`) responde o mesmo 503. A visão ao vivo continua funcionando. Nada fica guardado: quando o schema
+passa a existir, as mesmas rotas voltam a responder 200, sem reiniciar.
 
 Enquanto as tabelas não existem, os traces que a sua aplicação produz não podem ser gravados. Uma
 gravação que falha registra um aviso com o tipo e a mensagem da exceção, e o trace seguinte é
@@ -1253,28 +1271,29 @@ Uma requisição por vez, em microssegundos por requisição:
 
 Mediana de 2 rodadas, com as duas versões medidas em ordem alternada, num notebook Intel Core i7-1255U de 12ª geração com
 Windows 10, com o .NET 8.0.34 e o .NET 10.0.15. Uma requisição por vez usa o job médio do BenchmarkDotNet, e 16 ao mesmo
-tempo usa o job curto. O notebook estava dividido com outros programas, com a carga de CPU entre 6% e 71%, e duas rodadas do
+tempo usa o job curto. O notebook estava dividido com outros programas, com a carga de CPU em 69% e 59% no começo das execuções e 6% no fim da última, e duas rodadas do
 mesmo lado diferiram até 4 vezes. **Leia os tempos como ordem de grandeza.**
 
 O que se sustenta melhor que o tempo absoluto é a diferença dentro da mesma rodada. Rastrear uma requisição com as opções
 padrão soma cerca de 15 a 55 μs ao `Simple` e cerca de 35 a 65 μs ao `Nested`, o que é de 3 a 8 vezes o custo da mesma
 requisição sem o pacote. Com o log calado, soma cerca de 12 a 32 μs ao `Simple` e cerca de 30 a 55 μs ao `Nested`. Desligar o
 rastreamento (`Enabled = false`) afasta quase tudo isso sem remover o pacote: soma de 2 a 9 μs ao `Simple` e de 2 a 23 μs ao
-`Nested` nesta medição. A memória é mais estável que o tempo. Uma requisição `Simple` ligada aloca cerca de 12 KB e uma
+`Nested` nesta medição. Os 23 μs vêm da ordem das rodadas e da carga da máquina, não do código: um controle na máquina
+quieta, com a ordem trocada, deu de 8,6 a 9,5 μs para o `Nested` desligado contra 7,3 a 8,2 μs sem o pacote. A memória é mais estável que o tempo. Uma requisição `Simple` ligada aloca cerca de 12 KB e uma
 `Nested` ligada, de 18 a 20 KB, contra cerca de 7 KB de uma requisição sem o pacote.
 
 Com mais requisições ao mesmo tempo, a requisição `Nested` ligada levou cerca de 33 μs por requisição com 16 no .NET 8 e
 cerca de 58 μs no .NET 10. **Com 16 e 64 requisições ao mesmo tempo, a fila de persistência descartou traces em algumas
-rodadas**, de algumas centenas a alguns milhares numa execução (o contador `persistence.failures`), e até uns 19 000 nas
+rodadas**, de algumas centenas a alguns milhares numa execução (o contador `persistence.failures`), e até uns 22 000 na 0.7.0 e uns 18 000 na 0.6.0, numa rodada, nas
 requisições que nenhuma rota casa. Uma trace descartada não é gravada, então essas linhas deixam de fora o custo de gravá-la. A
 0.6.0 descarta do mesmo jeito quando a fila de 1000 traces enche.
 
-O `Flow.Step` em si, comparado com a 0.5.3 publicada na mesma máquina (medido para a 0.6.0, não repetido aqui):
+O `Flow.Step` em si, comparado com a 0.5.3 publicada na mesma máquina:
 
 - Com `Enabled = false`, um passo custa cerca de 0,5 ns e não aloca nada fora de uma requisição rastreada, contra 68 a 84 ns e
-  232 bytes na 0.5.3.
+  232 bytes na 0.5.3 (medido para a 0.6.0, não repetido aqui).
 - Com `Enabled = true`, dentro de uma requisição rastreada, um passo aloca cerca de 1,4 a 1,6 KB e leva cerca de 1,8 a 2,3 μs
-  numa requisição de 250 passos, nesta versão. A 0.6.0 alocava cerca de 3,6 a 4 KB e levava cerca de 2,7 a 3,4 μs no mesmo
+  numa requisição de 250 passos, nesta versão (medido para a 0.7.0). A 0.6.0 alocava cerca de 3,6 a 4 KB e levava cerca de 2,7 a 3,4 μs no mesmo
   passo, porque copiava a lista de spans da trace a cada início e fim de passo, então o custo de um passo crescia com o número
   de passos da requisição. Os 350 bytes publicados para a 0.6.0 deixavam de fora a gravação dos passos. Comparado com a 0.5.3
   na mesma requisição, com os passos gravados nas duas, esta versão é mais barata: a 0.5.3 alocava de 3,4 a 3,7 KB e levava de
