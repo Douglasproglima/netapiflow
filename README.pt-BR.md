@@ -777,11 +777,12 @@ troque `netapiflow_` no script antes. O script cria o que falta e atualiza tabel
 versão anterior, e pode ser rodado de novo sem problema. O script do SQL Server separa os lotes com
 `GO`, então rode com `sqlcmd`, SSMS ou Azure Data Studio.
 
-Enquanto as tabelas não existem, o dashboard avisa em vez de falhar em silêncio. Toda rota da API do dashboard responde
-503 com `application/problem+json`, com o type `urn:netapiflow:problem:storage-schema-missing` e a mensagem "The trace
+Enquanto as tabelas não existem, o dashboard avisa em vez de falhar em silêncio. Toda rota da API do dashboard que lê os
+traces gravados (a lista do Histórico, um trace terminado, as métricas, o mapa de arquitetura e a referência do fluxo)
+responde 503 com `application/problem+json`, com o type `urn:netapiflow:problem:storage-schema-missing` e a mensagem "The trace
 storage has no tables yet. Run the schema.sql of the storage package against the database, or leave AutoCreateSchema on."
 (em inglês no corpo da resposta). O painel mostra um alerta com essa frase, as ferramentas do servidor MCP a devolvem como
-erro, e o botão que limpa os traces (`DELETE /flow/api/traces`) responde o mesmo 503. Nada fica guardado: quando o schema
+erro, e o botão que limpa os traces (`DELETE /flow/api/traces`) responde o mesmo 503. A visão ao vivo continua funcionando. Nada fica guardado: quando o schema
 passa a existir, as mesmas rotas voltam a responder 200, sem reiniciar.
 
 Enquanto as tabelas não existem, os traces que a sua aplicação produz não podem ser gravados. Uma

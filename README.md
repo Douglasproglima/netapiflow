@@ -768,10 +768,11 @@ upgrades tables written by an earlier version, and it is safe to run again. The 
 separates its batches with `GO`, so run it with `sqlcmd`, SSMS or Azure Data Studio.
 
 While the tables are missing, the dashboard says so instead of failing in silence. Every route of the dashboard API
-answers 503 with `application/problem+json`, with the type `urn:netapiflow:problem:storage-schema-missing` and the message
+that reads the saved traces (the History list, a finished trace, the metrics, the architecture map and the reference of the
+flow) answers 503 with `application/problem+json`, with the type `urn:netapiflow:problem:storage-schema-missing` and the message
 "The trace storage has no tables yet. Run the schema.sql of the storage package against the database, or leave
 AutoCreateSchema on." The panel shows an alert with that sentence, the tools of the MCP server return it as their error,
-and the button that clears the traces (`DELETE /flow/api/traces`) answers the same 503. Nothing is remembered: once the
+and the button that clears the traces (`DELETE /flow/api/traces`) answers the same 503. The live view keeps working. Nothing is remembered: once the
 schema exists, the same routes answer 200 with no restart.
 
 Until the tables exist, the traces your application produces cannot be saved. A save that fails
