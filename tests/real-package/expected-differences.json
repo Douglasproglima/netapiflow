@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "scenario": "steps-of-a-request-the-client-aborts",
+    "aspect": "trace status after",
+    "old": [
+      "/aborted Success"
+    ],
+    "new": [
+      "/aborted Cancelled"
+    ],
+    "reason": "In Development the exception page swallows the cancellation before NetApiFlow sees it, so the trace of a request the client aborts was recorded as Success. It now ends as Cancelled, and the HTTP status stays 499.",
+    "changelog": "now ends as `Cancelled`, not as `Success`"
+  }
+]
