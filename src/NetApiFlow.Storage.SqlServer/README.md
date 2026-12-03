@@ -15,6 +15,8 @@ builder.Services.AddNetApiFlowSqlServerStorage(connectionString);
 installed: `https://github.com/Douglasproglima/netapiflow/tree/v<version>/src/NetApiFlow.Storage.SqlServer`.
 If you changed `TablePrefix`, replace `netapiflow_` in the script first.
 
+Until the tables exist, the dashboard API routes that read the saved traces answer 503 with a message that points at `schema.sql`, and the dashboard shows an alert.
+
 This package depends on `Microsoft.Data.SqlClient` 5.2.2. With that version,
 `ExternalActivitySource.SqlClient` records no SQL command: the driver reports its events in a form
 NetApiFlow cannot read, and the host logs that once at `Information`. To record SQL commands, add

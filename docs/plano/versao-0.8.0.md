@@ -3,8 +3,8 @@
 **Plano decidido pelo dono em 02/12/2026 (D-353).** Nasceu como proposta da Planejadora em 30/11/2026, que a auditoria
 aprovou como proposta no mesmo dia, e a auditoria levou as cinco perguntas ao dono. O molde é o `versao-0.7.0.md`. A `0.8.0`
 é a "versão da API" que o D-320 deixou para depois da `0.7.0`: o grupo B inteiro, com a migração toda de uma vez e a política
-de depreciação do ADR-0029. **Os arquivos das Fases 77 a 80 são escritos depois do release da `0.7.0`.** A numeração das
-fases é uma, e a dos itens do roadmap é outra: o item 77 do roadmap não é a Fase 77.
+de depreciação do ADR-0029. **A `0.7.0` saiu em 03/12/2026, e a `0.8.0` está aberta (D-365).** O arquivo da Fase 77 está
+em rascunho na #605. A numeração das fases é uma, e a dos itens do roadmap é outra: o item 77 do roadmap não é a Fase 77.
 
 ## O que o dono decidiu (02/12/2026)
 
@@ -22,8 +22,8 @@ As respostas vieram pela auditoria, nas palavras do dono. As da pergunta 4 viera
 
 ## De onde a `0.8.0` parte
 
-- **A `0.7.0` publicada, sem quebra de API** (D-320). Os nove `PublicAPI.Unshipped.txt` estão vazios no `develop` de
-  30/11/2026. A base do `comparison` vira a `0.7.0` no passo 20 do release dela.
+- **A `0.7.0` publicada em 03/12/2026, sem quebra de API** (D-320, D-365). Os nove `PublicAPI.Unshipped.txt` estavam vazios
+  na tag. A base do `comparison` virou a `0.7.0` no passo 20 do release dela (#617).
 - **O ADR-0029, aceito (D-327).** Remover um membro ou mudar o significado dele leva duas minors:
   - na N, `[Obsolete]` com o substituto e a versão em que o membro sai, encaminhando com o mesmo comportamento, e
     `### Deprecated` no `CHANGELOG`;
@@ -82,6 +82,11 @@ Os itens 1, 20 e 21 continuam com o dono (D-329).
 **Da conferência de coerência das docs antes da tag da `0.7.0` (D-363 e D-364):** o dono decidiu que "o que agrega valor
 entra na 0.7.0". O 86 entrou pela #610, e o 84, o 85 e o 87, de texto, entram pela #612. O 83 fica, na tabela de cima.
 
+**Da demo publicada da `0.7.0` (03/12/2026), à espera do dono (D-365):** a auditoria propôs dois itens para a `0.8.0`. O 88,
+o cartão "Bem-sucedidas" do Fluxo, que conta uma trace `Cancelled` como sucesso, porque faz o total menos os erros. E o 80,
+que já estava no roadmap: em `Development`, a trace de uma requisição que o cliente aborta fica `Success` com HTTP 499, e a
+demo da `0.7.0` deixa isso à vista. Os dois só entram se o dono disser.
+
 ## As fases, em ordem
 
 | Fase | O que faz | Por que nesta ordem |
@@ -102,5 +107,7 @@ próxima abrir.
 
 ## O que falta
 
-A `0.7.0` publicada. Depois dela, a Planejadora escreve os arquivos das Fases 77 a 80, a começar pela 77, e o `README.md` do
-plano ganha a linha de cada fase quando o arquivo dela existir.
+A `0.7.0` saiu em 03/12/2026 (D-365). O arquivo da Fase 77 está em rascunho na #605: a Planejadora o conferiu contra o
+`develop` do release, e a auditoria o lê antes de a fase abrir. Depois, a Planejadora escreve os das Fases 78 a 80, a
+começar pela 78, e o `README.md` do plano ganha a linha de cada fase quando o arquivo dela existir. A resposta do dono
+sobre os itens 88 e 80 entra na tabela de cima.
