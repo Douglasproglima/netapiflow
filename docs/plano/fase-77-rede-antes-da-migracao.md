@@ -1,8 +1,7 @@
 # Fase 77: a rede antes da migração (D-353, primeira fase da `0.8.0`)
 
-**Estado (02/12/2026):** RASCUNHO, numa PR em draft. O `versao-0.8.0.md` manda escrever os arquivos das Fases 77 a 80 depois
-de a `0.7.0` sair. Este rascunho adianta a leitura da auditoria. Depois da publicação, a Planejadora confere o arquivo contra o
-`develop` daquele dia e tira a PR do draft, e a auditoria o lê antes de a fase abrir.
+**Estado (03/12/2026):** a `0.7.0` saiu (D-365), e a Planejadora conferiu este arquivo contra o `develop` do release, em
+`a886843`, o back-merge. A PR sai do draft depois do aviso à auditoria, que o lê antes de a fase abrir.
 
 A `0.8.0` é a versão da API: o grupo B inteiro, com a migração de uma vez (D-353). Esta fase vem antes de qualquer renome. Ela
 põe a rede que torna a migração segura: o `EventId` fixo de cada log, o teste que confere a mensagem de todo `[Obsolete]`, o
@@ -16,16 +15,17 @@ eles só saem na Fase 79.
 
 ## Os achados e o que a Planejadora conferiu
 
-Conferido no `develop` em `61cac10`, em 02/12/2026. A conferência se refaz no `develop` da abertura.
+Conferido no `develop` em `61cac10`, em 02/12/2026, e de novo no `develop` em `a886843`, o back-merge da `0.7.0`, em
+03/12/2026. Os números de linha abaixo são os do `a886843`.
 
 | # | Item do roadmap | Conferi |
 |---|---|---|
-| 74 | Fixar o `EventId` e o `EventName` de cada `LoggerMessage` do `src` com o valor que o gerador produz hoje, e um teste que falha se um nascer sem `EventId`. O Serilog e os logs do OpenTelemetry exportam os dois, e quem monta alerta ou filtro usa os dois. Na #541, um renome de método trocou `DashboardWouldAnswer401` (`1424307601`) por `DashboardWouldBeChallenged` (`1166760198`) sem ninguém ver | São 35 atributos `[LoggerMessage]` em 22 arquivos de `src/`, e nenhum fixa o `EventId` nem o `EventName`. O roadmap dizia 33, e dois entraram depois. Sem o `EventId`, o gerador o calcula a partir do nome do método, e por isso um renome o troca |
+| 74 | Fixar o `EventId` e o `EventName` de cada `LoggerMessage` do `src` com o valor que o gerador produz hoje, e um teste que falha se um nascer sem `EventId`. O Serilog e os logs do OpenTelemetry exportam os dois, e quem monta alerta ou filtro usa os dois. Na #541, um renome de método trocou `DashboardWouldAnswer401` (`1424307601`) por `DashboardWouldBeChallenged` (`1166760198`) sem ninguém ver | São 35 atributos `[LoggerMessage]` em 22 arquivos de `src/`, e nenhum fixa o `EventId` nem o `EventName`, no `a886843` como no `61cac10`. O roadmap dizia 33, e dois entraram depois. Sem o `EventId`, o gerador o calcula a partir do nome do método, e por isso um renome o troca |
 | 77 | O `detect-changes` do `ci.yml` compara a ponta do `develop` com a head da PR, e não a merge-base. Quando a branch nasce antes de um merge de código no `develop`, uma PR só de `.md` deixa de ser `docs_only` e roda o pacote real à toa (a #557) | O passo `Determine if only docs changed` faz `git diff --name-only "$BASE_SHA" "$HEAD_SHA"`, com dois argumentos, e no `pull_request` o `BASE_SHA` é o `pull_request.base.sha`. O checkout já usa `fetch-depth: 0`. No `push`, o par é o `before` e o `after`, e ali a comparação direta está certa |
-| 75 | A frase do README sobre o `OpenTelemetry.Instrumentation.AspNetCore` 1.21.0 no `net8.0` diz que "NuGet warns". Quem avisa é o build, pelo `.targets` do próprio pacote (`buildTransitive`, `warning :` sem código), e o `restore --force` não imprime nada. O "app stops answering" vale para a mistura com o SDK 1.20.1, que o `NetApiFlow.OpenTelemetry` traz | A frase está no `README.md`, perto da linha 1041 ("NuGet warns that it does not support `net8.0`"), e no `README.pt-BR.md`, perto da 1054 ("o NuGet avisa que ele não suporta `net8.0`"). O conselho, de não usar a 1.21.0 no .NET 8, está certo, e a página do pacote (`src/NetApiFlow.OpenTelemetry/README.md`) também |
-| 11 | Testes sensíveis a timing sob carga de CI, seis ocorrências: a D-54 (`TracingIntegrationTests.Request_WithTaskWhenAll_ParallelSpansHaveCorrectParent`), a D-125 (`TailSamplingIntegrationTests.GetArchitecture_WithTailSamplingEnabled_...`), a D-127 (o spike do Npgsql), o `CancellationClassificationIntegrationTests.ClientDisconnectingMidRequest_CompletesTraceAsCancelled`, um teste Angular não identificado e o `DashboardSseTests.Stream_WithConcurrentTraces_NeverMixesEventsAcrossTraces` (run `45718648579`) | Li o item e as três decisões. **Não conferi** se os seis testes ainda existem com esse nome: o projeto do spike do Npgsql, por exemplo, não está mais em `tests/` com o nome da D-127 |
+| 75 | A frase do README sobre o `OpenTelemetry.Instrumentation.AspNetCore` 1.21.0 no `net8.0` diz que "NuGet warns". Quem avisa é o build, pelo `.targets` do próprio pacote (`buildTransitive`, `warning :` sem código), e o `restore --force` não imprime nada. O "app stops answering" vale para a mistura com o SDK 1.20.1, que o `NetApiFlow.OpenTelemetry` traz | A frase está no `README.md`, perto da linha 1060 ("NuGet warns that it does not support `net8.0`"), e no `README.pt-BR.md`, perto da 1073 ("o NuGet avisa que ele não suporta `net8.0`"). O back-merge da `0.7.0`, com a #610 e a #612, mudou o README, mas não esta frase. O conselho, de não usar a 1.21.0 no .NET 8, está certo, e a página do pacote (`src/NetApiFlow.OpenTelemetry/README.md`) também |
+| 11 | Testes sensíveis a timing sob carga de CI, seis ocorrências: a D-54 (`TracingIntegrationTests.Request_WithTaskWhenAll_ParallelSpansHaveCorrectParent`), a D-125 (`TailSamplingIntegrationTests.GetArchitecture_WithTailSamplingEnabled_...`), a D-127 (o spike do Npgsql), o `CancellationClassificationIntegrationTests.ClientDisconnectingMidRequest_CompletesTraceAsCancelled`, um teste Angular não identificado e o `DashboardSseTests.Stream_WithConcurrentTraces_NeverMixesEventsAcrossTraces` (run `45718648579`) | Li o item e as três decisões. Os cinco testes de .NET existem com o nome de hoje: o `TracingIntegrationTests.Request_WithTaskWhenAll_ParallelSpansHaveCorrectParent`, o `TailSamplingIntegrationTests.GetArchitecture_WithTailSamplingEnabled_ReflectsOnlyPersistedExecutions_DroppedFastSuccessPathNeverAppears`, o `CancellationClassificationIntegrationTests.ClientDisconnectingMidRequest_CompletesTraceAsCancelled` e o `DashboardSseTests.Stream_WithConcurrentTraces_NeverMixesEventsAcrossTraces`, os quatro em `NetApiFlow.IntegrationTests`, e o `NpgsqlInteropSpikeTests.Spike_RawNpgsqlWithoutEntityFrameworkCore_ReportsParentOfNativeActivity` da D-127, que mantém o namespace `NetApiFlow.NpgsqlInteropSpike` e mora em `NetApiFlow.Npgsql.IntegrationTests`. O teste Angular continua sem nome |
 | Sem item | O teste de guarda do ADR-0029, pedido da auditoria (D-353): todo `[Obsolete]` do `src` diz na mensagem a versão em que o membro sai | Há três `[Obsolete]` no `src`, os da `0.6.0`, e os três dizem só "Use ...": `NetApiFlow.cs:6` ("Use NetApiFlow.Flow."), o `UseNetApiFlowDashboard` (`NetApiFlowDashboardEndpointRouteBuilderExtensions.cs:58`) e o `UseNetApiFlowMcp` (`NetApiFlowMcpEndpointRouteBuilderExtensions.cs:36`). O dono decidiu que saem na `0.8.0` (D-353) |
-| 83 | Com o SqlClient direto, o passo que o cliente cancela fica `Error`, e não `Cancelled`, porque o driver avisa o cancelamento com uma `SqlException`. A auditoria mediu com SQL Server real, nos drivers `5.2.2` e `6.1.8` (D-363). O dono o pôs como o primeiro item da `0.8.0` (D-364) | Li no `develop` em `48f8a66`. O `SqlClientCommandListener` fecha o passo com `step.MarkError(exception)` no evento de erro do comando (`SqlClientCommandListener.cs`, perto da linha 176). O `FlowStep.MarkError` só põe a marca de cancelamento quando a exceção é `OperationCanceledException` (`FlowStep.cs`, perto da linha 86). O `FlowActivityListener` só classifica `Cancelled` com essa marca e com o `ClientAbortedTheRequest` (perto das linhas 290 a 292). A `SqlException` não passa no primeiro teste. **Não conferi** o que o driver põe na exceção quando o token é cancelado, nem o caminho do EF Core com SQL Server |
+| 83 | Com o SqlClient direto, o passo que o cliente cancela fica `Error`, e não `Cancelled`, porque o driver avisa o cancelamento com uma `SqlException`. A auditoria mediu com SQL Server real, nos drivers `5.2.2` e `6.1.8` (D-363). O dono o pôs como o primeiro item da `0.8.0` (D-364) | Li no `develop` em `48f8a66` e de novo no `a886843`, com as mesmas linhas. O `SqlClientCommandListener` fecha o passo com `step.MarkError(exception)` no evento de erro do comando (`SqlClientCommandListener.cs`, perto da linha 176). O `FlowStep.MarkError` só põe a marca de cancelamento quando a exceção é `OperationCanceledException` (`FlowStep.cs`, perto da linha 86). O `FlowActivityListener` só classifica `Cancelled` com essa marca e com o `ClientAbortedTheRequest` (perto das linhas 290 a 292). A `SqlException` não passa no primeiro teste. **Não conferi** o que o driver põe na exceção quando o token é cancelado, nem o caminho do EF Core com SQL Server |
 | 82 | O job `visual-quality` do CI sempre termina verde e não prova o portão de contraste e texto pequeno (D-76). O dono o pôs nesta fase ("Aprovado, concordo", D-362) | No `ci.yml`, o job roda o sample vivo em `Development`, faz três requisições e chama o `npx impeccable detect --github` duas vezes, em `390x844` e no tamanho padrão, contra seis URLs. As duas chamadas terminam com `\|\| true`. Nenhuma troca o tema, e a primeira URL é o `/flow?trace=`, que o painel redireciona para o `/flow/?trace=` (`design-quality.md`). O job só roda quando o `ClientApp` muda (`clientapp_changed`). O roteiro `detect-matrix.mjs` do D-288 já faz o trabalho, medido com o Edge no Windows |
 
 ## Ponto de parada
@@ -39,7 +39,6 @@ Conferido no `develop` em `61cac10`, em 02/12/2026. A conferência se refaz no `
   relógio do teste), ou fica registrado como não reproduzido. Aumentar um timeout ou um `Task.Delay` para o teste passar não
   conta como conserto. Se a causa estiver no código de produto, e não no teste, a Executora para e relata, porque aí é defeito
   e entra pela regra do hotfix ou da minor (D-205).
-
 - **O item 83 não decide pelo texto da mensagem.** O texto é do driver e pode mudar com a versão ou com o idioma. O critério
   usa o que a exceção carrega (o tipo, o `Number`, a `Class`, o `InnerException`) mais o `ClientAbortedTheRequest`. Se nada além da mensagem separar o cancelamento de um erro de verdade,
   a Executora para e relata, e a Planejadora decide se o `ClientAbortedTheRequest` sozinho basta.
@@ -80,9 +79,9 @@ de código continua rodando o pacote real. Os dois casos têm o log do `detect-c
 
 ## Tarefa 77.2: a frase do "NuGet warns" (item 75)
 
-1. **O que muda:** a frase do `README.md`, perto da linha 1041, e a do `README.pt-BR.md`, perto da 1054, passam a dizer que
+1. **O que muda:** a frase do `README.md`, perto da linha 1060, e a do `README.pt-BR.md`, perto da 1073, passam a dizer que
    quem avisa é o build, e que a aplicação para de responder na mistura com o SDK 1.20.1, que o `NetApiFlow.OpenTelemetry`
-   traz (o README diz isso, perto da linha 1025). O conselho continua o mesmo: não usar a 1.21.0 no .NET 8.
+   traz (o README diz isso, perto da linha 1044). O conselho continua o mesmo: não usar a 1.21.0 no .NET 8.
 2. **Os consumidores:** o README, sem bloco de código mudado, nos dois idiomas e sem travessão. A página do pacote já está
    certa. O site, se tiver a frase, a Executora aponta, e a mudança dele é do passo do site do release.
 3. **A guarda:** não tem, porque é a precisão de uma frase. A PR diz isso.
@@ -91,8 +90,8 @@ de código continua rodando o pacote real. Os dois casos têm o log do `detect-c
 
 ## Tarefa 77.3: os testes sensíveis a timing (item 11)
 
-1. **Antes de tudo:** quais dos seis ainda existem, com o nome de hoje, e o teste Angular, se der para achá-lo pelo histórico
-   do CI.
+1. **Antes de tudo:** os cinco de .NET existem com o nome de hoje (a tabela de cima). Falta o teste Angular, se der para
+   achá-lo pelo histórico do CI.
 2. **Reproduzir:** cada um sob carga, rodado muitas vezes seguidas, com o número de rodadas e de falhas na PR. Os testes de
    .NET nos dois TFMs.
 3. **Cada um termina de um de dois jeitos:** a causa achada e corrigida no teste, com as rodadas antes e depois; ou "não
