@@ -2907,5 +2907,16 @@
       "test": "FlowPageComponent choosing another run to compare the not executed steps with opens the reference run with no choice of its own in the URL"
     },
     "job": "build-test"
+  },
+  {
+    "id": "77-6-sqlclient-command-aborted-by-the-client",
+    "defect": "A SqlClient command the client aborted ended as Error, because the driver reports the cancellation as a SqlException",
+    "fixedIn": "#622",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.SqlClient.IntegrationTests",
+      "test": "NetApiFlow.SqlClient.IntegrationTests.SqlClientCommandCancelledByTheClientIntegrationTests.RawCommand_WhenTheClientAbortsTheRequestWhileItRuns_EndsAsCancelled"
+    },
+    "job": "build-test"
   }
 ]

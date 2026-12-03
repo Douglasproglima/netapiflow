@@ -71,7 +71,7 @@ public sealed class SqlCancelController(
 [Collection(SqlServerTestGroup.Name)]
 public sealed class SqlClientCommandCancelledByTheClientIntegrationTests(SqlServerContainerFixture fixture)
 {
-    private async Task<(IHost Host, HttpClient Client, RequestInsideTheCommand Inside)> StartHostAsync()
+    private async Task<(IHost Host, HttpClient Client, RequestInsideTheCommand Inside)> StartHostAsync(bool developerExceptionPage = false)
     {
         var inside = new RequestInsideTheCommand();
         var host = Host.CreateDefaultBuilder()
@@ -79,7 +79,7 @@ public sealed class SqlClientCommandCancelledByTheClientIntegrationTests(SqlServ
             {
                 webBuilder.UseKestrel();
                 webBuilder.UseUrls("http://127.0.0.1:0");
-                webBuilder.UseEnvironment(Environments.Production);
+                webBuilder.UseEnvironment(developerExceptionPage ? Environments.Development : Environments.Production);
                 webBuilder.ConfigureServices(services =>
                 {
                     services.AddRouting();
@@ -102,6 +102,11 @@ public sealed class SqlClientCommandCancelledByTheClientIntegrationTests(SqlServ
                 });
                 webBuilder.Configure(app =>
                 {
+                    if (developerExceptionPage)
+                    {
+                        app.UseDeveloperExceptionPage();
+                    }
+
                     app.UseRouting();
                     app.UseEndpoints(endpoints => endpoints.MapControllers());
                 });
@@ -128,9 +133,9 @@ public sealed class SqlClientCommandCancelledByTheClientIntegrationTests(SqlServ
         }
     }
 
-    private async Task<FlowTraceDetail> RunAsync(string path, bool clientLeavesWhileTheCommandRuns)
+    private async Task<FlowTraceDetail> RunAsync(string path, bool clientLeavesWhileTheCommandRuns, bool developerExceptionPage = false)
     {
-        var (host, client, inside) = await StartHostAsync();
+        var (host, client, inside) = await StartHostAsync(developerExceptionPage);
         using var _host = host;
         using var _client = client;
 
@@ -140,7 +145,7 @@ public sealed class SqlClientCommandCancelledByTheClientIntegrationTests(SqlServ
 
         if (clientLeavesWhileTheCommandRuns)
         {
-            await Task.Delay(500);
+            await WaitUntilTheServerRunsTheWaitAsync();
             clientSide.Cancel();
         }
 
@@ -155,15 +160,35 @@ public sealed class SqlClientCommandCancelledByTheClientIntegrationTests(SqlServ
         return await CompletedTraceAsync(host, traceId);
     }
 
+    private async Task WaitUntilTheServerRunsTheWaitAsync()
+    {
+        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        await using var connection = new SqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync(patience.Token);
+        while (true)
+        {
+            await using var command = new SqlCommand("SELECT count(*) FROM sys.dm_exec_requests WHERE wait_type = 'WAITFOR'", connection);
+            if ((int)(await command.ExecuteScalarAsync(patience.Token))! > 0)
+            {
+                return;
+            }
+
+            await Task.Delay(50, patience.Token);
+        }
+    }
+
     private static FlowSpan Command(FlowTraceDetail trace) => trace.Spans.Single(span => span.Component == "SqlClient");
 
-    [Fact]
-    public async Task RawCommand_WhenTheClientAbortsTheRequestWhileItRuns_EndsAsCancelled()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RawCommand_WhenTheClientAbortsTheRequestWhileItRuns_EndsAsCancelled(bool developerExceptionPage)
     {
-        var trace = await RunAsync("/api/sql-cancel/raw-wait", clientLeavesWhileTheCommandRuns: true);
+        var trace = await RunAsync("/api/sql-cancel/raw-wait", clientLeavesWhileTheCommandRuns: true, developerExceptionPage);
 
         Command(trace).Status.ShouldBe(FlowStatus.Cancelled);
         trace.Spans.Single(span => span.Type == ComponentType.Controller).Status.ShouldBe(FlowStatus.Cancelled);
+        trace.Trace.Status.ShouldBe(FlowStatus.Cancelled);
     }
 
     [Fact]

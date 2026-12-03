@@ -10,6 +10,7 @@ await DatabasePreparation.PrepareAsync(settings);
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton(settings);
+builder.Services.AddSingleton<CommandGate>();
 builder.Services.AddControllers();
 builder.Services.AddNetApiFlow(options =>
 {

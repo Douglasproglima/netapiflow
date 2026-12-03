@@ -424,6 +424,7 @@ A step is only drawn as Cancelled when something tells NetApiFlow that it was ca
 - the `Endpoint` step;
 - the outbound HTTP call;
 - the Npgsql command;
+- the SqlClient command, sent straight through the driver, with Dapper or plain ADO.NET;
 - the EF Core command;
 - the steps NetApiFlow opens around your code, which close with the exception: the controller action, the MediatR
   handler, and the classes registered with `AddFlowTracked` or `TrackFlowByConvention`;
@@ -431,8 +432,13 @@ A step is only drawn as Cancelled when something tells NetApiFlow that it was ca
 
 The steps above a cancelled step become Cancelled too, unless a sibling step failed for real. A manual step you only
 dispose, without `MarkError`, is still recorded as Completed, as the note after the `Flow.Step` example says, as long as
-no step below it was cancelled. A command sent straight through SqlClient, with Dapper or plain ADO.NET, ends as Error,
-because the driver reports the cancellation as a `SqlException`.
+no step below it was cancelled. The SqlClient driver reports the cancellation of a command as a `SqlException`, and
+NetApiFlow takes it for a cancellation only when the request was aborted by the client and the exception carries the
+driver's error number 0, which is what the driver sets for a command cancelled through its token. A database error, which
+has its own number, and a command timeout (number -2) still end as Error. Number 0 is the generic client-side error of the
+driver, so another client-side failure that happens after the client left, such as a connection that drops, also ends as
+Cancelled. The number is read from `Exception.Data`, which is what the driver does today and not a promise of it. The trace
+of such a request ends as Cancelled too.
 
 The same seven states are listed in a fixed legend in the bottom-left corner of the canvas, so you
 never have to recall what an icon means. The bottom-right corner has zoom in, zoom out and "fit to

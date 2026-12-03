@@ -4,7 +4,7 @@ using NetApiFlow;
 
 [ApiController]
 [Route("db/sqlserver")]
-public sealed class SqlServerController(DatabaseSettings settings) : ControllerBase
+public sealed class SqlServerController(DatabaseSettings settings, CommandGate commandGate) : ControllerBase
 {
     [HttpGet("several-commands")]
     public async Task<IActionResult> SeveralCommands()
@@ -24,6 +24,23 @@ public sealed class SqlServerController(DatabaseSettings settings) : ControllerB
         }
 
         return Ok(seen);
+    }
+
+    [HttpGet("waits")]
+    public async Task<IActionResult> Waits(CancellationToken requestAborted)
+    {
+        await using var connection = new SqlConnection(settings.ConnectionString);
+        await connection.OpenAsync(requestAborted);
+        await using var command = new SqlCommand("WAITFOR DELAY '00:00:30'; SELECT 1", connection);
+        commandGate.MarkCommandSent();
+        return Ok(await command.ExecuteScalarAsync(requestAborted));
+    }
+
+    [HttpGet("waits-until-the-command-is-sent")]
+    public async Task<IActionResult> WaitsUntilTheCommandIsSent()
+    {
+        await commandGate.CommandSent.WaitAsync(TimeSpan.FromSeconds(20));
+        return Ok();
     }
 
     [HttpGet("fails/{id:int}")]

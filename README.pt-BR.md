@@ -429,7 +429,7 @@ Uma etapa só é desenhada como Cancelado quando algo avisa o NetApiFlow de que 
 
 - a etapa `Endpoint`;
 - a chamada HTTP de saída;
-- o comando do Npgsql;
+- o comando do SqlClient, enviado direto pelo driver, com Dapper ou ADO.NET puro;
 - o comando do EF Core;
 - as etapas que o NetApiFlow abre em volta do seu código, que fecham com a exceção: a action do controller, o handler do
   MediatR e as classes registradas com `AddFlowTracked` ou `TrackFlowByConvention`;
@@ -437,8 +437,13 @@ Uma etapa só é desenhada como Cancelado quando algo avisa o NetApiFlow de que 
 
 As etapas acima de uma etapa cancelada também viram Cancelado, a não ser que uma etapa irmã tenha falhado de verdade. Uma
 etapa manual que você só descarta, sem `MarkError`, continua gravada como Concluído, como diz a nota depois do exemplo do
-`Flow.Step`, desde que nenhuma etapa abaixo dela tenha sido cancelada. Um comando enviado direto pelo SqlClient, com Dapper
-ou ADO.NET puro, termina como Erro, porque o driver avisa o cancelamento como uma `SqlException`.
+`Flow.Step`, desde que nenhuma etapa abaixo dela tenha sido cancelada. O driver do SqlClient avisa o cancelamento de um
+comando com uma `SqlException`, e o NetApiFlow só a toma por cancelamento quando o cliente abortou a requisição e a exceção
+traz o número de erro 0 do driver, que é o que ele põe num comando cancelado pelo token. Um erro de banco, que tem número
+próprio, e o tempo esgotado do comando (número -2) continuam terminando como Erro. O número 0 é o erro genérico do lado do
+cliente no driver, então outra falha do lado do cliente que acontece depois de ele sair, como uma conexão que cai, também
+termina como Cancelado. O número é lido de `Exception.Data`, que é o que o driver faz hoje e não uma promessa dele. A trace
+de uma requisição assim também termina como Cancelado.
 
 Esses sete estados aparecem numa legenda fixa no canto inferior esquerdo do canvas, para não
 precisar lembrar o que cada ícone quer dizer. No canto inferior direito ficam os botões de mais

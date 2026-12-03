@@ -15,4 +15,9 @@ internal static class SqlClientDiagnosticNames
     public const string OperationIdKey = "OperationId";
     public const string CommandKey = "Command";
     public const string ExceptionKey = "Exception";
+
+    // The driver copies the error number of a SqlException into Exception.Data, which lets the core read it without referencing the driver.
+    // Measured with 6.0.2 and 6.1.8: a command cancelled through its token reports 0, a database error reports its own number, and a command timeout reports -2.
+    public const string ErrorNumberDataKey = "HelpLink.EvtID";
+    public const string ClientSideErrorNumber = "0";
 }
