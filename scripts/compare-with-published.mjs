@@ -191,6 +191,7 @@ async function observeAbortedRequest(site, scenario) {
   sent.abort();
   const stored = await untilTheAbortedTraceIsStored(site);
   observation['traces after'] = stored.map(describeTrace).sort();
+  observation['trace status after'] = stored.map((trace) => `${trace.routeTemplate} ${trace.status}`).sort();
   const details = await Promise.all(stored.map((trace) => site.get(`${DASHBOARD_PREFIX}/api/traces/${trace.traceId}`)));
   observation['steps after'] = details
     .flatMap((detail) => JSON.parse(detail.text).spans.map((span) => `${span.component} ${span.status}`))
