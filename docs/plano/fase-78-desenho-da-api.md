@@ -1,7 +1,7 @@
 # Fase 78: o desenho da API, sem código de produto (D-353, segunda fase da `0.8.0`)
 
-**Estado (03/12/2026):** RASCUNHO, numa PR em draft. A auditoria o lê antes de a fase abrir. A fase abre depois de a Fase 77
-fechar com a auditoria e o pacote real (`versao-0.8.0.md`).
+**Estado (03/12/2026):** planejada. A auditoria leu o plano e pediu três ajustes, já feitos (D-367). A fase abre depois de a
+Fase 77 fechar com a auditoria e o pacote real (`versao-0.8.0.md`).
 
 A `0.8.0` é a versão da API e a única migração de uma vez (D-353). Esta fase desenha a API nova inteira antes de qualquer
 código da Fase 79 e da Fase 80. Assim, uma fase não renomeia o que a seguinte renomearia de novo. **Esta fase não escreve
@@ -22,8 +22,11 @@ O molde é a Tarefa 73.5, o desenho do status `Cancelled` do span: um relatório
 
 - **A Executora levanta e prova.** Cada tarefa abaixo pede um inventário com o arquivo e a linha, e as sondas que respondem
   às perguntas dela. Uma sonda que precise de código fica num worktree descartável, numa branch local `spike/78-*`. Se a
-  auditoria pedir para ver, a branch vai ao remoto sem PR, e sai no fim da fase (`temporary-files.md`). A Executora entrega
-  cada relatório à auditoria, que o repassa à Planejadora.
+  auditoria pedir para ver, a branch vai ao remoto sem PR, e sai no fim da fase (`temporary-files.md`).
+- **Cada relatório é um comentário na PR de docs da Planejadora** (D-367). Na abertura da fase, a Planejadora abre em draft
+  a PR do `contratos.md`, e cada relatório da Executora vira um comentário nela. Fica público, como as Discussions dos ADRs,
+  e nada nele é sigiloso, porque é análise de código. A Executora manda à auditoria e à Planejadora só o link do
+  comentário. A auditoria dá a visão dela no mesmo fio, e a Planejadora decide e escreve.
 - **A Planejadora decide e escreve** o `contratos.md`, os dois ADRs e o registro em `decisoes.md`. O que for decisão de
   produto vai ao dono, pela auditoria.
 - **Os ADRs nascem como `Proposto`.** O dono os aceita, como aceitou o ADR-0029 (D-327), e cada ADR aceito ganha a sua
@@ -99,7 +102,10 @@ proposta.
 1. **A lista exata:** na branch `spike/78-*`, tirar cada uma das três concessões do `AssemblyInfo.cs` do núcleo (linhas 5, 11 e
    12) e compilar. Os erros de compilação são a lista do que cada pacote usa do núcleo. A Executora a compara com o
    roadmap: o 57 diz que os storages só usam o `IntervalLogLimiter`, e o 58 diz que o painel usa o `FlowRecorder` e o
-   `ActiveTrace`.
+   `ActiveTrace`. São três das dez concessões do arquivo. As outras sete são de projetos de teste (o `NetApiFlow.Tests`, o
+   `NetApiFlow.IntegrationTests`, o `NetApiFlow.Storage.Tests`, os três `NetApiFlow.Npgsql*.IntegrationTests` e o
+   `NetApiFlow.SqlClient.IntegrationTests`), ficam, e a sonda não as tira. O `NetApiFlow.Testing` não tem concessão e não
+   usa nada interno, como a auditoria conferiu.
 2. **O 57:** se a lista dos storages for só o `IntervalLogLimiter`, a proposta é a do roadmap: uma cópia do helper em cada
    storage, sem superfície pública. São duas cópias, e a abstração só entraria na terceira (`CLAUDE.md`). Se houver mais
    tipos, a Executora para e relata.
@@ -167,7 +173,10 @@ Os três mudam a matriz de autorização, que a Fase 80 refaz uma vez só (`vers
 1. **Onde o número nasce e para onde vai:** cada lugar que monta um `TraceStats` (os três storages e o storage de um
    terceiro, pelo `ITraceStore`), o `MetricsSummary` do `GET /metrics`, as tools do MCP que devolvem métricas e o cartão.
 2. **A proposta:** o membro novo do `TraceStats` (o nome, o tipo e o padrão), o campo novo no `GET /metrics` e a conta nova do
-   cartão. O relatório diz o que o cartão mostra com um storage de terceiro que não preenche o membro novo.
+   cartão. O membro novo segue o D-246: um storage escrito para a versão anterior continua carregando. O ponto delicado é o
+   storage de um terceiro que não preenche o membro. Com o padrão 0, o cartão continuaria com a conta errada, sem avisar.
+   O relatório diz como o cartão distingue "zero canceladas" de "o storage não informa" (um `int?`, por exemplo, ou outro
+   caminho) e o que ele mostra no segundo caso.
 3. **Só a trace cancelada.** O `Timeout` já conta como erro, e não muda.
 
 **Pronto quando:** o 88 tem a proposta, com as linhas do `PublicAPI` previstas e o que muda no REST e no MCP.
@@ -196,9 +205,10 @@ Os três mudam a matriz de autorização, que a Fase 80 refaz uma vez só (`vers
 ## Versionamento e fluxo
 
 - `0.8.0`. A fase abre depois de a Fase 77 fechar e de a auditoria ler este arquivo.
-- A Executora não abre PR nesta fase. Cada relatório vai à auditoria, na ordem das tarefas: a 78.0 primeiro, porque os nomes
-  novos valem para o que as outras propõem.
-- A Planejadora abre as PRs de documentação (`contratos.md`, ADRs e `decisoes.md`), e a auditoria as lê.
+- A Executora não abre PR nesta fase. Na abertura, a Planejadora abre em draft a PR de docs do `contratos.md`, e cada
+  relatório vira um comentário nela, na ordem das tarefas: a 78.0 primeiro, porque os nomes novos valem para o que as outras
+  propõem (D-367).
+- Os dois ADRs e o registro em `decisoes.md` entram nessa PR ou numa outra de documentação, e a auditoria as lê.
 - O congelamento da `0.8.0` vale desde a abertura (`versao-0.8.0.md`).
 
 ## Relatório final
