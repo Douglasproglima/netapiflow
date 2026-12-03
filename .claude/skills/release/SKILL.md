@@ -65,6 +65,22 @@ em `src/*/PublicAPI.*.txt`, que a Planejadora não escreve.
    conferência do passo 10.
 9. Pare aqui e peça confirmação explícita antes de `git push` e `gh pr create --base main`. Push,
    PR e tag são ações públicas (ver `.claude/rules/git-workflow.md`).
+   **Com a PR aberta, antes do merge: a coerência das docs com a versão (D-363).** A `AUDITORIA` lê, contra a seção
+   `[<versao>]` do `CHANGELOG.md`, o `README.md`, o `README.pt-BR.md`, o `README.md` de cada pacote de `src/`, o
+   `docs/architecture.md`, o relatório de `docs/benchmarks/` da versão, se houver, e o site. Para cada linha do
+   `CHANGELOG`, procura as frases que falam daquele comportamento e as lê uma a uma, inclusive as escritas antes da versão
+   que a mudança deixou falsas. Na `0.7.0`, "never drawn with steps of a later execution" caiu com a escolha da
+   referência, e nenhuma PR do ciclo tocou nessa frase. Confere também quatro coisas: que uma frase geral vale para cada
+   integração que ela cobre (na `0.7.0`, o passo cancelado pelo cliente virava `Cancelled` com o Npgsql e ficava `Error`
+   com o SqlClient direto); que cada número bate com o arquivo de `docs/benchmarks/`; que cada exemplo bate com o texto em
+   volta; e que nenhum texto público cita código interno do plano, como `D-`, fase ou item do roadmap. A
+   `EXECUTORA-RELEASE` corrige na própria `release/<versao>`, antes do merge. O README de um pacote vai dentro do
+   `.nupkg` e só muda com uma versão nova, então um erro nele fica no nuget.org até o próximo release. O site muda depois
+   da publicação, no repositório dele, e a conferência lista o que ele corrige no dia. O que é produto, e não frase, vai
+   para o roadmap. Na `0.7.0`, a conferência veio depois do merge, e a correção entrou numa PR `release/0.7.0-docs` para a
+   `main`, com a tag no squash dela. Se acontecer de novo, o caminho é o mesmo.
+   **O merge em `main` só depois de o dono ver o conteúdo da PR e dar o ok (D-363).** Uma pergunta de status não é o ok,
+   e a exceção do D-109 não vale para a `main` (`.claude/rules/git-workflow.md`).
 10. Depois do merge em `main` (squash): **só na `0.6.0`, a `AUDITORIA` torna `real-package / real-package`, `real-package /
     comparison` e `built-demo` checks obrigatórios na `main`** (D-261, D-262, D-270). Os três já são obrigatórios no `develop`. A
     `main` ficou de fora até aqui de propósito: o `ci.yml` dela ainda é o antigo, sem os jobs, e um `hotfix/*` nasce da `main` e

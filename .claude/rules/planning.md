@@ -93,7 +93,10 @@ sistema achou. Para cada minor:
    real é o job `real-package`, que roda os dois bancos no build novo e na versão publicada, só em `net10.0` e no ubuntu
    (D-326). Desde 30/11/2026, o núcleo fixo inclui o board da Miro: ele bate com os diagramas do
    `docs/architecture.md` da versão, nos dois idiomas, aberto sem login. A auditoria confere também no fechamento de cada
-   fase (`board-miro.md`, D-328).
+   fase (`board-miro.md`, D-328). Desde 03/12/2026, entra também a coerência das docs com a versão (D-363): o README nos
+   dois idiomas, os READMEs dos pacotes, o `docs/architecture.md`, o relatório de `docs/benchmarks/` da versão e o site,
+   lidos contra a seção da versão no `CHANGELOG.md`, frase a frase nos trechos sobre o que mudou, antes do merge na
+   `main`. A receita está no passo 9 da skill `/release`.
 3. O inventário completo, o README frase a frase e o mapa inteiro, antes da `1.0` e sempre que uma minor
    mudar a API pública. Uma linha nova ou removida no `PublicAPI.Shipped.txt` ou no `PublicAPI.Unshipped.txt`
    já conta como mudança, e quem decide é a auditoria.
