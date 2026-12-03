@@ -182,7 +182,8 @@ README da `0.7.0` diz isso.
    conta na contagem do componente. Um erro de banco de verdade, sem o cliente ter abortado, continua `Error`. O critério,
    decidido depois da medição (D-368): a exceção é uma `DbException`, o `Data["HelpLink.EvtID"]` dela é `"0"`, em
    comparação ordinal, e o `ClientAbortedTheRequest` é verdadeiro. Sem a chave, o passo continua `Error`, como na `0.7.0`.
-   O `CommandTimeout` (`"-2"`) continua `Error`, mesmo com o cliente fora. Nada de comparar o texto da mensagem.
+   O `CommandTimeout` (`"-2"`) continua `Error`, mesmo com o cliente fora. Nada de comparar o texto da mensagem. A #622
+   estendeu a regra à trace, com o aceite da auditoria (D-370).
 3. **Os consumidores:**
    - o stream SSE: o span passa a sair como `SpanCompleted`, não `SpanFailed`;
    - o MCP: as ferramentas que devolvem o status do passo e a contagem de erro do componente;
@@ -193,13 +194,15 @@ README da `0.7.0` diz isso.
      no meio, também sai `Cancelled` quando o cliente já saiu;
    - o job do pacote real: um cenário permanente com o cliente abortando um comando do SqlClient no SQL Server, porque o
      achado se reproduz de fora (`contratos-e-consumidores.md`). Na comparação com a `0.7.0` publicada, a diferença do
-     status entra no `expected-differences.json`, com a frase dela no `CHANGELOG.md` (D-310 e D-315);
+     status entra no `expected-differences.json`, com a frase dela no `CHANGELOG.md` (D-310 e D-315). A auditoria aceitou,
+     na #622, a falta dessa linha: o app do `comparison` não tem banco, e a prova é o cenário novo do pacote real (D-370);
    - a demo e o site não mudam, porque a demo não tem um passo do SqlClient cancelado.
    A Executora confere também o mesmo cenário pelo EF Core com SQL Server. Se ele já sai `Cancelled`, a PR diz. Se sai
    `Error`, a Executora para e relata, e a Planejadora decide se entra nesta tarefa ou vira item novo.
 4. **A guarda:** a linha no `guards.json` cita o teste do passo 1, com o vermelho de antes. O teste roda com SQL Server real
    nos dois drivers, o `6.0.2` e o `6.1.8`, e confere a chave. Um driver novo que a mude deixa a guarda vermelha (D-172,
-   D-368).
+   D-368). A auditoria aceitou, na #622, o `6.0.2` medido só por sonda: o piso é um binário fixo, e a guarda que importa é
+   a do `6.1.8`, que segue o Dependabot (D-370).
 
 **Pronto quando:** o teste com SQL Server real sai `Cancelled` com o cliente abortando, e `Error` com um erro de banco de
 verdade e com o `CommandTimeout`. O cenário novo do pacote real passa, e o README e o `CHANGELOG.md` dizem o mesmo que o código.
