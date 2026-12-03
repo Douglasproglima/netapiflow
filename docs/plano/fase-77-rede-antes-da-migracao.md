@@ -256,10 +256,14 @@ revisão da #621, defeito antigo, igual na `0.7.0`.
    - o REST (`httpStatus` da trace), o stream SSE e o MCP: o número gravado muda de 200 para 499 nesse arranjo, e o
      `contratos.md` é conferido;
    - o painel: já mostra o status gravado, e o gate do front basta;
-   - o job do pacote real: o `comparison` roda o cenário `steps-of-a-request-the-client-aborts` (`variant: default`). **A
-     Planejadora não conferiu** em qual ambiente ele roda nem se ele lê o HTTP gravado. A Executora responde na PR: se roda em
-     `Production` sem tratador e lê o HTTP, a diferença contra a `0.7.0` publicada entra no `expected-differences.json` com a
-     frase dela no `CHANGELOG.md` (D-310 e D-315). Se não observa, ela o faz observar, porque o achado se reproduz de fora;
+   - o job do pacote real: o `comparison` roda o cenário `steps-of-a-request-the-client-aborts` na variante `default`, que é
+     `Development` (`VARIANTS.default` em `scripts/compare-with-published.mjs`). Ele lê o HTTP gravado: a observação
+     "traces after" usa o `describeTrace`, que monta "método rota httpStatus", e observa também "trace status after" e
+     "steps after". Em `Development` o 499 já é gravado, então a 77.8 não muda esse cenário. `Production` sem tratador não
+     tem cenário de abort no `comparison`. A 77.8 acrescenta o cenário de abort numa variante de `Production` com o REST
+     aberto (a `production-open-dashboard`, que o `unhandled-exception-in-production` já usa). A diferença de 200 para 499 na
+     "traces after" entra no `expected-differences.json`, com a frase dela no `CHANGELOG.md` (D-310 e D-315). Conferido pela
+     auditoria no `develop` em `4ec4b85`;
    - a demo: a PR diz se alguma fixture tem trace `Cancelled` com 200, e regenera as fixtures se tiver (D-251);
    - o `CHANGELOG.md`, em `### Changed`, porque muda um número que quem consulta o REST e o MCP já lê;
    - o README: se alguma frase diz o HTTP de uma trace cancelada, muda nos dois idiomas;
