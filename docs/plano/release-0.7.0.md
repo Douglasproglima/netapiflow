@@ -45,7 +45,12 @@ a configuração nova (passo 9). A tag espera a conferência de coerência das d
 A #610, a PR de docs, entrou na `main` com o squash `dc87f79`. Depois, o dono decidiu que "o que agrega valor entra na
 0.7.0" (D-364), e os itens 84, 85 e 87 do roadmap, de texto, entram pela #612 (`release/0.7.0-docs-2`). A #612 entrou na
 `main` com o squash `0e071d6`. A Planejadora sincronizou o board da Miro com ele em 03/12/2026, nos dois idiomas, conferido
-com um print sem login de cada um. A tag espera os prints da auditoria.
+com um print sem login de cada um.
+
+**O passo 10 e o 11 (03/12/2026):** a auditoria conferiu o board com prints sem login dos quatro quadros, a 1920x1300. Os
+fluxogramas em inglês e em português batem com as 22 setas do Mermaid em `0e071d6`. Os seis textos que citam o commit dizem
+`0e071d6`, e o diff do `docs/architecture.md` entre o subtítulo e o release é zero. A tag `v0.7.0`, anotada, saiu sobre o
+`0e071d6` às 13:52 UTC, com a confirmação do dono. O `release.yml` é o run `47120306286`.
 
 ## O roteiro do núcleo fixo (portão 3, D-343)
 
