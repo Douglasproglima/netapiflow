@@ -22,7 +22,16 @@ namespace NetApiFlow.IntegrationTests;
 /// </summary>
 public class CancellationClassificationIntegrationTests
 {
-    private static async Task<(IHost Host, HttpClient Client, CompletedTraces Completed, TaskCompletionSource ClientCancelHandlerWaiting)> CreateHostAsync()
+    public enum ExceptionHandling
+    {
+        None,
+        DeveloperExceptionPage,
+        ExceptionHandlerMiddleware,
+    }
+
+    private static async Task<(IHost Host, HttpClient Client, CompletedTraces Completed, TaskCompletionSource ClientCancelHandlerWaiting)> CreateHostAsync(
+        string environment = "Production",
+        ExceptionHandling exceptionHandling = ExceptionHandling.None)
     {
         var completed = new CompletedTraces();
         var clientCancelHandlerWaiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -30,6 +39,7 @@ public class CancellationClassificationIntegrationTests
         var host = Host.CreateDefaultBuilder()
             .ConfigureWebHost(webBuilder =>
             {
+                webBuilder.UseEnvironment(environment);
                 webBuilder.UseKestrel();
                 webBuilder.UseUrls("http://127.0.0.1:0");
                 webBuilder.ConfigureServices(services =>
@@ -39,6 +49,15 @@ public class CancellationClassificationIntegrationTests
                 });
                 webBuilder.Configure(app =>
                 {
+                    if (exceptionHandling == ExceptionHandling.DeveloperExceptionPage)
+                    {
+                        app.UseDeveloperExceptionPage();
+                    }
+                    else if (exceptionHandling == ExceptionHandling.ExceptionHandlerMiddleware)
+                    {
+                        app.UseExceptionHandler(handler => handler.Run(context => context.Response.WriteAsync("handled")));
+                    }
+
                     app.UseRouting();
                     app.UseEndpoints(endpoints =>
                     {
@@ -48,6 +67,8 @@ public class CancellationClassificationIntegrationTests
                             await Task.Delay(Timeout.InfiniteTimeSpan, context.RequestAborted);
                             return Results.Ok();
                         });
+
+                        endpoints.MapGet("/fails", (Func<IResult>)(() => throw new InvalidOperationException("boom")));
 
                         endpoints.MapGet("/internal-timeout", async () =>
                         {
@@ -109,6 +130,46 @@ public class CancellationClassificationIntegrationTests
 
         var trace = await completed.WaitForAsync("/client-cancel");
         trace.Status.ShouldBe(FlowStatus.Cancelled);
+    }
+
+    [Theory]
+    [InlineData("Development", ExceptionHandling.DeveloperExceptionPage)]
+    [InlineData("Production", ExceptionHandling.ExceptionHandlerMiddleware)]
+    [InlineData("Production", ExceptionHandling.None)]
+    public async Task ClientDisconnectingMidRequest_WhenAnExceptionPageOrHandlerRunsFirst_CompletesTraceAsCancelled(
+        string environment,
+        ExceptionHandling exceptionHandling)
+    {
+        var (host, client, completed, clientCancelHandlerWaiting) = await CreateHostAsync(environment, exceptionHandling);
+        using var _host = host;
+        using var _client = client;
+
+        using var clientSideCancellation = new CancellationTokenSource();
+        var pendingRequest = client.GetAsync("/client-cancel", clientSideCancellation.Token);
+
+        await clientCancelHandlerWaiting.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        clientSideCancellation.Cancel();
+
+        await Should.ThrowAsync<Exception>(() => pendingRequest);
+
+        var trace = await completed.WaitForAsync("/client-cancel");
+        trace.Status.ShouldBe(FlowStatus.Cancelled);
+        var detail = host.Services.GetRequiredService<FlowRecorder>().GetRecentlyCompleted(trace.TraceId)!;
+        detail.Spans.ShouldAllBe(span => span.Status == FlowStatus.Cancelled);
+        detail.Spans.ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public async Task HandlerFailingWithAnExceptionPageInFront_CompletesTraceAsError()
+    {
+        var (host, client, completed, _) = await CreateHostAsync("Development", ExceptionHandling.DeveloperExceptionPage);
+        using var _host = host;
+        using var _client = client;
+
+        using var response = await client.GetAsync("/fails");
+
+        var trace = await completed.WaitForAsync("/fails");
+        trace.Status.ShouldBe(FlowStatus.Error);
     }
 
     [Fact]

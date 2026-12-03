@@ -11,6 +11,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 - `NetApiFlow`: a SqlClient command the client aborts now ends as `Cancelled`, not as `Error`, and so does the trace of that request. It applies when the request was aborted by the client and the `SqlException` carries the driver's error number 0 in `Exception.Data`, which the driver sets for a command cancelled through its token (measured with `Microsoft.Data.SqlClient` 6.0.2 and 6.1.8). A database error and a command timeout still end as `Error`. Number 0 is the generic client-side error of the driver, so another client-side failure after the client left also ends as `Cancelled`. The steps above the command become `Cancelled` too, and the error does not count in the error count of the component. EF Core with SQL Server already ended as `Cancelled`.
 
+### Fixed
+
+- `NetApiFlow`: the trace of a request the client aborts now ends as `Cancelled`, not as `Success`, when an exception page or an exception handler (`UseDeveloperExceptionPage`, `UseExceptionHandler`) swallows the cancellation before NetApiFlow sees it, which is the usual case in `Development`. The HTTP status recorded stays 499, and the `Endpoint` step of a Minimal API endpoint ends as `Cancelled` too. A request that finishes before the client leaves is still `Success`, and a real error is still `Error`.
+
 ## [0.7.0] - 2026-12-03
 
 ### Changed
