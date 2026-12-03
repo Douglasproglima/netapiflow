@@ -42,6 +42,9 @@ entrar. O texto da página de Release está aprovado pelo dono (D-362).
 
 **Em 03/12/2026 (D-363):** a #608 entrou na `main` às 08:56, squash `dae8c1d`. O CI da `main` passou, e o Dependabot aceitou
 a configuração nova (passo 9). A tag espera a conferência de coerência das docs e a PR que a corrige (passos 10 e 11).
+A #610, a PR de docs, entrou na `main` com o squash `dc87f79`. Depois, o dono decidiu que "o que agrega valor entra na
+0.7.0" (D-364), e os itens 84, 85 e 87 do roadmap, de texto, entram pela #612 (`release/0.7.0-docs-2`). A tag espera a
+#612 e o board da Miro sincronizado com ela.
 
 ## O roteiro do núcleo fixo (portão 3, D-343)
 
@@ -228,14 +231,19 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
       with steps of a later execution" deixou de valer com a escolha da referência. Mais os números da seção de
       desempenho, os códigos internos do plano no `docs/benchmarks/0.7.0.md` e o "more than twice" contra o exemplo com 3
       no README do `NetApiFlow.Testing`. A `EXECUTORA-RELEASE` corrige numa PR de docs, `release/0.7.0-docs`, para a
-      `main`. A auditoria a revisa e mostra o diff ao dono, e faz o merge com o ok dele. O que é produto, e não frase, fica
-      no roadmap (itens 83 a 87). O site corrige o dele no passo 18.
+      `main`. A auditoria a revisa e mostra o diff ao dono, e faz o merge com o ok dele. A #610 entrou com o squash
+      `dc87f79`, com o item 86 do roadmap (o `503` nos READMEs dos storages, D-363). Os itens 84, 85 e 87, de texto, entram
+      por uma segunda PR, a #612, por decisão do dono (D-364). O 83, de código, fica para a `0.8.0`. O site corrige o dele no
+      passo 18.
     - **O board da Miro** (D-328, `.claude/rules/board-miro.md`): o `git diff` do `docs/architecture.md` entre o commit do
       subtítulo do board e o commit do release, sem mudança nos blocos Mermaid nem na seção "Components", e um print de
       cada idioma sem login. A 73.3 muda a sequência, e a Planejadora sincroniza o board depois do merge dela. Se o diff
-      mostrar mudança depois do subtítulo, a tag espera a sincronização.
-11. Confirmação explícita do dono, e a tag `v0.7.0` no commit do squash da PR de docs na `main` (D-363), não no `dae8c1d`
-    da #608. A tag dispara o `release.yml`.
+      mostrar mudança depois do subtítulo, a tag espera a sincronização. **A #612 muda o fluxograma** (item 84: o SqlClient
+      ganha caminho próprio, por `DiagnosticListener` ao `SqlClientCommandListener`), então o board está afetado. Depois
+      do merge dela, a Planejadora sincroniza os quadros do fluxograma nos dois idiomas, com o squash da #612 na `main` no
+      subtítulo, e a auditoria tira os prints sem login. A tag espera os dois (D-364).
+11. Confirmação explícita do dono, e a tag `v0.7.0` no commit do squash da #612 na `main` (D-364). Não no `dc87f79` da
+    #610, nem no `dae8c1d` da #608. A tag dispara o `release.yml`.
 12. **Acompanhar o `release.yml`.** O que mudou desde a `v0.6.0`: o job `real-package`, que é `needs` da publicação, sobe
     PostgreSQL 16 e SQL Server 2022 como serviços (item 56, Fase 72), e a suíte roda também o
     `NetApiFlow.Npgsql8.IntegrationTests` (item 55), nos dois runtimes. **Onde falhar é seguro:** tudo até o push para o
@@ -356,7 +364,7 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
     0.6.0", o "Tempo esgotado" entre os estados de etapa e o SqlClient, que falta no cartão de interoperabilidade.
 19. O back-merge: PR de `main` para `develop`, com **"Create a merge commit"**, nunca squash (passo 12 da skill). O conflito
     nas linhas do título do `CHANGELOG.md` se resolve ficando com a versão da `main` (D-316). O back-merge leva ao `develop`
-    também a PR de docs do passo 10 (D-363).
+    também as duas PRs de docs do passo 10, a #610 e a #612 (D-363 e D-364).
 20. **A PR de `chore/*` no `develop`, só depois da publicação e do back-merge (D-260),** e só depois do passo 15, porque o
     nuget.org demora a indexar: `previous-published-version.txt` para `0.7.0` e `expected-differences.json` para `[]`. Nada
     a mover do `PublicAPI.Unshipped.txt` para o `Shipped` se ele seguir só com `#nullable enable` na tag (D-265), e nenhum
