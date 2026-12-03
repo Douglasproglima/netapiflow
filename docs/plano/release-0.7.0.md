@@ -34,7 +34,9 @@ confirmação de quem pediu.
 - **O 5, o Trusted Publishing:** o dono confirmou que a política do nuget.org continua apontando para este repositório e
   para o `release.yml` (D-361).
 
-**A tag sai em 03/12/2026, com o dono presente,** e o `CHANGELOG.md` com `## [0.7.0] - 2026-12-03` (D-361). Do corte do
+**A tag sai em 03/12/2026, com o dono presente,** e o `CHANGELOG.md` com `## [0.7.0] - 2026-12-03` (D-361). A
+`EXECUTORA-RELEASE` pode empurrar a `release/0.7.0` e abrir a PR para a `main` antes, e o merge e a tag ficam para o dia,
+com o dono (D-362). Do corte do
 `release/0.7.0` ao back-merge, nenhuma PR que mexa no `CHANGELOG.md` entra no `develop` (D-315). As de `docs/plano/` podem
 entrar. O texto da página de Release ainda está com o dono.
 
@@ -250,9 +252,9 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
       passed because nothing was recorded, such as `ShouldNeverCall`, `ShouldCallAtMost` or `ShouldHaveNoErrors`, can fail
       now, and that failure is real."; e o storage sem tabelas, que responde `503` e não mais `500` (item 40, #589);
     - depois, a seção `[0.7.0]` do `CHANGELOG.md`.
-    **O texto de abertura passa pelo dono antes de publicar.** Sem advisory, a página sai logo depois do passo 16.
-    **Rascunho do parágrafo de abertura, para o dono aprovar** (D-342). Cada frase depende de a tarefa dela entrar, e a
-    Planejadora o reescreve se uma fase mudar:
+    **O dono aprovou a abertura e as 8 linhas do "check these first" em 02/12/2026** (D-362), como estão abaixo, que é o texto
+    do `develop` em `61cac10`. Sem advisory, a página sai logo depois do passo 16.
+    **O parágrafo de abertura, aprovado** (D-342 e D-362):
 
     > NetApiFlow 0.7.0 changes no public API. It makes the flow you see match what the request did. A request answered by
     > an exception handler or a status code page keeps its own route, and an exception that nothing handles in Production
@@ -269,8 +271,8 @@ o runner do windows nos jobs do pacote real, e o `net8.0` na comparação e no b
     frase. O plural (72, #586) é uma correção de texto que o `CHANGELOG` já diz. A demo nova (49, #590) chega a quem lê pelo
     site, no passo 18, e não pelo pacote.
 
-    **RASCUNHO da lista "check these first", em inglês, no tom da página da `v0.6.0`.** Pedido da auditoria, para o dono
-    aprovar junto com a abertura. Cada linha diz o que mudou e o que a pessoa faz. A do custo ficou
+    **A lista "check these first", em inglês, no tom da página da `v0.6.0`, aprovada pelo dono** (D-362). Pedido da
+    auditoria. Cada linha diz o que mudou e o que a pessoa faz. A do custo ficou
     definitiva com a #576 (`0c9dc8a`), a #581 e a #583, com os números do README (D-352). A da 73.7 ficou definitiva com a #571 (`fe0eca2`), e diz também que nada
     muda para quem mantém o log ou usa o OpenTelemetry (pedido da auditoria, 01/12/2026). A da 73.6 ficou definitiva com a
     #575 (`7d0d58f`), com o passo manual sem `MarkError`, que continua `Success`. A frase do stream ("It is sent on the stream
