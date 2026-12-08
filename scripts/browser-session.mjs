@@ -5,6 +5,7 @@ import { delimiter, join } from 'node:path';
 import { delay } from './app-harness.mjs';
 
 const DEBUGGER_START_TIMEOUT_MS = 30_000;
+const OPEN_ATTEMPTS = 2;
 const COMMAND_TIMEOUT_MS = 30_000;
 const PROFILE_REMOVE_ATTEMPTS = 10;
 const PROFILE_REMOVE_DELAY_MS = 300;
@@ -48,8 +49,8 @@ export async function findBrowser() {
   throw new Error('No Chrome or Edge was found. Set CHROME_PATH to the browser to use.');
 }
 
-async function untilDebuggerAnswers(port) {
-  const deadline = Date.now() + DEBUGGER_START_TIMEOUT_MS;
+async function untilDebuggerAnswers(port, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const tabs = await fetch(`http://127.0.0.1:${port}/json`).then(
       (response) => (response.ok ? response.json() : undefined),
@@ -63,7 +64,7 @@ async function untilDebuggerAnswers(port) {
     await delay(250);
   }
 
-  throw new Error(`The browser did not open its debugging port ${port} in ${DEBUGGER_START_TIMEOUT_MS} ms.`);
+  throw new Error(`The browser did not open its debugging port ${port} in ${timeoutMs} ms.`);
 }
 
 function connect(url) {
@@ -74,7 +75,29 @@ function connect(url) {
   });
 }
 
-export async function openBrowser({ executablePath, port, profileDirectory, sandbox = false }) {
+async function launchBrowser({ executablePath, flags, port, debuggerStartTimeoutMs, spawnBrowser }) {
+  const child = spawnBrowser(executablePath, flags, { stdio: 'ignore' });
+  const state = { exited: false };
+  child.on('exit', () => {
+    state.exited = true;
+  });
+
+  try {
+    return { child, state, socket: await connect(await untilDebuggerAnswers(port, debuggerStartTimeoutMs)) };
+  } catch (error) {
+    child.kill();
+    throw error;
+  }
+}
+
+export async function openBrowser({
+  executablePath,
+  port,
+  profileDirectory,
+  sandbox = false,
+  debuggerStartTimeoutMs = DEBUGGER_START_TIMEOUT_MS,
+  spawnBrowser = spawn,
+}) {
   const ownsProfile = profileDirectory === undefined;
   const directory = profileDirectory ?? (await mkdtemp(join(tmpdir(), 'netapiflow-browser-')));
   const flags = [
@@ -87,19 +110,22 @@ export async function openBrowser({ executablePath, port, profileDirectory, sand
     ...(sandbox ? [] : ['--no-sandbox']),
     'about:blank',
   ];
-  const child = spawn(executablePath, flags, { stdio: 'ignore' });
-  let exited = false;
-  child.on('exit', () => {
-    exited = true;
-  });
 
-  let socket;
-  try {
-    socket = await connect(await untilDebuggerAnswers(port));
-  } catch (error) {
-    child.kill();
-    throw error;
+  let launched;
+  for (let attempt = 1; launched === undefined; attempt++) {
+    try {
+      launched = await launchBrowser({ executablePath, flags, port, debuggerStartTimeoutMs, spawnBrowser });
+    } catch (error) {
+      if (attempt === OPEN_ATTEMPTS) {
+        throw error;
+      }
+
+      console.warn(`The browser did not start on attempt ${attempt} of ${OPEN_ATTEMPTS} (${error.message}). Trying once more.`);
+    }
   }
+
+  const { child, state } = launched;
+  let { socket } = launched;
 
   let nextId = 0;
   const pending = new Map();
@@ -140,7 +166,7 @@ export async function openBrowser({ executablePath, port, profileDirectory, sand
         socket = undefined;
       }
 
-      if (!exited) {
+      if (!state.exited) {
         child.kill();
         await new Promise((resolve) => {
           child.once('exit', resolve);

@@ -2962,5 +2962,16 @@
       "test": "a pull request that changes only a document does not list the code that develop merged after the branch was created"
     },
     "job": "build-test"
+  },
+  {
+    "id": "77-3-browser-open-retried-once",
+    "defect": "The open of the headless browser gave up when the debugging port did not open in 30000 ms, and one slow start failed the real-package and the built-demo jobs, and the publication waited for a manual rerun",
+    "fixedIn": "#633",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/browser-session.test.mjs",
+      "test": "a browser that never opens its debugging port is started a second time, and then the open fails"
+    },
+    "job": "build-test"
   }
 ]
