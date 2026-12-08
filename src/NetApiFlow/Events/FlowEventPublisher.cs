@@ -142,7 +142,7 @@ internal sealed partial class FlowEventPublisher : BackgroundService
 
     private static partial class Log
     {
-        [LoggerMessage(Level = LogLevel.Error, Message = "NetApiFlow: listener {Listener} threw while handling {EventType} for trace {TraceId}")]
+        [LoggerMessage(EventId = 585369333, EventName = "ListenerThrew", Level = LogLevel.Error, Message = "NetApiFlow: listener {Listener} threw while handling {EventType} for trace {TraceId}")]
         public static partial void ListenerThrew(ILogger logger, string listener, FlowEventType eventType, string traceId, Exception exception);
     }
 }

@@ -50,6 +50,8 @@ internal sealed partial class RetentionService(
     private static partial class Log
     {
         [LoggerMessage(
+            EventId = 222983440,
+            EventName = "RetentionFailed",
             Level = LogLevel.Warning,
             Message = "NetApiFlow: applying the trace retention failed, retention will be tried again at the next interval")]
         public static partial void RetentionFailed(ILogger logger, Exception exception);

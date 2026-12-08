@@ -51,6 +51,8 @@ internal sealed partial class RequestTracingDecider(IOptions<NetApiFlowOptions> 
     private static partial class Log
     {
         [LoggerMessage(
+            EventId = 508543358,
+            EventName = "DecisionFailed",
             Level = LogLevel.Warning,
             Message = "NetApiFlow: could not decide whether to trace a request, so it is not traced. This is logged at most once every 30 seconds.")]
         public static partial void DecisionFailed(ILogger logger, Exception exception);

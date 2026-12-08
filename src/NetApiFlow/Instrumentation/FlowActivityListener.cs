@@ -467,6 +467,8 @@ internal sealed partial class FlowActivityListener : IDisposable
     private static partial class Log
     {
         [LoggerMessage(
+            EventId = 161965631,
+            EventName = "RecordingFailed",
             Level = LogLevel.Error,
             Message = "NetApiFlow: recording a step failed, so the step may be missing from its trace. The request was not affected. This is logged at most once every 30 seconds.")]
         public static partial void RecordingFailed(ILogger logger, Exception exception);

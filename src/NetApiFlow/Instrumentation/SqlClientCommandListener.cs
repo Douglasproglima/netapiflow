@@ -208,10 +208,12 @@ internal sealed partial class SqlClientCommandListener
 
     private static partial class Log
     {
-        [LoggerMessage(Level = LogLevel.Warning, Message = "NetApiFlow: SqlClient event processing failed for {DiagnosticEvent}")]
+        [LoggerMessage(EventId = 1506321729, EventName = "EventProcessingFailed", Level = LogLevel.Warning, Message = "NetApiFlow: SqlClient event processing failed for {DiagnosticEvent}")]
         public static partial void EventProcessingFailed(ILogger logger, string diagnosticEvent, Exception exception);
 
         [LoggerMessage(
+            EventId = 1212360954,
+            EventName = "PayloadNotReadable",
             Level = LogLevel.Information,
             Message = "NetApiFlow: ExternalActivitySource.SqlClient is enabled, but this Microsoft.Data.SqlClient build reports its command events as {PayloadType}, which NetApiFlow cannot read. No Database span will be recorded for SqlClient commands. Upgrade Microsoft.Data.SqlClient to 6.0 or later to enable it.")]
         public static partial void PayloadNotReadable(ILogger logger, string payloadType);

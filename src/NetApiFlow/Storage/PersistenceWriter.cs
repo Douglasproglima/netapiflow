@@ -149,19 +149,23 @@ internal sealed partial class PersistenceWriter : BackgroundService
     private static partial class Log
     {
         [LoggerMessage(
+            EventId = 1941912773,
+            EventName = "PersistenceFailed",
             Level = LogLevel.Warning,
             Message = "NetApiFlow: the store failed to save trace {TraceId} ({ExceptionType}: {ExceptionMessage}). The next trace is tried normally. After {FailuresInARow} failures in a row, traces are discarded for a while.")]
         public static partial void PersistenceFailed(ILogger logger, string traceId, string exceptionType, string exceptionMessage, int failuresInARow);
 
         [LoggerMessage(
+            EventId = 693025987,
+            EventName = "PersistenceSuspended",
             Level = LogLevel.Warning,
             Message = "NetApiFlow: the store failed to save trace {TraceId} ({ExceptionType}: {ExceptionMessage}). {FailuresInARow} saves failed in a row, so traces are discarded for {RetryAfterSeconds} seconds and then tried again. The count is netapiflow.persistence.failures.")]
         public static partial void PersistenceSuspended(ILogger logger, string traceId, string exceptionType, string exceptionMessage, int failuresInARow, double retryAfterSeconds);
 
-        [LoggerMessage(Level = LogLevel.Debug, Message = "NetApiFlow: failed to persist trace {TraceId}")]
+        [LoggerMessage(EventId = 1471619021, EventName = "PersistenceFailureDetail", Level = LogLevel.Debug, Message = "NetApiFlow: failed to persist trace {TraceId}")]
         public static partial void PersistenceFailureDetail(ILogger logger, string traceId, Exception exception);
 
-        [LoggerMessage(Level = LogLevel.Information, Message = "NetApiFlow: the store saves traces again. {NotSavedTraces} traces were not saved while it was failing.")]
+        [LoggerMessage(EventId = 871829371, EventName = "PersistenceRecovered", Level = LogLevel.Information, Message = "NetApiFlow: the store saves traces again. {NotSavedTraces} traces were not saved while it was failing.")]
         public static partial void PersistenceRecovered(ILogger logger, long notSavedTraces);
     }
 }

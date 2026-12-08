@@ -2929,5 +2929,27 @@
       "test": "NetApiFlow.SqlClient.IntegrationTests.SqlClientCommandCancelledByTheClientIntegrationTests.RawCommand_WhenTheClientAbortsTheRequestWhileItRuns_EndsAsCancelled"
     },
     "job": "build-test"
+  },
+  {
+    "id": "77-0-logger-message-pair-kept",
+    "defect": "The EventId and EventName of a log entry came from the method name, so renaming the method changed the pair users filter and alert on",
+    "fixedIn": "#625",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Logging.LoggerMessageEventIdTests.EveryLoggerMessageInSrc_KeepsTheEventIdAndEventNameAlreadyPublished"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-0-logger-message-born-with-pair",
+    "defect": "A new LoggerMessage could be written without EventId and EventName, which brings back the pair that changes with a rename",
+    "fixedIn": "#625",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Logging.LoggerMessageEventIdTests.EveryLoggerMessageInSrc_DeclaresItsEventIdAndEventNameAsLiterals"
+    },
+    "job": "build-test"
   }
 ]

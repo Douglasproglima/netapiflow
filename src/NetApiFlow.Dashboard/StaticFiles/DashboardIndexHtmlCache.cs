@@ -51,6 +51,8 @@ internal sealed partial class DashboardIndexHtmlCache
     private static partial class Log
     {
         [LoggerMessage(
+            EventId = 1526887645,
+            EventName = "BaseTagNotFound",
             Level = LogLevel.Warning,
             Message = "NetApiFlow.Dashboard: index.html has no <base href=\"/\"> tag to rewrite, so it is served as built and the dashboard cannot find its files when it is not mounted at the root of the site. The Angular build may have changed how it writes that tag.")]
         public static partial void BaseTagNotFound(ILogger logger);
