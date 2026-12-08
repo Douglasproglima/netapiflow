@@ -2951,5 +2951,16 @@
       "test": "NetApiFlow.Tests.Logging.LoggerMessageEventIdTests.EveryLoggerMessageInSrc_DeclaresItsEventIdAndEventNameAsLiterals"
     },
     "job": "build-test"
+  },
+  {
+    "id": "77-1-detect-changes-from-the-merge-base",
+    "defect": "A documentation-only pull request that was opened before a code merge reached develop was treated as a code change, because detect-changes compared the tip of develop with the branch and listed the merged code",
+    "fixedIn": "#630",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/detect-changes.test.mjs",
+      "test": "a pull request that changes only a document does not list the code that develop merged after the branch was created"
+    },
+    "job": "build-test"
   }
 ]
