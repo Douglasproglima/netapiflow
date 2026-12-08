@@ -76,10 +76,10 @@ function repositoryWhereDevelopMergedCodeAfterTheBranchWasCreated(branchChange) 
 }
 
 test('a pull request that changes only a document does not list the code that develop merged after the branch was created', () => {
-  const { folder, baseSha, headSha } = repositoryWhereDevelopMergedCodeAfterTheBranchWasCreated({ file: 'docs/plano/note.md', content: 'note' });
+  const { folder, baseSha, headSha } = repositoryWhereDevelopMergedCodeAfterTheBranchWasCreated({ file: 'docs/guide/note.md', content: 'note' });
 
   try {
-    assert.deepEqual(filesChangedByThePullRequest(folder, baseSha, headSha), ['docs/plano/note.md']);
+    assert.deepEqual(filesChangedByThePullRequest(folder, baseSha, headSha), ['docs/guide/note.md']);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
