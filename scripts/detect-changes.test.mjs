@@ -35,6 +35,8 @@ test('a document that the real-package job does not read does not turn it on', (
   }
 });
 
+const PULL_REQUEST_DIFF_RANGE = /^\s*(DIFF_RANGE="\$BASE_SHA\.\.\.\$HEAD_SHA")$/m;
+
 const CHANGED_FILES_COMMAND = /^\s*CHANGED=\$\((git diff --name-only [^)]+)\)$/m;
 
 function git(folder, ...args) {
@@ -53,7 +55,10 @@ function commitFile(folder, file, content) {
 function filesChangedByThePullRequest(folder, baseSha, headSha) {
   const command = CHANGED_FILES_COMMAND.exec(workflow);
   assert.ok(command, 'detect-changes of ci.yml has no line that lists the changed files');
-  const result = spawnSync('bash', ['-c', `${command[1]}`], { cwd: folder, encoding: 'utf8', env: { ...process.env, BASE_SHA: baseSha, HEAD_SHA: headSha } });
+  const range = PULL_REQUEST_DIFF_RANGE.exec(workflow);
+  assert.ok(range, 'detect-changes of ci.yml does not diff a pull request from the merge-base');
+  const result = spawnSync('bash', ['-c', `${range[1]}
+${command[1]}`], { cwd: folder, encoding: 'utf8', env: { ...process.env, BASE_SHA: baseSha, HEAD_SHA: headSha } });
   assert.equal(result.status, 0, result.stderr);
   return result.stdout.split('\n').filter(Boolean);
 }
