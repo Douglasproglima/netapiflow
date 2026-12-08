@@ -1075,8 +1075,9 @@ builder.Services.AddOpenTelemetry()
 
 As etapas do NetApiFlow passam então a ficar abaixo do span `SERVER`. O `Filter` deixa as requisições
 do próprio dashboard fora da exportação. No .NET 8, não use a versão mais nova do pacote de
-instrumentação: a 1.21.0 puxa o `System.Diagnostics.DiagnosticSource` 11.0.0, o NuGet avisa que ele
-não suporta `net8.0`, e a aplicação para de responder com uma `MissingMethodException`.
+instrumentação: a 1.21.0 puxa o `System.Diagnostics.DiagnosticSource` 11.0.0, e o build avisa que ele
+não suporta `net8.0`. Junto com o SDK 1.20.1 que o `NetApiFlow.OpenTelemetry` traz, a aplicação para de
+responder com uma `MissingMethodException`.
 
 **Dê um nome ao serviço.** Sem nada configurado, o backend mostra a sua aplicação como
 `unknown_service:<nome do processo>`, por exemplo `unknown_service:dotnet`. Defina a variável de
