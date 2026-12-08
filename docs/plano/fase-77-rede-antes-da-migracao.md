@@ -1,8 +1,9 @@
 # Fase 77: a rede antes da migração (D-353, primeira fase da `0.8.0`)
 
-**Estado (03/12/2026):** planejada. A `0.7.0` saiu (D-365), e a Planejadora conferiu este arquivo contra o `develop` do
-release, em `a886843`, o back-merge. A auditoria o leu e pediu três ajustes, já feitos, e o dono pôs o item 80 nesta fase
-(D-366). A fase abre quando a auditoria liberar a fila da Executora.
+**Estado (08/12/2026):** em execução. Entraram a 77.6 (#622), a 77.7 (#621) e a 77.0 (#625, squash `f68c50d`, D-373). A
+77.1 está com a Executora. A `0.7.0` saiu (D-365), e a Planejadora conferiu este arquivo contra o `develop` do release, em
+`a886843`, o back-merge. A auditoria o leu e pediu três ajustes, já feitos, e o dono pôs nesta fase o item 80 (D-366) e os
+itens 91 e 92 (D-372).
 
 A `0.8.0` é a versão da API: o grupo B inteiro, com a migração de uma vez (D-353). Esta fase vem antes de qualquer renome. Ela
 põe a rede que torna a migração segura: o `EventId` fixo de cada log, o teste que confere a mensagem de todo `[Obsolete]`, o
