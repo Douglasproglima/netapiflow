@@ -2953,6 +2953,17 @@
     "job": "build-test"
   },
   {
+    "id": "77-1-detect-changes-from-the-merge-base",
+    "defect": "A documentation-only pull request that was opened before a code merge reached develop was treated as a code change, because detect-changes compared the tip of develop with the branch and listed the merged code",
+    "fixedIn": "#630",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/detect-changes.test.mjs",
+      "test": "a pull request that changes only a document does not list the code that develop merged after the branch was created"
+    },
+    "job": "build-test"
+  },
+  {
     "id": "77-4-obsolete-names-replacement-and-version",
     "defect": "The three Obsolete messages of 0.6.0 said only \"Use ...\", so a user who compiled against them did not learn the version that removes the member, and nothing checked the message of a new deprecation",
     "fixedIn": "#632",
