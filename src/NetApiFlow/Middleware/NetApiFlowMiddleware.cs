@@ -226,6 +226,8 @@ internal sealed partial class NetApiFlowMiddleware(
     private static partial class Log
     {
         [LoggerMessage(
+            EventId = 1607516680,
+            EventName = "TracingFailed",
             Level = LogLevel.Error,
             Message = "NetApiFlow: tracing a request failed, so the request may be missing from history. The request was not affected. This is logged at most once every 30 seconds.")]
         public static partial void TracingFailed(ILogger logger, Exception exception);

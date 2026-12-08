@@ -120,7 +120,7 @@ internal sealed partial class HttpClientActivityTagBackfill
 
     private static partial class Log
     {
-        [LoggerMessage(Level = LogLevel.Warning, Message = "NetApiFlow: HttpClient tag backfill failed for {DiagnosticEvent}")]
+        [LoggerMessage(EventId = 1057794506, EventName = "BackfillFailed", Level = LogLevel.Warning, Message = "NetApiFlow: HttpClient tag backfill failed for {DiagnosticEvent}")]
         public static partial void BackfillFailed(ILogger logger, string diagnosticEvent, Exception exception);
     }
 }
