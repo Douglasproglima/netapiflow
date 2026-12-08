@@ -7,7 +7,7 @@ public sealed partial class ObsoleteMessageTests
 {
     private static readonly string[] FoldersThatHoldNoSource = ["bin", "obj", "node_modules"];
 
-    [GeneratedRegex(@"\[\s*Obsolete\s*\(\s*(?<message>""(?:[^""\\]|\\.)*"")?", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<=[\[,]\s*)(?:System\.)?Obsolete(?:Attribute)?\b(?:\s*\(\s*(?<message>""(?:[^""\\]|\\.)*"")?)?", RegexOptions.CultureInvariant)]
     private static partial Regex ObsoleteAttribute();
 
     [GeneratedRegex(@"\bUse \S+", RegexOptions.CultureInvariant)]
