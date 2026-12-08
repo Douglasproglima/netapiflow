@@ -3,7 +3,7 @@ using System.ComponentModel;
 namespace NetApiFlow;
 
 /// <summary>The former name of <see cref="Flow"/>. Every member forwards to it.</summary>
-[Obsolete("Use NetApiFlow.Flow.")]
+[Obsolete("Use NetApiFlow.Flow. It is removed in 0.8.0.")]
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class NetApiFlow
 {

@@ -1063,8 +1063,9 @@ builder.Services.AddOpenTelemetry()
 
 The NetApiFlow steps then hang under the `SERVER` span. The `Filter` keeps the requests of the dashboard
 itself out of the export. Do not take the latest version of the instrumentation package on .NET 8:
-version 1.21.0 pulls `System.Diagnostics.DiagnosticSource` 11.0.0, NuGet warns that it does not support
-`net8.0`, and the app stops answering with a `MissingMethodException`.
+version 1.21.0 pulls `System.Diagnostics.DiagnosticSource` 11.0.0, and the build warns that it does not
+support `net8.0`. Next to the 1.20.1 SDK that `NetApiFlow.OpenTelemetry` brings, the app stops answering with a
+`MissingMethodException`.
 
 **Name the service.** With nothing set, the backend shows your app as `unknown_service:<process name>`,
 for example `unknown_service:dotnet`. Set the `OTEL_SERVICE_NAME` environment variable, for example

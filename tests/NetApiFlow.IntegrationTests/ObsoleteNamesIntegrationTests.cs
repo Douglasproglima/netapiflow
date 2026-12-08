@@ -26,7 +26,7 @@ public class ObsoleteNamesIntegrationTests
     {
         var obsolete = typeof(NetApiFlow).GetCustomAttribute<ObsoleteAttribute>().ShouldNotBeNull();
 
-        obsolete.Message.ShouldBe("Use NetApiFlow.Flow.");
+        obsolete.Message.ShouldBe("Use NetApiFlow.Flow. It is removed in 0.8.0.");
         obsolete.IsError.ShouldBeFalse();
     }
 
