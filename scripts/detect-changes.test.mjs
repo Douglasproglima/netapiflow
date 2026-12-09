@@ -94,3 +94,46 @@ test('a pull request that changes code lists its own code and not the code that 
     rmSync(folder, { recursive: true, force: true });
   }
 });
+
+function filesThatTurnOn(output) {
+  const rule = new RegExp(`grep -qE '([^']+)'; then\\s+echo "${output}=true"`).exec(workflow);
+  assert.ok(rule, `detect-changes of ci.yml has no rule that turns ${output} on`);
+  return new RegExp(rule[1]);
+}
+
+const FILES_OF_THE_DESIGN_QUALITY_GATE = [
+  'scripts/design-quality-gate.mjs',
+  'scripts/design-quality-gate.test.mjs',
+  'scripts/browser-session.mjs',
+  'scripts/verify-built-demo.mjs',
+  'scripts/app-harness.mjs',
+  '.github/workflows/ci.yml',
+];
+
+test('a change in the dashboard turns the visual-quality job on', () => {
+  assert.ok(filesThatTurnOn('visual_quality_changed').test('src/NetApiFlow.Dashboard/ClientApp/src/app/app.routes.ts'));
+});
+
+test('a change in a file that the design-quality gate runs through turns the visual-quality job on', () => {
+  const turnsOn = filesThatTurnOn('visual_quality_changed');
+
+  for (const file of FILES_OF_THE_DESIGN_QUALITY_GATE) {
+    assert.ok(turnsOn.test(file), file);
+  }
+});
+
+test('a file that the design-quality gate does not run through does not turn the visual-quality job on', () => {
+  const turnsOn = filesThatTurnOn('visual_quality_changed');
+
+  for (const file of ['scripts/focus-ring.mjs', 'scripts/verify-live-panel.mjs', 'src/NetApiFlow/Flow.cs', '.github/workflows/release.yml', 'scripts/design-quality-gate.mjs.bak']) {
+    assert.ok(!turnsOn.test(file), file);
+  }
+});
+
+test('a change in the design-quality gate does not turn the build of the dashboard on', () => {
+  const turnsOn = filesThatTurnOn('clientapp_changed');
+
+  for (const file of FILES_OF_THE_DESIGN_QUALITY_GATE) {
+    assert.ok(!turnsOn.test(file), file);
+  }
+});
