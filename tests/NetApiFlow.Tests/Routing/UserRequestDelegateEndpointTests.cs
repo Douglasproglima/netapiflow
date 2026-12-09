@@ -49,4 +49,24 @@ public class UserRequestDelegateEndpointTests
 
         UserRequestDelegateEndpoint.IsMappedWithAnHttpMethod(endpoint).ShouldBeFalse();
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void IsMappedWithAnHttpMethod_WhenCalledAgain_AllocatesNothing(bool delegateOfTheFramework)
+    {
+        var endpoint = EndpointOf(delegateOfTheFramework ? DelegateOfTheFramework() : UserDelegate, new HttpMethodMetadata(["GET"]));
+        for (var warmUp = 0; warmUp < 1_000; warmUp++)
+        {
+            UserRequestDelegateEndpoint.IsMappedWithAnHttpMethod(endpoint);
+        }
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var call = 0; call < 10_000; call++)
+        {
+            UserRequestDelegateEndpoint.IsMappedWithAnHttpMethod(endpoint);
+        }
+
+        (GC.GetAllocatedBytesForCurrentThread() - before).ShouldBe(0);
+    }
 }
