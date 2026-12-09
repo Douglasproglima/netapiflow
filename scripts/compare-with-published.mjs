@@ -44,6 +44,7 @@ export const SCENARIOS = [
   { id: 'slow-request-in-a-terminal-middleware', variant: 'default', hold: '/terminal' },
   { id: 'steps-of-a-request-with-silent-logs', variant: 'silent-logs', hold: '/held' },
   { id: 'steps-of-a-request-the-client-aborts', variant: 'default', abort: '/aborted' },
+  { id: 'steps-of-a-request-the-client-aborts-in-production', variant: 'production-open-dashboard', abort: '/aborted' },
   { id: 'slow-request-in-a-nested-routing', variant: 'default', hold: '/nested/held' },
   { id: 'slow-request-of-an-excluded-endpoint-in-a-nested-routing', variant: 'default', hold: '/nested/excluded-held' },
   {

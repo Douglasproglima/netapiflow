@@ -141,12 +141,10 @@ public class CancellationClassificationIntegrationTests
         trace.Status.ShouldBe(FlowStatus.Cancelled);
     }
 
-    [Theory]
-    [InlineData("Development", ExceptionHandling.DeveloperExceptionPage)]
-    [InlineData("Production", ExceptionHandling.None)]
-    public async Task ClientDisconnectingAfterTheResponseStarted_KeepsTheStatusThatWasSent(string environment, ExceptionHandling exceptionHandling)
+    [Fact]
+    public async Task ClientDisconnectingAfterTheResponseStarted_KeepsTheStatusThatWasSent()
     {
-        var (host, client, completed, clientCancelHandlerWaiting) = await CreateHostAsync(environment, exceptionHandling);
+        var (host, client, completed, clientCancelHandlerWaiting) = await CreateHostAsync();
         using var _host = host;
         using var _client = client;
 

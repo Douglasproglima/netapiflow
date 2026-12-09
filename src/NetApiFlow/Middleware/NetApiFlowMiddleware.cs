@@ -182,7 +182,12 @@ internal sealed partial class NetApiFlowMiddleware(
 
     private static int HttpStatusSentFor(HttpContext context, FlowStatus status, Exception? caughtException)
     {
-        if (caughtException is null || status == FlowStatus.Cancelled || context.Response.HasStarted)
+        if (status == FlowStatus.Cancelled && !context.Response.HasStarted)
+        {
+            return StatusCodes.Status499ClientClosedRequest;
+        }
+
+        if (caughtException is null || context.Response.HasStarted)
         {
             return context.Response.StatusCode;
         }
