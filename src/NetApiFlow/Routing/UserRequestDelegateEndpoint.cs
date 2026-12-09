@@ -14,7 +14,7 @@ internal static class UserRequestDelegateEndpoint
             return false;
         }
 
-        var assemblyName = endpoint.RequestDelegate?.Method.DeclaringType?.Assembly.GetName().Name;
-        return assemblyName is not null && !assemblyName.StartsWith(FrameworkAssemblyPrefix, StringComparison.Ordinal);
+        var assemblyFullName = endpoint.RequestDelegate?.Method.DeclaringType?.Assembly.FullName;
+        return assemblyFullName is not null && !assemblyFullName.StartsWith(FrameworkAssemblyPrefix, StringComparison.Ordinal);
     }
 }
