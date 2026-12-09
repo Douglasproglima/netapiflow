@@ -20,6 +20,7 @@ jobs:
     outputs:
       docs_only: ${{ steps.filter.outputs.docs_only }}
       clientapp_changed: ${{ steps.filter.outputs.clientapp_changed }}
+      visual_quality_changed: ${{ steps.filter.outputs.visual_quality_changed }}
       contract_docs_changed: ${{ steps.filter.outputs.contract_docs_changed }}
     steps:
       - uses: actions/checkout@v7
@@ -44,6 +45,7 @@ jobs:
             echo "No usable base SHA (new branch or force-push), treating as a full build." >&2
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
             echo "clientapp_changed=true" >> "$GITHUB_OUTPUT"
+            echo "visual_quality_changed=true" >> "$GITHUB_OUTPUT"
             echo "contract_docs_changed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -62,6 +64,12 @@ jobs:
             echo "clientapp_changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "clientapp_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if echo "$CHANGED" | grep -qE '^src/NetApiFlow\.Dashboard/ClientApp/|^scripts/(design-quality-gate(\.test)?|browser-session|verify-built-demo|app-harness)\.mjs$|^\.github/workflows/ci\.yml$'; then
+            echo "visual_quality_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "visual_quality_changed=false" >> "$GITHUB_OUTPUT"
           fi
 
           if echo "$CHANGED" | grep -qE '^(README(\.pt-BR)?|CHANGELOG)\.md$'; then
@@ -270,7 +278,7 @@ jobs:
   visual-quality:
     name: visual-quality
     needs: detect-changes
-    if: needs.detect-changes.outputs.clientapp_changed == 'true'
+    if: needs.detect-changes.outputs.visual_quality_changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

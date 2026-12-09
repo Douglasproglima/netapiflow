@@ -3017,5 +3017,16 @@
       "test": "a low-contrast finding blocks"
     },
     "job": "build-test"
+  },
+  {
+    "id": "77-5-visual-quality-runs-when-the-gate-changes",
+    "defect": "A pull request that broke the design-quality gate, or the workflow that runs it, left the visual-quality job skipped and passed green without the gate running, because the job only ran when the dashboard changed",
+    "fixedIn": "#634",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/detect-changes.test.mjs",
+      "test": "a change in a file that the design-quality gate runs through turns the visual-quality job on"
+    },
+    "job": "build-test"
   }
 ]
