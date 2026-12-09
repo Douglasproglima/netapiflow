@@ -2973,5 +2973,38 @@
       "test": "NetApiFlow.Tests.Deprecation.ObsoleteMessageTests.EveryObsoleteInSrc_NamesItsReplacementAndTheVersionItLeaves"
     },
     "job": "build-test"
+  },
+  {
+    "id": "77-3-browser-open-retried-once",
+    "defect": "The open of the headless browser gave up when the debugging port did not open in 30000 ms, and one slow start failed the real-package and the built-demo jobs, and the publication waited for a manual rerun",
+    "fixedIn": "#633",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/browser-session.test.mjs",
+      "test": "a browser that never opens its debugging port is started a second time, and then the open fails"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-3-routes-spec-does-not-load-the-pages",
+    "defect": "The routes spec navigated to the root and so imported the real flow page inside the 5000 ms of the test, and it timed out once in ten runs of the whole suite under CPU load",
+    "fixedIn": "#633",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.routes.spec.ts",
+      "test": "routes falls back to the root route for a URL that matches nothing declared"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-3-browser-second-start-after-exit",
+    "defect": "The retry of the browser open started the second browser while the first one could still be alive, and a browser that finds its profile locked by a live process hands over the command line and exits, so the port never opens",
+    "fixedIn": "#633",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/browser-session.test.mjs",
+      "test": "the second browser is started only after the first one has exited"
+    },
+    "job": "build-test"
   }
 ]
