@@ -6,6 +6,7 @@ import { freePort } from './app-harness.mjs';
 import { openBrowser } from './browser-session.mjs';
 
 const QUICK_GIVE_UP_MS = 300;
+const SLOW_EXIT_MS = 150;
 
 function fakeBrowserProcess() {
   const process = new EventEmitter();
@@ -120,4 +121,39 @@ test('a browser that opens its debugging port on the first start is started only
   }
 
   assert.equal(processes.length, 1);
+});
+
+test('the second browser is started only after the first one has exited', async () => {
+  const processes = [];
+  const firstHadExitedWhenTheSecondStarted = [];
+  const spawnBrowser = () => {
+    if (processes.length === 1) {
+      firstHadExitedWhenTheSecondStarted.push(processes[0].exited);
+    }
+
+    const process = fakeBrowserProcess();
+    process.exited = false;
+    process.kill = () => {
+      process.killed = true;
+      setTimeout(() => {
+        process.exited = true;
+        process.emit('exit');
+      }, SLOW_EXIT_MS);
+    };
+    processes.push(process);
+    return process;
+  };
+
+  await assert.rejects(
+    openBrowser({
+      executablePath: 'browser',
+      port: await freePort(),
+      profileDirectory: 'unused',
+      debuggerStartTimeoutMs: QUICK_GIVE_UP_MS,
+      spawnBrowser,
+    }),
+    /did not open its debugging port/,
+  );
+
+  assert.deepEqual(firstHadExitedWhenTheSecondStarted, [true]);
 });
