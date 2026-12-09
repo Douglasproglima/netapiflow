@@ -2973,5 +2973,16 @@
       "test": "a browser that never opens its debugging port is started a second time, and then the open fails"
     },
     "job": "build-test"
+  },
+  {
+    "id": "77-3-routes-spec-does-not-load-the-pages",
+    "defect": "The routes spec navigated to the root and so imported the real flow page inside the 5000 ms of the test, and it timed out once in ten runs of the whole suite under CPU load",
+    "fixedIn": "#633",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.routes.spec.ts",
+      "test": "routes falls back to the root route for a URL that matches nothing declared"
+    },
+    "job": "build-test"
   }
 ]
