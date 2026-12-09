@@ -3028,5 +3028,16 @@
       "test": "a change in a file that the design-quality gate runs through turns the visual-quality job on"
     },
     "job": "build-test"
+  },
+  {
+    "id": "77-8-aborted-trace-records-499-without-a-handler",
+    "defect": "The trace of a request the client aborts recorded HTTP 200 in Production with no exception handler, because nothing sets a status and the middleware recorded the response status, which is still the default",
+    "fixedIn": "#636",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.CancellationClassificationIntegrationTests.ClientDisconnectingMidRequest_WhenAnExceptionPageOrHandlerRunsFirst_CompletesTraceAsCancelled"
+    },
+    "job": "build-test"
   }
 ]

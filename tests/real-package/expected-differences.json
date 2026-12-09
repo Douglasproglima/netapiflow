@@ -10,5 +10,17 @@
     ],
     "reason": "In Development the exception page swallows the cancellation before NetApiFlow sees it, so the trace of a request the client aborts was recorded as Success. It now ends as Cancelled, and the HTTP status stays 499.",
     "changelog": "now ends as `Cancelled`, not as `Success`"
+  },
+  {
+    "scenario": "steps-of-a-request-the-client-aborts-in-production",
+    "aspect": "traces after",
+    "old": [
+      "GET /aborted 200"
+    ],
+    "new": [
+      "GET /aborted 499"
+    ],
+    "reason": "In Production with no exception handler nothing sets a status when the client aborts, so the trace of the request recorded the default 200. It now records 499, as ASP.NET Core does when an exception page or handler is there. The status that is sent to the client does not change.",
+    "changelog": "now records HTTP 499 when the response had not started"
   }
 ]

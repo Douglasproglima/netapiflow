@@ -68,6 +68,15 @@ public class CancellationClassificationIntegrationTests
                             return Results.Ok();
                         });
 
+                        endpoints.MapGet("/client-cancel-after-headers", async (HttpContext context) =>
+                        {
+                            context.Response.StatusCode = StatusCodes.Status202Accepted;
+                            await context.Response.StartAsync();
+                            await context.Response.Body.FlushAsync();
+                            clientCancelHandlerWaiting.TrySetResult();
+                            await Task.Delay(Timeout.InfiniteTimeSpan, context.RequestAborted);
+                        });
+
                         endpoints.MapGet("/fails", (Func<IResult>)(() => throw new InvalidOperationException("boom")));
 
                         endpoints.MapGet("/internal-timeout", async () =>
@@ -132,6 +141,23 @@ public class CancellationClassificationIntegrationTests
         trace.Status.ShouldBe(FlowStatus.Cancelled);
     }
 
+    [Fact]
+    public async Task ClientDisconnectingAfterTheResponseStarted_KeepsTheStatusThatWasSent()
+    {
+        var (host, client, completed, clientCancelHandlerWaiting) = await CreateHostAsync();
+        using var _host = host;
+        using var _client = client;
+
+        var response = await client.GetAsync("/client-cancel-after-headers", HttpCompletionOption.ResponseHeadersRead);
+        await clientCancelHandlerWaiting.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        response.StatusCode.ShouldBe(System.Net.HttpStatusCode.Accepted);
+        response.Dispose();
+
+        var trace = await completed.WaitForAsync("/client-cancel-after-headers");
+        trace.Status.ShouldBe(FlowStatus.Cancelled);
+        trace.HttpStatus.ShouldBe(StatusCodes.Status202Accepted);
+    }
+
     [Theory]
     [InlineData("Development", ExceptionHandling.DeveloperExceptionPage)]
     [InlineData("Production", ExceptionHandling.ExceptionHandlerMiddleware)]
@@ -154,6 +180,7 @@ public class CancellationClassificationIntegrationTests
 
         var trace = await completed.WaitForAsync("/client-cancel");
         trace.Status.ShouldBe(FlowStatus.Cancelled);
+        trace.HttpStatus.ShouldBe(StatusCodes.Status499ClientClosedRequest);
         var detail = host.Services.GetRequiredService<FlowRecorder>().GetRecentlyCompleted(trace.TraceId)!;
         detail.Spans.ShouldAllBe(span => span.Status == FlowStatus.Cancelled);
         detail.Spans.ShouldNotBeEmpty();
