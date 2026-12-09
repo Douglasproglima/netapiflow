@@ -55,7 +55,7 @@ public static class NetApiFlowDashboardEndpointRouteBuilderExtensions
     /// <param name="endpoints">The route builder to add the dashboard to.</param>
     /// <param name="basePath">The path the dashboard is served at.</param>
     /// <returns>A builder that applies a convention to every dashboard route.</returns>
-    [Obsolete("Use MapNetApiFlowDashboard.")]
+    [Obsolete("Use MapNetApiFlowDashboard. It is removed in 0.8.0.")]
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static IEndpointConventionBuilder UseNetApiFlowDashboard(this IEndpointRouteBuilder endpoints, string basePath = "/flow") =>
         endpoints.MapNetApiFlowDashboard(basePath);

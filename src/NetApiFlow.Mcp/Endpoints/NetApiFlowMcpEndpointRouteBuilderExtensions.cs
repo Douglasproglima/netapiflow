@@ -33,7 +33,7 @@ public static class NetApiFlowMcpEndpointRouteBuilderExtensions
     /// <param name="endpoints">The route builder to add the MCP server to.</param>
     /// <param name="basePath">The path the MCP server is served at.</param>
     /// <returns>A builder that applies a convention to the MCP routes.</returns>
-    [Obsolete("Use MapNetApiFlowMcp.")]
+    [Obsolete("Use MapNetApiFlowMcp. It is removed in 0.8.0.")]
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static IEndpointConventionBuilder UseNetApiFlowMcp(this IEndpointRouteBuilder endpoints, string basePath = "/flow/mcp") =>
         endpoints.MapNetApiFlowMcp(basePath);

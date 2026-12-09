@@ -2964,6 +2964,17 @@
     "job": "build-test"
   },
   {
+    "id": "77-4-obsolete-names-replacement-and-version",
+    "defect": "The three Obsolete messages of 0.6.0 said only \"Use ...\", so a user who compiled against them did not learn the version that removes the member, and nothing checked the message of a new deprecation",
+    "fixedIn": "#632",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Deprecation.ObsoleteMessageTests.EveryObsoleteInSrc_NamesItsReplacementAndTheVersionItLeaves"
+    },
+    "job": "build-test"
+  },
+  {
     "id": "77-3-browser-open-retried-once",
     "defect": "The open of the headless browser gave up when the debugging port did not open in 30000 ms, and one slow start failed the real-package and the built-demo jobs, and the publication waited for a manual rerun",
     "fixedIn": "#633",
