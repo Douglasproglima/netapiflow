@@ -2995,5 +2995,16 @@
       "test": "routes falls back to the root route for a URL that matches nothing declared"
     },
     "job": "build-test"
+  },
+  {
+    "id": "77-3-browser-second-start-after-exit",
+    "defect": "The retry of the browser open started the second browser while the first one could still be alive, and a browser that finds its profile locked by a live process hands over the command line and exits, so the port never opens",
+    "fixedIn": "#633",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/browser-session.test.mjs",
+      "test": "the second browser is started only after the first one has exited"
+    },
+    "job": "build-test"
   }
 ]

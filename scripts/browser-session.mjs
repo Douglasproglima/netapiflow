@@ -6,6 +6,7 @@ import { delay } from './app-harness.mjs';
 
 const DEBUGGER_START_TIMEOUT_MS = 30_000;
 const OPEN_ATTEMPTS = 2;
+const EXIT_WAIT_TIMEOUT_MS = 5_000;
 const COMMAND_TIMEOUT_MS = 30_000;
 const PROFILE_REMOVE_ATTEMPTS = 10;
 const PROFILE_REMOVE_DELAY_MS = 300;
@@ -86,8 +87,23 @@ async function launchBrowser({ executablePath, flags, port, debuggerStartTimeout
     return { child, state, socket: await connect(await untilDebuggerAnswers(port, debuggerStartTimeoutMs)) };
   } catch (error) {
     child.kill();
+    await untilExited(child, state);
     throw error;
   }
+}
+
+function untilExited(child, state) {
+  if (state.exited) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve) => {
+    const giveUp = setTimeout(resolve, EXIT_WAIT_TIMEOUT_MS);
+    child.once('exit', () => {
+      clearTimeout(giveUp);
+      resolve();
+    });
+  });
 }
 
 export async function openBrowser({
