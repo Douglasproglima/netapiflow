@@ -681,6 +681,12 @@ de `span`. Os seis tipos de evento são os da seção 6.5 do prompt: `TraceStart
 `Error`, e o status vem no corpo do span. Um span vira `Cancelled` só quando a exceção dele é um cancelamento e o cliente
 abortou a requisição. Até a `0.6.0`, esse span saía `Error`, como `SpanFailed`.
 
+**O `httpStatus` de uma trace `Cancelled`** (D-375, a partir da `0.8.0`). Se a resposta ainda não começou, a trace grava 499. Se
+a resposta já começou, grava o status que foi enviado. O número é só o que a trace guarda: o servidor continua mandando ao cliente
+o que mandaria sem o NetApiFlow. A trace só fica `Cancelled` quando o cliente aborta a requisição (o `RequestAborted`), então um
+timeout interno nunca vira 499. Até a `0.7.0`, uma trace `Cancelled` em `Production` sem tratador de exceção gravava o 200
+padrão (item 91, Tarefa 77.8). O mesmo número chega pela API REST, pelo stream SSE e pelo MCP.
+
 O `TraceStarted` de uma requisição que casa um endpoint traz a rota real. **Uma requisição que não casa nenhum endpoint**
 (middleware terminal, WebSocket) emite o `TraceStarted` como `(unmatched)` no instante em que o roteamento diz que não casou
 nada, e os eventos dos spans dela saem enquanto ela roda (D-330, a partir da `0.7.0`). O aviso vem da métrica
