@@ -95,8 +95,10 @@ from a test. Nothing is registered twice, and the options of every call to `AddN
 MVC controllers and Minimal API endpoints become a step on their own, with nothing to mark. That
 includes the default `dotnet new webapi` template. A Minimal API endpoint gets one `Endpoint` step
 for each traced request, from the moment routing picks it to the end of the request, so the step
-also counts the middleware that runs in between, such as authentication. A request that matches
-no route, a 404 or a static file for example, is still recorded and listed. It has no steps unless something it runs records one, such as an EF Core or
+also counts the middleware that runs in between, such as authentication. That includes a handler with the
+signature of a `RequestDelegate`, such as `async (HttpContext context) => ...`. The endpoints that ASP.NET Core
+maps by itself, such as `MapFallbackToFile`, `MapHealthChecks` and the SignalR hubs, get no `Endpoint` step.
+A request that matches no route, a 404 or a static file for example, is still recorded and listed. It has no steps unless something it runs records one, such as an EF Core or
 `HttpClient` call in a terminal middleware (see the note on `(unmatched)` further down).
 
 To turn the automatic step off, set `CaptureMinimalApiEndpoints = false`. A Minimal API endpoint

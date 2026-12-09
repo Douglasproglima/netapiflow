@@ -15,6 +15,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `NetApiFlow`: a Minimal API endpoint mapped with the signature of a `RequestDelegate` now gets its `Endpoint` step, like any other Minimal API endpoint. C# picks the `RequestDelegate` overload of `MapGet`, `MapPost` and `MapMethods` for a handler such as `async (HttpContext context) => await ...`, and an endpoint mapped that way carries no `MethodInfo`, so its step was never opened. The trace of such a request had no `Endpoint` step, whether or not the client aborted it, and a database command that the client aborted left a trace with only the `SqlClient` step. The step is named like the one of an anonymous handler, `Minimal API` with the verb and the route. Endpoints that ASP.NET Core maps by itself still get no `Endpoint` step: `MapFallback`, `MapFallbackToFile`, the static assets, `MapHealthChecks` and the SignalR hubs.
 - `NetApiFlow`: the trace of a request the client aborts now ends as `Cancelled`, not as `Success`, when an exception page or an exception handler (`UseDeveloperExceptionPage`, `UseExceptionHandler`) swallows the cancellation before NetApiFlow sees it, which is the usual case in `Development`. The HTTP status recorded stays 499, and the `Endpoint` step of a Minimal API endpoint ends as `Cancelled` too. A request that finishes before the client leaves is still `Success`, and a real error is still `Error`.
 
 ## [0.7.0] - 2026-12-03
