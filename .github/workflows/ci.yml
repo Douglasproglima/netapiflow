@@ -20,6 +20,7 @@ jobs:
     outputs:
       docs_only: ${{ steps.filter.outputs.docs_only }}
       clientapp_changed: ${{ steps.filter.outputs.clientapp_changed }}
+      visual_quality_changed: ${{ steps.filter.outputs.visual_quality_changed }}
       contract_docs_changed: ${{ steps.filter.outputs.contract_docs_changed }}
     steps:
       - uses: actions/checkout@v7
@@ -44,6 +45,7 @@ jobs:
             echo "No usable base SHA (new branch or force-push), treating as a full build." >&2
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
             echo "clientapp_changed=true" >> "$GITHUB_OUTPUT"
+            echo "visual_quality_changed=true" >> "$GITHUB_OUTPUT"
             echo "contract_docs_changed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -62,6 +64,12 @@ jobs:
             echo "clientapp_changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "clientapp_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if echo "$CHANGED" | grep -qE '^src/NetApiFlow\.Dashboard/ClientApp/|^scripts/(design-quality-gate(\.test)?|browser-session|verify-built-demo|app-harness)\.mjs$|^\.github/workflows/ci\.yml$'; then
+            echo "visual_quality_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "visual_quality_changed=false" >> "$GITHUB_OUTPUT"
           fi
 
           if echo "$CHANGED" | grep -qE '^(README(\.pt-BR)?|CHANGELOG)\.md$'; then
@@ -267,40 +275,14 @@ jobs:
       - name: Open every trace and screen of the built demo in a headless browser
         run: node scripts/verify-built-demo.mjs --directory src/NetApiFlow.Dashboard/ClientApp/dist/demo/browser
 
-  # Visual-quality findings never fail this job (`|| true` below). The detector runs in
-  # warn-only mode for a full cycle before anyone decides whether it should block.
-  # The GitHub-hosted runner doesn't run as root, so the detector's Chromium shouldn't need
-  # `--no-sandbox` here; that flag is only a known fallback for someone running this same scan
-  # locally inside a root container.
   visual-quality:
     name: visual-quality
     needs: detect-changes
-    if: needs.detect-changes.outputs.clientapp_changed == 'true'
+    if: needs.detect-changes.outputs.visual_quality_changed == 'true'
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: netapiflow_sample
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-          dotnet-version: |
-            8.0.x
-            10.0.x
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -309,52 +291,17 @@ jobs:
           cache: npm
           cache-dependency-path: src/NetApiFlow.Dashboard/ClientApp/package-lock.json
 
-      - name: Build dashboard UI
+      - name: Test the script that decides what blocks
+        run: node --test scripts/design-quality-gate.test.mjs
+
+      - name: Build the demo
         working-directory: src/NetApiFlow.Dashboard/ClientApp
         run: |
           npm ci
-          npm run build
+          npm run build:demo
 
-      - name: Build sample
-        run: dotnet build samples/SampleApi.Controllers/SampleApi.Controllers.csproj -c Debug -f net10.0
-
-      - name: Run sample and generate real requests
-        shell: bash
-        run: |
-          (cd samples/SampleApi.Controllers/bin/Debug/net10.0 && \
-            ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:60803 \
-            dotnet SampleApi.Controllers.dll) &
-          for i in $(seq 1 30); do
-            curl -sf http://localhost:60803/flow >/dev/null && break
-            sleep 1
-          done
-
-          curl -s http://localhost:60803/api/orders/1 -o /dev/null
-          curl -s http://localhost:60803/api/orders/2/confirm -o /dev/null
-          curl -s http://localhost:60803/api/orders/3/slow -o /dev/null
-
-          TRACE_ID=$(curl -s "http://localhost:60803/flow/api/traces?limit=1&status=Error" \
-            | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{console.log(JSON.parse(d).items[0].traceId);})")
-          echo "TRACE_ID=$TRACE_ID" >> "$GITHUB_ENV"
-
-      - name: Run Impeccable detector (warn-only)
-        working-directory: src/NetApiFlow.Dashboard/ClientApp
-        run: |
-          npx impeccable detect --github --viewport 390x844 \
-            "http://localhost:60803/flow?trace=${TRACE_ID}" \
-            "http://localhost:60803/flow/history" \
-            "http://localhost:60803/flow/components" \
-            "http://localhost:60803/flow/insights" \
-            "http://localhost:60803/flow/architecture" \
-            "http://localhost:60803/flow/runner" || true
-
-          npx impeccable detect --github \
-            "http://localhost:60803/flow?trace=${TRACE_ID}" \
-            "http://localhost:60803/flow/history" \
-            "http://localhost:60803/flow/components" \
-            "http://localhost:60803/flow/insights" \
-            "http://localhost:60803/flow/architecture" \
-            "http://localhost:60803/flow/runner" || true
+      - name: Run the Impeccable detector on every screen, in both themes and both sizes
+        run: node scripts/design-quality-gate.mjs --directory src/NetApiFlow.Dashboard/ClientApp/dist/demo/browser --client-app src/NetApiFlow.Dashboard/ClientApp
 
   secret-scan:
     name: secret-scan
