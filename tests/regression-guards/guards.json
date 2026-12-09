@@ -3006,5 +3006,16 @@
       "test": "the second browser is started only after the first one has exited"
     },
     "job": "build-test"
+  },
+  {
+    "id": "77-5-visual-quality-blocks-on-contrast-and-small-text",
+    "defect": "The visual-quality job ended green whatever the detector found, because the detector ran with || true on a live sample and never on the built demo in both themes and both sizes, so 9 px text in a screen passed",
+    "fixedIn": "#634",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/design-quality-gate.test.mjs",
+      "test": "a low-contrast finding blocks"
+    },
+    "job": "build-test"
   }
 ]
