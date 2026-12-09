@@ -47,4 +47,10 @@ var app = builder.Build();
 app.MapNetApiFlowDashboard();
 app.MapControllers();
 app.MapGet("/ready", () => "ready");
+
+if (settings.Kind == "sqlserver")
+{
+    app.MapGet("/db/sqlserver/minimal-waits", async (HttpContext context) => await RequestDelegateRoutes.WaitsAsync(context));
+    app.MapGet("/db/sqlserver/minimal-waits-until-the-command-is-sent", async (HttpContext context) => await RequestDelegateRoutes.UntilTheCommandIsSentAsync(context));
+}
 app.Run();

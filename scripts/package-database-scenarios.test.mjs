@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CHECK_IDS, checkClientAbortedCommand, checkSeveralCommands, KINDS } from './package-database-scenarios.mjs';
+import { CHECK_IDS, checkClientAbortedCommand, checkMinimalApiClientAbortedCommand, checkSeveralCommands, KINDS } from './package-database-scenarios.mjs';
 
 const CONTROLLER_SPAN_ID = 'c0';
 const BEFORE = { label: 'before', id: '00-trace-span-01', isStopped: false };
@@ -79,9 +79,11 @@ test('CHECK_IDS_NameEveryScenarioOfEveryKind_AndOnlyThoseOfTheRegressionGuards',
   assert.ok(CHECK_IDS.includes('database:sqlserver:several-commands'));
   assert.ok(CHECK_IDS.includes('database:postgres:restart'));
   assert.equal(new Set(CHECK_IDS).size, CHECK_IDS.length);
-  assert.equal(CHECK_IDS.length, Object.keys(KINDS).length * 4 + 1);
+  assert.equal(CHECK_IDS.length, Object.keys(KINDS).length * 4 + 2);
   assert.ok(CHECK_IDS.includes('database:sqlserver:client-aborts-a-command'));
   assert.ok(!CHECK_IDS.includes('database:postgres:client-aborts-a-command'));
+  assert.ok(CHECK_IDS.includes('database:sqlserver:minimal-api-client-aborts-a-command'));
+  assert.ok(!CHECK_IDS.includes('database:postgres:minimal-api-client-aborts-a-command'));
 });
 
 function abortedDetail(commandStatus, controllerStatus = 'Cancelled') {
@@ -105,3 +107,27 @@ test('checkClientAbortedCommand_WhenTheTraceEndedAsError_Fails', () => {
   assert.throws(() => checkClientAbortedCommand(abortedDetail('Cancelled'), { status: 'Error' }, 'sqlserver'), /trace is Error, expected Cancelled/);
 });
 
+function minimalApiAbortedDetail({ endpoint = 'Cancelled', command = 'Cancelled' } = {}) {
+  const spans = [{ sequence: 2, spanId: 's2', parentSpanId: 'e1', component: 'SqlClient', type: 'Database', operation: 'SQL Unknown', status: command }];
+  if (endpoint !== null) {
+    spans.unshift({ sequence: 1, spanId: 'e1', parentSpanId: null, component: 'Minimal API', type: 'Endpoint', operation: 'GET /db/sqlserver/minimal-waits', status: endpoint });
+  }
+
+  return { spans };
+}
+
+test('checkMinimalApiClientAbortedCommand_WhenTheEndpointAndTheCommandAreCancelled_Accepts', () => {
+  assert.doesNotThrow(() => checkMinimalApiClientAbortedCommand(minimalApiAbortedDetail(), { status: 'Cancelled' }, 'sqlserver'));
+});
+
+test('checkMinimalApiClientAbortedCommand_WhenTheTraceHasNoEndpointStep_Fails', () => {
+  assert.throws(() => checkMinimalApiClientAbortedCommand(minimalApiAbortedDetail({ endpoint: null }), { status: 'Cancelled' }, 'sqlserver'), /has no Endpoint step/);
+});
+
+test('checkMinimalApiClientAbortedCommand_WhenTheEndpointStepEndedAsError_Fails', () => {
+  assert.throws(() => checkMinimalApiClientAbortedCommand(minimalApiAbortedDetail({ endpoint: 'Error' }), { status: 'Cancelled' }, 'sqlserver'), /Endpoint step is Error, expected Cancelled/);
+});
+
+test('checkMinimalApiClientAbortedCommand_WhenTheCommandStepEndedAsError_Fails', () => {
+  assert.throws(() => checkMinimalApiClientAbortedCommand(minimalApiAbortedDetail({ command: 'Error' }), { status: 'Cancelled' }, 'sqlserver'), /is Error, expected Cancelled/);
+});
