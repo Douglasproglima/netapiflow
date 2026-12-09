@@ -18,6 +18,26 @@ contra as quatro telas (`/flow?trace=<id>`, `/history`, `/components`, `/runner`
 mudança afeta algo compartilhado entre elas (tema, tipografia, espaçamento); só a tela afetada
 quando a mudança é local.
 
+## O que o CI prova (D-374)
+
+O job `visual-quality` é o portão. Ele constrói a demo estática (`npm run build:demo`), serve a pasta e roda
+`scripts/design-quality-gate.mjs` em seis telas (`flow`, `history`, `components`, `insights`, `architecture` e `runner`), nos dois
+temas e nos dois tamanhos, `1440x900` e `390x844`, emulados por CDP. Cada execução tem a sonda da largura, do tema e do tamanho do
+HTML do `app-root`. Uma execução sem a sonda é `INVALID` e falha. Uma saída do detector que não seja uma lista JSON não vale como
+zero: o script reexecuta uma vez e falha.
+
+Só o `low-contrast` e o `undersized-ui-text` bloqueiam. O resto é aviso no resumo do job, como diz a regra de bloqueio abaixo.
+
+O job roda quando o diff toca o `ClientApp`, os scripts do portão (`design-quality-gate`, `browser-session`, `verify-built-demo` e
+`app-harness`) ou o `ci.yml`, pela saída `visual_quality_changed` do `detect-changes`. Desde 09/12/2026, é check obrigatório no
+`develop`, e a `main` o recebe no release da `0.8.0`.
+
+Antes da Fase 77, o job tinha `|| true` e deixava passar um texto de 9 px no Histórico (run `48300453975`). A guarda é a
+`77-5-visual-quality-blocks-on-contrast-and-small-text`.
+
+A receita abaixo, com o Edge por CDP contra um host vivo, fica para o uso local: para olhar uma tela antes de empurrar, ou uma
+tela que a demo não mostra.
+
 ## Detector contra um host vivo no Windows
 
 Medido pela Executora em 20/11/2026, no Windows 10, com o `impeccable` da versão fixada no
