@@ -3039,5 +3039,37 @@
       "test": "NetApiFlow.IntegrationTests.CancellationClassificationIntegrationTests.ClientDisconnectingMidRequest_WhenAnExceptionPageOrHandlerRunsFirst_CompletesTraceAsCancelled"
     },
     "job": "build-test"
+  },
+  {
+    "id": "77-9-request-delegate-endpoint-step",
+    "defect": "A Minimal API endpoint with the signature of a RequestDelegate, such as an async lambda with only an HttpContext parameter, got no Endpoint step, because it carries no MethodInfo and the step was only opened for endpoints that do",
+    "fixedIn": "#639",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.ImplicitEndpointStepTests.RequestDelegateEndpoint_MappedWithGet_RecordsTheSameStepAsAnAnonymousHandler"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-9-aborted-request-delegate-command-keeps-endpoint-step",
+    "defect": "The trace of a request that the client aborts while a SqlClient command of a RequestDelegate endpoint runs had only the SqlClient step, with no Endpoint step",
+    "fixedIn": "#639",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.SqlClient.IntegrationTests",
+      "test": "NetApiFlow.SqlClient.IntegrationTests.EndpointStepWhenTheClientAbortsIntegrationTests.RequestDelegateCommand_WhenTheClientAbortsTheRequestWhileItRuns_KeepsTheEndpointStepAsCancelled"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-9-package-minimal-api-client-aborts-a-command",
+    "defect": "The packaged app lost the Endpoint step of a RequestDelegate Minimal API request when the client aborted its SqlClient command",
+    "fixedIn": "#639",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "database:sqlserver:minimal-api-client-aborts-a-command"
+    },
+    "job": "real-package"
   }
 ]

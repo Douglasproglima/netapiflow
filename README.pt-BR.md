@@ -97,8 +97,10 @@ registrado duas vezes, e as opções de cada chamada a `AddNetApiFlow(...)` e
 Controllers MVC e endpoints de Minimal API viram uma etapa sozinhos, sem nada para marcar. Isso
 inclui o modelo padrão `dotnet new webapi`. Um endpoint de Minimal API ganha uma etapa `Endpoint`
 por requisição rastreada, do momento em que o roteamento o escolhe até o fim da requisição, então
-a etapa também conta os middlewares que rodam no meio, como a autenticação. Uma requisição que não
-casa com nenhuma rota, um 404 ou um arquivo estático por exemplo, continua gravada e listada. Não tem
+a etapa também conta os middlewares que rodam no meio, como a autenticação. Isso vale também para um
+handler com a assinatura de `RequestDelegate`, como `async (HttpContext context) => ...`. Os endpoints que o
+próprio ASP.NET Core mapeia, como `MapFallbackToFile`, `MapHealthChecks` e os hubs do SignalR, não ganham a etapa
+`Endpoint`. Uma requisição que não casa com nenhuma rota, um 404 ou um arquivo estático por exemplo, continua gravada e listada. Não tem
 etapas, a não ser que algo que ela executa grave uma, como uma chamada de EF Core ou de `HttpClient` num middleware
 terminal (veja a nota sobre `(unmatched)` mais adiante).
 

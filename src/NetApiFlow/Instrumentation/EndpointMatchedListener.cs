@@ -92,7 +92,7 @@ internal sealed partial class EndpointMatchedListener
             || context.Items.ContainsKey(FlowHttpContextItems.ImplicitEndpointStep)
             || context.GetEndpoint() is not RouteEndpoint endpoint
             || endpoint.Metadata.GetMetadata<ActionDescriptor>() is not null
-            || endpoint.Metadata.GetMetadata<MethodInfo>() is null)
+            || (endpoint.Metadata.GetMetadata<MethodInfo>() is null && !UserRequestDelegateEndpoint.IsMappedWithAnHttpMethod(endpoint)))
         {
             return;
         }
