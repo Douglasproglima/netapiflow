@@ -278,10 +278,18 @@ relata.
 **Pronto quando:** a trace que o cliente aborta grava 499 nos três arranjos, a que terminou antes de o cliente sair continua
 `Success`, e a de um erro de verdade continua `Error`.
 
-## Tarefa 77.9: o passo `Endpoint` que some quando o cliente aborta e uma `SqlException` sobe (item 92, D-372)
+## Tarefa 77.9: o passo `Endpoint` do `RequestDelegate`, que some também quando o cliente aborta e uma `SqlException` sobe (itens 92 e 79, D-372, D-376)
 
 Entrou por decisão do dono, em 03/12/2026 ("Sim, o 92 entra na 0.8.0, como tarefa da Fase 77 depois da 77.8, com o ponto de
 parada se mexer na API"). Vem depois da 77.8. É defeito antigo, igual na `0.7.0`, achado pela auditoria na sonda da #622.
+
+**A causa já está provada, e é a do item 79** (D-376). Um handler `async (HttpContext context) => await ...` é resolvido
+pelo C# para a sobrecarga `MapGet(string, RequestDelegate)`. Ela não põe `MethodInfo` nos metadados do endpoint, e o
+`OpenEndpointStep` do `EndpointMatchedListener` sai sem abrir o passo quando o `MethodInfo` não existe. O abort e a
+`SqlException` não têm nada com isso: na sonda de 03/12, só a rota `/sql/abort` tinha a forma `(HttpContext)`, e as rotas
+de controle eram `async () =>`. A Executora reproduziu isso com a sonda original contra a `0.7.0` e contra o `develop` em
+`9ec4a10`, e também sem banco nenhum. **Por decisão do dono, em 09/12/2026, o item 79 é consertado nesta tarefa,** junto
+com o 92, no lugar de passar o desenho pelas Fases 78 e 80 ou de pôr só a ressalva no README.
 
 1. **Reproduzir antes, com SQL Server real:** um Minimal API que roda um comando do SqlClient direto (`WAITFOR DELAY`) com o
    `HttpContext.RequestAborted` como token, e um cliente que abandona a requisição no meio. A trace tem o passo `SqlClient` e
@@ -291,27 +299,29 @@ parada se mexer na API"). Vem depois da 77.8. É defeito antigo, igual na `0.7.0
 2. **Achar a causa antes de corrigir.** A PR diz onde o passo `Endpoint` deixa de ser aberto ou de ser gravado nesse caminho, com
    o arquivo e a linha, e por que o `Task.Delay` e o `CommandTimeout` não caem nele. Sem a causa provada, a Executora não
    conserta: relata.
-3. **O que muda:** a trace desse caminho tem o passo `Endpoint`, com o status `Cancelled` da regra da 77.6, e o resto da trace
-   não muda.
-4. **A relação com o item 79** (o `RequestDelegate` sem o passo `Endpoint`, D-345) é medida e dita na PR: é a mesma causa ou
-   não. **O 79 não entra junto sem decisão.**
+3. **O que muda:** um endpoint de Minimal API com a assinatura de `RequestDelegate` ganha o passo `Endpoint`, no mesmo
+   formato do passo de Minimal API de hoje. Os endpoints do próprio NetApiFlow e as rotas excluídas continuam sem passo. A
+   trace do caminho do 92 tem o passo `Endpoint`, com o status `Cancelled` da regra da 77.6, e o resto da trace não muda.
+   Toda diferença na comparação com a `0.7.0` vai para o `expected-differences.json`, com a frase dela no `CHANGELOG.md`.
+4. **O item 79** (o `RequestDelegate` sem o passo `Endpoint`, D-345) entra junto, por decisão do dono (D-376). A PR
+   mostra o vermelho de um `RequestDelegate` sem banco nenhum, além do caminho do 92.
 5. **Os consumidores:** um cenário permanente no `package-database-scenarios.mjs` do `real-package`, porque o achado se
    reproduz de fora (`contratos-e-consumidores.md`), como o da 77.6; a linha no `guards.json`, com o vermelho de antes e o
    teste com SQL Server real; o `CHANGELOG.md`, em `### Fixed`. O README, a demo, os samples, o site e o board não mudam,
    salvo achado da própria PR.
 
 **Pontos de parada:** (a) se o conserto mexer na API pública (uma linha no `PublicAPI`), a Executora para e relata, por
-palavra do dono; (b) se a causa estiver no ASP.NET Core ou no driver, e não no NetApiFlow, para e relata; (c) o 79 não entra
-junto.
+palavra do dono; (b) se o conserto precisar abrir passo para um endpoint que não é de Minimal API, ou para os endpoints
+do próprio NetApiFlow, para e relata.
 
 **Pronto quando:** o teste com SQL Server real mostra o passo `Endpoint` com o cliente abortando o comando, e o cenário
-permanente do pacote real passa. A PR traz a causa, a medição do EF Core e a relação com o 79.
+permanente do pacote real passa, e um `RequestDelegate` sem banco também ganha o passo. A PR traz a medição do EF Core.
 
 ## Fora de escopo
 
 - Qualquer renome, depreciação ou membro novo da API pública: são as Fases 79 e 80.
-- O item 79 do roadmap, fora da `0.7.0` pelo congelamento e sem decisão para a `0.8.0`. O 80 entrou nesta fase (D-366), e o
-  91 e o 92 também (D-372). A 77.9 mede a relação do 92 com o 79, e não conserta o 79.
+- O item 94 do roadmap, o passo `Endpoint` que fecha `Error` enquanto o passo do EF Core fecha `Cancelled` (D-376). Ele é
+  medido na `0.7.0` antes de entrar numa fase.
 - O item 88, o cartão "Bem-sucedidas": o desenho é da Fase 78, e o código, da Fase 80 (D-366).
 
 ## Critério que vale para a fase inteira
