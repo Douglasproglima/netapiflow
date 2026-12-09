@@ -84,7 +84,9 @@ em `src/*/PublicAPI.*.txt`, que a Planejadora não escreve.
 10. Depois do merge em `main` (squash): **só na `0.6.0`, a `AUDITORIA` torna `real-package / real-package`, `real-package /
     comparison` e `built-demo` checks obrigatórios na `main`** (D-261, D-262, D-270). Os três já são obrigatórios no `develop`. A
     `main` ficou de fora até aqui de propósito: o `ci.yml` dela ainda é o antigo, sem os jobs, e um `hotfix/*` nasce da `main` e
-    nunca produziria os checks, então torná-los obrigatórios antes travaria qualquer `0.5.x`. A configuração é da auditoria, com a autorização do dono. **Antes da tag, a `AUDITORIA` confere o board da Miro
+    nunca produziria os checks, então torná-los obrigatórios antes travaria qualquer `0.5.x`. **Só na `0.8.0`, a `AUDITORIA` torna
+    `visual-quality` check obrigatório na `main`** (D-374), pelo mesmo motivo: ele já é obrigatório no `develop` desde 09/12/2026, e
+    o `ci.yml` da `main` só ganha o job com o release. A configuração é da auditoria, com a autorização do dono. **Antes da tag, a `AUDITORIA` confere o board da Miro
     (D-328, `.claude/rules/board-miro.md`):** o `git diff` do `docs/architecture.md` entre o commit do subtítulo do board e o
     commit do release, sem mudança nos blocos Mermaid nem na seção "Components", e um print de cada idioma num navegador sem
     login, com os nós e as setas comparados com o Mermaid. Se falhar, a tag espera a Planejadora sincronizar o board. Depois disso,
