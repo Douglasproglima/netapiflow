@@ -140,8 +140,10 @@ async function main() {
 
   const server = await startStaticServer(options.directory);
   const debuggingPort = await freePort();
+  const executablePath = options.browser ?? (await findBrowser());
+  console.log(`browser: ${executablePath}`);
   const browser = await openBrowser({
-    executablePath: options.browser ?? (await findBrowser()),
+    executablePath,
     port: debuggingPort,
     profileDirectory: options.profileDirectory,
     sandbox: options.sandbox,
