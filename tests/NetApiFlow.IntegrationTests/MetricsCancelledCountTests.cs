@@ -24,7 +24,7 @@ public class MetricsCancelledCountTests
         public ValueTask<FlowTraceDetail?> GetAsync(string traceId, CancellationToken cancellationToken) => ValueTask.FromResult<FlowTraceDetail?>(null);
 
         public ValueTask<PagedResult<FlowTraceSummary>> QueryAsync(TraceQuery query, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(new PagedResult<FlowTraceSummary> { Items = [], TotalCount = 0, Page = 1, PageSize = 1 });
+            ValueTask.FromResult(new PagedResult<FlowTraceSummary> { Items = [], TotalCount = 0 });
 
         public ValueTask<IReadOnlyList<ComponentStat>> GetComponentStatsAsync(StatsQuery query, CancellationToken cancellationToken) =>
             ValueTask.FromResult<IReadOnlyList<ComponentStat>>([]);

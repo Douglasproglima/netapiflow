@@ -1,6 +1,7 @@
 {
   "totalTraces": 33,
   "errorCount": 0,
+  "cancelledCount": 0,
   "errorRate": 0,
   "averageDurationMicros": 305313,
   "p95DurationMicros": 775590,
