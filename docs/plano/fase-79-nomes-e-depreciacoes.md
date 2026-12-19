@@ -1,6 +1,7 @@
 # Fase 79: os nomes e as depreciações (D-353, terceira fase da `0.8.0`)
 
-**Estado (19/12/2026):** aberta (D-388). A Fase 78 fechou com a folha da API da `0.8.0` no `contratos.md`, seção 4, e a
+**Estado (19/12/2026):** aberta (D-388). A 79.0 (#658, `e49b9e1`) e a 79.2 (#660, `027c15e`) entraram e passaram na revisão da
+Planejadora no regime mínimo (D-397). A Fase 78 fechou com a folha da API da `0.8.0` no `contratos.md`, seção 4, e a
 auditoria a leu inteira. Cada tarefa abaixo sai de uma linha dessa folha, e a decisão por trás de cada linha está nas D-381 a
 D-387.
 

@@ -216,6 +216,9 @@ histórico e tail sampling), e a demo construída mostra a explicação numa tra
 
 ## Tarefa 80.9: o guia do Datadog (item 90)
 
+**Entregue** na #661 (`a94ceb4`) e aprovada na revisão da Planejadora no regime mínimo (D-397). Falta o adendo de métricas, o
+item 6.
+
 Um guia do NetApiFlow com o Datadog via OTLP, testado de ponta a ponta, que mostra o `db.query.text` da 79.2 (D-369).
 **A conta já existe, e a tarefa roda fora da ordem da fase** (D-390). O dono criou o trial de 14 dias em 19/12/2026, e ele
 acaba por volta de 02/01/2027. A tarefa depende só do `db.query.text` da 79.2, então ela roda logo depois do merge da 79.2,
