@@ -400,6 +400,8 @@
         [trace]="trace"
         [selectedSpan]="selectedSpanDetail()"
         [slowThresholdMicros]="slowThresholdMicros() ?? 0"
+        [componentStats]="componentStats()"
+        [tailSamplingEnabled]="tailSamplingEnabled()"
         [notExecutedCount]="notExecutedCount()"
         [notExecutedReference]="notExecutedReference()"
         [referenceCandidates]="referenceCandidates()"

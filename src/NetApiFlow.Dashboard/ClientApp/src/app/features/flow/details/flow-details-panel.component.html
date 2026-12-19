@@ -277,6 +277,16 @@
       </dl>
     </div>
 
+    @if (explanationMessage(); as message) {
+      <div class="flow-details__explanation">
+        <p class="flow-details__explanation-title">{{ 'details.explanation.title' | t }}</p>
+        <p>{{ message.key | t: message.params }}</p>
+        @if (tailSamplingEnabled()) {
+          <p class="flow-details__explanation-note">{{ 'details.explanation.sampled' | t }}</p>
+        }
+      </div>
+    }
+
     <p class="flow-details__section-label">
       {{ 'details.steps.sectionLabel' | t }} <em>· {{ 'details.steps.sectionHint' | t }}</em>
     </p>
@@ -285,7 +295,11 @@
     }
     <ul class="flow-waterfall">
       @for (row of waterfall(); track row.spanId) {
-        <li class="flow-waterfall__row" [attr.data-state]="row.state">
+        <li
+          class="flow-waterfall__row"
+          [attr.data-state]="row.state"
+          [attr.data-explained]="row.spanId === slowTraceExplanation()?.spanId ? '' : null"
+        >
           <button
             type="button"
             class="flow-waterfall__select"
@@ -301,7 +315,12 @@
                 [style.width.%]="row.widthPercent"
               ></span>
             </span>
-            <span class="flow-waterfall__duration">{{ formatDuration(row.durationMicros) }}</span>
+            <span class="flow-waterfall__duration">
+              @if (row.spanId === slowTraceExplanation()?.spanId) {
+                <b class="flow-waterfall__flag">{{ 'details.explanation.here' | t }}</b>
+              }
+              {{ formatDuration(row.durationMicros) }}</span
+            >
           </button>
         </li>
       }
