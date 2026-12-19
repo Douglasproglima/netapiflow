@@ -138,6 +138,24 @@ Todos esses arquivos entram na seção "Consumidores do contrato" da PR.
 **Pronto quando:** os três nomes saíram do `src`, o teste da 77.4 continua verde com a depreciação da 79.0, o `comparison`
 passa nos dois lados, e o README não diz mais que os nomes antigos funcionam.
 
+## Tarefa 79.4: a major do SourceLink no `dependabot.yml` (item 95)
+
+Decisão do dono (D-389). O `Microsoft.SourceLink.GitHub` 11 puxa o `System.IO.Hashing` 11.0.1, que não suporta `net8.0`, e
+todo build `net8.0` dos pacotes passa a imprimir um aviso (D-388). Hoje quem segura a major é o "@dependabot ignore this major
+version" da #642, guardado no GitHub e fora do repositório.
+
+1. Uma linha no bloco `ignore` do NuGet em `.github/dependabot.yml`, ao lado da do `SQLitePCLRaw*`:
+   `dependency-name: "Microsoft.SourceLink.GitHub"` com `update-types: ["version-update:semver-major"]`. O patch e o minor
+   continuam com o Dependabot.
+2. A linha só passa a valer quando a `0.8.0` chegar à `main`, porque o `dependabot.yml` só vale na branch padrão. Até lá,
+   continua valendo o comando da #642.
+
+Sem linha pública e sem consumidor do contrato. O `.yml` conta como código, então a PR segue a regra geral e não a exceção
+do D-109.
+
+**Pronto quando:** a linha está no `dependabot.yml`, na forma do `SQLitePCLRaw*`, e o `dependencies.md` não precisa mudar,
+porque já a cita.
+
 ## Fora de escopo
 
 - Os acréscimos da folha, que são da Fase 80: o `LimitsOptions` (34), os storages (36 e 76), os contratos de borda (37 e 38),
@@ -157,7 +175,8 @@ passa nos dois lados, e o README não diz mais que os nomes antigos funcionam.
 ## Versionamento e fluxo
 
 - `0.8.0`. Uma PR por tarefa, de `feature/*` ou `chore/*` a partir do `develop`, na ordem 79.0, 79.1, 79.2 e 79.3. A 79.1 e a
-  79.2 podem andar em paralelo, e a 79.3 espera as três.
+  79.2 podem andar em paralelo, e a 79.3 espera as três. A 79.4 não depende de nenhuma e entra quando a fila deixar, antes
+  do fechamento da fase.
 - A Executora abre a PR e para. O merge é da auditoria (D-198).
 - O fechamento da fase é da auditoria, com o pacote real, como na Fase 77.
 
