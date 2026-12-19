@@ -6,7 +6,7 @@ linha está nas D-381 a D-387, no ADR-0030 e no ADR-0031.
 
 O escopo vem do `versao-0.8.0.md`, com um ajuste da Fase 78: o item 58 saiu da `0.8.0` (ADR-0030), e os contadores do 34
 foram para a Fase 79. Ficam o 57, o 59, o 34, o 36, o 76, o 37, o 38, o 31, o 41, o 23, o 88 e o 89. Por último, o guia do
-Datadog (90).
+Datadog (90). Depois, a D-392 acrescentou o aviso do item 97 no README (Tarefa 80.10).
 
 ## Três coisas que valem para a fase inteira
 
@@ -229,6 +229,30 @@ antes da 79.3 e antes de a Fase 80 abrir. O resto da Fase 80 segue a ordem de ba
 
 **Pronto quando:** o guia está em `docs/`, cada passo foi seguido numa conta real, e um print mostra o trace com os atributos.
 
+## Tarefa 80.10: o aviso das variáveis OTLP por sinal (item 97)
+
+Com o `AddNetApiFlowOtlpExport`, as variáveis `OTEL_EXPORTER_OTLP_TRACES_*` são ignoradas em silêncio. São as que as páginas
+do Datadog e de outros backends mandam definir. O app sobe, não dá erro e não manda nada. A auditoria decidiu só o aviso,
+sem código (D-392).
+
+1. A seção "OTLP export" do `README.md` e a do `README.pt-BR.md` ganham o aviso, com o mesmo conteúdo: as variáveis por sinal
+   (`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` e as irmãs) não valem com o `AddNetApiFlowOtlpExport`. O que vale no lugar: as variáveis
+   gerais (`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_PROTOCOL` e `OTEL_EXPORTER_OTLP_HEADERS`), ou o
+   `ConfigureOtlpExporter`.
+2. O aviso diz o motivo numa frase: o `AddNetApiFlowOtlpExport` usa o `AddOtlpExporter`, e o exportador só lê as variáveis por
+   sinal com o `UseOtlpExporter`.
+3. Duas fontes, citadas na PR, sem sonda nova. As variáveis gerais: o guia do Datadog (#661, `a94ceb4`), seguido numa conta
+   real. As variáveis por sinal: o README do `OpenTelemetry.Exporter.OpenTelemetryProtocol` 1.20.1, a versão que o pacote traz.
+4. O aviso não manda trocar para o `UseOtlpExporter` junto com o `AddNetApiFlowOtlpExport`. O exportador lança
+   `NotSupportedException` quando os dois se misturam. Quem já configura o OpenTelemetry usa o `AddNetApiFlowSource()`, como a
+   seção já diz.
+5. O texto segue o `writing-style.md`, nos dois idiomas.
+
+Sem linha pública e sem código. Consumidores: o README, sem bloco de código novo. Se o aviso trouxer um bloco, ele é colado
+num app novo e compilado (D-247). O guia do Datadog continua igual.
+
+**Pronto quando:** os dois READMEs têm o aviso, com as duas fontes citadas na PR.
+
 ## Fora de escopo
 
 - O item 58, que saiu da `0.8.0` (ADR-0030).
@@ -248,7 +272,8 @@ antes da 79.3 e antes de a Fase 80 abrir. O resto da Fase 80 segue a ordem de ba
 ## Versionamento e fluxo
 
 - `0.8.0`. Uma PR por tarefa, a partir do `develop`. A 80.0 vem primeiro, porque cria a pasta que a 80.1 e a 80.5 usam. A 80.5
-  vem antes da 80.6. As outras não dependem entre si. A 80.9 roda antes, logo depois da 79.2 (D-390).
+  vem antes da 80.6. As outras não dependem entre si. A 80.9 roda antes, logo depois da 79.2 (D-390). A 80.10 é só
+  texto e não depende de nenhuma.
 - A Executora abre a PR e para. O merge é da auditoria (D-198).
 - O fechamento da fase é da auditoria, com o pacote real e o inventário do D-318.
 
