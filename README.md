@@ -1004,6 +1004,11 @@ exports the same `Activity` the dashboard reads from. The trace id that the back
 trace id, which the details of a trace in the dashboard list as "W3C trace". It is not the "Trace" field
 above it, which is NetApiFlow's own id for the request.
 
+With `CaptureSqlText` on, a SQL step that NetApiFlow opens (EF Core and `Microsoft.Data.SqlClient`) carries
+the command text under two attributes with the same value: `db.query.text`, the name of the OpenTelemetry
+semantic conventions, and `sql`, the name NetApiFlow used until now. Query and alert on `db.query.text`. The
+export stops sending `sql` in 0.9.0. The dashboard, the REST API and the MCP keep showing `sql`.
+
 **If your app already configures OpenTelemetry, use `AddNetApiFlowSource()` and not
 `AddNetApiFlowOtlpExport`.** `AddNetApiFlowOtlpExport` adds its exporter to the tracer provider of
 your app. In that app, every source your app traces also goes to the NetApiFlow endpoint, and that

@@ -332,7 +332,9 @@ internal sealed partial class FlowActivityListener : IDisposable
 
         foreach (var (key, value) in activity.Tags)
         {
-            if (value is null || key.StartsWith(FlowTagNames.ReservedPrefix, StringComparison.Ordinal))
+            if (value is null
+                || key.StartsWith(FlowTagNames.ReservedPrefix, StringComparison.Ordinal)
+                || RepeatsTheCapturedStatement(activity, key))
             {
                 continue;
             }
@@ -354,6 +356,9 @@ internal sealed partial class FlowActivityListener : IDisposable
 
         return tags ?? existingTags;
     }
+
+    private static bool RepeatsTheCapturedStatement(Activity activity, string key) =>
+        key == SqlTagNames.QueryText && activity.GetTagItem(SqlTagNames.CapturedStatement) is not null;
 
     /// <summary>
     /// Maps the outbound call's method, status code and error onto the span. The URL is reduced
@@ -422,7 +427,7 @@ internal sealed partial class FlowActivityListener : IDisposable
 
     private IReadOnlyDictionary<string, string> BuildCapturedSqlTags(string? statement, FlowSpan existing) =>
         _options.Value.CaptureSqlText && statement is not null
-            ? new Dictionary<string, string>(StringComparer.Ordinal) { ["sql"] = statement }
+            ? new Dictionary<string, string>(StringComparer.Ordinal) { [SqlTagNames.CapturedStatement] = statement }
             : existing.Tags;
 
     private static int? TryGetStatusCode(Activity activity) =>
