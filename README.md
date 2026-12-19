@@ -803,8 +803,8 @@ separates its batches with `GO`, so run it with `sqlcmd`, SSMS or Azure Data Stu
 While the tables are missing, the dashboard says so instead of failing in silence. Every route of the dashboard API
 that reads the saved traces (the History list, a finished trace, the metrics, the architecture map and the reference of the
 flow) answers 503 with `application/problem+json`, with the type `urn:netapiflow:problem:storage-schema-missing` and the message
-"The trace storage has no tables yet. Run the schema.sql of the storage package against the database, or leave
-AutoCreateSchema on." The panel shows an alert with that sentence, the tools of the MCP server return it as their error,
+"The trace storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README
+of the storage explains." The panel shows an alert with that sentence, the tools of the MCP server return it as their error,
 and the button that clears the traces (`DELETE /flow/api/traces`) answers the same 503. The live view keeps working. Nothing is remembered: once the
 schema exists, the same routes answer 200 with no restart.
 
@@ -1062,6 +1062,14 @@ builder.Services.AddNetApiFlowOtlpExport(options =>
     options.ConfigureOtlpExporter = otlp => otlp.Endpoint = new Uri("http://localhost:4317");
 });
 ```
+
+> **The per-signal variables do not work with `AddNetApiFlowOtlpExport`.** Datadog tells you to
+> set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` and its siblings, such as `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` and
+> `OTEL_EXPORTER_OTLP_TRACES_HEADERS`. The export ignores them. The app starts, raises no error and sends
+> nothing. The reason is that `AddNetApiFlowOtlpExport` uses `AddOtlpExporter`, and the exporter reads the
+> per-signal variables only with `UseOtlpExporter`. Set the general variables instead:
+> `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_PROTOCOL` and `OTEL_EXPORTER_OTLP_HEADERS`. You can also set
+> the same values in `ConfigureOtlpExporter`, as above.
 
 > **`IncludeHttpClientSource` exports the outbound call from the runtime's own `Activity`, not from
 > the one NetApiFlow sanitizes.** Enabling it also observes the native `"System.Net.Http"`

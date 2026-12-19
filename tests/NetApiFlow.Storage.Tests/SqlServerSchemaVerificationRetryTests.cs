@@ -1,3 +1,5 @@
+extern alias sql;
+
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -46,7 +48,7 @@ public sealed class SqlServerSchemaVerificationRetryTests(MsSqlContainerFixture 
         await connection.OpenAsync();
         await connection.CloseAsync();
         var logs = new CapturingLoggerProvider();
-        var limiter = new IntervalLogLimiter(TimeSpan.FromMinutes(1));
+        var limiter = new sql::NetApiFlow.Storage.IntervalLogLimiter(TimeSpan.FromMinutes(1));
 
         var first = await SqlServerSchemaVerifier.VerifyTracesAsync(connection, "t_traces", "t_spans", logs.CreateLogger("test"), limiter, CancellationToken.None);
         var second = await SqlServerSchemaVerifier.VerifyDeployAnnotationsAsync(connection, "t_deploys", logs.CreateLogger("test"), limiter, CancellationToken.None);
@@ -62,7 +64,7 @@ public sealed class SqlServerSchemaVerificationRetryTests(MsSqlContainerFixture 
         await using var connection = new SqlConnection(fixture.ConnectionString);
         await connection.OpenAsync();
         var logs = new CapturingLoggerProvider();
-        var limiter = new IntervalLogLimiter(TimeSpan.FromMinutes(1));
+        var limiter = new sql::NetApiFlow.Storage.IntervalLogLimiter(TimeSpan.FromMinutes(1));
 
         var completed = await SqlServerSchemaVerifier.VerifyTracesAsync(connection, $"{NewPrefix()}traces", $"{NewPrefix()}spans", logs.CreateLogger("test"), limiter, CancellationToken.None);
 
@@ -80,7 +82,7 @@ public sealed class SqlServerSchemaVerificationRetryTests(MsSqlContainerFixture 
         var logs = new CapturingLoggerProvider();
 
         var completed = await SqlServerSchemaVerifier.VerifyTracesAsync(
-            connection, $"{tablePrefix}traces", $"{tablePrefix}spans", logs.CreateLogger("test"), new IntervalLogLimiter(TimeSpan.FromMinutes(1)), CancellationToken.None);
+            connection, $"{tablePrefix}traces", $"{tablePrefix}spans", logs.CreateLogger("test"), new sql::NetApiFlow.Storage.IntervalLogLimiter(TimeSpan.FromMinutes(1)), CancellationToken.None);
 
         completed.ShouldBeTrue();
         logs.Lines.ShouldBeEmpty();

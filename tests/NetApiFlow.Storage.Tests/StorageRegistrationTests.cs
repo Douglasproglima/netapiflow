@@ -1,3 +1,6 @@
+extern alias pg;
+extern alias sql;
+
 using Microsoft.Extensions.DependencyInjection;
 using NetApiFlow.Storage.PostgreSql;
 using NetApiFlow.Storage.SqlServer;
@@ -19,8 +22,8 @@ public class StorageRegistrationTests
         var store = provider.GetRequiredService<ITraceStore>();
         var deployAnnotationStore = provider.GetRequiredService<IDeployAnnotationStore>();
 
-        ((SchemaMissingTraceStore)store).Inner.GetType().Namespace.ShouldBe("NetApiFlow.Storage.PostgreSql");
-        ((SchemaMissingDeployAnnotationStore)deployAnnotationStore).Inner.GetType().Namespace.ShouldBe("NetApiFlow.Storage.PostgreSql");
+        ((pg::NetApiFlow.Storage.SchemaMissingTraceStore)store).Inner.GetType().Namespace.ShouldBe("NetApiFlow.Storage.PostgreSql");
+        ((pg::NetApiFlow.Storage.SchemaMissingDeployAnnotationStore)deployAnnotationStore).Inner.GetType().Namespace.ShouldBe("NetApiFlow.Storage.PostgreSql");
     }
 
     [Fact]
@@ -34,7 +37,7 @@ public class StorageRegistrationTests
         var store = provider.GetRequiredService<ITraceStore>();
         var deployAnnotationStore = provider.GetRequiredService<IDeployAnnotationStore>();
 
-        ((SchemaMissingTraceStore)store).Inner.GetType().Namespace.ShouldBe("NetApiFlow.Storage.SqlServer");
-        ((SchemaMissingDeployAnnotationStore)deployAnnotationStore).Inner.GetType().Namespace.ShouldBe("NetApiFlow.Storage.SqlServer");
+        ((sql::NetApiFlow.Storage.SchemaMissingTraceStore)store).Inner.GetType().Namespace.ShouldBe("NetApiFlow.Storage.SqlServer");
+        ((sql::NetApiFlow.Storage.SchemaMissingDeployAnnotationStore)deployAnnotationStore).Inner.GetType().Namespace.ShouldBe("NetApiFlow.Storage.SqlServer");
     }
 }

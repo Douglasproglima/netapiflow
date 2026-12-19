@@ -15,7 +15,7 @@ builder.Services.AddNetApiFlowPostgreSqlStorage(connectionString);
 installed: `https://github.com/Douglasproglima/netapiflow/tree/v<version>/src/NetApiFlow.Storage.PostgreSql`.
 If you changed `TablePrefix`, replace `netapiflow_` in the script first.
 
-Until the tables exist, the dashboard API routes that read the saved traces answer 503 with a message that points at `schema.sql`, and the dashboard shows an alert.
+Until the tables exist, the dashboard API routes that read the saved traces answer 503 with a message that tells you to turn on `AutoCreateSchema` or to run `schema.sql`, and the dashboard shows an alert.
 
 The retention (`Retention.MaxAge`) is applied by a background pass that runs every 5 minutes, and the
 first pass comes 5 minutes after the app starts.

@@ -2739,7 +2739,7 @@
     "guard": {
       "kind": "vitest",
       "file": "src/app/app.spec.ts",
-      "test": "App when the trace storage has no tables shows an alert that says to run the schema, and takes it away once the storage answers"
+      "test": "App when the trace storage has no tables shows an alert with the sentence of the 503 in both languages, and takes it away once the storage answers"
     },
     "job": "build-test"
   },
@@ -3071,5 +3071,38 @@
       "scenario": "database:sqlserver:minimal-api-client-aborts-a-command"
     },
     "job": "real-package"
+  },
+  {
+    "id": "80-0-schema-missing-sentence-rest",
+    "defect": "The 503 of the dashboard, when the storage has no tables, told the reader to run the schema.sql of the storage package, and the file is not in the package",
+    "fixedIn": "#682",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.StorageSchemaMissingRestTests.EveryQueryOfTheStore_WhenItsTablesAreMissing_AnswersA503ThatPointsAtTheSchema"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "80-0-schema-missing-sentence-mcp",
+    "defect": "The error of the MCP tools, when the storage has no tables, told the reader to run the schema.sql of the storage package, and the file is not in the package",
+    "fixedIn": "#682",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Mcp.Tests",
+      "test": "NetApiFlow.Mcp.Tests.StorageSchemaMissingMcpTests.Tool_WhenTheStorageHasNoTables_ReturnsTheSentenceThatPointsAtTheSchemaAsAnError"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "80-0-schema-missing-banner",
+    "defect": "The alert of the dashboard, when the storage has no tables, told the reader to run the schema.sql of the storage package, in both languages, and the file is not in the package",
+    "fixedIn": "#682",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.spec.ts",
+      "test": "App when the trace storage has no tables shows an alert with the sentence of the 503 in both languages, and takes it away once the storage answers"
+    },
+    "job": "build-test"
   }
 ]
