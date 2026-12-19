@@ -78,8 +78,8 @@ nome `NetApiFlow` continua vendo os sete contadores de hoje e os três novos dep
 caminho de quem usa o `AddMeter("NetApiFlow")` do OpenTelemetry, e o `NetApiFlow.OpenTelemetry` só cuida de traces, então
 nenhum teste da casa o prova hoje. A sonda da 78.0 mostrou que funciona, e o teste a fixa.
 
-**O custo (D-395).** A tarefa passa pelo caminho de cada requisição. A PR traz o teste de alocação da Fase 74 verde e a medida
-curta (`--job short`) nos três pontos da D-331, contra a `0.7.1` publicada, com a régua da D-342. Tempo preciso não.
+**O custo (D-395, ajustado pela D-396).** A medida curta (`--job short`, nos três pontos da D-331, contra a `0.7.1`, com a régua da D-342) só é pedida quando a PR acrescenta trabalho ao caminho de cada requisição. Fora disso, basta o teste de alocação, que roda no CI (`StepRecordingAllocationTests` e os de `StepTests`). A auditoria confere no diff de cada PR qual dos dois casos vale. Na 79.1 vale o teste de alocação: os contadores só somam nos caminhos
+de estouro, e fora deles só há um campo preenchido no construtor. A auditoria conferiu na #666 (`2b629bd`).
 
 ## Tarefa 79.2: o item 42, o `db.query.text`
 

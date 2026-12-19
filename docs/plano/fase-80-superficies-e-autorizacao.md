@@ -73,9 +73,8 @@ A folha decidiu (D-384):
 
 Linhas: 16 no núcleo. Consumidores: o README, na seção dos limites. Os contadores que mostram o estouro já entraram na 79.1.
 
-**O custo (D-395).** A PR traz o teste de alocação da Fase 74 verde, e só ele, porque a tarefa copia um campo no construtor e
-lê as filas uma vez. Se a PR tocar o caminho quente além disso, ela traz também a medida curta (`--job short`) nos três pontos
-da D-331, contra a `0.7.1`, com a régua da D-342.
+**O custo (D-395, ajustado pela D-396).** A medida curta (`--job short`, nos três pontos da D-331, contra a `0.7.1`, com a régua da D-342) só é pedida quando a PR acrescenta trabalho ao caminho de cada requisição. Fora disso, basta o teste de alocação, que roda no CI (`StepRecordingAllocationTests` e os de `StepTests`). A auditoria confere no diff de cada PR qual dos dois casos vale. Na 80.2 vale o teste de alocação, porque a tarefa copia um campo no
+construtor e lê as filas uma vez, a não ser que o diff diga outra coisa.
 
 **Pronto quando:** um teste de host prova que o binder preenche o `Limits`, que é uma propriedade só de leitura, cada
 propriedade tem o teste da validação, e o teste de alocação está verde na PR.
