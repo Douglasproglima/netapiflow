@@ -49,7 +49,8 @@ do núcleo, na Fase 80.
 - A `TraceStoreSchemaMissingException` passa a ser pública e muda do namespace `NetApiFlow.Storage`, hoje só interno, para o
   `NetApiFlow`, ao lado do `ITraceStore`. A API pública não ganha um quarto namespace (decisão da 78.0). Um storage de
   terceiro pode lançá-la e ganha o mesmo 503 do painel.
-- Os outros quatro tipos ficam `internal` dentro de cada storage. O jeito preferido é um arquivo-fonte só, compilado nos
+- Os cinco tipos internos que os storages usam (`IntervalLogLimiter`, `PersistenceRetryInterval`, `RouteTemplateNormalizer`,
+  `SchemaMissingTraceStore` e `SchemaMissingDeployAnnotationStore`) ficam `internal` dentro de cada storage. O jeito preferido é um arquivo-fonte só, compilado nos
   três projetos por `<Compile Include="..." Link="..." />`, porque assim não há deriva entre as cópias.
 - Se um arquivo ligado puxar outro tipo interno do núcleo, a Executora para e relata.
 - Se o `NetApiFlow.Storage.Tests`, que recebe concessão do núcleo e dos dois storages, falhar com `CS0433` por ver dois tipos
@@ -83,7 +84,7 @@ ganha linha.
 Quem escreve um storage passa a ter a mesma ferramenta que os nossos para o caso do banco sem tabelas: lança a
 `TraceStoreSchemaMissingException`, e o painel responde 503 com a explicação. Hoje só os storages da casa conseguem isso.
 
-Os storages ficam com uma cópia interna, ou um arquivo ligado, de quatro tipos pequenos. É código repetido de propósito. A
+Os storages ficam com uma cópia interna, ou um arquivo ligado, de cinco tipos pequenos. É código repetido de propósito. A
 alternativa seria pôr na API pública o limitador de log e o normalizador de rotas, que ninguém de fora deveria usar.
 
 O painel continua acoplado aos internos do núcleo. Uma mudança interna no `FlowRecorder` pode quebrar o painel, e quem pega
@@ -92,3 +93,9 @@ extensão, ou se alguém pedir para ler as traces vivas de fora, o item 58 volta
 
 O item 31 do roadmap ("unificar o `DashboardAccessGate` e o `McpAccessGate`") pode pedir uma concessão ao MCP. A regra do
 item 3 da decisão diz quando isso é aceitável, e a decisão é da 78.2.
+
+## Errata
+
+**19/12/2026, D-388.** O texto aceito dizia "os outros quatro tipos" e listava cinco nomes. A auditoria mediu no `develop`: os
+storages usam os cinco, e não usam a `TraceStoreSchemaMissingException` diretamente, porque quem a lança são os dois
+decoradores. A contagem foi corrigida para cinco. A decisão não muda.

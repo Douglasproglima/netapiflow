@@ -1162,7 +1162,7 @@ configurado e o usuário sem a claim exigida, `403` (risco R-09, mitigação na 
 
 ## 4. A folha da API da `0.8.0`
 
-Rascunho. Cada linha nasce de um relatório da Executora, comentado na PR que abre esta seção, e só vira contrato depois da decisão da Planejadora. Cada membro novo, renomeado, depreciado ou removido segue o ADR-0029: o nome novo entra ao lado, o antigo ganha `[Obsolete]` com mensagem que cita o substituto e a `0.9.0`, e sai na `0.9.0`.
+Decidida na Fase 78 (D-381 a D-387), e lida inteira pela auditoria em 19/12/2026, contra os sete relatórios da Executora na PR #645. As Fases 79 e 80 implementam cada linha, e uma linha nova do `PublicAPI` que não esteja aqui é motivo para parar e relatar. Cada membro novo, renomeado, depreciado ou removido segue o ADR-0029: o nome novo entra ao lado, o antigo ganha `[Obsolete]` com mensagem que cita o substituto e a `0.9.0`, e sai na `0.9.0`.
 
 | Tarefa | Itens | Membro ou contrato | Caminho do ADR-0029 | Linha do `PublicAPI.Unshipped.txt` | Estado |
 |---|---|---|---|---|---|

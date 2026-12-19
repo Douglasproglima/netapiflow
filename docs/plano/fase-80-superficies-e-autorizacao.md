@@ -27,8 +27,8 @@ A folha decidiu (D-382 e ADR-0030):
 
 1. A `TraceStoreSchemaMissingException` passa a ser pública, no namespace `NetApiFlow`. O painel a captura para o 503, e um
    storage de terceiro pode lançá-la para ganhar o mesmo 503.
-2. Os outros quatro tipos que os storages usam do núcleo (`IntervalLogLimiter`, `PersistenceRetryInterval`,
-   `RouteTemplateNormalizer` e os dois `SchemaMissing*`) ficam `internal`, compilados em cada storage a partir da pasta nova.
+2. Os cinco tipos internos que os storages usam do núcleo (`IntervalLogLimiter`, `PersistenceRetryInterval`,
+   `RouteTemplateNormalizer`, `SchemaMissingTraceStore` e `SchemaMissingDeployAnnotationStore`) ficam `internal`, compilados em cada storage a partir da pasta nova.
 3. As duas concessões dos storages saem do `AssemblyInfo.cs` do núcleo. A do painel fica.
 4. **A frase do 503 muda.** Hoje ela manda rodar "the schema.sql of the storage package", e o arquivo não está no pacote. É
    defeito publicado desde a `0.7.0`. A frase nova manda ligar o `AutoCreateSchema` ou rodar o script do schema do storage,
