@@ -1,8 +1,8 @@
 # Fase 78: o desenho da API, sem código de produto (D-353, segunda fase da `0.8.0`)
 
-**Estado (19/12/2026):** aberta (D-377). A Fase 77 fechou com a auditoria e o pacote real `0.8.0-audit.4`. A folha da API
-está na PR #645, em draft, e cada relatório da Executora entra nela como comentário (D-367). A auditoria leu o plano e pediu
-três ajustes, já feitos (D-367).
+**Estado (19/12/2026):** entregue e fechada (D-388). Os sete relatórios da Executora estão como comentário na PR #645, e a
+folha da API da `0.8.0` entrou no `develop` com ela (squash `03fdfe0`). As decisões estão nas D-381 a D-387, e o ADR-0030 e o
+ADR-0031 foram aceitos pelo dono (D-379, D-380). A auditoria leu a folha inteira antes do merge.
 
 A `0.8.0` é a versão da API e a única migração de uma vez (D-353). Esta fase desenha a API nova inteira antes de qualquer
 código da Fase 79 e da Fase 80. Assim, uma fase não renomeia o que a seguinte renomearia de novo. **Esta fase não escreve
