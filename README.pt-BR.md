@@ -718,8 +718,8 @@ builder.Services.AddSingleton<IFlowTenantResolver, HeaderTenantResolver>();
 ### Limites
 
 Todo limite tem um valor padrão, e cada um dos abaixo pode ser mudado em `NetApiFlow:Limits` na configuração ou por
-`options.Limits`. Um valor que não seja um número positivo derruba o app na partida, com uma mensagem que diz qual
-limite é. O tamanho das filas é lido uma vez, quando a fila é criada, então a mudança vale na próxima partida.
+`options.Limits`. Um valor fora do intervalo derruba o app na partida, com uma mensagem que diz o
+limite e o intervalo. O tamanho das filas é lido uma vez, quando a fila é criada, então a mudança vale na próxima partida.
 
 | Limite | Opção | Padrão |
 |---|---|---|

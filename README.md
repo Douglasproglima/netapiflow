@@ -709,8 +709,8 @@ builder.Services.AddSingleton<IFlowTenantResolver, HeaderTenantResolver>();
 ### Limits
 
 Every limit has a default, and each one below can be changed under `NetApiFlow:Limits` in the configuration or
-through `options.Limits`. A value that is not a positive number stops the app at startup with a message that
-names the limit. The queue sizes are read once, when the queue is created, so a change takes effect on the next start.
+through `options.Limits`. A value outside its range stops the app at startup, with a message that
+names the limit and its range. The queue sizes are read once, when the queue is created, so a change takes effect on the next start.
 
 | Limit | Option | Default |
 |---|---|---|
