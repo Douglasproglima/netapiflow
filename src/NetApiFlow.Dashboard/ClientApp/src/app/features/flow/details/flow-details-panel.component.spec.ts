@@ -521,6 +521,10 @@ describe('FlowDetailsPanelComponent', () => {
   });
 
   describe('the explanation of a slow trace', () => {
+    afterEach(() => {
+      localStorage.clear();
+    });
+
     function stat(operation: string, executionCount: number): ComponentStat {
       return {
         component: 'OrderRepository',
