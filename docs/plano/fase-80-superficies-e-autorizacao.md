@@ -227,6 +227,10 @@ antes da 79.3 e antes de a Fase 80 abrir. O resto da Fase 80 segue a ordem de ba
 4. Se o guia não fechar dentro do trial, a PR diz o que ficou sem prova numa conta real, e o dono decide se cria outra conta.
 5. Antes do release, a auditoria confere que nada das Fases 79 e 80 mudou o que o guia mostra. A única tarefa que toca o
    exportador é a 80.1, e ela só acrescenta um aviso de log.
+6. **O adendo de métricas** (D-394). O guia entrou mostrando só traces (#661, `a94ceb4`). Depois do merge da 79.1, uma PR de
+   docs acrescenta as métricas do `Meter` `NetApiFlow` chegando ao Datadog, com um pacote `0.8.0-verify.<n>` que já tem a
+   79.1 e a mesma regra dos prints. Ele cai dentro do trial e antes do release. Se o trial acabar antes, vale o item 4. Depois
+   do adendo, ou no fim do trial, o dono revoga a chave do guia no Datadog (`release-0.8.0.md`).
 
 **Pronto quando:** o guia está em `docs/`, cada passo foi seguido numa conta real, e um print mostra o trace com os atributos.
 
