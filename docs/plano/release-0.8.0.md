@@ -32,7 +32,7 @@ o plano conhece é o fim do trial do Datadog, por volta de 02/01/2027 (D-390).
 | 1 | A fila de fases fechada: 77 (fechada, D-377), 78 (fechada, D-388), 79 (fechada, D-405) e 80. Cada uma com a revisão da Planejadora no regime mínimo (D-272), o fechamento da auditoria com o pacote real, a linha em `decisoes.md` e a linha no `README.md` do plano. A 80.11 é a exceção: a PR dela fica aberta até o passo 18 (D-393) | A auditoria fecha, e a Planejadora registra |
 | 2 | **D-318, item 1.** As matrizes de autorização, de integrações e de `PathBase` e proxy, e o mapa de cobertura do CI, pelo que entrou na `0.8.0`. A de autorização é a nova, da 80.6. A matriz de `PathBase` e proxy inclui o cookie da 80.6 com `CookieSecurePolicy.Always` e o `Path` sob `PathBase` (nota da auditoria na D-388) | A auditoria |
 | 3 | **D-318, item 2, o núcleo fixo,** refeito inteiro com o pacote real do `develop` do corte. O roteiro está na seção "O roteiro do núcleo fixo", abaixo | A auditoria |
-| 4 | **D-318, item 3, que é portão nesta versão.** O inventário completo, o README frase a frase e o mapa inteiro do CI. Cada linha do `PublicAPI.Unshipped.txt` no corte está prevista na folha da API (`contratos.md`, seção 4) ou numa decisão posterior, e a lista vai para o registro do portão, por pacote. Os três `CompatibilitySuppressions.xml` da 79.3 (o do núcleo, o do `NetApiFlow.Dashboard` e o do `NetApiFlow.Mcp`) nomeiam só o que a 79.3 removeu, e nada além disso (D-402) | A auditoria |
+| 4 | **D-318, item 3, que é portão nesta versão.** O inventário completo, o README frase a frase e o mapa inteiro do CI. Cada linha do `PublicAPI.Unshipped.txt` no corte está prevista na folha da API (`contratos.md`, seção 4) ou numa decisão posterior, e a lista vai para o registro do portão, por pacote. Os três `CompatibilitySuppressions.xml` da 79.3 (o do núcleo, o do `NetApiFlow.Dashboard` e o do `NetApiFlow.Mcp`) nomeiam só o que a 79.3 removeu, e nada além disso (D-402). O roteiro está na seção "O roteiro do inventário completo", abaixo (D-409) | A auditoria |
 | 5 | A política de Trusted Publishing do nuget.org continua apontando para este repositório e para o `release.yml` (tarefa 7.7) | O dono, pelo relato da auditoria |
 | 6 | O `develop` com todos os checks obrigatórios verdes no head, e `git status` limpo. Desde a D-374, o `visual-quality` também é obrigatório no `develop` | A `EXECUTORA-RELEASE` |
 | 7 | O `[Unreleased]` do `CHANGELOG.md` lido contra o que entrou, fase a fase. Ver "O que o `CHANGELOG.md` tem de ter", abaixo. Cada linha do `expected-differences.json` tem a frase dela no `CHANGELOG` (D-310 e D-315) | A auditoria |
@@ -145,6 +145,67 @@ O job `real-package / comparison` do run do corte. Toda diferença está no `exp
 
 Como na `0.7.0` (`board-miro.md`, D-328). A 79.1 e as superfícies da Fase 80 podem afetar o board. A Planejadora sincroniza
 depois de cada merge que a PR marcar como afetado, e a auditoria confere no fechamento de cada fase e antes da tag.
+
+## O roteiro do inventário completo (portão 4, D-409)
+
+A `0.8.0` muda a API pública: tem as linhas `*REMOVED*` da 79.3 e as linhas novas da 79 e da 80. Por isso vale o item 3 do
+D-318, e a auditoria decidiu fazer o inventário. Ele é feito pelo sistema inteiro, e não pelo que mudou, porque os furos da
+`0.6.0` estavam em partes que nenhuma PR do ciclo tinha tocado (D-205, D-318). O precedente é a auditoria de base da `0.6.0`
+(`auditoria-de-base.md`, D-210). Este roteiro só diz o que o inventário cobre e quando ele roda. O inventário é da auditoria.
+
+### O que ele cobre
+
+1. **As quatro matrizes, inteiras.** O anexo abaixo diz o que cada PR mudou, e o inventário refaz cada matriz do zero, sem
+   partir do anexo.
+   - **Autorização.** Toda rota do painel (REST, stream, casca e arquivos) e todo endpoint do MCP, em `Development` e em
+     `Production`, sem política, com a política, com o `IFlowAccessFilter` e com o `DashboardWritePolicy` (80.5). Inclui a troca
+     do bearer e o cookie curto (80.6), nos dois sentidos: o cookie não abre a API do app, e a política do painel o aceita.
+     Os testes de host (`DashboardAuthorizationMatrixTests` e `McpAuthorizationMatrixTests`) são o ponto de partida, e o que
+     eles não cobrem vai para o registro.
+   - **Integrações.** Cada pacote opcional num app novo: o EF Core, o MediatR, o `SqlClient`, o `Npgsql`, os dois storages, o
+     MCP, o OpenTelemetry com o export OTLP (o `db.query.text` da 79.2 e o aviso das variáveis por sinal da 80.10) e o
+     `NetApiFlow.Testing`. Os contadores do `Meter` `NetApiFlow` (79.1) entram aqui.
+   - **`PathBase` e proxy.** Cada rota do painel e do MCP sob `UsePathBase` e atrás de um proxy que termina o TLS. As duas linhas
+     da 80.6 entram: o `Secure` do cookie com o app vendo HTTP, e o caminho do cookie com o `PathBase`.
+   - **O mapa de cobertura do CI.** Cada job e o que ele prova: o `build-test` nos dois sistemas, o registro de guardas, o
+     `real-package` com o `comparison`, o `built-demo`, o `visual-quality` e o `secret-scan`. Para cada consumidor da tabela do
+     `contratos-e-consumidores.md`, o passo que o prova, ou "manual" e quem faz.
+
+2. **A API pública.** Cada linha do `PublicAPI.Unshipped.txt` de cada pacote no corte está prevista na folha da API
+   (`contratos.md`, seção 4) ou numa decisão posterior (D-407 em diante). As seis linhas `*REMOVED*` batem com o `### Removed`
+   do `CHANGELOG.md`, e as três supressões nomeiam só o que a 79.3 removeu (D-402). A lista vai para o registro, pacote a pacote.
+
+3. **O README frase a frase, nos dois idiomas.** O `README.md` e o `README.pt-BR.md`, os READMEs dos nove pacotes
+   (`src/<Pacote>/README.md`) e o guia do Datadog. Cada frase que afirma um comportamento é conferida contra o pacote real num app
+   novo, e cada bloco de código é colado na ordem do leitor e compilado (D-247). As frases que a `0.8.0` toca são as primeiras
+   da lista: os nomes que saíram (79.3), o `IncludedPaths` e o `ExcludedPaths` (79.0), os contadores (79.1), o `db.query.text`
+   (79.2), os limites e o `MaxErrorMessageLength` de 1 a 300 (80.2, D-407), o script do schema (80.3), o `writeAllowed` (80.5),
+   o painel num app só de JWT e o Data Protection (80.6), as variáveis OTLP por sinal (80.10) e a frase do 503, que o README
+   diz que o painel mostra (80.0, D-406). O inglês e o português dizem a mesma coisa.
+
+4. **As telas, clicando tudo.** As sete telas do painel no host vivo e na demo construída, nos dois temas, a `1440x900` e a
+   `390x844`, com a sonda do `design-quality.md`. Além do núcleo fixo, que olha a tela, o inventário usa cada controle: cada
+   filtro, cada botão, cada link e cada estado vazio, de erro e de carregamento. Os estados novos da `0.8.0` estão na tabela do
+   bloco 2 do núcleo fixo, acima. A tradução de cada texto novo existe nos dois idiomas (D-406).
+
+5. **As superfícies de contrato fora da tela.** Cada rota REST do `contratos.md` responde no formato dito, com o `detail` da
+   80.4. Cada tool do MCP com o cliente oficial, nas três revisões do protocolo e nos dois TFMs (D-282). O stream SSE, com o
+   `Limits.MaxSseClients` da 80.2. O `schema.sql` e o script que o membro da 80.3 devolve. Os samples compilam e rodam.
+
+### Em que ordem ele entra nos passos
+
+1. **Depois de a Fase 80 fechar** (portão 1), com o pacote `0.8.0-audit.<N>` do `develop` desse momento. Antes disso, a
+   superfície ainda muda.
+2. **Antes do núcleo fixo** (portão 3). O inventário pode achar defeitos, e o núcleo fixo tem de ser refeito com o pacote do
+   corte final. Se o inventário não achar nada que mude código, o mesmo pacote serve aos dois.
+3. **O que ele achar,** a auditoria decide: corrigir no `develop` antes do corte, com a PR normal e a sua guarda (D-266), ou ir
+   para o `roadmap-valor.md`, com o motivo. Cada correção que mudar código refaz o núcleo fixo no pacote novo.
+4. **As matrizes do portão 2 saem do inventário.** O anexo continua como o registro do que cada PR mudou, e as matrizes
+   refeitas são o estado da `0.8.0`.
+5. **Depois do portão 4 verde,** os portões 5 a 11 e o passo 1. No passo 10, a coerência das docs (D-363) confere só o que mudou
+   na branch do release, porque o README já passou frase a frase.
+6. **O registro** é da auditoria, como na `0.6.0`. A Planejadora registra numa D o resumo, o que ficou para o roadmap e o que não
+   foi coberto.
 
 ## Os passos
 

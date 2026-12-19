@@ -19,11 +19,11 @@ ADR-0031. O que sobra são três pontos de parada já previstos, que a Executora
 | Tarefa | Classe | O que ainda pode parar, e quem decide |
 |---|---|---|
 | 80.0 | Mecânica | O `CS0433` apareceu e está decidido: `extern alias` no projeto de teste (D-404). O nome da constante passa pelo crivo da 78.0 na PR |
-| 80.1 | Mecânica | Nada. Usa a pasta da 80.0 |
+| 80.1 | Mecânica | Nada. Usa uma subpasta nova de `src/Shared/`, com só a API pública do núcleo (D-410) |
 | 80.2 | Mecânica | Os nomes finais passam pelo crivo na PR. O custo segue a D-396 |
 | 80.3 | Mecânica | Se o inicializador tiver passo que o script não tem, o teste de equivalência já é a saída prevista. O nome do método do script passa pelo crivo |
 | 80.4 | Mecânica | Nada. Usa o `Limits.MaxSseClients` da 80.2 |
-| 80.5 | Mecânica | Nada. Usa a pasta da 80.0 |
+| 80.5 | Mecânica | Nada. Usa uma subpasta nova de `src/Shared/`, com só a API pública do núcleo (D-410) |
 | 80.6 | Mecânica | Os nomes finais (o método, a classe de opções, a constante e a rota de troca) passam pelo crivo na PR. A duração padrão ficou decidida pela D-400 |
 | 80.7 | Mecânica | Nada |
 | 80.8 | Mecânica | Nada. Os números são constantes do painel (D-387) |
@@ -82,17 +82,26 @@ A folha decidiu (D-384):
 1. Cada satélite compara, na partida do host, o `AssemblyInformationalVersion` do núcleo (antes do `+`) com o dele, por
    igualdade ordinal.
 2. Se diferirem, avisa uma vez, com `LogLevel.Warning` e `EventId` fixo, com o texto do relatório da 78.3.
-3. Um arquivo ligado na pasta da 80.0, registrado dentro dos pontos de entrada que já existem: o painel, o MCP, os dois
+3. Um arquivo ligado numa subpasta nova de `src/Shared/`, ao lado da `Storage/` e da `Routing/` da 80.0 (por exemplo,
+   `src/Shared/Versioning/`), registrado dentro dos pontos de entrada que já existem: o painel, o MCP, os dois
    storages, o EF Core, o MediatR e o `AddNetApiFlowOtlpExport`.
 4. Ficam de fora o `AddNetApiFlowSource`, que só recebe o `TracerProviderBuilder`, e o `NetApiFlow.Testing`.
 5. O limite aceito: um `MissingMethodException` durante o registro estoura antes do aviso.
+6. **Só a API pública do núcleo** (D-410). Desde a 80.0, os storages não têm a concessão do núcleo, e o MCP, o EF Core, o
+   MediatR e o OpenTelemetry nunca tiveram. A versão do núcleo sai de um tipo público dele, e a do satélite, do assembly em que
+   o arquivo foi compilado.
+7. **O teste de host e o `CS0433`.** O tipo `internal` do arquivo existe em sete assemblies. Um projeto de teste que veja o de
+   dois deles, como o `NetApiFlow.Storage.Tests` com os dois storages, o nomeia pelo `extern alias` do D-404 (`pg::` e `sql::`).
+   O teste precisa de uma forma de dar as duas versões ao verificador, porque no build do repositório elas são sempre iguais.
 
-Sem linha pública. O teste da 77.0 cobre o `EventId`.
+Sem linha pública. O teste da 77.0 cobre o `EventId`: o arquivo é um só em `src/Shared/`, então a lista de pares do
+`LoggerMessageEventIdTests` ganha uma linha, e não sete, com o `EventId` e o `EventName` escritos como literais.
 
 Consumidores (D-400): o app do usuário, que passa a ver um aviso novo quando mistura versões dos pacotes; o README, na frase
 da instalação que diz que os pacotes do NetApiFlow se atualizam juntos (D-231), que passa a citar o aviso nos dois idiomas; e o
 `real-package`, em que o núcleo e os satélites têm a mesma versão e o aviso não aparece. A demo, o painel, o MCP e a API
-pública não mudam.
+pública não mudam. O `CHANGELOG.md` ganha a linha em `### Added`. O texto do aviso é um log em inglês, e não passa pelo
+`translations.ts`. O board da Miro não é afetado, a não ser que a PR mude a seção "Components" do `docs/architecture.md`.
 
 **Pronto quando:** um teste de host com versões diferentes vê o aviso uma vez, e com versões iguais não vê nada.
 
@@ -172,7 +181,8 @@ dois TFMs (D-282).
 
 A folha decidiu (D-383):
 
-1. Os dois portões, do painel e do MCP, passam a um arquivo ligado na pasta da 80.0, com dois ganchos: a recusa 404 do
+1. Os dois portões, do painel e do MCP, passam a um arquivo ligado numa subpasta nova de `src/Shared/` (por exemplo,
+   `src/Shared/AccessGate/`), com dois ganchos: a recusa 404 do
    `CannotTellTheEndpoint` e o `MarkCurrent` do MCP. A política de CSP do documento fica só no painel. Nada muda na ordem das
    verificações nem nos textos de recusa. Isso substitui a parte (1) da D-234, e a tabela única de testes continua.
 2. `NetApiFlowOptions.DashboardWritePolicy` (`string?`, padrão `null`), com a chave `NetApiFlow:DashboardWritePolicy`. Com um
@@ -189,6 +199,18 @@ Linhas: 2 no núcleo. Consumidores: o painel (o gate do front e o detector do `d
    de escrita nova numa versão futura não fica fora do papel só leitura sem ninguém ver. A troca do cookie da 80.6 é a exceção,
    dita no teste, porque é ela que autentica. O MCP fica fora, porque o protocolo usa `POST` também para ler e ele não
    tem ferramenta que escreva (folha da 78.2).
+5. **O que a forma da 80.0 pede ao arquivo ligado** (D-410). Hoje o `RequestOriginGuard` e o `SecurityHeaders` existem
+   duplicados em `Endpoints/` dos dois pacotes, e diferem só no namespace, no sujeito da mensagem e na política de CSP, que fica
+   no painel. O arquivo ligado tem um namespace só, e as duas cópias saem. Ele usa só a API pública do núcleo, porque o MCP não
+   tem a concessão (ADR-0030). O que o portão do painel usar de interno do núcleo fica no gancho do painel. Hoje nenhum projeto de
+   teste vê o interno dos dois pacotes, porque o MCP não dá concessão a ninguém e o painel só a dá ao `NetApiFlow.IntegrationTests`,
+   e por isso não há `CS0433`. Se aparecer, a saída é o `extern alias` do D-404.
+6. **Os consumidores que faltavam** (D-410). O MCP: as recusas e os textos continuam os mesmos, provados pelo
+   `McpAuthorizationMatrixTests`. A API pública: as duas linhas no `PublicAPI.Unshipped.txt` do núcleo. O `CHANGELOG.md`, em
+   `### Added`. O 403 leva `detail` no formato da 80.4, e a frase é contrato (D-406): se o painel a mostrar, ela entra no
+   `translations.ts` nos dois idiomas. Os samples não mudam, porque a opção nasce `null`. O board da Miro é afetado se a seção
+   "Components" do `docs/architecture.md` ganhar a política de escrita, o que é o esperado, porque ela descreve o acesso ao
+   painel. A Planejadora sincroniza depois do merge.
 
 **Pronto quando:** a tabela única de testes passa nos dois pacotes, um teste prova o 403 com a política de escrita e o
 `writeAllowed` falso, o teste das rotas de escrita passa, e a demo construída abre com o campo novo.

@@ -10,16 +10,9 @@ namespace NetApiFlow.Storage;
 
 internal sealed partial class PersistenceWriter : BackgroundService
 {
-    private const int Capacity = 1000;
     private const int FailuresInARowBeforeTheCircuitOpens = 3;
 
-    private readonly Channel<(FlowTrace Trace, IReadOnlyList<FlowSpan> Spans)> _channel =
-        Channel.CreateBounded<(FlowTrace, IReadOnlyList<FlowSpan>)>(new BoundedChannelOptions(Capacity)
-        {
-            FullMode = BoundedChannelFullMode.Wait,
-            SingleReader = true,
-            SingleWriter = false,
-        });
+    private readonly Channel<(FlowTrace Trace, IReadOnlyList<FlowSpan> Spans)> _channel;
 
     private readonly FlowRecorder _recorder;
     private readonly ITraceStore _store;
@@ -48,6 +41,13 @@ internal sealed partial class PersistenceWriter : BackgroundService
         _recorder = recorder;
         _store = store;
         _options = options;
+        _channel = Channel.CreateBounded<(FlowTrace, IReadOnlyList<FlowSpan>)>(
+            new BoundedChannelOptions(options.Value.Limits.PersistenceQueueCapacity)
+            {
+                FullMode = BoundedChannelFullMode.Wait,
+                SingleReader = true,
+                SingleWriter = false,
+            });
         _logger = logger;
         _retryInterval = (retryInterval ?? PersistenceRetryInterval.Default).Value;
         _clock = timeProvider ?? TimeProvider.System;

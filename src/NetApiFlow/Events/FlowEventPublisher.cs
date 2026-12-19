@@ -1,6 +1,7 @@
 using System.Threading.Channels;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using NetApiFlow.Domain;
 using NetApiFlow.Instrumentation;
 using NetApiFlow.Recording;
@@ -10,8 +11,6 @@ namespace NetApiFlow.Events;
 
 internal sealed partial class FlowEventPublisher : BackgroundService
 {
-    internal const int QueueCapacity = 5000;
-
     private static long _nextEventId;
 
     private readonly object _publishLock = new();
@@ -33,12 +32,14 @@ internal sealed partial class FlowEventPublisher : BackgroundService
         PersistenceWriter persistenceWriter,
         IEnumerable<IFlowEventListener> listeners,
         ILogger<FlowEventPublisher> logger,
-        FlowMetrics? metrics = null)
+        FlowMetrics? metrics = null,
+        IOptions<NetApiFlowOptions>? options = null)
     {
         _metrics = metrics ?? FlowMetrics.CreateWithoutFactory();
         _recorder = recorder;
         _persistenceWriter = persistenceWriter;
-        _queues = [.. listeners.Select(listener => new ListenerQueue(listener))];
+        var queueCapacity = (options?.Value ?? new NetApiFlowOptions()).Limits.EventQueueCapacity;
+        _queues = [.. listeners.Select(listener => new ListenerQueue(listener, queueCapacity))];
         _logger = logger;
 
         _onTraceStarted = trace => Publish(FlowEventType.TraceStarted, trace.TraceId, trace: trace);
@@ -127,9 +128,9 @@ internal sealed partial class FlowEventPublisher : BackgroundService
         base.Dispose();
     }
 
-    private sealed class ListenerQueue(IFlowEventListener listener)
+    private sealed class ListenerQueue(IFlowEventListener listener, int capacity)
     {
-        private readonly Channel<FlowEvent> _events = Channel.CreateBounded<FlowEvent>(new BoundedChannelOptions(QueueCapacity)
+        private readonly Channel<FlowEvent> _events = Channel.CreateBounded<FlowEvent>(new BoundedChannelOptions(capacity)
         {
             FullMode = BoundedChannelFullMode.Wait,
             SingleReader = true,

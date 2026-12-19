@@ -10,3 +10,19 @@ const NetApiFlow.TraceStoreSchemaMissingException.MessageForTheUser = "The trace
 const NetApiFlow.TraceStoreSchemaMissingException.ProblemType = "urn:netapiflow:problem:storage-schema-missing" -> string!
 NetApiFlow.TraceStoreSchemaMissingException
 NetApiFlow.TraceStoreSchemaMissingException.TraceStoreSchemaMissingException(System.Exception! inner) -> void
+NetApiFlow.LimitsOptions.EventQueueCapacity.get -> int
+NetApiFlow.LimitsOptions.EventQueueCapacity.set -> void
+NetApiFlow.LimitsOptions.MaxActiveTraces.get -> int
+NetApiFlow.LimitsOptions.MaxActiveTraces.set -> void
+NetApiFlow.LimitsOptions.MaxErrorMessageLength.get -> int
+NetApiFlow.LimitsOptions.MaxErrorMessageLength.set -> void
+NetApiFlow.LimitsOptions.MaxRecentlyCompletedTraces.get -> int
+NetApiFlow.LimitsOptions.MaxRecentlyCompletedTraces.set -> void
+NetApiFlow.LimitsOptions.MaxSseClients.get -> int
+NetApiFlow.LimitsOptions.MaxSseClients.set -> void
+NetApiFlow.LimitsOptions.PersistenceQueueCapacity.get -> int
+NetApiFlow.LimitsOptions.PersistenceQueueCapacity.set -> void
+NetApiFlow.LimitsOptions.SseClientQueueCapacity.get -> int
+NetApiFlow.LimitsOptions.SseClientQueueCapacity.set -> void
+NetApiFlow.LimitsOptions.SseReplayBufferCapacity.get -> int
+NetApiFlow.LimitsOptions.SseReplayBufferCapacity.set -> void

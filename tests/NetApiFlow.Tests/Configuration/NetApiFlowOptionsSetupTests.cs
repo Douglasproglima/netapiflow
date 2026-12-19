@@ -106,6 +106,14 @@ public class NetApiFlowOptionsSetupTests
             ["NetApiFlow:Limits:MaxLogEntriesPerSpan"] = "8",
             ["NetApiFlow:Limits:MaxTagsPerSpan"] = "9",
             ["NetApiFlow:Limits:MaxTagValueLength"] = "11",
+            ["NetApiFlow:Limits:MaxActiveTraces"] = "12",
+            ["NetApiFlow:Limits:MaxRecentlyCompletedTraces"] = "13",
+            ["NetApiFlow:Limits:PersistenceQueueCapacity"] = "14",
+            ["NetApiFlow:Limits:EventQueueCapacity"] = "15",
+            ["NetApiFlow:Limits:MaxErrorMessageLength"] = "16",
+            ["NetApiFlow:Limits:MaxSseClients"] = "17",
+            ["NetApiFlow:Limits:SseReplayBufferCapacity"] = "18",
+            ["NetApiFlow:Limits:SseClientQueueCapacity"] = "19",
             ["NetApiFlow:TailSampling:Enabled"] = "true",
             ["NetApiFlow:TailSampling:SuccessSampleRate"] = "0.25",
             ["NetApiFlow:LogCorrelation:Enabled"] = "true",
@@ -118,6 +126,14 @@ public class NetApiFlowOptionsSetupTests
         options.Limits.MaxLogEntriesPerSpan.ShouldBe(8);
         options.Limits.MaxTagsPerSpan.ShouldBe(9);
         options.Limits.MaxTagValueLength.ShouldBe(11);
+        options.Limits.MaxActiveTraces.ShouldBe(12);
+        options.Limits.MaxRecentlyCompletedTraces.ShouldBe(13);
+        options.Limits.PersistenceQueueCapacity.ShouldBe(14);
+        options.Limits.EventQueueCapacity.ShouldBe(15);
+        options.Limits.MaxErrorMessageLength.ShouldBe(16);
+        options.Limits.MaxSseClients.ShouldBe(17);
+        options.Limits.SseReplayBufferCapacity.ShouldBe(18);
+        options.Limits.SseClientQueueCapacity.ShouldBe(19);
         options.TailSampling.Enabled.ShouldBeTrue();
         options.TailSampling.SuccessSampleRate.ShouldBe(0.25);
         options.LogCorrelation.Enabled.ShouldBeTrue();

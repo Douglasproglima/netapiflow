@@ -34,13 +34,14 @@ internal sealed class FlowLogger(FlowRecorder recorder, IOptions<NetApiFlowOptio
             return;
         }
 
+        var maxMessageLength = options.Value.Limits.MaxErrorMessageLength;
         var entry = new LogEntry
         {
             Timestamp = DateTime.UtcNow,
             Level = logLevel.ToString(),
-            Message = ErrorMessageSanitizer.Sanitize(formatter(state, exception)) ?? string.Empty,
+            Message = ErrorMessageSanitizer.Sanitize(formatter(state, exception), maxMessageLength) ?? string.Empty,
             ExceptionType = exception?.GetType().FullName,
-            ExceptionMessage = ErrorMessageSanitizer.Sanitize(exception?.Message),
+            ExceptionMessage = ErrorMessageSanitizer.Sanitize(exception?.Message, maxMessageLength),
         };
 
         recorder.AddLogEntry(traceId, activity.SpanId.ToHexString(), entry);

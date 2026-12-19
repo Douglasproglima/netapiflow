@@ -361,7 +361,7 @@ public class DashboardSseTests
 
         try
         {
-            for (var i = 0; i < SseBroadcaster.MaxClients; i++)
+            for (var i = 0; i < new LimitsOptions().MaxSseClients; i++)
             {
                 var (response, reader) = await ConnectAsync(client);
                 response.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -390,7 +390,7 @@ public class DashboardSseTests
         using var subscription = broadcaster.TrySubscribe(lastEventId: null);
         subscription.ShouldNotBeNull();
 
-        for (var i = 0; i < SseBroadcaster.PerClientQueueCapacity * 3; i++)
+        for (var i = 0; i < new LimitsOptions().SseClientQueueCapacity * 3; i++)
         {
             await broadcaster.OnEventAsync(new FlowEvent
             {
@@ -401,7 +401,7 @@ public class DashboardSseTests
             }, CancellationToken.None);
         }
 
-        subscription.Reader.Count.ShouldBeLessThanOrEqualTo(SseBroadcaster.PerClientQueueCapacity);
+        subscription.Reader.Count.ShouldBeLessThanOrEqualTo(new LimitsOptions().SseClientQueueCapacity);
     }
 
     [Fact]

@@ -254,7 +254,7 @@ public class FlowRecorderReservationTests
 
     private void FillWithReservations()
     {
-        for (var index = 0; index < FlowRecorder.MaxActiveTraces; index++)
+        for (var index = 0; index < new LimitsOptions().MaxActiveTraces; index++)
         {
             _subject.TryReserveTrace($"trace-{index}", "GET", DateTime.UtcNow).ShouldBeTrue();
         }
