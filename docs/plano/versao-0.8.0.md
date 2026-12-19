@@ -118,3 +118,5 @@ Planejadora escreve os das Fases 78 a 80, a começar pela 78, e o `README.md` do
 arquivo dela existir. O da Fase 78 já existe (D-367).
 
 O dono pôs o item 91 (a 77.8) e o item 92 (a 77.9) na Fase 77, em 03/12/2026 (D-372).
+
+A Fase 77 fechou em 19/12/2026, com a auditoria e o pacote real `0.8.0-audit.4`, e a Fase 78 abriu (D-377).
