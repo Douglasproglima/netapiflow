@@ -26,7 +26,7 @@ ADR-0031. O que sobra são três pontos de parada já previstos, que a Executora
 | 80.6 | Mecânica | Os nomes finais (o método, a classe de opções, a constante e a rota de troca) passam pelo crivo na PR. A duração padrão ficou decidida pela D-400 |
 | 80.7 | Mecânica | Nada |
 | 80.8 | Mecânica | Nada. Os números são constantes do painel (D-387) |
-| 80.9 | Entregue | Falta o adendo de métricas, o item 6, que depende só da conta do trial |
+| 80.9 | Entregue | Nada. O adendo de métricas entrou na #674 (D-401) |
 | 80.10 | Mecânica | Nada. Só texto |
 | 80.11 | Mecânica | Nada. O merge espera o release (D-393) |
 
@@ -254,8 +254,8 @@ histórico e tail sampling), e a demo construída mostra a explicação numa tra
 
 ## Tarefa 80.9: o guia do Datadog (item 90)
 
-**Entregue** na #661 (`a94ceb4`) e aprovada na revisão da Planejadora no regime mínimo (D-397). Falta o adendo de métricas, o
-item 6.
+**Entregue** na #661 (`a94ceb4`), com o adendo de métricas, o item 6, na #674 (`c2e8b7e`). As duas foram aprovadas na revisão
+da Planejadora no regime mínimo (D-397, D-401).
 
 Um guia do NetApiFlow com o Datadog via OTLP, testado de ponta a ponta, que mostra o `db.query.text` da 79.2 (D-369).
 **A conta já existe, e a tarefa roda fora da ordem da fase** (D-390). O dono criou o trial de 14 dias em 19/12/2026, e ele
