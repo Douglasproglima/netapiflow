@@ -1061,6 +1061,14 @@ builder.Services.AddNetApiFlowOtlpExport(options =>
 });
 ```
 
+> **The per-signal variables do not work with `AddNetApiFlowOtlpExport`.** Datadog and other backends tell you to
+> set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` and its siblings, such as `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` and
+> `OTEL_EXPORTER_OTLP_TRACES_HEADERS`. The export ignores them. The app starts, raises no error and sends
+> nothing. The reason is that `AddNetApiFlowOtlpExport` uses `AddOtlpExporter`, and the exporter reads the
+> per-signal variables only with `UseOtlpExporter`. Set the general variables instead:
+> `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_PROTOCOL` and `OTEL_EXPORTER_OTLP_HEADERS`. You can also set
+> the same values in `ConfigureOtlpExporter`, as above.
+
 > **`IncludeHttpClientSource` exports the outbound call from the runtime's own `Activity`, not from
 > the one NetApiFlow sanitizes.** Enabling it also observes the native `"System.Net.Http"`
 > `ActivitySource`, mirroring `NetApiFlowOptions.ExternalSources` so the exported trace has the same
