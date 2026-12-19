@@ -715,22 +715,24 @@ builder.Services.AddSingleton<IFlowTenantResolver, HeaderTenantResolver>();
 
 `GET /flow/api/traces?tenant=acme` lista só os traces desse tenant.
 
-### Limites fixos
+### Limites
 
-Além dos limites do bloco de configuração, o NetApiFlow tem limites que nenhuma opção muda nesta
-versão. São os valores do código hoje, e uma versão futura pode transformar alguns deles em opção:
+Todo limite tem um valor padrão, e cada um dos abaixo pode ser mudado em `NetApiFlow:Limits` na configuração ou por
+`options.Limits`. Um valor fora do intervalo derruba o app na partida, com uma mensagem que diz o
+limite e o intervalo. O tamanho das filas é lido uma vez, quando a fila é criada, então a mudança vale na próxima partida.
 
-| Limite | Valor |
-|---|---|
-| Traces em andamento ao mesmo tempo | 500 |
-| Traces concluídos guardados para o `Flow.GetRecentTrace` | 500 |
-| Traces esperando para serem persistidos | 1000 |
-| Eventos esperando para serem publicados no dashboard | 5000 |
-| Clientes do dashboard conectados ao stream ao vivo | 50 |
-| Eventos guardados para reenviar a um cliente que reconecta | 1000 |
-| Eventos na fila de cada cliente conectado | 5000 |
-| Mensagem de erro, em caracteres | 300 |
-| URL de saída, em caracteres | 300 |
+| Limite | Opção | Padrão |
+|---|---|---|
+| Traces em andamento ao mesmo tempo | `Limits.MaxActiveTraces` | 500 |
+| Traces concluídos guardados para o `Flow.GetRecentTrace` | `Limits.MaxRecentlyCompletedTraces` | 500 |
+| Traces esperando para serem persistidos | `Limits.PersistenceQueueCapacity` | 1000 |
+| Eventos esperando para serem publicados no dashboard | `Limits.EventQueueCapacity` | 5000 |
+| Mensagem de erro, em caracteres (de 1 a 300) | `Limits.MaxErrorMessageLength` | 300 |
+| Clientes do dashboard conectados ao stream ao vivo | `Limits.MaxSseClients` | 50 |
+| Eventos guardados para reenviar a um cliente que reconecta | `Limits.SseReplayBufferCapacity` | 1000 |
+| Eventos na fila de cada cliente conectado | `Limits.SseClientQueueCapacity` | 5000 |
+
+O tamanho de uma URL de saída, 300 caracteres, não tem opção.
 
 ### Métricas
 
@@ -741,15 +743,15 @@ ler os contadores com OpenTelemetry, acrescente o meter pelo nome: `metrics.AddM
 
 | Contador | Conta |
 |---|---|
-| `netapiflow.traces.dropped` | Traces não rastreados porque já havia 500 em andamento |
+| `netapiflow.traces.dropped` | Traces não rastreados porque já havia `Limits.MaxActiveTraces` em andamento |
 | `netapiflow.spans.dropped` | Etapas descartadas porque a trace chegou a `Limits.MaxSpansPerTrace` |
 | `netapiflow.logs.dropped` | Entradas de log descartadas porque a etapa chegou a `Limits.MaxLogEntriesPerSpan` |
 | `netapiflow.tags.dropped` | Tags descartadas porque a etapa chegou a `Limits.MaxTagsPerSpan` |
 | `netapiflow.traces.sampled_out` | Traces que o tail sampling escolheu não gravar |
-| `netapiflow.events.dropped` | Eventos que um listener perdeu porque a fila de 5000 dele estava cheia |
-| `netapiflow.persistence.dropped` | Traces descartadas porque a fila de 1000 esperando gravação estava cheia |
+| `netapiflow.events.dropped` | Eventos que um listener perdeu porque a fila de `Limits.EventQueueCapacity` dele estava cheia |
+| `netapiflow.persistence.dropped` | Traces descartadas porque a fila de `Limits.PersistenceQueueCapacity` esperando gravação estava cheia |
 | `netapiflow.persistence.failures` | Traces que falharam ao gravar e, só na 0.8.0, as que o `netapiflow.persistence.dropped` também conta |
-| `netapiflow.sse.clients.refused` | Clientes do stream do painel recusados com 503 porque já havia 50 conectados |
+| `netapiflow.sse.clients.refused` | Clientes do stream do painel recusados com 503 porque já havia `Limits.MaxSseClients` conectados |
 | `netapiflow.sse.events.dropped` | Eventos tirados da fila de um cliente do stream do painel que ficou para trás |
 
 Na 0.9.0, o `netapiflow.persistence.failures` conta só as traces que falharam ao gravar. Se você alerta sobre a
