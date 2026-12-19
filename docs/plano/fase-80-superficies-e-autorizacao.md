@@ -215,11 +215,17 @@ histórico e tail sampling), e a demo construída mostra a explicação numa tra
 ## Tarefa 80.9: o guia do Datadog (item 90)
 
 Um guia do NetApiFlow com o Datadog via OTLP, testado de ponta a ponta, que mostra o `db.query.text` da 79.2 (D-369).
-**Depende de uma conta do Datadog, que o dono cria pelo trial de 14 dias, sem cartão** (D-389). Para os 14 dias não correrem
-à toa, a conta só nasce quando a tarefa estiver pronta para rodar, no fim da fase: o guia escrito, o app de exemplo
-preparado e o roteiro de cada passo pronto. **Nesse ponto, a Executora avisa o dono pela auditoria,** e só então ele cria a
-conta. O guia não leva chave de API, e-mail nem nome da conta, nem no texto nem nos prints. O resto da fase não espera por
-esta tarefa.
+**A conta já existe, e a tarefa roda fora da ordem da fase** (D-390). O dono criou o trial de 14 dias em 19/12/2026, e ele
+acaba por volta de 02/01/2027. A tarefa depende só do `db.query.text` da 79.2, então ela roda logo depois do merge da 79.2,
+antes da 79.3 e antes de a Fase 80 abrir. O resto da Fase 80 segue a ordem de baixo.
+
+1. O app do guia usa um pacote construído a partir do `develop` com a 79.2, com `-p:Version=0.8.0-verify.<n>` e o
+   `nuget.config` de `tests/manual-verification/` (D-153). Nunca o número real da `0.8.0`.
+2. O guia mostra traces. Se ele quiser mostrar as métricas, isso espera a 79.1, que troca o `Meter` de lugar.
+3. O guia não leva chave de API, e-mail nem nome da conta, nem no texto nem nos prints.
+4. Se o guia não fechar dentro do trial, a PR diz o que ficou sem prova numa conta real, e o dono decide se cria outra conta.
+5. Antes do release, a auditoria confere que nada das Fases 79 e 80 mudou o que o guia mostra. A única tarefa que toca o
+   exportador é a 80.1, e ela só acrescenta um aviso de log.
 
 **Pronto quando:** o guia está em `docs/`, cada passo foi seguido numa conta real, e um print mostra o trace com os atributos.
 
@@ -242,7 +248,7 @@ esta tarefa.
 ## Versionamento e fluxo
 
 - `0.8.0`. Uma PR por tarefa, a partir do `develop`. A 80.0 vem primeiro, porque cria a pasta que a 80.1 e a 80.5 usam. A 80.5
-  vem antes da 80.6. As outras não dependem entre si, e a 80.9 espera a conta do Datadog.
+  vem antes da 80.6. As outras não dependem entre si. A 80.9 roda antes, logo depois da 79.2 (D-390).
 - A Executora abre a PR e para. O merge é da auditoria (D-198).
 - O fechamento da fase é da auditoria, com o pacote real e o inventário do D-318.
 
