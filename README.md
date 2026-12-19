@@ -718,14 +718,12 @@ names the limit. The queue sizes are read once, when the queue is created, so a 
 | Completed traces kept for `Flow.GetRecentTrace` | `Limits.MaxRecentlyCompletedTraces` | 500 |
 | Traces waiting to be persisted | `Limits.PersistenceQueueCapacity` | 1000 |
 | Events waiting to be published to the dashboard | `Limits.EventQueueCapacity` | 5000 |
-| Error message, in characters (from 1 to 16384) | `Limits.MaxErrorMessageLength` | 300 |
+| Error message, in characters (from 1 to 300) | `Limits.MaxErrorMessageLength` | 300 |
 | Dashboard clients connected to the live stream | `Limits.MaxSseClients` | 50 |
 | Events kept to replay to a client that reconnects | `Limits.SseReplayBufferCapacity` | 1000 |
 | Events queued for each connected client | `Limits.SseClientQueueCapacity` | 5000 |
 
-The length of an outbound URL, 300 characters, has no option. A step that records an exception keeps at most 300
-characters of its message on the `Activity` tag, which other exporters read too, so `Limits.MaxErrorMessageLength`
-above 300 does not lengthen the message of a step. It lengthens the other error and log messages NetApiFlow records.
+The length of an outbound URL, 300 characters, has no option.
 
 ### Metrics
 

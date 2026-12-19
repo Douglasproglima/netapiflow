@@ -5,6 +5,7 @@ namespace NetApiFlow.Sanitization;
 internal static partial class ErrorMessageSanitizer
 {
     internal const int DefaultLength = 300;
+    internal const int LongestConfigurableLength = DefaultLength;
     internal const int LongestAllowedLength = 16_384;
     private const string RedactedValue = "[redacted]";
     private const string RedactedJwt = "[redacted-jwt]";

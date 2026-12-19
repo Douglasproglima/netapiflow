@@ -33,7 +33,7 @@ public sealed class LimitsOptions
     public int EventQueueCapacity { get; set; } = 5000;
 
     /// <summary>Maximum length of an error or log message, after redaction. A longer message is truncated.
-    /// Must be between 1 and 16384. Default: 300.</summary>
+    /// Must be between 1 and 300, so the option only shortens. Default: 300.</summary>
     public int MaxErrorMessageLength { get; set; } = 300;
 
     /// <summary>Maximum number of dashboard stream clients connected at the same time. The next one is refused with 503.

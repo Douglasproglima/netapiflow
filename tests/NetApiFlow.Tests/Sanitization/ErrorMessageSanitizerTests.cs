@@ -272,8 +272,8 @@ public class ErrorMessageSanitizerTests
     {
         var message = new string('a', 1000);
 
-        ErrorMessageSanitizer.Sanitize(message, 1000).ShouldBe(message);
-        ErrorMessageSanitizer.Sanitize(message, 700)!.Length.ShouldBe(700);
+        ErrorMessageSanitizer.Sanitize(message, 100)!.Length.ShouldBe(100);
+        ErrorMessageSanitizer.Sanitize(message, 300)!.Length.ShouldBe(300);
         ErrorMessageSanitizer.Sanitize(message)!.Length.ShouldBe(300);
     }
 

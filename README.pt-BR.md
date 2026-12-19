@@ -727,14 +727,12 @@ limite é. O tamanho das filas é lido uma vez, quando a fila é criada, então 
 | Traces concluídos guardados para o `Flow.GetRecentTrace` | `Limits.MaxRecentlyCompletedTraces` | 500 |
 | Traces esperando para serem persistidos | `Limits.PersistenceQueueCapacity` | 1000 |
 | Eventos esperando para serem publicados no dashboard | `Limits.EventQueueCapacity` | 5000 |
-| Mensagem de erro, em caracteres (de 1 a 16384) | `Limits.MaxErrorMessageLength` | 300 |
+| Mensagem de erro, em caracteres (de 1 a 300) | `Limits.MaxErrorMessageLength` | 300 |
 | Clientes do dashboard conectados ao stream ao vivo | `Limits.MaxSseClients` | 50 |
 | Eventos guardados para reenviar a um cliente que reconecta | `Limits.SseReplayBufferCapacity` | 1000 |
 | Eventos na fila de cada cliente conectado | `Limits.SseClientQueueCapacity` | 5000 |
 
-O tamanho de uma URL de saída, 300 caracteres, não tem opção. Um passo que registra uma exceção guarda no máximo 300
-caracteres da mensagem na tag da `Activity`, que outros exportadores também leem, então um `Limits.MaxErrorMessageLength`
-acima de 300 não alonga a mensagem de um passo. Ele alonga as demais mensagens de erro e de log que o NetApiFlow registra.
+O tamanho de uma URL de saída, 300 caracteres, não tem opção.
 
 ### Métricas
 

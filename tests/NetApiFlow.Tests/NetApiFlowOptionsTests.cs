@@ -192,7 +192,7 @@ public class NetApiFlowOptionsTests
     [InlineData("EventQueueCapacity", "-1")]
     [InlineData("MaxErrorMessageLength", "0")]
     [InlineData("MaxErrorMessageLength", "-1")]
-    [InlineData("MaxErrorMessageLength", "16385")]
+    [InlineData("MaxErrorMessageLength", "301")]
     [InlineData("MaxSseClients", "0")]
     [InlineData("MaxSseClients", "-1")]
     [InlineData("SseReplayBufferCapacity", "0")]
@@ -215,10 +215,10 @@ public class NetApiFlowOptionsTests
     {
         var options = BuildOptions(new Dictionary<string, string?>
         {
-            ["NetApiFlow:Limits:MaxErrorMessageLength"] = "16384",
+            ["NetApiFlow:Limits:MaxErrorMessageLength"] = "300",
         });
 
-        options.Value.Limits.MaxErrorMessageLength.ShouldBe(16384);
+        options.Value.Limits.MaxErrorMessageLength.ShouldBe(300);
     }
 
     [Theory]

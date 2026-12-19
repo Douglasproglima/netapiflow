@@ -97,10 +97,10 @@ internal sealed class NetApiFlowOptionsValidator : IValidateOptions<NetApiFlowOp
                 $"NetApiFlow: Limits.SseClientQueueCapacity must be greater than zero (was {options.Limits.SseClientQueueCapacity}).");
         }
 
-        if (options.Limits.MaxErrorMessageLength is <= 0 or > ErrorMessageSanitizer.LongestAllowedLength)
+        if (options.Limits.MaxErrorMessageLength is <= 0 or > ErrorMessageSanitizer.LongestConfigurableLength)
         {
             return ValidateOptionsResult.Fail(
-                $"NetApiFlow: Limits.MaxErrorMessageLength must be between 1 and {ErrorMessageSanitizer.LongestAllowedLength} (was {options.Limits.MaxErrorMessageLength}).");
+                $"NetApiFlow: Limits.MaxErrorMessageLength must be between 1 and {ErrorMessageSanitizer.LongestConfigurableLength} (was {options.Limits.MaxErrorMessageLength}).");
         }
 
         if (string.IsNullOrEmpty(options.OpenApiDocumentPath) || !options.OpenApiDocumentPath.StartsWith('/'))
