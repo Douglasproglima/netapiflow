@@ -6,7 +6,8 @@ linha está nas D-381 a D-387, no ADR-0030 e no ADR-0031.
 
 O escopo vem do `versao-0.8.0.md`, com um ajuste da Fase 78: o item 58 saiu da `0.8.0` (ADR-0030), e os contadores do 34
 foram para a Fase 79. Ficam o 57, o 59, o 34, o 36, o 76, o 37, o 38, o 31, o 41, o 23, o 88 e o 89. Por último, o guia do
-Datadog (90). Depois, a D-392 acrescentou o aviso do item 97 no README (Tarefa 80.10).
+Datadog (90). Depois, a D-392 acrescentou o aviso do item 97 no README (Tarefa 80.10), e a D-393, os prints do Datadog no site
+(Tarefa 80.11).
 
 ## Três coisas que valem para a fase inteira
 
@@ -253,6 +254,53 @@ num app novo e compilado (D-247). O guia do Datadog continua igual.
 
 **Pronto quando:** os dois READMEs têm o aviso, com as duas fontes citadas na PR.
 
+## Tarefa 80.11: os prints do Datadog no site (pedido do dono)
+
+O dono pediu, em 19/12/2026, que os prints do guia do Datadog também fossem para o site. O trabalho é no repositório
+`netapiflow-site`, como a Fase 76 (D-338), e segue o padrão de branch e de commit dele. A Executora empurra a branch, abre
+a PR e para. O merge é da auditoria (D-198).
+
+O que a Planejadora leu do site em 19/12/2026, na `main` (`3127a7e`): duas páginas estáticas, `index.html` em português e
+`en/index.html` em inglês, com o mesmo conteúdo, um `assets/site.css` e o workflow do quick start da Fase 76. A seção "O resto
+do pacote" ("The rest of the package" em inglês) tem um cartão OTLP que cita Jaeger, Tempo, Aspire Dashboard e Honeycomb.
+
+**A decisão: uma seção nova nas duas páginas que já existem, e não uma página nova.** É uma integração só. Uma página de
+integrações com um item é estrutura para o que ainda não existe, e pediria navegação nova nos dois idiomas. Se uma segunda
+integração ganhar prints, aí se decide a página.
+
+1. **Onde.** Uma seção logo depois de "O resto do pacote", nas duas páginas, com um título que diga o que se vê (por exemplo,
+   "O trace no Datadog"). Uma frase curta diz que o NetApiFlow manda os traces ao Datadog por OTLP, sem Agent e sem Collector,
+   como o guia mostra. O cartão OTLP passa a citar o Datadog junto dos outros backends.
+2. **As imagens.** Os quatro prints de `docs/images/datadog/` do repositório principal (`a94ceb4`), copiados sem mudar nenhum
+   byte para uma pasta `assets/datadog/` do site, sem tirar prints novos. A PR mostra o hash de cada um nos dois lados. Cada
+   imagem leva `loading="lazy"`, `width` e `height`, e uma legenda curta que diz o que ela mostra, tirada do texto do guia: a
+   lista de spans, o flame chart, o texto do SQL no `db.query.text` e a busca pelo `netapiflow.trace_id`.
+3. **Antes de copiar, a Executora olha cada print de novo,** com a regra da 80.9: nenhuma chave de API, e-mail, nome de conta
+   ou de organização. Se aparecer algum, ela para e relata, e não edita a imagem.
+4. **Os idiomas.** As duas páginas ganham a seção, cada uma no seu idioma, com o `alt` e a legenda traduzidos. Os prints são da
+   tela do Datadog, em inglês, nas duas. O guia só existe em inglês. A página em português diz isso no link ("o guia, em
+   inglês"), e não se traduz o guia nesta tarefa.
+5. **Sem passo a passo no site.** O site mostra o resultado e aponta para o guia, que é a fonte dos passos. Copiar as variáveis
+   e o código para o site criaria uma segunda cópia que diverge sem ninguém ver. Sem bloco de código, o workflow do quick
+   start não muda.
+6. **Só traces.** A seção não fala de métricas do NetApiFlow. O adendo de métricas do guia só vem depois da 79.1, e o site não
+   promete o que o guia ainda não mostra. O `compute_stats` do guia, que liga as métricas de trace do próprio Datadog, também
+   fica de fora.
+7. **A marca.** O nome Datadog aparece no texto e nos prints, que mostram o uso real. O logotipo do Datadog não entra no site.
+8. **O texto** segue o `writing-style.md`, nos dois idiomas.
+
+**O momento.** A PR abre depois da 79.1, quando a auditoria a puser na fila, e **fica aberta até o release da `0.8.0`**. O merge
+é no dia da publicação, junto da atualização do site para a `0.8.0`, como o passo 18 do `release-0.7.0.md` fez com a `0.7.0`.
+Há dois motivos. O guia pede o NetApiFlow `0.8.0`, e o `db.query.text` do terceiro print não existe na `0.7.x` publicada: o site
+no ar antes do release mostraria um atributo que quem instala hoje não recebe. E o link para o guia aponta para a `main`
+(`blob/main/docs/guides/datadog.md`), onde o guia só chega com o release.
+
+Consumidores: só o site. Nenhuma linha pública, nenhum código do repositório principal, e a demo do site não muda.
+
+**Pronto quando:** as duas páginas têm a seção com os quatro prints, legenda e `alt` no idioma da página; os hashes batem com os
+de `docs/images/datadog/`; o link para o guia responde depois do release; e um print de cada página, nos dois temas e em
+390 px, está na PR.
+
 ## Fora de escopo
 
 - O item 58, que saiu da `0.8.0` (ADR-0030).
@@ -273,7 +321,7 @@ num app novo e compilado (D-247). O guia do Datadog continua igual.
 
 - `0.8.0`. Uma PR por tarefa, a partir do `develop`. A 80.0 vem primeiro, porque cria a pasta que a 80.1 e a 80.5 usam. A 80.5
   vem antes da 80.6. As outras não dependem entre si. A 80.9 roda antes, logo depois da 79.2 (D-390). A 80.10 é só
-  texto e não depende de nenhuma.
+  texto e não depende de nenhuma. A 80.11 abre depois da 79.1 e é mergeada no dia do release (D-393).
 - A Executora abre a PR e para. O merge é da auditoria (D-198).
 - O fechamento da fase é da auditoria, com o pacote real e o inventário do D-318.
 
