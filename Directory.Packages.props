@@ -89,7 +89,7 @@
 
 
     <!-- SourceLink (every src/ package) -->
-    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.405" />
+    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.101" />
 
     <!-- tests/NetApiFlow.Benchmarks -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
