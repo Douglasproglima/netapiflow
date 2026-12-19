@@ -14,6 +14,9 @@ namespace NetApiFlow.EntityFrameworkCore;
 /// </summary>
 public sealed partial class FlowDbCommandInterceptor(IOptions<NetApiFlowOptions> options) : DbCommandInterceptor
 {
+    private const string CapturedStatementTag = "sql";
+    private const string QueryTextTag = "db.query.text";
+
     private readonly IOptions<NetApiFlowOptions> _options = options ?? throw new ArgumentNullException(nameof(options));
     private readonly ConcurrentDictionary<Guid, FlowStep> _steps = new();
 
@@ -141,7 +144,8 @@ public sealed partial class FlowDbCommandInterceptor(IOptions<NetApiFlowOptions>
         var step = Flow.Step("EntityFrameworkCore", DescribeCommand(command.CommandText), ComponentType.Database);
         if (_options.Value.CaptureSqlText)
         {
-            step.Tag("sql", command.CommandText);
+            step.Tag(CapturedStatementTag, command.CommandText);
+            step.Tag(QueryTextTag, command.CommandText);
         }
 
         _steps[eventData.CommandId] = step;

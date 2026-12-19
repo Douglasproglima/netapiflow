@@ -148,7 +148,7 @@ internal sealed partial class SqlClientCommandListener
 
         if (_options.Value.CaptureSqlText)
         {
-            step.Tag("sql", command.CommandText);
+            SqlTagNames.TagWithTheStatement(step, command.CommandText);
         }
 
         _pendingSteps[operationId] = new PendingCommand(step, FlowTraceResolver.ForCurrentActivity());

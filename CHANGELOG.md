@@ -10,6 +10,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `NetApiFlow`: `NetApiFlowOptions.IncludedPaths` and `NetApiFlowOptions.ExcludedPaths`, read-only lists of the route patterns that `IncludePaths(...)` and `ExcludePaths(...)` add. They return the same lists that `IncludePatterns` and `ExcludePatterns` return, and they use the word of the method and of the `NetApiFlow:IncludePaths` and `NetApiFlow:ExcludePaths` configuration keys. No configuration key changes.
+- `NetApiFlow`, `NetApiFlow.EntityFrameworkCore`: with `CaptureSqlText` on, the SQL step that NetApiFlow opens for an EF Core or a `Microsoft.Data.SqlClient` command now also carries the command text under `db.query.text`, the attribute of the OpenTelemetry semantic conventions, with the same value as `sql`. The OTLP export sends both. The span that the dashboard, the REST API, the SSE stream, the MCP and the storages show still has the single tag `sql`, with no copy of `db.query.text`. Nothing changes when `CaptureSqlText` is off.
 
 ### Changed
 
@@ -20,6 +21,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Deprecated
 
 - `NetApiFlow`: `NetApiFlowOptions.IncludePatterns` and `NetApiFlowOptions.ExcludePatterns` are obsolete. Use `IncludedPaths` and `ExcludedPaths`. The old properties still return the same lists, and they are removed in 0.9.0.
+- `NetApiFlow`, `NetApiFlow.EntityFrameworkCore`: the `sql` attribute of the OTLP export is deprecated. Use `db.query.text`. The export sends both in 0.8.0 and stops sending `sql` in 0.9.0. The `sql` tag that the dashboard, the REST API and the MCP show does not change.
 
 ### Fixed
 
