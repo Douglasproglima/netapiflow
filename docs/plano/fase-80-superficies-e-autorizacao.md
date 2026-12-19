@@ -150,7 +150,9 @@ prova:
 2. O token vai no cabeçalho `Authorization` de um `POST` à rota de troca, passa pelo `RequestOriginGuard` e é validado pelo
    `JwtBearer` do app. Nunca é guardado.
 3. O cookie é `HttpOnly`, `Secure`, `SameSite=Strict`, no caminho do painel, e expira no menor entre a duração configurada e o
-   `exp` do JWT, sem renovação.
+   `exp` do JWT, sem renovação. O `Secure` é sempre ligado (`CookieSecurePolicy.Always`), e não `SameAsRequest`: atrás de um
+   proxy que termina o TLS, sem `ForwardedHeaders`, o app vê HTTP, e o `SameAsRequest` emitiria o cookie sem `Secure`. O
+   caminho do cookie inclui o `PathBase`.
 4. **O cookie só autentica as rotas do painel.** Um teste de host prova que o cookie mandado a uma rota da API do app que pede
    autorização recebe 401, e que o esquema do app continua sendo o JWT. Outro prova o caminho contrário: a política do painel
    aceita o esquema do cookie de forma explícita.
@@ -168,8 +170,10 @@ Consumidores: o painel (a tela de colar o token, com o detector), o README nos d
 
 No fim desta tarefa, a matriz de autorização é refeita, com o 41, o 31 e o 23.
 
-**Pronto quando:** os testes de CSRF, de expiração, de troca de instância e de isolamento do cookie passam, um app só de JWT
-abre o painel num navegador em `Production`, e a matriz de autorização nova está na PR.
+**Pronto quando:** os testes de CSRF, de expiração, de troca de instância e de isolamento do cookie passam, um teste prova o
+`Secure` com o app vendo HTTP atrás de um proxy e o caminho do cookie com `PathBase`, as duas linhas entram na matriz de
+`PathBase` e proxy do D-318, um app só de JWT abre o painel num navegador em `Production`, e a matriz de autorização nova
+está na PR.
 
 ## Tarefa 80.7: a contagem de canceladas (item 88)
 

@@ -73,7 +73,10 @@ o app exporta, e por isso são contrato (`contratos-e-consumidores.md`).
 
 **Pronto quando:** dois hosts no mesmo processo têm medições separadas (um teste com dois `IMeterFactory` prova), os três
 contadores novos contam o estouro de cada limite num teste, o `persistence.failures` conta as duas coisas como hoje, e o
-README lista as métricas novas.
+README lista as métricas novas. E um teste prova o caminho do app do usuário: um `MeterListener` que assina o `Meter` pelo
+nome `NetApiFlow` continua vendo os sete contadores de hoje e os três novos depois da troca para o `IMeterFactory`. É o
+caminho de quem usa o `AddMeter("NetApiFlow")` do OpenTelemetry, e o `NetApiFlow.OpenTelemetry` só cuida de traces, então
+nenhum teste da casa o prova hoje. A sonda da 78.0 mostrou que funciona, e o teste a fixa.
 
 ## Tarefa 79.2: o item 42, o `db.query.text`
 
@@ -127,6 +130,8 @@ O que a remoção toca:
   pasta. O app que fixa de propósito uma versão publicada antiga, como linha de base, mantém os nomes antigos. O que compila
   contra o build atual passa ao nome novo. A tarefa diz qual dos dois casos vale para cada app.
 - Os samples, que hoje não usam os nomes antigos. A tarefa confere de novo.
+- O site, no repositório `netapiflow-site`. A tarefa procura citações do `UseNetApiFlowDashboard`, do `UseNetApiFlowMcp` e da
+  classe `NetApiFlow`. Se houver, a mudança vai no repositório do site depois do release, como nas outras versões.
 
 Todos esses arquivos entram na seção "Consumidores do contrato" da PR.
 
