@@ -2,7 +2,7 @@
 
 **Estado (19/12/2026):** **aberta** (D-405), com a Fase 79 fechada, para os acréscimos nascerem já com os nomes novos. A
 primeira é a 80.0, e a tabela abaixo diz o que pode parar. A 80.0 (#682, `116d942`) e a 80.10 (#680, `0d4f656`) entraram e
-passaram na revisão da Planejadora no regime mínimo (D-408). A 80.2 (#684, `b783d9f`) também (D-411). Cada tarefa abaixo sai de uma linha da folha da API da `0.8.0` (`contratos.md`, seção 4), e a decisão por trás de cada
+passaram na revisão da Planejadora no regime mínimo (D-408). A 80.2 (#684, `b783d9f`) também (D-411), e a 80.8 (#686, `4f3f8c8`) também (D-413). Cada tarefa abaixo sai de uma linha da folha da API da `0.8.0` (`contratos.md`, seção 4), e a decisão por trás de cada
 linha está nas D-381 a D-387, no ADR-0030 e no ADR-0031.
 
 O escopo vem do `versao-0.8.0.md`, com um ajuste da Fase 78: o item 58 saiu da `0.8.0` (ADR-0030), e os contadores do 34
