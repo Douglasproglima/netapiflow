@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-19
+
+### Changed
+
+- `NetApiFlow.Mcp`: on `net8.0` the package now declares `System.Text.Json` 10.0.16 as a dependency. `ModelContextProtocol.AspNetCore` 2.3.1 brings `System.Text.Json` 10.0.13 into a `net8.0` app, and that version has two high severity advisories, [GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg) and [GHSA-mr7c-36pq-2g89](https://github.com/advisories/GHSA-mr7c-36pq-2g89), fixed in 10.0.16. An app that audits its transitive dependencies (`NuGetAuditMode` set to `all`) got the `NU1903` warning for it after installing the package, and an error when the build treats warnings as errors. The floor of `ModelContextProtocol.AspNetCore` does not change. On `net10.0` nothing changes, because `System.Text.Json` comes with the framework and the package brings no copy of it.
+
 ## [0.7.0] - 2026-12-03
 
 ### Changed
