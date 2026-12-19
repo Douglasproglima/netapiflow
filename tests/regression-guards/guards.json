@@ -3104,5 +3104,27 @@
       "test": "App when the trace storage has no tables shows an alert with the sentence of the 503 in both languages, and takes it away once the storage answers"
     },
     "job": "build-test"
+  },
+  {
+    "id": "80-7-cancelled-not-successful-card",
+    "defect": "The Successful card counted every cancelled trace as successful, because it computed the total minus the errors and the Cancelled status is not an error",
+    "fixedIn": "#690",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/metric-cards/metric-cards.component.spec.ts",
+      "test": "MetricCardsComponent the successful card and the cancelled traces does not count a cancelled trace as successful"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "80-7-cancelled-count-in-trace-stats",
+    "defect": "The trace statistics did not count the cancelled traces, so nothing downstream could tell them from the successful ones",
+    "fixedIn": "#690",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.InMemoryTraceStoreTests.GetTraceStatsAsync_CountsCancelledTracesApartFromTheErrors"
+    },
+    "job": "build-test"
   }
 ]
