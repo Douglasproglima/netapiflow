@@ -64,15 +64,16 @@ $env:OTEL_EXPORTER_OTLP_HEADERS = "dd-api-key=$($env:DD_API_KEY),compute_stats=t
 - `compute_stats=true` asks Datadog to compute the APM trace metrics (hits, errors, latency). Without it,
   traces sent straight to the intake have no trace metrics.
 
-Use these general variables. Do not use the `OTEL_EXPORTER_OTLP_TRACES_*` variables that some Datadog pages
-show. The OpenTelemetry .NET exporter 1.20.1 does not read them: an app that sets only those sends
-nothing, and says nothing.
+Use these general variables. Some Datadog pages show `OTEL_EXPORTER_OTLP_TRACES_*` variables instead. In the
+app of this guide, which registers the export with `AddNetApiFlowOtlpExport`, setting only those made the app
+send nothing, and say nothing. That was measured with the OpenTelemetry .NET exporter 1.20.1. The guide does
+not claim more than that.
 
 ## 3. Run the app and make a request
 
 ```bash
 dotnet run
-curl http://localhost:5000/api/orders/1
+curl <the URL that dotnet run prints>/api/orders/1
 ```
 
 The exporter sends in batches, about every 5 seconds. Wait a little before you look in Datadog.
@@ -82,7 +83,8 @@ The exporter sends in batches, about every 5 seconds. Wait a little before you l
 Open APM, then Traces. Search for spans of your service, `service:orders-api`, with the time range on
 Live Search, Past 15 Minutes. Each request is one trace with one span per step. In this app there are three:
 the route, `Minimal API.GET /api/orders/{id:int}`, the service call `OrderService.FindAsync` and the SQL
-command `EntityFrameworkCore.SELECT Orders`. Three requests give 9 spans.
+command `EntityFrameworkCore.SELECT Orders`. Three requests give 9 spans. The screen below shows 12, because the run behind it made four requests: the
+three and one warm-up request.
 
 ![The list of spans of the service orders-api in APM, Traces, with the three steps of each request](../images/datadog/datadog-spans-list.png)
 
@@ -145,8 +147,8 @@ It never sends a request body, a header, a query string or the argument of a met
 
 First rule out the common causes:
 
-- You set the `OTEL_EXPORTER_OTLP_TRACES_*` variables and not the general ones. Nothing is sent, and the
-  app says nothing.
+- You set the `OTEL_EXPORTER_OTLP_TRACES_*` variables and not the general ones. With
+  `AddNetApiFlowOtlpExport` and exporter 1.20.1, nothing was sent, and the app said nothing.
 - You did not set `OTEL_EXPORTER_OTLP_PROTOCOL`. The exporter then tries `grpc`, which the intake does not
   accept.
 - The key is wrong or empty.
