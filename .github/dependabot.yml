@@ -23,6 +23,7 @@ updates:
       - dependency-name: "OpenTelemetry*"
       - dependency-name: "SQLitePCLRaw*"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "System.Text.Json"
 
   - package-ecosystem: "github-actions"
     directory: "/"

@@ -72,6 +72,7 @@
 
     <!-- NetApiFlow.Mcp -->
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.3.1" />
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
 
     <!-- tests/NetApiFlow.Mcp.Tests: real MCP client against the HTTP transport -->
     <PackageVersion Include="ModelContextProtocol" Version="2.3.1" />
