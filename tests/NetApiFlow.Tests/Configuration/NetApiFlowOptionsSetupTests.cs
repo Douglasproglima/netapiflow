@@ -36,8 +36,8 @@ public class NetApiFlowOptionsSetupTests
         options.ExternalSources.ShouldBe(ExternalActivitySource.None);
         options.OpenApiDocumentPath.ShouldBe("/openapi/v1.json");
         options.EmitTraceIdHeader.ShouldBeFalse();
-        options.IncludePatterns.ShouldBeEmpty();
-        options.ExcludePatterns.ShouldBeEmpty();
+        options.IncludedPaths.ShouldBeEmpty();
+        options.ExcludedPaths.ShouldBeEmpty();
         options.Retention.MaxTraces.ShouldBe(1000);
         options.Retention.MaxAge.ShouldBe(TimeSpan.FromHours(24));
         options.Limits.MaxSpansPerTrace.ShouldBe(300);
@@ -134,8 +134,8 @@ public class NetApiFlowOptionsSetupTests
             ["NetApiFlow:ExcludePaths:0"] = "/health",
         });
 
-        options.IncludePatterns.ShouldBe(["/api/**", "/admin/**"]);
-        options.ExcludePatterns.ShouldBe(["/health"]);
+        options.IncludedPaths.ShouldBe(["/api/**", "/admin/**"]);
+        options.ExcludedPaths.ShouldBe(["/health"]);
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public class NetApiFlowOptionsSetupTests
             ["NetApiFlow:IncludePaths"] = string.Empty,
         });
 
-        options.IncludePatterns.ShouldBeEmpty();
+        options.IncludedPaths.ShouldBeEmpty();
     }
 
     /// <summary>
@@ -164,15 +164,11 @@ public class NetApiFlowOptionsSetupTests
         options.DashboardBasePath.ShouldBe("/flow");
     }
 
-    /// <summary>
-    /// <c>IncludePatterns</c>/<c>ExcludePatterns</c> are get-only <see cref="IReadOnlyList{T}"/>
-    /// projections of private lists. Reflection binding never wrote to them, and the only
-    /// supported way to add a pattern from configuration is the <c>IncludePaths</c>/
-    /// <c>ExcludePaths</c> key the setup reads explicitly.
-    /// </summary>
     [Theory]
     [InlineData("IncludePatterns")]
     [InlineData("ExcludePatterns")]
+    [InlineData("IncludedPaths")]
+    [InlineData("ExcludedPaths")]
     public void Configure_WithThePatternProjectionInConfiguration_IgnoresIt(string key)
     {
         var options = Configure(new Dictionary<string, string?>
@@ -180,8 +176,8 @@ public class NetApiFlowOptionsSetupTests
             [$"NetApiFlow:{key}:0"] = "/sneaked/**",
         });
 
-        options.IncludePatterns.ShouldBeEmpty();
-        options.ExcludePatterns.ShouldBeEmpty();
+        options.IncludedPaths.ShouldBeEmpty();
+        options.ExcludedPaths.ShouldBeEmpty();
     }
 
     [Fact]
@@ -194,7 +190,7 @@ public class NetApiFlowOptionsSetupTests
         var subject = new NetApiFlowOptionsSetup(configuration);
 
         subject.Configure(options);
-        var afterFirst = options.IncludePatterns.Count;
+        var afterFirst = options.IncludedPaths.Count;
 
         afterFirst.ShouldBe(1);
     }

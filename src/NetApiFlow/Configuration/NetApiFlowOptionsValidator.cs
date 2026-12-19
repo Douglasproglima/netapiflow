@@ -60,8 +60,8 @@ internal sealed class NetApiFlowOptionsValidator : IValidateOptions<NetApiFlowOp
                 $"NetApiFlow: OpenApiDocumentPath must be root-relative and start with '/' (was '{options.OpenApiDocumentPath}').");
         }
 
-        return FailOnBlankPattern("IncludePaths", options.IncludePatterns)
-            ?? FailOnBlankPattern("ExcludePaths", options.ExcludePatterns)
+        return FailOnBlankPattern("IncludePaths", options.IncludedPaths)
+            ?? FailOnBlankPattern("ExcludePaths", options.ExcludedPaths)
             ?? ValidateOptionsResult.Success;
     }
 

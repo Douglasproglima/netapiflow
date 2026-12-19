@@ -1,1 +1,3 @@
 #nullable enable
+NetApiFlow.NetApiFlowOptions.ExcludedPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+NetApiFlow.NetApiFlowOptions.IncludedPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
