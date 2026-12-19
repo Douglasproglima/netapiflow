@@ -6,6 +6,7 @@ dependencies:
   net8.0:
     ModelContextProtocol.AspNetCore 2.3.1 (exclude=Build,Analyzers)
     NetApiFlow [{version}] (exclude=Build,Analyzers)
+    System.Text.Json 10.0.16 (exclude=Build,Analyzers)
 frameworkReferences:
   net10.0:
     Microsoft.AspNetCore.App
