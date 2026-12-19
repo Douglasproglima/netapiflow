@@ -1,17 +1,17 @@
 {
-  "totalExecutions": 3,
+  "totalExecutions": 11,
   "nodes": [
     {
       "component": "OrdersController",
       "operation": "Export",
       "type": "Controller",
-      "executionCount": 3
+      "executionCount": 11
     },
     {
       "component": "OrderService",
       "operation": "ExportAsync",
       "type": "Service",
-      "executionCount": 3
+      "executionCount": 11
     },
     {
       "component": "OrderRepository",
@@ -32,7 +32,7 @@
       "fromOperation": "Export",
       "toComponent": "OrderService",
       "toOperation": "ExportAsync",
-      "callCount": 3
+      "callCount": 11
     },
     {
       "fromComponent": "OrderService",

@@ -4,8 +4,9 @@ namespace NetApiFlow.Sanitization;
 
 internal static partial class ErrorMessageSanitizer
 {
-    private const int MaxLength = 300;
-    private const int MaxInspectedLength = 16_384;
+    internal const int DefaultLength = 300;
+    internal const int LongestConfigurableLength = DefaultLength;
+    internal const int LongestAllowedLength = 16_384;
     private const string RedactedValue = "[redacted]";
     private const string RedactedJwt = "[redacted-jwt]";
     private const string EscapedQuote = "\\\"";
@@ -30,7 +31,7 @@ internal static partial class ErrorMessageSanitizer
         + KeyCharacters + "|" + KeyCharacters + @"(?:accountkey|sharedaccesskey|sharedaccesssignature))"
         + KeyQuoteAndSeparator + "(?:" + QuotedValue + @"|(?<unquoted>(?:bearer[ \t]+)?[^\s;]+))";
 
-    public static string? Sanitize(string? message)
+    public static string? Sanitize(string? message, int maxLength = DefaultLength)
     {
         if (message is null)
         {
@@ -50,7 +51,7 @@ internal static partial class ErrorMessageSanitizer
         sanitized = LongNumberRegex().Replace(sanitized, "[redacted-number]");
         sanitized = EmailRegex().Replace(sanitized, "[redacted-email]");
 
-        return TruncateWithoutSplittingASurrogatePair(sanitized);
+        return TruncateWithoutSplittingASurrogatePair(sanitized, maxLength);
     }
 
     private static string RedactPair(Match match)
@@ -76,23 +77,23 @@ internal static partial class ErrorMessageSanitizer
 
     private static string LimitInput(string message)
     {
-        if (message.Length <= MaxInspectedLength)
+        if (message.Length <= LongestAllowedLength)
         {
             return message;
         }
 
-        var lastSpace = message.LastIndexOf(' ', MaxInspectedLength - 1);
-        return message[..(lastSpace > 0 ? lastSpace : MaxInspectedLength)];
+        var lastSpace = message.LastIndexOf(' ', LongestAllowedLength - 1);
+        return message[..(lastSpace > 0 ? lastSpace : LongestAllowedLength)];
     }
 
-    private static string TruncateWithoutSplittingASurrogatePair(string message)
+    private static string TruncateWithoutSplittingASurrogatePair(string message, int maxLength)
     {
-        if (message.Length <= MaxLength)
+        if (message.Length <= maxLength)
         {
             return message;
         }
 
-        var length = char.IsHighSurrogate(message[MaxLength - 1]) ? MaxLength - 1 : MaxLength;
+        var length = char.IsHighSurrogate(message[maxLength - 1]) ? maxLength - 1 : maxLength;
         return message[..length];
     }
 

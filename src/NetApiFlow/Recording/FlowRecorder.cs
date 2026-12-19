@@ -7,20 +7,17 @@ using NetApiFlow.Sanitization;
 
 namespace NetApiFlow.Recording;
 
-/// <summary>Keeps in-memory state for traces that are still being recorded, within its fixed limits.</summary>
+/// <summary>Keeps in-memory state for traces that are still being recorded, within its limits.</summary>
 internal sealed class FlowRecorder
 {
-    /// <summary>Maximum number of traces tracked in memory at the same time.</summary>
-    internal const int MaxActiveTraces = 500;
-
-    /// <summary>Maximum number of recently-completed traces kept for immediate lookup before the persistence writer catches up.</summary>
-    internal const int MaxRecentlyCompleted = 500;
-
     private readonly ConcurrentDictionary<string, ActiveTrace> _activeTraces = new();
     private readonly ConcurrentDictionary<string, FlowTraceDetail> _recentlyCompleted = new();
     private readonly ConcurrentQueue<string> _recentlyCompletedOrder = new();
     private readonly NetApiFlowOptions _options;
     private readonly FlowMetrics _metrics;
+    private readonly int _maxActiveTraces;
+    private readonly int _maxRecentlyCompletedTraces;
+    private readonly int _maxErrorMessageLength;
     private long _droppedTraceCount;
     private long _droppedSpanCount;
     private long _droppedLogCount;
@@ -28,6 +25,9 @@ internal sealed class FlowRecorder
     public FlowRecorder(IOptions<NetApiFlowOptions> options, FlowMetrics? metrics = null)
     {
         _options = options.Value;
+        _maxActiveTraces = _options.Limits.MaxActiveTraces;
+        _maxRecentlyCompletedTraces = _options.Limits.MaxRecentlyCompletedTraces;
+        _maxErrorMessageLength = _options.Limits.MaxErrorMessageLength;
         _metrics = metrics ?? FlowMetrics.CreateWithoutFactory();
     }
 
@@ -60,7 +60,7 @@ internal sealed class FlowRecorder
     public bool TryStartTrace(
         string traceId, string method, string routeTemplate, DateTime startedAtUtc, IReadOnlyDictionary<string, string>? tags = null)
     {
-        if (_activeTraces.Count >= MaxActiveTraces)
+        if (_activeTraces.Count >= _maxActiveTraces)
         {
             Interlocked.Increment(ref _droppedTraceCount);
             _metrics.DroppedTraces.Add(1);
@@ -93,7 +93,7 @@ internal sealed class FlowRecorder
 
     public bool TryReserveTrace(string traceId, string method, DateTime startedAtUtc)
     {
-        if (_activeTraces.Count >= MaxActiveTraces)
+        if (_activeTraces.Count >= _maxActiveTraces)
         {
             return false;
         }
@@ -216,7 +216,7 @@ internal sealed class FlowRecorder
             DurationMicros = (long)(endedAtUtc - trace.StartedAtUtc).TotalMicroseconds,
             SpanCount = trace.Spans.Count,
             Truncated = trace.Truncated,
-            ErrorMessage = ErrorMessageSanitizer.Sanitize(errorMessage),
+            ErrorMessage = ErrorMessageSanitizer.Sanitize(errorMessage, _maxErrorMessageLength),
             Tags = trace.Tags,
         };
 
@@ -231,7 +231,7 @@ internal sealed class FlowRecorder
         _recentlyCompleted[trace.TraceId] = new FlowTraceDetail { Trace = trace, Spans = spans };
         _recentlyCompletedOrder.Enqueue(trace.TraceId);
 
-        while (_recentlyCompletedOrder.Count > MaxRecentlyCompleted && _recentlyCompletedOrder.TryDequeue(out var evictedTraceId))
+        while (_recentlyCompletedOrder.Count > _maxRecentlyCompletedTraces && _recentlyCompletedOrder.TryDequeue(out var evictedTraceId))
         {
             _recentlyCompleted.TryRemove(evictedTraceId, out _);
         }

@@ -17,6 +17,18 @@ namespace NetApiFlow.IntegrationTests;
 public class LimitCountersIntegrationTests
 {
     [Fact]
+    public void TrySubscribe_WithAConfiguredMaxSseClients_RefusesTheClientAboveIt()
+    {
+        var options = new NetApiFlowOptions();
+        options.Limits.MaxSseClients = 2;
+        var subject = new SseBroadcaster(options: Microsoft.Extensions.Options.Options.Create(options));
+        using var first = subject.TrySubscribe(lastEventId: null).ShouldNotBeNull();
+        using var second = subject.TrySubscribe(lastEventId: null).ShouldNotBeNull();
+
+        subject.TrySubscribe(lastEventId: null).ShouldBeNull();
+    }
+
+    [Fact]
     public void TrySubscribe_PastTheClientLimit_CountsTheRefusal()
     {
         var factory = MeterProbe.NewFactory();
@@ -26,7 +38,7 @@ public class LimitCountersIntegrationTests
 
         try
         {
-            for (var i = 0; i < SseBroadcaster.MaxClients; i++)
+            for (var i = 0; i < new LimitsOptions().MaxSseClients; i++)
             {
                 subscriptions.Add(subject.TrySubscribe(lastEventId: null).ShouldNotBeNull());
             }
@@ -51,7 +63,7 @@ public class LimitCountersIntegrationTests
         var subject = new SseBroadcaster(new FlowMetrics(factory));
         using var subscription = subject.TrySubscribe(lastEventId: null).ShouldNotBeNull();
 
-        for (var i = 0; i < SseBroadcaster.PerClientQueueCapacity + 7; i++)
+        for (var i = 0; i < new LimitsOptions().SseClientQueueCapacity + 7; i++)
         {
             await subject.OnEventAsync(
                 new FlowEvent { EventId = i, Type = FlowEventType.SpanStarted, TraceId = "flood", Timestamp = DateTime.UtcNow },
@@ -67,7 +79,7 @@ public class LimitCountersIntegrationTests
         using var host = await StartHostAsync();
         var recorder = host.Services.GetRequiredService<FlowRecorder>();
         using var probe = new MeterProbe(host.Services.GetRequiredService<IMeterFactory>());
-        for (var i = 0; i < FlowRecorder.MaxActiveTraces; i++)
+        for (var i = 0; i < new LimitsOptions().MaxActiveTraces; i++)
         {
             recorder.TryStartTrace($"held-{i}", "GET", "/held", DateTime.UtcNow).ShouldBeTrue();
         }
@@ -76,7 +88,7 @@ public class LimitCountersIntegrationTests
 
         response.IsSuccessStatusCode.ShouldBeTrue();
         probe.Sum("netapiflow.traces.dropped").ShouldBe(1);
-        recorder.ActiveTraceCount.ShouldBe(FlowRecorder.MaxActiveTraces);
+        recorder.ActiveTraceCount.ShouldBe(new LimitsOptions().MaxActiveTraces);
     }
 
     [Fact]

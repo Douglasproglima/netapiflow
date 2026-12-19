@@ -1,0 +1,69 @@
+{
+  "traceId": "5c7d8eac5e6864c3b1d1c596e6fc4738",
+  "method": "GET",
+  "routeTemplate": "/api/orders/{id:int}/shipping-status",
+  "httpStatus": 200,
+  "status": "Success",
+  "startedAt": "2026-12-19T22:17:07.922049Z",
+  "endedAt": "2026-12-19T22:17:07.939566Z",
+  "durationMicros": 17517,
+  "spanCount": 3,
+  "truncated": false,
+  "errorMessage": null,
+  "tags": {
+    "w3c.trace_id": "8efc235227a6ce2fd1502cc7cca75585"
+  },
+  "spans": [
+    {
+      "spanId": "f0655567e9eb1b3d",
+      "parentSpanId": null,
+      "sequence": 1,
+      "component": "OrdersController",
+      "operation": "GetShippingStatus",
+      "type": "Controller",
+      "startedAt": "2026-12-19T22:17:07.922305Z",
+      "endedAt": "2026-12-19T22:17:07.939490Z",
+      "durationMicros": 17185,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    },
+    {
+      "spanId": "d0b1ba0b1dfdf7bd",
+      "parentSpanId": "f0655567e9eb1b3d",
+      "sequence": 2,
+      "component": "OrderService",
+      "operation": "GetShippingStatusAsync",
+      "type": "Service",
+      "startedAt": "2026-12-19T22:17:07.922329Z",
+      "endedAt": "2026-12-19T22:17:07.939470Z",
+      "durationMicros": 17140,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    },
+    {
+      "spanId": "db024315dcec3cd4",
+      "parentSpanId": "d0b1ba0b1dfdf7bd",
+      "sequence": 3,
+      "component": "HttpClient",
+      "operation": "GET api.github.com/zen",
+      "type": "Http",
+      "startedAt": "2026-12-19T22:17:07.922479Z",
+      "endedAt": "2026-12-19T22:17:07.939280Z",
+      "durationMicros": 16800,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    }
+  ]
+}

@@ -219,6 +219,16 @@ const en = {
   'details.summary.aria': 'Request summary',
   'details.unexplainedTime':
     '{percent}% of the time ({unexplained} of {total}) is not covered by any recorded step.',
+  'details.explanation.title': 'Where the time went',
+  'details.explanation.pointed':
+    '{step} took {duration}. Its usual time is {median}. This is where the time went.',
+  'details.explanation.nothingStoodOut':
+    'No step stood out from its usual time. The step with the most time of its own was {step}, {duration}.',
+  'details.explanation.noHistory':
+    'There is not enough history to compare this step yet ({runs} of {minimum} runs).',
+  'details.explanation.sampled':
+    'The usual times come from a sample of the traces, because tail sampling is on.',
+  'details.explanation.here': 'here',
 
   'recent.title': 'Recent executions',
   'recent.viewAll': 'View all',
@@ -594,6 +604,16 @@ const ptBr: Record<keyof typeof en, string> = {
   'details.summary.aria': 'Resumo da requisição',
   'details.unexplainedTime':
     '{percent}% do tempo ({unexplained} de {total}) não está coberto por nenhuma etapa registrada.',
+  'details.explanation.title': 'Onde o tempo foi',
+  'details.explanation.pointed':
+    '{step} levou {duration}. O normal dela é {median}. Foi aqui que o tempo foi.',
+  'details.explanation.nothingStoodOut':
+    'Nenhuma etapa fugiu do tempo de sempre. A de maior tempo próprio foi {step}, {duration}.',
+  'details.explanation.noHistory':
+    'Ainda não há histórico para comparar esta etapa ({runs} de {minimum} execuções).',
+  'details.explanation.sampled':
+    'Os tempos de sempre vêm de uma amostra das traces, porque o tail sampling está ligado.',
+  'details.explanation.here': 'aqui',
 
   'recent.title': 'Execuções recentes',
   'recent.viewAll': 'Ver todas',

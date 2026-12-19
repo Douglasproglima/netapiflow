@@ -156,7 +156,7 @@ ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:60803 \
 node scripts/generate-demo-fixtures.mjs --base-url http://localhost:60803
 ```
 
-It exercises the demo scenarios a few times, waits for the persistence queue to report them,
+It exercises each demo scenario ten times, so every component has the ten runs the explanation of a slow trace needs, waits for the persistence queue to report them,
 then captures every route `ApiService` calls plus the host's own OpenAPI document.
 
 It also sends one `GET` to every route of the sample listed in that OpenAPI document and records

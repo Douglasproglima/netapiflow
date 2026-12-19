@@ -12,16 +12,16 @@ const apiRoot = `${options.baseUrl}${options.dashboardPath}/api`;
 const REFERENCE_CANDIDATES_LIMIT = 20;
 
 const SCENARIOS = [
-  { path: '/api/orders/1', times: 6 },
-  { path: '/api/orders/parallel', times: 3 },
-  { path: '/api/orders/sequential', times: 3 },
-  { path: '/api/orders/999', times: 2 },
-  { path: '/api/orders/1/confirm', times: 2 },
-  { path: '/api/orders/1/slow', times: 2 },
-  { path: '/api/orders/1/shipping-status', times: 2 },
-  { path: '/api/orders/1/summary', times: 1 },
-  { path: '/api/orders/1/summary?cached=true', times: 2 },
-  { path: '/api/orders/1/export?holdMs=30000', times: 2, abortAfterMs: 400 },
+  { path: '/api/orders/1', times: 10 },
+  { path: '/api/orders/parallel', times: 10 },
+  { path: '/api/orders/sequential', times: 10 },
+  { path: '/api/orders/999', times: 10 },
+  { path: '/api/orders/1/confirm', times: 10 },
+  { path: '/api/orders/1/slow', times: 10 },
+  { path: '/api/orders/1/shipping-status', times: 10 },
+  { path: '/api/orders/1/summary', times: 10 },
+  { path: '/api/orders/1/summary?cached=true', times: 10 },
+  { path: '/api/orders/1/export?holdMs=30000', times: 10, abortAfterMs: 400 },
 ];
 
 const DELAY_HEADER = 'X-NetApiFlow-Demo-Delay-Ms';
@@ -56,7 +56,11 @@ async function main() {
   await capture(manifest, 'api/metrics/routes');
   await capture(manifest, 'api/traces');
   await capture(manifest, 'api/traces/live');
-  await capture(manifest, 'api/deploys');
+  await capture(
+    manifest,
+    'api/deploys',
+    'api/deploys?from=2000-01-01T00:00:00Z&to=2100-01-01T00:00:00Z',
+  );
 
   const traces = await getJson('api/traces');
   const summaries = traces?.items ?? [];
