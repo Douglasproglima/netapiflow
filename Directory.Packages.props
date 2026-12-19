@@ -10,7 +10,7 @@
 
   <ItemGroup>
     <!-- Testing -->
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
@@ -72,6 +72,7 @@
 
     <!-- NetApiFlow.Mcp -->
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.3.1" />
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
 
     <!-- tests/NetApiFlow.Mcp.Tests: real MCP client against the HTTP transport -->
     <PackageVersion Include="ModelContextProtocol" Version="2.3.1" />
@@ -88,7 +89,7 @@
 
 
     <!-- SourceLink (every src/ package) -->
-    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.404" />
+    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.405" />
 
     <!-- tests/NetApiFlow.Benchmarks -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
