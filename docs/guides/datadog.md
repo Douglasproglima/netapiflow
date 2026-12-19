@@ -126,6 +126,73 @@ in Datadog the request you have open in the dashboard, search for it:
 
 ![A search by @netapiflow.trace_id that finds the three spans of one request](../images/datadog/datadog-search-by-netapiflow-trace-id.png)
 
+## 7. Add the metrics
+
+`AddNetApiFlowOtlpExport` exports traces only. NetApiFlow also counts what it drops on a meter named
+`NetApiFlow`, with one counter for each limit (the [README](../../README.md#metrics) lists them). To read the
+counters in Datadog, add the meter to the OpenTelemetry metrics of your app, with one more registration:
+
+```csharp
+using OpenTelemetry.Metrics;
+
+builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics
+    .AddMeter("NetApiFlow")
+    .AddOtlpExporter());
+```
+
+The metrics use the same four environment variables of step 2. The exporter adds `/v1/metrics` to the
+endpoint, as it adds `/v1/traces` for the traces. Add one more variable:
+
+```bash
+export OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE="delta"
+```
+
+```powershell
+$env:OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE = "delta"
+```
+
+This variable is not optional. The Datadog metrics intake requires delta temporality for counters. The
+OpenTelemetry .NET exporter sends cumulative by default, and this was measured: without the variable the
+counters leave the app as cumulative sums, and the Datadog page says that the intake drops cumulative
+counters and still answers with success, so nothing shows up and nothing fails.
+
+The exporter sends the metrics about every 60 seconds. For a first run, set `OTEL_METRIC_EXPORT_INTERVAL`, in
+milliseconds, to a smaller value, such as `10000`.
+
+A counter that never moved is not sent. To see one move, lower a limit. This app opens three steps for each
+request, the route, the service call and the SQL command, so this line makes each request drop one step:
+
+```csharp
+builder.Services.AddNetApiFlow(options =>
+{
+    options.CaptureSqlText = true;
+    options.Limits.MaxSpansPerTrace = 2;
+});
+```
+
+Each request then adds 1 to `netapiflow.spans.dropped`. Put the limit back to its default, 300, when you are done.
+
+### What Datadog shows
+
+Open Metrics, then Catalog, and search for `netapiflow`. The metric keeps its name, `netapiflow.spans.dropped`.
+Datadog lists it as a Count, with Metrics API as the origin product and OTLP as the subproduct. It has one
+tag, `service`, with the value `service:orders-api`. The guide sets no `dd-otel-metric-config` header, and the
+tag is there anyway.
+
+![The panel of the metric netapiflow.spans.dropped in the Metrics Catalog, with the type Count and the tag service](../images/datadog/datadog-metric-detail.png)
+
+To see the numbers, open Metrics, then Explorer, and query `sum:netapiflow.spans.dropped{*}.as_count()`. The app
+sends the metric every 10 seconds in the run behind these screens, and sends only the change since the last
+send, which is what delta temporality means. Datadog draws one point for each send.
+
+![The query sum:netapiflow.spans.dropped as a count in the Metrics Explorer, with two points](../images/datadog/datadog-metric-explorer.png)
+
+The app of this run served eight requests, and each one dropped one step. It sent the metric twice. The first send
+carried the five requests that came before it, and the second carried the other three. Datadog shows the two
+points, 5 and 3. Turn the visualization into a Query Value and the total of the window is 8.
+
+![The same query as a Query Value, with the total 8](../images/datadog/datadog-metric-total.png)
+
 ## How long Datadog keeps it
 
 Live Search shows the spans of the last 15 minutes. To keep traces longer than that, Datadog needs a
@@ -137,6 +204,8 @@ the trial account of this guide, where no retention filter was set up. This guid
 - The name of each step, its time and its status. The error message of a failed step, sanitized and cut
   at 300 characters.
 - The route as a template, such as `/api/orders/{id}`. Never the URL of the request.
+- With the metrics of step 7, the counters of what NetApiFlow drops. They carry the service name and no data of
+  your requests.
 - With `CaptureSqlText` on, the text of each SQL command, under the two attributes above. NetApiFlow
   never records the value of a parameter, but a value that EF Core writes into the command text as a
   literal reaches Datadog.
@@ -151,6 +220,8 @@ First rule out the common causes:
   `AddNetApiFlowOtlpExport` and exporter 1.20.1, nothing was sent, and the app said nothing.
 - You did not set `OTEL_EXPORTER_OTLP_PROTOCOL`. The exporter then tries `grpc`, which the intake does not
   accept.
+- You did not set `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE` to `delta`. The app then sends cumulative
+  counters, which Datadog drops with a success answer, so the metrics never show up.
 - The key is wrong or empty.
 - You are looking at the wrong window. Live Search keeps 15 minutes.
 
@@ -176,4 +247,5 @@ The host of the intake follows the site. The Datadog page for the OpenTelemetry 
 
 This guide was followed from the first step to the last, on a Datadog trial account on the US1 site, with
 the OpenTelemetry .NET exporter 1.20.1 and a build of NetApiFlow 0.8.0 made before its release. The
-screens above come from that run. The Datadog screens can change.
+screens above come from that run, and the metrics of step 7 were followed on the same account in a second run.
+The Datadog screens can change.
