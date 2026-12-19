@@ -17,6 +17,7 @@ internal sealed partial class FlowActivityListener : IDisposable
 {
     private readonly FlowRecorder _recorder;
     private readonly IOptions<NetApiFlowOptions> _options;
+    private readonly FlowMetrics _metrics;
     private readonly ActivityListener _listener;
     private readonly bool _registeredAsEnabled;
     private readonly ILogger<FlowActivityListener> _logger;
@@ -26,10 +27,11 @@ internal sealed partial class FlowActivityListener : IDisposable
     private readonly HttpClientActivityTagBackfill _httpClientActivityTagBackfill;
 #endif
 
-    public FlowActivityListener(FlowRecorder recorder, IOptions<NetApiFlowOptions> options, ILoggerFactory loggerFactory)
+    public FlowActivityListener(FlowRecorder recorder, IOptions<NetApiFlowOptions> options, ILoggerFactory loggerFactory, FlowMetrics? metrics = null)
     {
         _recorder = recorder;
         _options = options;
+        _metrics = metrics ?? FlowMetrics.CreateWithoutFactory();
         _logger = loggerFactory.CreateLogger<FlowActivityListener>();
         NullStepArgumentLog.Attach(_logger);
         _registeredAsEnabled = options.Value.Enabled;
@@ -351,7 +353,7 @@ internal sealed partial class FlowActivityListener : IDisposable
 
         if (droppedCount > 0)
         {
-            FlowMetrics.DroppedTags.Add(droppedCount);
+            _metrics.DroppedTags.Add(droppedCount);
         }
 
         return tags ?? existingTags;

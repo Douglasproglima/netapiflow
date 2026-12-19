@@ -733,6 +733,29 @@ versão. São os valores do código hoje, e uma versão futura pode transformar 
 | Mensagem de erro, em caracteres | 300 |
 | URL de saída, em caracteres | 300 |
 
+### Métricas
+
+O NetApiFlow conta o que descarta num `Meter` chamado `NetApiFlow`, com um contador para cada limite. O host
+cria o `Meter` pelo `IMeterFactory` dele, então dois hosts no mesmo processo mantêm medições separadas. Para
+ler os contadores com OpenTelemetry, acrescente o meter pelo nome: `metrics.AddMeter("NetApiFlow")`. O
+`AddNetApiFlowOtlpExport` exporta só traces, não estes contadores.
+
+| Contador | Conta |
+|---|---|
+| `netapiflow.traces.dropped` | Traces não rastreados porque já havia 500 em andamento |
+| `netapiflow.spans.dropped` | Etapas descartadas porque a trace chegou a `Limits.MaxSpansPerTrace` |
+| `netapiflow.logs.dropped` | Entradas de log descartadas porque a etapa chegou a `Limits.MaxLogEntriesPerSpan` |
+| `netapiflow.tags.dropped` | Tags descartadas porque a etapa chegou a `Limits.MaxTagsPerSpan` |
+| `netapiflow.traces.sampled_out` | Traces que o tail sampling escolheu não gravar |
+| `netapiflow.events.dropped` | Eventos que um listener perdeu porque a fila de 5000 dele estava cheia |
+| `netapiflow.persistence.dropped` | Traces descartadas porque a fila de 1000 esperando gravação estava cheia |
+| `netapiflow.persistence.failures` | Traces que falharam ao gravar e, só na 0.8.0, as que o `netapiflow.persistence.dropped` também conta |
+| `netapiflow.sse.clients.refused` | Clientes do stream do painel recusados com 503 porque já havia 50 conectados |
+| `netapiflow.sse.events.dropped` | Eventos tirados da fila de um cliente do stream do painel que ficou para trás |
+
+Na 0.9.0, o `netapiflow.persistence.failures` conta só as traces que falharam ao gravar. Se você alerta sobre a
+fila cheia, alerte pelo `netapiflow.persistence.dropped`.
+
 ### Caminhos sob `UsePathBase`
 
 `ExcludePaths`, `IncludePaths` e `OpenApiDocumentPath` valem para o caminho que você enxerga,

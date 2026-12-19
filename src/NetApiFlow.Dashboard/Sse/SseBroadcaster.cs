@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Threading.Channels;
 using NetApiFlow.Domain;
+using NetApiFlow.Instrumentation;
 
 namespace NetApiFlow.Dashboard.Sse;
 
@@ -23,6 +24,12 @@ internal sealed class SseBroadcaster : IFlowEventListener
     private readonly ConcurrentQueue<FlowEvent> _replayBuffer = new();
     private int _replayBufferCount;
     private readonly ConcurrentDictionary<Guid, Channel<FlowEvent>> _clients = new();
+    private readonly FlowMetrics _metrics;
+
+    public SseBroadcaster(FlowMetrics? metrics = null)
+    {
+        _metrics = metrics ?? FlowMetrics.CreateWithoutFactory();
+    }
 
     public int ClientCount => _clients.Count;
 
@@ -51,15 +58,18 @@ internal sealed class SseBroadcaster : IFlowEventListener
     {
         if (_clients.Count >= MaxClients)
         {
+            _metrics.SseClientsRefused.Add(1);
             return null;
         }
 
-        var channel = Channel.CreateBounded<FlowEvent>(new BoundedChannelOptions(PerClientQueueCapacity)
-        {
-            FullMode = BoundedChannelFullMode.DropOldest,
-            SingleReader = true,
-            SingleWriter = false,
-        });
+        var channel = Channel.CreateBounded<FlowEvent>(
+            new BoundedChannelOptions(PerClientQueueCapacity)
+            {
+                FullMode = BoundedChannelFullMode.DropOldest,
+                SingleReader = true,
+                SingleWriter = false,
+            },
+            _ => _metrics.SseEventsDropped.Add(1));
 
         if (lastEventId is not null)
         {

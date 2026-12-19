@@ -724,6 +724,29 @@ release. They are the values of the code today, and a later release may turn som
 | Error message, in characters | 300 |
 | Outbound URL, in characters | 300 |
 
+### Metrics
+
+NetApiFlow counts what it drops on a `Meter` named `NetApiFlow`, with one counter for each limit. The host
+creates the `Meter` through its `IMeterFactory`, so two hosts in the same process keep their own
+measurements. To read them with OpenTelemetry, add the meter by its name: `metrics.AddMeter("NetApiFlow")`.
+`AddNetApiFlowOtlpExport` exports traces only, not these counters.
+
+| Counter | Counts |
+|---|---|
+| `netapiflow.traces.dropped` | Traces not tracked because 500 were already in progress |
+| `netapiflow.spans.dropped` | Spans discarded because the trace reached `Limits.MaxSpansPerTrace` |
+| `netapiflow.logs.dropped` | Log entries discarded because the span reached `Limits.MaxLogEntriesPerSpan` |
+| `netapiflow.tags.dropped` | Tags discarded because the span reached `Limits.MaxTagsPerSpan` |
+| `netapiflow.traces.sampled_out` | Traces that tail sampling chose not to persist |
+| `netapiflow.events.dropped` | Events a listener missed because its queue of 5000 was full |
+| `netapiflow.persistence.dropped` | Traces dropped because the queue of 1000 waiting to be persisted was full |
+| `netapiflow.persistence.failures` | Traces that failed to persist, and, in 0.8.0 only, the traces counted by `netapiflow.persistence.dropped` too |
+| `netapiflow.sse.clients.refused` | Dashboard stream clients refused with 503 because 50 were already connected |
+| `netapiflow.sse.events.dropped` | Events removed from the queue of a dashboard stream client that fell behind |
+
+In 0.9.0, `netapiflow.persistence.failures` counts only the traces that failed to persist. If you alert on the
+full queue, alert on `netapiflow.persistence.dropped`.
+
 ### Paths under `UsePathBase`
 
 `ExcludePaths`, `IncludePaths` and `OpenApiDocumentPath` value the path you see, relative to the
