@@ -215,7 +215,11 @@ histórico e tail sampling), e a demo construída mostra a explicação numa tra
 ## Tarefa 80.9: o guia do Datadog (item 90)
 
 Um guia do NetApiFlow com o Datadog via OTLP, testado de ponta a ponta, que mostra o `db.query.text` da 79.2 (D-369).
-**Depende da conta do Datadog, que o dono providencia.** Sem a conta, a tarefa espera, e o resto da fase não espera por ela.
+**Depende de uma conta do Datadog, que o dono cria pelo trial de 14 dias, sem cartão** (D-389). Para os 14 dias não correrem
+à toa, a conta só nasce quando a tarefa estiver pronta para rodar, no fim da fase: o guia escrito, o app de exemplo
+preparado e o roteiro de cada passo pronto. **Nesse ponto, a Executora avisa o dono pela auditoria,** e só então ele cria a
+conta. O guia não leva chave de API, e-mail nem nome da conta, nem no texto nem nos prints. O resto da fase não espera por
+esta tarefa.
 
 **Pronto quando:** o guia está em `docs/`, cada passo foi seguido numa conta real, e um print mostra o trace com os atributos.
 
