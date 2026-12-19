@@ -14,13 +14,16 @@ Em 21/11/2026, quatro regressões passaram por revisão e CI verde porque ningu�
 - O formato do `schema.sql`, dos eventos e do documento OpenAPI que o app do usuário expõe.
 - O que um pacote declara como dependência (o piso, D-181).
 - Os diagramas e a seção "Components" do `docs/architecture.md`, que o board da Miro copia (D-328).
+- Uma frase que o usuário lê: o `detail` de uma resposta de erro, uma mensagem de exceção ou de log que o README cita. O painel
+  muitas vezes não mostra a frase do servidor, e sim a sua própria tradução, por uma chave do `translations.ts`, em inglês e em
+  português. Mudar a frase do servidor sem mudar a tradução deixa o defeito vivo justo onde o usuário lê (D-406).
 
 ## Quem consome
 
 | Consumidor | O que a PR prova |
 |---|---|
 | A demo estática | A demo construída (`npm run build:demo`) aberta num navegador: as traces dela carregam sem erro, com o número dito, e responde com a semântica nova (D-251) |
-| O painel | O gate do front (`lint`, `format:check`, `test:ci`, `build`) |
+| O painel | O gate do front (`lint`, `format:check`, `test:ci`, `build`). Quando a PR muda uma frase que o usuário lê, a busca da mesma frase, ou da chave que a mostra, no `translations.ts`, nos dois idiomas, e a tradução muda junto (D-406) |
 | O MCP | As ferramentas que devolvem o mesmo dado continuam devolvendo |
 | O README | Cada bloco de código colado num app novo, na ordem e no lugar que o texto manda, e compilado (D-247) |
 | Os samples | `dotnet build` dos samples |
