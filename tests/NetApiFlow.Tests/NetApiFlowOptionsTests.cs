@@ -40,6 +40,14 @@ public class NetApiFlowOptionsTests
         options.Limits.MaxLogEntriesPerSpan.ShouldBe(20);
         options.Limits.MaxTagsPerSpan.ShouldBe(20);
         options.Limits.MaxTagValueLength.ShouldBe(4000);
+        options.Limits.MaxActiveTraces.ShouldBe(500);
+        options.Limits.MaxRecentlyCompletedTraces.ShouldBe(500);
+        options.Limits.PersistenceQueueCapacity.ShouldBe(1000);
+        options.Limits.EventQueueCapacity.ShouldBe(5000);
+        options.Limits.MaxErrorMessageLength.ShouldBe(300);
+        options.Limits.MaxSseClients.ShouldBe(50);
+        options.Limits.SseReplayBufferCapacity.ShouldBe(1000);
+        options.Limits.SseClientQueueCapacity.ShouldBe(5000);
         options.LogCorrelation.Enabled.ShouldBeFalse();
         options.LogCorrelation.MinLevel.ShouldBe(LogLevel.Warning);
     }
@@ -171,6 +179,46 @@ public class NetApiFlowOptionsTests
 
         var exception = Should.Throw<OptionsValidationException>(() => _ = options.Value);
         exception.Message.ShouldContain("Limits.MaxTagValueLength");
+    }
+
+    [Theory]
+    [InlineData("MaxActiveTraces", "0")]
+    [InlineData("MaxActiveTraces", "-1")]
+    [InlineData("MaxRecentlyCompletedTraces", "0")]
+    [InlineData("MaxRecentlyCompletedTraces", "-1")]
+    [InlineData("PersistenceQueueCapacity", "0")]
+    [InlineData("PersistenceQueueCapacity", "-1")]
+    [InlineData("EventQueueCapacity", "0")]
+    [InlineData("EventQueueCapacity", "-1")]
+    [InlineData("MaxErrorMessageLength", "0")]
+    [InlineData("MaxErrorMessageLength", "-1")]
+    [InlineData("MaxErrorMessageLength", "16385")]
+    [InlineData("MaxSseClients", "0")]
+    [InlineData("MaxSseClients", "-1")]
+    [InlineData("SseReplayBufferCapacity", "0")]
+    [InlineData("SseReplayBufferCapacity", "-1")]
+    [InlineData("SseClientQueueCapacity", "0")]
+    [InlineData("SseClientQueueCapacity", "-1")]
+    public void Value_WithALimitOutsideItsRange_ThrowsOptionsValidationExceptionNamingTheLimit(string limit, string value)
+    {
+        var options = BuildOptions(new Dictionary<string, string?>
+        {
+            [$"NetApiFlow:Limits:{limit}"] = value,
+        });
+
+        var exception = Should.Throw<OptionsValidationException>(() => _ = options.Value);
+        exception.Message.ShouldContain($"Limits.{limit}");
+    }
+
+    [Fact]
+    public void Value_WithMaxErrorMessageLengthAtItsCeiling_IsValid()
+    {
+        var options = BuildOptions(new Dictionary<string, string?>
+        {
+            ["NetApiFlow:Limits:MaxErrorMessageLength"] = "16384",
+        });
+
+        options.Value.Limits.MaxErrorMessageLength.ShouldBe(16384);
     }
 
     [Theory]

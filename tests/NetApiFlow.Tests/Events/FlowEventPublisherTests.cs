@@ -141,7 +141,7 @@ public class FlowEventPublisherTests
     };
 
     private static int TracesFillingTheQueueAndThen(int overflowEvents) =>
-        (FlowEventPublisher.QueueCapacity + overflowEvents) / EventsPerTraceWithoutSteps;
+        (new LimitsOptions().EventQueueCapacity + overflowEvents) / EventsPerTraceWithoutSteps;
 
     [Fact]
     public async Task Publish_WhenOneListenerThrows_OtherListenerStillReceivesEvent()

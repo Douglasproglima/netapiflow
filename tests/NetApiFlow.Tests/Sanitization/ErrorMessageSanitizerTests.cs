@@ -268,6 +268,16 @@ public class ErrorMessageSanitizerTests
     }
 
     [Fact]
+    public void Sanitize_WithAConfiguredMaxLength_KeepsTheMessageUpToItAndTruncatesBeyondIt()
+    {
+        var message = new string('a', 1000);
+
+        ErrorMessageSanitizer.Sanitize(message, 1000).ShouldBe(message);
+        ErrorMessageSanitizer.Sanitize(message, 700)!.Length.ShouldBe(700);
+        ErrorMessageSanitizer.Sanitize(message)!.Length.ShouldBe(300);
+    }
+
+    [Fact]
     public void Sanitize_WithALongMessageAndAnEmailBeyondTheLimit_NeverExceeds300CharactersNorLeaksTheEmail()
     {
         var longMessage = new string('a', 400) + " john.doe@example.com";

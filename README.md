@@ -706,22 +706,26 @@ builder.Services.AddSingleton<IFlowTenantResolver, HeaderTenantResolver>();
 
 `GET /flow/api/traces?tenant=acme` lists only the traces of that tenant.
 
-### Fixed limits
+### Limits
 
-Besides the limits of the configuration block, NetApiFlow has limits that no option changes in this
-release. They are the values of the code today, and a later release may turn some of them into options:
+Every limit has a default, and each one below can be changed under `NetApiFlow:Limits` in the configuration or
+through `options.Limits`. A value that is not a positive number stops the app at startup with a message that
+names the limit. The queue sizes are read once, when the queue is created, so a change takes effect on the next start.
 
-| Limit | Value |
-|---|---|
-| Traces in progress at the same time | 500 |
-| Completed traces kept for `Flow.GetRecentTrace` | 500 |
-| Traces waiting to be persisted | 1000 |
-| Events waiting to be published to the dashboard | 5000 |
-| Dashboard clients connected to the live stream | 50 |
-| Events kept to replay to a client that reconnects | 1000 |
-| Events queued for each connected client | 5000 |
-| Error message, in characters | 300 |
-| Outbound URL, in characters | 300 |
+| Limit | Option | Default |
+|---|---|---|
+| Traces in progress at the same time | `Limits.MaxActiveTraces` | 500 |
+| Completed traces kept for `Flow.GetRecentTrace` | `Limits.MaxRecentlyCompletedTraces` | 500 |
+| Traces waiting to be persisted | `Limits.PersistenceQueueCapacity` | 1000 |
+| Events waiting to be published to the dashboard | `Limits.EventQueueCapacity` | 5000 |
+| Error message, in characters (from 1 to 16384) | `Limits.MaxErrorMessageLength` | 300 |
+| Dashboard clients connected to the live stream | `Limits.MaxSseClients` | 50 |
+| Events kept to replay to a client that reconnects | `Limits.SseReplayBufferCapacity` | 1000 |
+| Events queued for each connected client | `Limits.SseClientQueueCapacity` | 5000 |
+
+The length of an outbound URL, 300 characters, has no option. A step that records an exception keeps at most 300
+characters of its message on the `Activity` tag, which other exporters read too, so `Limits.MaxErrorMessageLength`
+above 300 does not lengthen the message of a step. It lengthens the other error and log messages NetApiFlow records.
 
 ### Metrics
 
@@ -732,15 +736,15 @@ measurements. To read them with OpenTelemetry, add the meter by its name: `metri
 
 | Counter | Counts |
 |---|---|
-| `netapiflow.traces.dropped` | Traces not tracked because 500 were already in progress |
+| `netapiflow.traces.dropped` | Traces not tracked because `Limits.MaxActiveTraces` were already in progress |
 | `netapiflow.spans.dropped` | Spans discarded because the trace reached `Limits.MaxSpansPerTrace` |
 | `netapiflow.logs.dropped` | Log entries discarded because the span reached `Limits.MaxLogEntriesPerSpan` |
 | `netapiflow.tags.dropped` | Tags discarded because the span reached `Limits.MaxTagsPerSpan` |
 | `netapiflow.traces.sampled_out` | Traces that tail sampling chose not to persist |
-| `netapiflow.events.dropped` | Events a listener missed because its queue of 5000 was full |
-| `netapiflow.persistence.dropped` | Traces dropped because the queue of 1000 waiting to be persisted was full |
+| `netapiflow.events.dropped` | Events a listener missed because its queue of `Limits.EventQueueCapacity` was full |
+| `netapiflow.persistence.dropped` | Traces dropped because the queue of `Limits.PersistenceQueueCapacity` waiting to be persisted was full |
 | `netapiflow.persistence.failures` | Traces that failed to persist, and, in 0.8.0 only, the traces counted by `netapiflow.persistence.dropped` too |
-| `netapiflow.sse.clients.refused` | Dashboard stream clients refused with 503 because 50 were already connected |
+| `netapiflow.sse.clients.refused` | Dashboard stream clients refused with 503 because `Limits.MaxSseClients` were already connected |
 | `netapiflow.sse.events.dropped` | Events removed from the queue of a dashboard stream client that fell behind |
 
 In 0.9.0, `netapiflow.persistence.failures` counts only the traces that failed to persist. If you alert on the

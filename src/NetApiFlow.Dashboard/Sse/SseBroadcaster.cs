@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Threading.Channels;
+using Microsoft.Extensions.Options;
 using NetApiFlow.Domain;
 using NetApiFlow.Instrumentation;
 
@@ -12,23 +13,21 @@ namespace NetApiFlow.Dashboard.Sse;
 /// </summary>
 internal sealed class SseBroadcaster : IFlowEventListener
 {
-    /// <summary>Maximum number of SSE clients connected at the same time. The 51st connection gets 503.</summary>
-    internal const int MaxClients = 50;
-
-    /// <summary>Size of the circular replay buffer used to serve <c>Last-Event-ID</c> reconnects.</summary>
-    internal const int ReplayBufferCapacity = 1000;
-
-    /// <summary>Per-client bounded queue capacity. Oldest events are dropped once a slow client falls behind.</summary>
-    internal const int PerClientQueueCapacity = 5000;
-
     private readonly ConcurrentQueue<FlowEvent> _replayBuffer = new();
     private int _replayBufferCount;
     private readonly ConcurrentDictionary<Guid, Channel<FlowEvent>> _clients = new();
     private readonly FlowMetrics _metrics;
+    private readonly int _maxClients;
+    private readonly int _replayBufferCapacity;
+    private readonly int _clientQueueCapacity;
 
-    public SseBroadcaster(FlowMetrics? metrics = null)
+    public SseBroadcaster(FlowMetrics? metrics = null, IOptions<NetApiFlowOptions>? options = null)
     {
         _metrics = metrics ?? FlowMetrics.CreateWithoutFactory();
+        var limits = (options?.Value ?? new NetApiFlowOptions()).Limits;
+        _maxClients = limits.MaxSseClients;
+        _replayBufferCapacity = limits.SseReplayBufferCapacity;
+        _clientQueueCapacity = limits.SseClientQueueCapacity;
     }
 
     public int ClientCount => _clients.Count;
@@ -36,7 +35,7 @@ internal sealed class SseBroadcaster : IFlowEventListener
     public ValueTask OnEventAsync(FlowEvent flowEvent, CancellationToken cancellationToken)
     {
         _replayBuffer.Enqueue(flowEvent);
-        if (Interlocked.Increment(ref _replayBufferCount) > ReplayBufferCapacity && _replayBuffer.TryDequeue(out _))
+        if (Interlocked.Increment(ref _replayBufferCount) > _replayBufferCapacity && _replayBuffer.TryDequeue(out _))
         {
             Interlocked.Decrement(ref _replayBufferCount);
         }
@@ -50,20 +49,20 @@ internal sealed class SseBroadcaster : IFlowEventListener
     }
 
     /// <summary>
-    /// Registers a new client, or returns <see langword="null"/> when <see cref="MaxClients"/> is already connected.
+    /// Registers a new client, or returns <see langword="null"/> when <see cref="LimitsOptions.MaxSseClients"/> are already connected.
     /// Replay events are queued before the client is registered for live broadcast, so a reconnecting
     /// client can miss an event born in that narrow window but never receives one twice.
     /// </summary>
     public SseSubscription? TrySubscribe(long? lastEventId)
     {
-        if (_clients.Count >= MaxClients)
+        if (_clients.Count >= _maxClients)
         {
             _metrics.SseClientsRefused.Add(1);
             return null;
         }
 
         var channel = Channel.CreateBounded<FlowEvent>(
-            new BoundedChannelOptions(PerClientQueueCapacity)
+            new BoundedChannelOptions(_clientQueueCapacity)
             {
                 FullMode = BoundedChannelFullMode.DropOldest,
                 SingleReader = true,
