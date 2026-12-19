@@ -50,7 +50,7 @@ public class RepeatedRegistrationIntegrationTests
 
         var options = host.Services.GetRequiredService<IOptions<NetApiFlowOptions>>().Value;
         options.SlowThreshold.ShouldBe(TimeSpan.FromSeconds(2));
-        options.ExcludePatterns.ShouldBe(["/ignored"]);
+        options.ExcludedPaths.ShouldBe(["/ignored"]);
         started.Select(trace => trace.RouteTemplate).ShouldBe(["/ping"]);
     }
 

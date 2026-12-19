@@ -64,8 +64,8 @@ public class NetApiFlowOptionsTests
             ["NetApiFlow:ExcludePaths:0"] = "/health/**",
         }).Value;
 
-        options.IncludePatterns.ShouldBe(["/api/**"]);
-        options.ExcludePatterns.ShouldBe(["/health/**"]);
+        options.IncludedPaths.ShouldBe(["/api/**"]);
+        options.ExcludedPaths.ShouldBe(["/health/**"]);
     }
 
     [Fact]
