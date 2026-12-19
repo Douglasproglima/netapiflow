@@ -1,3 +1,5 @@
+extern alias core;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -32,7 +34,7 @@ public abstract class PersistenceWithoutSchemaTestsBase
         var recorder = new FlowRecorder(options);
         var clock = new ManualTimeProvider();
         using var writer = new PersistenceWriter(
-            recorder, store, options, provider.GetRequiredService<ILogger<PersistenceWriter>>(), new PersistenceRetryInterval(RetryInterval), clock);
+            recorder, store, options, provider.GetRequiredService<ILogger<PersistenceWriter>>(), new core::NetApiFlow.Storage.PersistenceRetryInterval(RetryInterval), clock);
         await writer.StartAsync(CancellationToken.None);
         try
         {

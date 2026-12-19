@@ -5,3 +5,8 @@ NetApiFlow.NetApiFlowOptions.IncludedPaths.get -> System.Collections.Generic.IRe
 *REMOVED*static NetApiFlow.NetApiFlow.CurrentTraceId.get -> string?
 *REMOVED*static NetApiFlow.NetApiFlow.GetRecentTrace(System.IServiceProvider! services, string! traceId) -> NetApiFlow.FlowTraceDetail?
 *REMOVED*static NetApiFlow.NetApiFlow.Step(string! component, string! operation, NetApiFlow.ComponentType type = NetApiFlow.ComponentType.Custom) -> NetApiFlow.FlowStep
+const NetApiFlow.TraceStoreSchemaMissingException.DataKey = "netapiflow.schema-missing" -> string!
+const NetApiFlow.TraceStoreSchemaMissingException.MessageForTheUser = "The trace storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README of the storage explains." -> string!
+const NetApiFlow.TraceStoreSchemaMissingException.ProblemType = "urn:netapiflow:problem:storage-schema-missing" -> string!
+NetApiFlow.TraceStoreSchemaMissingException
+NetApiFlow.TraceStoreSchemaMissingException.TraceStoreSchemaMissingException(System.Exception! inner) -> void
