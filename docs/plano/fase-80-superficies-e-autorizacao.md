@@ -9,6 +9,27 @@ foram para a Fase 79. Ficam o 57, o 59, o 34, o 36, o 76, o 37, o 38, o 31, o 41
 Datadog (90). Depois, a D-392 acrescentou o aviso do item 97 no README (Tarefa 80.10), e a D-393, os prints do Datadog no site
 (Tarefa 80.11).
 
+## Pronta para abrir: o que é mecânico e o que para (D-400)
+
+A auditoria pediu, antes de a fase abrir, a separação do D-142: o que a Executora faz sem parar e o que ainda pede decisão.
+Nenhuma tarefa espera decisão do dono. Toda decisão de desenho já está na folha da API (D-381 a D-387) e nos ADR-0030 e
+ADR-0031. O que sobra são três pontos de parada já previstos, que a Executora relata e a Planejadora decide.
+
+| Tarefa | Classe | O que ainda pode parar, e quem decide |
+|---|---|---|
+| 80.0 | Mecânica | O `CS0433` da pasta dos arquivos ligados, se aparecer: a Planejadora decide. O nome da constante passa pelo crivo da 78.0 na PR |
+| 80.1 | Mecânica | Nada. Usa a pasta da 80.0 |
+| 80.2 | Mecânica | Os nomes finais passam pelo crivo na PR. O custo segue a D-396 |
+| 80.3 | Mecânica | Se o inicializador tiver passo que o script não tem, o teste de equivalência já é a saída prevista. O nome do método do script passa pelo crivo |
+| 80.4 | Mecânica | Nada. Usa o `Limits.MaxSseClients` da 80.2 |
+| 80.5 | Mecânica | Nada. Usa a pasta da 80.0 |
+| 80.6 | Mecânica | Os nomes finais (o método, a classe de opções, a constante e a rota de troca) passam pelo crivo na PR. A duração padrão ficou decidida pela D-400 |
+| 80.7 | Mecânica | Nada |
+| 80.8 | Mecânica | Nada. Os números são constantes do painel (D-387) |
+| 80.9 | Entregue | Falta o adendo de métricas, o item 6, que depende só da conta do trial |
+| 80.10 | Mecânica | Nada. Só texto |
+| 80.11 | Mecânica | Nada. O merge espera o release (D-393) |
+
 ## Três coisas que valem para a fase inteira
 
 **O arquivo-fonte ligado tem uma pasta só.** Ele aparece em três decisões: o 57, o 31 e o 59. É a terceira repetição, e por
@@ -56,6 +77,11 @@ A folha decidiu (D-384):
 5. O limite aceito: um `MissingMethodException` durante o registro estoura antes do aviso.
 
 Sem linha pública. O teste da 77.0 cobre o `EventId`.
+
+Consumidores (D-400): o app do usuário, que passa a ver um aviso novo quando mistura versões dos pacotes; o README, na frase
+da instalação que diz que os pacotes do NetApiFlow se atualizam juntos (D-231), que passa a citar o aviso nos dois idiomas; e o
+`real-package`, em que o núcleo e os satélites têm a mesma versão e o aviso não aparece. A demo, o painel, o MCP e a API
+pública não mudam.
 
 **Pronto quando:** um teste de host com versões diferentes vê o aviso uma vez, e com versões iguais não vê nada.
 
@@ -160,7 +186,8 @@ prova:
 2. O token vai no cabeçalho `Authorization` de um `POST` à rota de troca, passa pelo `RequestOriginGuard` e é validado pelo
    `JwtBearer` do app. Nunca é guardado.
 3. O cookie é `HttpOnly`, `Secure`, `SameSite=Strict`, no caminho do painel, e expira no menor entre a duração configurada e o
-   `exp` do JWT, sem renovação. O `Secure` é sempre ligado (`CookieSecurePolicy.Always`), e não `SameAsRequest`: atrás de um
+   `exp` do JWT, sem renovação. A duração configurada tem padrão de 30 minutos e é validada na partida: precisa ser maior
+   que zero (D-400). O `Secure` é sempre ligado (`CookieSecurePolicy.Always`), e não `SameAsRequest`: atrás de um
    proxy que termina o TLS, sem `ForwardedHeaders`, o app vê HTTP, e o `SameAsRequest` emitiria o cookie sem `Secure`. O
    caminho do cookie inclui o `PathBase`.
 4. **O cookie só autentica as rotas do painel.** Um teste de host prova que o cookie mandado a uma rota da API do app que pede
@@ -198,7 +225,8 @@ A folha decidiu (D-386):
 4. O cartão "Bem-sucedidas" mostra `total - erros - canceladas`. Com `null`, mostra o número de hoje marcado, com a dica nos
    dois idiomas.
 
-Linhas: 2 no núcleo. `### Fixed` no `CHANGELOG.md`. Consumidores: o painel, a demo (a fixture `api/metrics` regravada, D-251)
+Linhas: 2 no núcleo. No `CHANGELOG.md`, `### Added` para o `CancelledCount` e o `cancelledCount`, e `### Fixed` para o
+cartão (D-400). Consumidores: o painel, a demo (a fixture `api/metrics` regravada, D-251)
 e o app do usuário com storage próprio. A PR traz a linha no `guards.json`, com o teste de que uma trace cancelada não conta
 como bem-sucedida, visto falhando antes (D-266).
 
@@ -338,7 +366,8 @@ de `docs/images/datadog/`; o link para o guia responde depois do release; e um p
 ## Versionamento e fluxo
 
 - `0.8.0`. Uma PR por tarefa, a partir do `develop`. A 80.0 vem primeiro, porque cria a pasta que a 80.1 e a 80.5 usam. A 80.5
-  vem antes da 80.6. As outras não dependem entre si. A 80.9 roda antes, logo depois da 79.2 (D-390). A 80.10 é só
+  vem antes da 80.6. A 80.2 vem antes da 80.4, porque o 503 do stream cita o `Limits.MaxSseClients` que a 80.2 cria (D-400).
+  As outras não dependem entre si. A 80.9 roda antes, logo depois da 79.2 (D-390). A 80.10 é só
   texto e não depende de nenhuma. A 80.11 abre depois da 79.1 e é mergeada no dia do release (D-393).
 - A Executora abre a PR e para. O merge é da auditoria (D-198).
 - O fechamento da fase é da auditoria, com o pacote real e o inventário do D-318.
