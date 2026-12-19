@@ -78,6 +78,9 @@ nome `NetApiFlow` continua vendo os sete contadores de hoje e os três novos dep
 caminho de quem usa o `AddMeter("NetApiFlow")` do OpenTelemetry, e o `NetApiFlow.OpenTelemetry` só cuida de traces, então
 nenhum teste da casa o prova hoje. A sonda da 78.0 mostrou que funciona, e o teste a fixa.
 
+**O custo (D-395).** A tarefa passa pelo caminho de cada requisição. A PR traz o teste de alocação da Fase 74 verde e a medida
+curta (`--job short`) nos três pontos da D-331, contra a `0.7.1` publicada, com a régua da D-342. Tempo preciso não.
+
 ## Tarefa 79.2: o item 42, o `db.query.text`
 
 A folha decidiu (D-381), no desenho B:

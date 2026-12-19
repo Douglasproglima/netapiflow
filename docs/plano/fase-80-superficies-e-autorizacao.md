@@ -73,10 +73,12 @@ A folha decidiu (D-384):
 
 Linhas: 16 no núcleo. Consumidores: o README, na seção dos limites. Os contadores que mostram o estouro já entraram na 79.1.
 
-Esta tarefa toca o caminho quente. O custo é medido como manda a régua da 74.0, e a PR o diz.
+**O custo (D-395).** A PR traz o teste de alocação da Fase 74 verde, e só ele, porque a tarefa copia um campo no construtor e
+lê as filas uma vez. Se a PR tocar o caminho quente além disso, ela traz também a medida curta (`--job short`) nos três pontos
+da D-331, contra a `0.7.1`, com a régua da D-342.
 
 **Pronto quando:** um teste de host prova que o binder preenche o `Limits`, que é uma propriedade só de leitura, cada
-propriedade tem o teste da validação, e o custo medido está na PR.
+propriedade tem o teste da validação, e o teste de alocação está verde na PR.
 
 ## Tarefa 80.3: os storages (itens 36 e 76)
 

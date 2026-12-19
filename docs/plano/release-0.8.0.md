@@ -1,6 +1,7 @@
 # O release da `0.8.0`: a checklist, passo a passo (D-394)
 
-**Estado em 19/12/2026: rascunho, em DRAFT, esperando a leitura da auditoria.** Nada daqui vale antes de a auditoria aprovar.
+**Estado em 19/12/2026: aprovada pela auditoria, com quatro ajustes (D-395).** Ela leu o rascunho inteiro e decidiu o custo, o
+`visual-quality` na `main`, a regra da tag e o anexo das matrizes.
 A auditoria pediu o rascunho em 19/12/2026, com cinco pontos: o passo do site com o merge da PR da 80.11, o núcleo fixo do
 D-318 com o board da Miro e a comparação com a `0.7.1`, a remoção dos obsoletos na ordem da 79.3, o adendo de métricas do
 guia do Datadog com a revogação da chave, e o que espera o dono.
@@ -37,12 +38,11 @@ o plano conhece é o fim do trial do Datadog, por volta de 02/01/2027 (D-390).
 | 7 | O `[Unreleased]` do `CHANGELOG.md` lido contra o que entrou, fase a fase. Ver "O que o `CHANGELOG.md` tem de ter", abaixo. Cada linha do `expected-differences.json` tem a frase dela no `CHANGELOG` (D-310 e D-315) | A auditoria |
 | 8 | **A ordem da remoção dos obsoletos, conferida no corte.** O `src` tem os `[Obsolete]` da 79.0 e não tem mais os três da `0.6.0`. O `ObsoleteMessageTests` (guarda `77-4-obsolete-names-replacement-and-version`) está verde, conferindo as mensagens da 79.0 com "It is removed in 0.9.0.". Ver "A remoção dos obsoletos", abaixo | A auditoria |
 | 9 | **O guia do Datadog e o adendo de métricas.** Nada das Fases 79 e 80 mudou o que o guia mostra (D-390, item 5). O adendo de métricas está no guia, ou a PR dele diz o que ficou sem prova (ver "O guia do Datadog", abaixo) | A auditoria |
-| 10 | **O custo. Pergunta para a auditoria:** a 79.1 troca o `Meter` estático pelo `IMeterFactory`, e a 80.2 troca limites fixos por opções. As duas passam pelo caminho de cada requisição. A auditoria decide se pede a medida em três pontos da D-331 contra a `0.7.1`, ou se basta o teste de alocação da 74 verde | A auditoria |
+| 10 | **O custo, decidido pela auditoria (D-395).** A 79.1 troca o `Meter` estático pelo `IMeterFactory`, e a 80.2 troca limites fixos por opções. As duas passam pelo caminho de cada requisição. A PR da 79.1 traz o teste de alocação da Fase 74 verde e a medida curta (`--job short`) nos três pontos da D-331, contra a `0.7.1`, com a régua da D-342. Tempo preciso não, porque o dono já questionou benchmark longo sem valor. A PR da 80.2 traz só o teste de alocação, porque ela copia um campo no construtor e lê as filas uma vez. Se ela tocar o caminho quente além disso, traz também a medida curta. O portão confere as duas PRs | A auditoria |
 | 11 | Advisories: nenhum previsto. Se um achado de segurança aparecer no ciclo, a severidade é do dono, e esta lista ganha o passo | A auditoria e o dono |
 
-**O anexo das matrizes.** Na `0.7.0`, a Planejadora montou, a pedido da auditoria, uma tabela com o que cada PR de código muda
-nas quatro matrizes, tirada do corpo da PR (`release-0.7.0.md`, anexo). Se a auditoria quiser o mesmo para a `0.8.0`, a
-Planejadora o monta a partir das PRs desde o back-merge da `0.7.0` (#616, `a886843`) e o atualiza a cada recado de merge.
+**O anexo das matrizes** está no fim desta página, como na `0.7.0`, a pedido da auditoria (D-395). Ele cresce a cada recado de
+merge.
 
 ## O que o `CHANGELOG.md` tem de ter
 
@@ -167,8 +167,11 @@ depois de cada merge que a PR marcar como afetado, e a auditoria confere no fech
 
 ### B. A auditoria, a PR para a `main`
 
-8. A PR roda os checks da `main`. **Pergunta para a auditoria:** a `main` já exige o `visual-quality`, como o `develop` desde a
-   D-374? Merge em squash. **O merge só depois de o dono ver o conteúdo da PR e dar o ok** (D-363). Uma pergunta de status
+8. **Antes deste passo, o `visual-quality` vira obrigatório na `main`** (D-395). A auditoria conferiu: a `main` exige o
+   `pr-lint`, o `secret-scan`, o `detect-changes`, o `build-test` nos dois sistemas, o `real-package / real-package`, o
+   `real-package / comparison` e o `built-demo`, e não exige o `visual-quality`, embora o `ci.yml` dela já tenha o job. A
+   auditoria pede a autorização do dono e o acrescenta aos checks obrigatórios da `main`, para a PR do release já rodar com
+   ele obrigatório. Depois, a PR roda os checks da `main`. Merge em squash. **O merge só depois de o dono ver o conteúdo da PR e dar o ok** (D-363). Uma pergunta de status
    não é o ok.
 9. **O `dependabot.yml` passa a valer.** A linha do `Microsoft.SourceLink.GitHub`, só a major (79.4, D-389), passa a valer com
    este merge. Conferir que a configuração foi aceita. Daí em diante, o comando da #642 deixa de ser o que segura a major, e a
@@ -180,7 +183,7 @@ depois de cada merge que a PR marcar como afetado, e a auditoria confere no fech
     dos pacotes, o `docs/architecture.md`, o guia do Datadog e o site, lidos contra a seção `[0.8.0]` do `CHANGELOG.md`. O aviso
     das variáveis OTLP por sinal (80.10) está nos dois READMEs. E o board da Miro, com o `git diff` do `docs/architecture.md`
     entre o subtítulo do board e o commit do release, e um print de cada idioma sem login.
-11. Confirmação explícita do dono, e a tag `v0.8.0` no commit que a auditoria indicar. A tag dispara o `release.yml`.
+11. O dono presente e confirmando (D-361), e a tag `v0.8.0` no commit que a auditoria indicar. A tag dispara o `release.yml`.
 12. Acompanhar o `release.yml`. Tudo até o push para o nuget.org não publica nada. Falha de fora do código se reexecuta.
 13. Contar as linhas `Your package was pushed`: 3 por pacote, **27**.
 14. Conferir o que foi publicado: os 9 pacotes em `0.8.0`, os 8 satélites pedindo `[0.8.0]` (D-231), o README e o ícone de
@@ -212,21 +215,58 @@ depois de cada merge que a PR marcar como afetado, e a auditoria confere no fech
 
 ## O que espera o dono
 
+- **O `visual-quality` obrigatório na `main`:** a autorização para a auditoria o acrescentar, antes do passo 8 (D-395).
 - **O ok da `main`** (D-363): ver o conteúdo da PR do passo 8 e dizer que pode entrar.
-- **A tag:** a confirmação explícita, no passo 11.
+- **A tag e a publicação, com o dono presente e confirmando,** no passo 11. É a regra das instruções do dono à auditoria, de
+  03/12/2026: "Tag e publicação no nuget.org só com o dono presente e confirmando." É a mesma do D-361.
 - **O texto da página de Release:** a abertura e a lista "check these first", no passo 17.
 - **A revogação da chave `netapiflow-guia`** no Datadog, depois do adendo ou no fim do trial (seção do guia, item 4).
 - **Se o trial acabar antes do adendo:** criar outra conta ou soltar o guia só com traces (D-390).
 
-**Perguntas escritas para o dono:**
-
-1. A `0.8.0` vai ser divulgada? Se sim, onde e por quem. O dono disse que o plano não precisa se preocupar com data de
-   divulgação (D-329), e os itens 1, 20 e 21 continuam com ele.
-2. A tag sai com o dono presente, como na `0.7.0` (D-361), ou a auditoria pode criá-la com o ok dele dado antes?
+**A pergunta escrita para o dono:** a `0.8.0` vai ser divulgada? Se sim, onde e por quem. O dono disse que o plano não precisa
+se preocupar com data de divulgação (D-329), e os itens 1, 20 e 21 continuam com ele.
 
 ## O que a Planejadora não conferiu
 
-Este rascunho foi escrito do plano das Fases 79 e 80, do `versao-0.8.0.md`, do `release-0.7.0.md` e das decisões até a D-393,
-no `develop` em `8116856`. A Planejadora não leu o `ci.yml`, a proteção da `main` nem o `release.yml` atuais. A lista do
+Este rascunho foi escrito do plano das Fases 79 e 80, do `versao-0.8.0.md`, do `release-0.7.0.md` e das decisões até a D-395,
+no `develop` em `8116856`. A Planejadora não leu o `ci.yml` nem o `release.yml` atuais. A proteção da `main` do passo 8 é a que a auditoria conferiu em
+19/12/2026. A lista do
 `CHANGELOG.md` sai do plano, e só a parte da Fase 77, da 79.0 e da 79.2 foi conferida no arquivo, em `8116856`. A tabela dos estados novos do painel está incompleta de propósito, e fecha com a
 Fase 80.
+
+## Anexo: o que cada PR da `0.8.0` muda nas matrizes do D-318
+
+Pedido da auditoria (D-395), para o portão 2, como o anexo do `release-0.7.0.md`. A base é o back-merge da `0.7.0` (#616,
+`a886843`), e o anexo inclui o hotfix da `0.7.1` (#647 na `main` e o back-merge #649). Para cada PR de código que entrou
+depois: o que ela muda em autorização, em integrações, em `PathBase` e proxy e no mapa de cobertura do CI, ou "nada". Cada
+linha saiu do corpo da PR, no regime mínimo (D-272): ninguém leu o diff para escrever esta tabela, e a auditoria confere cada
+linha com sonda onde precisar. Três linhas trazem um dado que não está no corpo: as #609 e #627 dizem "de desenvolvimento"
+pelo `package-lock.json` e pelo título, e a #641 diz "só de build" pela regra de empacotamento. **A lista cresce a cada
+merge:** a Planejadora acrescenta a linha da PR quando recebe o recado.
+
+| PR | Squash | Autorização | Integrações | `PathBase` e proxy | Mapa de cobertura do CI |
+|---|---|---|---|---|---|
+| #617 | `6d3e4e0` | Nada | Nada | Nada | `previous-published-version.txt` passa de `0.6.0` para `0.7.0`, e o job `comparison` passa a comparar com a 0.7.0 publicada. `expected-differences.json` volta a `[]`. Nenhuma guarda nova. É o passo 20 do release da `0.7.0` |
+| #621 | `8f43a9c` | Nada | Cliente aborta a requisição atrás de `UseDeveloperExceptionPage` ou `UseExceptionHandler`: a trace deixa de ser `Success` e passa a `Cancelled`, com HTTP 499. O passo implícito `Endpoint` também fica `Cancelled`. Item 80 do roadmap | Nada | Guarda `77-7-aborted-trace-behind-exception-page`. O cenário `steps-of-a-request-the-client-aborts` passa a observar o status da trace, e a diferença contra a 0.7.0 entra em `expected-differences.json` |
+| #622 | `be491b8` | Nada | SqlClient usado direto (Dapper, ADO.NET): o comando que o cliente aborta deixa de ser `Error` e passa a `Cancelled`, no passo e na trace. O critério é `HelpLink.EvtID` igual a `"0"` mais o aborto do cliente. Medido com os drivers 6.0.2 e 6.1.8. Item 83 | Nada | Guarda `77-6-sqlclient-command-aborted-by-the-client`. `SqlClient.IntegrationTests` 39 de 39, mais 9 testes de `DriverCancellation`. Cenário novo `database:sqlserver:client-aborts-a-command` no `real-package`, só no build novo. `comparison`: 22 cenários e 0 diferenças |
+| #625 | `f68c50d` | Nada | Log: os 35 `[LoggerMessage]` de `src` passam a declarar `EventId` e `EventName` literais, com os pares da 0.7.0 publicada. Renomear um método não muda mais o par. Item 74 | Nada | Dois testes novos que leem `src`, um para o par mantido e outro para o par no nascimento. Guardas `77-0-logger-message-pair-kept` e `77-0-logger-message-born-with-pair` |
+| #609 | `cf31a56` | Nada | Nada | Nada | `cross-spawn` sobe de 7.0.6 para 7.1.2 no `package-lock.json` do painel, como dependência de desenvolvimento |
+| #627 | `f67beaf` | Nada | Nada | Nada | `minimatch` sobe de 11.0.9 para 11.0.10 no `package-lock.json` do painel, como dependência de desenvolvimento |
+| #629 | `da2b6a1` | Nada | Nada | Nada | `xunit.runner.visualstudio` sobe de 4.0.1 para 4.0.2 em `Directory.Packages.props`. É só de teste |
+| #630 | `4ceec0b` | Nada | Nada | Nada | Na PR, `detect-changes` lista os arquivos a partir do merge-base (`$BASE_SHA...$HEAD_SHA`). Uma PR só de `.md` aberta antes de um merge de código passa a dar `docs_only=true`. O `push` não muda. Teste em `scripts/detect-changes.test.mjs` e guarda `77-1-detect-changes-from-the-merge-base`. Item 77 |
+| #628 | `3f43a48` | Nada | Nada | Nada | Grupo npm do painel com 10 atualizações: oito pacotes `@angular/*` sobem de 22.3.0 para 22.3.2, e `prettier` sobe de 3.10.1 para 3.10.2. Os `@angular/*` de runtime vão no bundle do painel |
+| #632 | `d83bc66` | Nada | README nos dois idiomas: a frase do `OpenTelemetry.Instrumentation.AspNetCore` 1.21.0 no .NET 8 passa a citar o aviso do `System.Diagnostics.DiagnosticSource` 11.0.0 e o `MissingMethodException` com o SDK 1.20.1. O conselho não muda. Item 75 | Nada | Teste `ObsoleteMessageTests.EveryObsoleteInSrc_NamesItsReplacementAndTheVersionItLeaves`: todo `[Obsolete]` de `src` precisa dizer o substituto e a versão da remoção. Guarda `77-4-obsolete-names-replacement-and-version`. A 77.2 fica sem guarda |
+| #633 | `3e84d2d` | Nada | Nada | Nada | `openBrowser` tenta abrir o navegador uma segunda vez, depois que o primeiro sai. Vale para `real-package` e `built-demo`. O spec de rotas do Angular deixa de carregar as páginas. Guardas `77-3-browser-open-retried-once`, `77-3-routes-spec-does-not-load-the-pages` e `77-3-browser-second-start-after-exit`. Cinco testes .NET não se reproduziram. Item 11 |
+| #634 | `af4a4b1` | Nada | Nada | Nada | `visual-quality` constrói a demo e roda o detector em 24 execuções (6 telas, 2 temas, 2 tamanhos), cada uma com sonda. Só `low-contrast` e `undersized-ui-text` bloqueiam. O job deixa de terminar sempre verde. Saída nova `visual_quality_changed` no `detect-changes`. Guardas `77-5-visual-quality-blocks-on-contrast-and-small-text` e `77-5-visual-quality-runs-when-the-gate-changes`. Item 82 |
+| #636 | `9ec4a10` | Nada | Cliente aborta em `Production` sem tratador de exceção: quando a resposta ainda não começou, a trace grava HTTP 499 em vez de 200. O status enviado ao cliente não muda. Item 91 | Nada | A teoria do cancelamento ganha a asserção do 499. Cenário novo `steps-of-a-request-the-client-aborts-in-production` no `comparison`: 23 cenários, 2 diferenças, 2 esperadas. Guarda `77-8-aborted-trace-records-499-without-a-handler` |
+| #639 | `0b2dab0` | Nada | Endpoint Minimal API mapeado como `RequestDelegate` com verbo passa a ter o passo `Endpoint`, também com SqlClient e EF Core. `MapFallbackToFile`, `MapHealthChecks` e os hubs do SignalR continuam sem passo. Itens 79 e 92 | Nada | Testes novos em `ImplicitEndpointStepTests`, `UserRequestDelegateEndpointTests` e `EndpointStepWhenTheClientAbortsIntegrationTests`. Cenário `minimal-api-client-aborts-a-command` no `real-package`. Quatro diferenças novas anunciadas no `comparison`. Guardas `77-9-request-delegate-endpoint-step`, `77-9-aborted-request-delegate-command-keeps-endpoint-step` e `77-9-package-minimal-api-client-aborts-a-command` |
+| #647 (na `main`) | `605ffb8` | Nada | Piso: no `net8.0`, `NetApiFlow.Mcp` passa a declarar `System.Text.Json` 10.0.16, por GHSA-jhxf-6qff-p2jg e GHSA-mr7c-36pq-2g89, porque o `ModelContextProtocol.AspNetCore` 2.3.1 trazia a 10.0.13. `System.Text.Json` entra no `ignore` do Dependabot. É o hotfix `0.7.1` (D-378) | Nada | `previous-published-version.txt` aponta para `0.7.0`, e `expected-differences.json` fica vazio. O snapshot do `.nuspec` do `NetApiFlow.Mcp` ganha a linha nova. `comparison`: 22 cenários e 0 diferenças. Sem guarda, porque o `NuGetAudit` (`NU1903`) e o snapshot já seguram o defeito |
+| #649 | `074b68f` | Nada | Traz ao `develop` o piso do `System.Text.Json` 10.0.16 do `NetApiFlow.Mcp` no `net8.0`. O restore para de falhar com `NU1903` | Nada | `previous-published-version.txt` passa de `0.7.0` para `0.7.1`. `expected-differences.json` mantém as 6 entradas do ciclo. `comparison`: 23 cenários, 6 diferenças, 6 esperadas. Entra o snapshot do `.nuspec` do MCP com a linha nova. É o back-merge da `0.7.1` |
+| #641 | `a1a7251` | Nada | Nada | Nada | Em `Directory.Packages.props`, `Microsoft.NET.Test.Sdk` sobe de 18.12.0 para 18.13.0 (só de teste), e `Microsoft.SourceLink.GitHub` sobe de 10.0.404 para 10.0.405 (só de build). A major 11 ficou de fora (#642, item 95) |
+| #655 | `5cb1463` | Nada | Nada | Nada | O `css-what` transitivo do painel sobe de 8.0.0 para 8.1.0 no `package-lock.json`, por GHSA-4x64-245j-54h4. É só de build da toolchain do Angular, fora do `dist/` e do `.nupkg`. Gate do front verde, com 738 testes. Substitui a #643 do Dependabot |
+| #648 | `f5ae916` | Nada | Nada | Nada | Grupo npm do painel com 17 atualizações: `@angular/*` para 22.3.3 ou 22.3.4, `@angular/build` e `@angular/cli` para 22.3.1, `@dagrejs/dagre` 3.1.5, `eslint` 10.17.0, `jsdom` 31.3.0, `prettier` 3.10.3, `typescript-eslint` 8.76.0 e `@types/d3-selection` 3.0.14. Os `@angular/*` de runtime vão no bundle do painel |
+| #658 | `e49b9e1` | Nada | Nada. Muda só a API pública (`IncludedPaths` e `ExcludedPaths`, item 32), e as chaves de configuração continuam as mesmas | Nada | Teste novo `PathOptionNamesTests`. O teste dos `[Obsolete]` de `src` passa a conferir as duas mensagens novas, que citam a 0.9.0. `PublicAPI.Unshipped.txt` do `NetApiFlow` ganha 2 linhas. Sem guarda, porque é renomeação com depreciação |
+| #660 | `027c15e` | Nada | OpenTelemetry e OTLP: com `CaptureSqlText` ligado, o passo SQL do SqlClient e do EF Core grava `db.query.text` no `Activity`, junto com `sql`. O export OTLP manda os dois na 0.8.0, e o `sql` sai na 0.9.0. REST, SSE, MCP e storages continuam só com `sql`. Item 42 | Nada | Testes novos: `SqlStatementExportTests` (export real com exportador em memória), dois casos em `FlowActivityListenerTests` e o caso `true` de `FlowDbCommandInterceptorTests`. Nenhuma linha em `expected-differences.json`. Sem guarda, porque é adição |
+
+**As PRs só de documentação não mudam nenhuma das quatro:** #618, #605, #619, #620, #623, #624, #626, #631, #635, #637,
+#638, #646, #650, #652, #654, #645, #656, #657, #659, #661, #662, #663, #664 e esta.
