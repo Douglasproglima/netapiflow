@@ -9,12 +9,12 @@ namespace NetApiFlow.Mcp.Tests;
 
 public class StorageSchemaMissingMcpTests
 {
-    private const string TheSentenceOfTheStorage = "The trace storage has no tables yet. Run the schema.sql of the storage package against the database.";
+    private const string TheSentenceOfTheStorage = "The trace storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README of the storage explains.";
 
     private sealed class StoreWithoutItsTables : ITraceStore
     {
-        private static InvalidOperationException TheMissingSchema() =>
-            new InvalidOperationException(TheSentenceOfTheStorage) { Data = { ["netapiflow.schema-missing"] = true } };
+        private static TraceStoreSchemaMissingException TheMissingSchema() =>
+            new(new InvalidOperationException("relation does not exist"));
 
         public ValueTask SaveAsync(FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken) => ValueTask.CompletedTask;
 
@@ -51,6 +51,6 @@ public class StorageSchemaMissingMcpTests
         var result = await fixture.Client.CallToolAsync(tool, arguments, cancellationToken: CancellationToken.None);
 
         result.IsError.ShouldBe(true);
-        result.Content.OfType<TextContentBlock>().Single().Text.ShouldContain("schema.sql");
+        result.Content.OfType<TextContentBlock>().Single().Text.ShouldContain(TheSentenceOfTheStorage);
     }
 }

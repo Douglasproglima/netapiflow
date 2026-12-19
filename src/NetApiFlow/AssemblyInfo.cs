@@ -8,5 +8,3 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("NetApiFlow.Npgsql8.IntegrationTests")]
 [assembly: InternalsVisibleTo("NetApiFlow.Npgsql10.IntegrationTests")]
 [assembly: InternalsVisibleTo("NetApiFlow.SqlClient.IntegrationTests")]
-[assembly: InternalsVisibleTo("NetApiFlow.Storage.PostgreSql")]
-[assembly: InternalsVisibleTo("NetApiFlow.Storage.SqlServer")]

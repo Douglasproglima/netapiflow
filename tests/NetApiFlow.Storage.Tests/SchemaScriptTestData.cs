@@ -1,3 +1,5 @@
+extern alias core;
+
 using NetApiFlow.Domain;
 using NetApiFlow.Routing;
 
@@ -22,7 +24,7 @@ internal static class SchemaScriptTestData
     ];
 
     public static string ExpectedRouteKey(string routeTemplate) =>
-        RouteTemplateNormalizer.NormalizeForComparison(routeTemplate);
+        core::NetApiFlow.Routing.RouteTemplateNormalizer.NormalizeForComparison(routeTemplate);
 
     public static FlowTrace Trace(string traceId, string routeTemplate) => new()
     {
