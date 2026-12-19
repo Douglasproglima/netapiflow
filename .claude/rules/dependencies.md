@@ -67,8 +67,14 @@ de versão no `package.json`.
 atualização, não só a versão principal: um patch (`9.0.22` para `9.0.23`) também sobe o piso. A
 lista exata está em `.github/dependabot.yml`. Hoje: `MediatR`, `Microsoft.Data.SqlClient`,
 `Microsoft.EntityFrameworkCore*`, `Microsoft.Extensions.FileProviders.Embedded`,
-`ModelContextProtocol*`, `Npgsql*` e `OpenTelemetry*`. Pacote novo em `src/` que entre no `.nuspec`
+`ModelContextProtocol*`, `Npgsql*`, `OpenTelemetry*` e `System.Text.Json`. Pacote novo em `src/` que entre no `.nuspec`
 entra nessa lista na mesma PR.
+
+**O `System.Text.Json` é piso só no `net8.0` do `NetApiFlow.Mcp` (D-378).** O `ModelContextProtocol.AspNetCore` `2.3.1`, piso
+do pacote, traz o `System.Text.Json` `10.0.13` para um app `net8.0`, e essa versão tem dois alertas de severidade alta
+(GHSA-jhxf-6qff-p2jg e GHSA-mr7c-36pq-2g89). Nenhuma `2.x` do MCP com `net8.0` chega ao `10.0.16`, então o pacote declara o
+`10.0.16` direto, com a `PackageReference` condicionada ao `net8.0`. É a segunda regra do piso: o piso atual tinha
+vulnerabilidade conhecida. No `net10.0`, o `System.Text.Json` vem com o framework, e o pacote não traz cópia dele.
 
 Duas coisas que não são óbvias:
 
