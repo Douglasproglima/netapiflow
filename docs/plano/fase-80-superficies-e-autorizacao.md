@@ -1,0 +1,244 @@
+# Fase 80: as superfícies novas e a autorização (D-353, quarta fase da `0.8.0`)
+
+**Estado (19/12/2026):** planejada (D-388). Abre depois de a Fase 79 fechar, para os acréscimos nascerem já com os nomes
+novos. Cada tarefa abaixo sai de uma linha da folha da API da `0.8.0` (`contratos.md`, seção 4), e a decisão por trás de cada
+linha está nas D-381 a D-387, no ADR-0030 e no ADR-0031.
+
+O escopo vem do `versao-0.8.0.md`, com um ajuste da Fase 78: o item 58 saiu da `0.8.0` (ADR-0030), e os contadores do 34
+foram para a Fase 79. Ficam o 57, o 59, o 34, o 36, o 76, o 37, o 38, o 31, o 41, o 23, o 88 e o 89. Por último, o guia do
+Datadog (90).
+
+## Três coisas que valem para a fase inteira
+
+**O arquivo-fonte ligado tem uma pasta só.** Ele aparece em três decisões: o 57, o 31 e o 59. É a terceira repetição, e por
+isso a Tarefa 80.0 cria a pasta em `src` onde todos moram, compilados em cada pacote por `<Compile Include="..."
+Link="..." />`, `internal`. Um projeto de teste que vê dois tipos com o mesmo nome completo falha com `CS0433`. Se isso
+acontecer, a Executora para e relata, e a Planejadora decide entre cópias com um teste que as compara e outro caminho.
+
+**Cada nome público novo passa pelo crivo de nome da 78.0** antes de entrar no `PublicAPI.Unshipped.txt`. A folha dá o desenho
+preferido e, em alguns casos, um nome de trabalho. O nome final sai na PR, e a Planejadora o confere no regime mínimo.
+
+**A matriz de autorização é refeita uma vez só,** no fim da Tarefa 80.6, a partir da matriz de hoje que o relatório da 78.2
+levantou. A auditoria a confere.
+
+## Tarefa 80.0: a pasta dos arquivos ligados e a exceção pública (item 57)
+
+A folha decidiu (D-382 e ADR-0030):
+
+1. A `TraceStoreSchemaMissingException` passa a ser pública, no namespace `NetApiFlow`. O painel a captura para o 503, e um
+   storage de terceiro pode lançá-la para ganhar o mesmo 503.
+2. Os outros quatro tipos que os storages usam do núcleo (`IntervalLogLimiter`, `PersistenceRetryInterval`,
+   `RouteTemplateNormalizer` e os dois `SchemaMissing*`) ficam `internal`, compilados em cada storage a partir da pasta nova.
+3. As duas concessões dos storages saem do `AssemblyInfo.cs` do núcleo. A do painel fica.
+4. **A frase do 503 muda.** Hoje ela manda rodar "the schema.sql of the storage package", e o arquivo não está no pacote. É
+   defeito publicado desde a `0.7.0`. A frase nova manda ligar o `AutoCreateSchema` ou rodar o script do schema do storage,
+   como o README dele explica. Ela não cita o membro de um storage, porque a constante é do núcleo (D-385).
+5. O nome `MessageForTheUser` e o texto passam pelo crivo de nome antes de a constante virar pública.
+
+Linhas: o tipo, o construtor e as três constantes, no núcleo. Consumidores: o painel, o MCP (o `StorageSchemaMissingMcpTests`
+muda junto), o README dos dois storages e a API pública. A PR traz a linha no `guards.json` do defeito da frase, com o teste
+visto falhando antes (D-266).
+
+**Pronto quando:** os storages compilam sem a concessão do núcleo, os testes dos storages passam, o 503 do painel e o erro do
+MCP mostram a frase nova, e a pasta dos arquivos ligados existe.
+
+## Tarefa 80.1: a versão do núcleo nos satélites (item 59)
+
+A folha decidiu (D-384):
+
+1. Cada satélite compara, na partida do host, o `AssemblyInformationalVersion` do núcleo (antes do `+`) com o dele, por
+   igualdade ordinal.
+2. Se diferirem, avisa uma vez, com `LogLevel.Warning` e `EventId` fixo, com o texto do relatório da 78.3.
+3. Um arquivo ligado na pasta da 80.0, registrado dentro dos pontos de entrada que já existem: o painel, o MCP, os dois
+   storages, o EF Core, o MediatR e o `AddNetApiFlowOtlpExport`.
+4. Ficam de fora o `AddNetApiFlowSource`, que só recebe o `TracerProviderBuilder`, e o `NetApiFlow.Testing`.
+5. O limite aceito: um `MissingMethodException` durante o registro estoura antes do aviso.
+
+Sem linha pública. O teste da 77.0 cobre o `EventId`.
+
+**Pronto quando:** um teste de host com versões diferentes vê o aviso uma vez, e com versões iguais não vê nada.
+
+## Tarefa 80.2: os limites (item 34)
+
+A folha decidiu (D-384):
+
+1. Oito propriedades `int` novas no `LimitsOptions`, com o padrão de hoje: `MaxActiveTraces` (500),
+   `MaxRecentlyCompletedTraces` (500), `PersistenceQueueCapacity` (1000), `EventQueueCapacity` (5000),
+   `MaxErrorMessageLength` (300, com teto de 16384), `MaxSseClients` (50), `SseReplayBufferCapacity` (1000) e
+   `SseClientQueueCapacity` (5000).
+2. A chave é `NetApiFlow:Limits:<Nome>`. A validação é na partida, no formato das quatro de hoje.
+3. O `MaxActiveTraces` vira um campo copiado no construtor do recorder, sem ler `IOptions` no caminho quente.
+4. As filas são lidas uma vez, na criação do canal.
+
+Linhas: 16 no núcleo. Consumidores: o README, na seção dos limites. Os contadores que mostram o estouro já entraram na 79.1.
+
+Esta tarefa toca o caminho quente. O custo é medido como manda a régua da 74.0, e a PR o diz.
+
+**Pronto quando:** um teste de host prova que o binder preenche o `Limits`, que é uma propriedade só de leitura, cada
+propriedade tem o teste da validação, e o custo medido está na PR.
+
+## Tarefa 80.3: os storages (itens 36 e 76)
+
+A folha decidiu (D-384 e D-385):
+
+1. O `PostgreSqlStorageOptions` e o `SqlServerStorageOptions` passam a ser ligados ao `IOptions<T>`, sem assinatura nova. O
+   `TablePrefix` e o `AutoCreateSchema` vêm também de `services.Configure<T>` e da seção `NetApiFlow:Storage:PostgreSql` (e
+   `:SqlServer`). A validação do prefixo passa para a partida.
+2. Duas chamadas do `Add*` valem sobre um objeto só (D-276), com o teste que chama duas vezes.
+3. No PostgreSQL, duas sobrecargas novas: com o `NpgsqlDataSource`, que divide o pool do app e não o descarta, e sem ele, que
+   o resolve do DI e falha com mensagem acionável se não houver.
+4. Um membro por storage devolve o script do schema com o `TablePrefix` validado. O desenho preferido é um método de instância
+   nas duas classes de opções, sem tipo novo.
+5. O recurso embutido é o próprio `schema.sql` do repositório, e o inicializador passa a ler o mesmo recurso. Se o
+   inicializador tiver passos que o script não tem, um teste prova a equivalência no lugar da unificação.
+6. O cenário `schema-script` do `real-package` passa a rodar o que o membro devolve.
+
+Um `null` literal no segundo argumento do `AddNetApiFlowPostgreSqlStorage` passa a dar `CS0121`. É uma quebra só de
+código-fonte, aceita, e o `CHANGELOG.md` a diz.
+
+Linhas: 2 no `NetApiFlow.Storage.PostgreSql` pelas sobrecargas, e 1 em cada storage pelo script. Consumidores: o README dos
+dois storages, o `schema.sql` (que é contrato), o `real-package` e o snapshot dos `.nuspec`, se o pacote mudar de conteúdo.
+
+**Pronto quando:** o teste das duas chamadas passa, as sobrecargas têm teste contra o banco real, o script devolvido com um
+prefixo próprio cria as tabelas num banco vazio, e o `real-package` roda o script do membro.
+
+## Tarefa 80.4: os contratos de borda (itens 37 e 38)
+
+A folha decidiu (D-385):
+
+1. O `detail` em todas as respostas de erro do REST do painel, com os textos do relatório da 78.4. O 503 do stream cita
+   `Limits.MaxSseClients`.
+2. Os seis parâmetros de consulta que hoje falham no binding passam a receber `string?` e a converter à mão.
+3. Um caminho inexistente sob `/flow/api/` responde 404, e não mais 200 com o `index.html`.
+4. No MCP, o `status` do `list_recent_traces` ganha `enum` com os cinco nomes, aceitando outra caixa. O texto numérico, o
+   número sem nome e a lista passam a dar erro com a lista dos valores. O `limit` ganha `minimum` e `maximum`.
+5. A descrição de `method` e `route` diz o que se mediu sobre a caixa e a barra final.
+
+Sem linha pública. `### Changed` no `CHANGELOG.md`, com uma linha para o 404 e uma para a quebra do texto numérico.
+Consumidores: o painel, o MCP (os testes e o README da seção), a demo, se ela gravar alguma resposta de erro (D-251), e o
+`contratos.md`, nas seções do REST e do MCP.
+
+**Pronto quando:** um teste de host em `Production` prova que o `detail` chega a quem erra cada parâmetro, nenhuma tela do
+painel começa com `api/` (conferido), e o schema do MCP é provado com o cliente oficial, nas três revisões do protocolo e nos
+dois TFMs (D-282).
+
+## Tarefa 80.5: os portões e o papel só leitura (itens 31 e 41)
+
+A folha decidiu (D-383):
+
+1. Os dois portões, do painel e do MCP, passam a um arquivo ligado na pasta da 80.0, com dois ganchos: a recusa 404 do
+   `CannotTellTheEndpoint` e o `MarkCurrent` do MCP. A política de CSP do documento fica só no painel. Nada muda na ordem das
+   verificações nem nos textos de recusa. Isso substitui a parte (1) da D-234, e a tabela única de testes continua.
+2. `NetApiFlowOptions.DashboardWritePolicy` (`string?`, padrão `null`), com a chave `NetApiFlow:DashboardWritePolicy`. Com um
+   nome, o `DELETE /flow/api/traces` e o `POST /flow/api/deploys` avaliam também essa política e respondem 403 com
+   `problem+json` se ela falhar. Com o `IFlowAccessFilter` registrado, o filtro continua decidindo sozinho (ADR-0015).
+3. O `GET /flow/api/config` ganha o campo `writeAllowed`, calculado por requisição. O painel esconde os dois botões quando ele
+   é `false`.
+
+Linhas: 2 no núcleo. Consumidores: o painel (o gate do front e o detector do `design-quality.md`), a demo, com o campo nos
+`demo-fixtures` (D-251), o README e o `contratos.md`.
+
+**Pronto quando:** a tabela única de testes passa nos dois pacotes, um teste prova o 403 com a política de escrita e o
+`writeAllowed` falso, e a demo construída abre com o campo novo.
+
+## Tarefa 80.6: o painel num app só com JWT (item 23, ADR-0031)
+
+O ADR-0031 decidiu a opção 3, um cookie curto trocado uma vez pelo bearer, e as nove condições dele valem aqui. As que pedem
+prova:
+
+1. A troca é desligada por padrão. Quem não a liga fica com o comportamento de hoje, inclusive o 404 em produção.
+2. O token vai no cabeçalho `Authorization` de um `POST` à rota de troca, passa pelo `RequestOriginGuard` e é validado pelo
+   `JwtBearer` do app. Nunca é guardado.
+3. O cookie é `HttpOnly`, `Secure`, `SameSite=Strict`, no caminho do painel, e expira no menor entre a duração configurada e o
+   `exp` do JWT, sem renovação.
+4. **O cookie só autentica as rotas do painel.** Um teste de host prova que o cookie mandado a uma rota da API do app que pede
+   autorização recebe 401, e que o esquema do app continua sendo o JWT. Outro prova o caminho contrário: a política do painel
+   aceita o esquema do cookie de forma explícita.
+5. Com a troca ligada, a casca do painel responde sem credencial. As rotas de dados, o stream e as rotas que escrevem continuam
+   exigindo a política.
+6. O README diz o requisito do Data Protection com várias instâncias.
+7. **O README conserta a frase do `.RequireAuthorization("YourPolicy")`** fora de `Development`, que num app só de JWT protege
+   a API do painel, mas não o abre no navegador.
+
+Linhas: cerca de oito no `NetApiFlow.Dashboard` (um método sobre o `AuthenticationBuilder`, uma classe de opções e a constante
+do nome do esquema), nenhuma no núcleo. A rota de troca é contrato novo da API REST, e o `contratos.md` a registra.
+
+Consumidores: o painel (a tela de colar o token, com o detector), o README nos dois idiomas, com o bloco compilado num app novo
+(D-247), a demo, que não liga a troca e não muda, e o board da Miro, se o diagrama mostrar o caminho do painel.
+
+No fim desta tarefa, a matriz de autorização é refeita, com o 41, o 31 e o 23.
+
+**Pronto quando:** os testes de CSRF, de expiração, de troca de instância e de isolamento do cookie passam, um app só de JWT
+abre o painel num navegador em `Production`, e a matriz de autorização nova está na PR.
+
+## Tarefa 80.7: a contagem de canceladas (item 88)
+
+A folha decidiu (D-386):
+
+1. O `TraceStats` ganha `int? CancelledCount { get; init; }`, sem `required`. `null` quer dizer que o storage não informa, e
+   `0` quer dizer que não há nenhuma.
+2. Os três storages o preenchem com a lista de status que já leem.
+3. O `GET /flow/api/metrics` ganha `cancelledCount`, e o `errorRate` não muda.
+4. O cartão "Bem-sucedidas" mostra `total - erros - canceladas`. Com `null`, mostra o número de hoje marcado, com a dica nos
+   dois idiomas.
+
+Linhas: 2 no núcleo. `### Fixed` no `CHANGELOG.md`. Consumidores: o painel, a demo (a fixture `api/metrics` regravada, D-251)
+e o app do usuário com storage próprio. A PR traz a linha no `guards.json`, com o teste de que uma trace cancelada não conta
+como bem-sucedida, visto falhando antes (D-266).
+
+**Pronto quando:** um storage compilado contra a `0.7` continua carregando e devolvendo as estatísticas (a linha "app do
+usuário" da tabela de consumidores), e a demo construída mostra o cartão certo.
+
+## Tarefa 80.8: explicar o trace lento (item 89)
+
+A folha decidiu (D-387):
+
+1. O cálculo fica no painel, com o `GET /metrics/components` que ele já lê. Sem requisição nova e sem campo novo.
+2. Uma etapa fugiu do tempo de sempre quando a duração é `>=` o `p95`, `>=` três vezes a mediana, e passa da mediana por
+   5 ms ou mais, com 10 execuções ou mais na estatística.
+3. Entre as marcadas, o painel aponta a de maior tempo próprio, com o negativo das filhas paralelas tratado como zero.
+4. Sem histórico, ou sem nenhuma marcada, o painel diz isso e cita a etapa de maior tempo próprio.
+5. Com o tail sampling ligado, a explicação aparece com a ressalva de que o tempo de sempre vem de uma amostra.
+6. Os números são constantes do painel, não opções.
+7. As frases do relatório da 78.6 entram nos dois idiomas, revisadas pelo `writing-style.md`.
+
+Sem linha pública. Consumidores: o painel (o gate do front e o detector do `design-quality.md`) e a demo, regravada com 10
+execuções ou mais por rota e aberta construída (D-251).
+
+**Pronto quando:** os testes do painel cobrem as cinco situações (uma marcada, várias com pai e filha, filhas paralelas, sem
+histórico e tail sampling), e a demo construída mostra a explicação numa trace lenta.
+
+## Tarefa 80.9: o guia do Datadog (item 90)
+
+Um guia do NetApiFlow com o Datadog via OTLP, testado de ponta a ponta, que mostra o `db.query.text` da 79.2 (D-369).
+**Depende da conta do Datadog, que o dono providencia.** Sem a conta, a tarefa espera, e o resto da fase não espera por ela.
+
+**Pronto quando:** o guia está em `docs/`, cada passo foi seguido numa conta real, e um print mostra o trace com os atributos.
+
+## Fora de escopo
+
+- O item 58, que saiu da `0.8.0` (ADR-0030).
+- O que a Fase 79 deprecia ou remove.
+- Promover a opção pública os números do trace lento. Eles se revisam com dado real.
+- O `get_trace` do MCP com a explicação do trace lento. Vira item do roadmap se um agente precisar.
+
+## Critério que vale para a fase inteira
+
+- Cada linha nova do `PublicAPI.Unshipped.txt` está prevista na folha. Cada uma dispara o inventário do D-318, item 3, e a
+  auditoria decide.
+- Cada PR tem a seção "Consumidores do contrato", com o board da Miro dito.
+- Toda tarefa que toca o `ClientApp` roda o detector do `design-quality.md` e traz a contagem antes e depois.
+- A demo construída é aberta em cada tarefa que a afeta (D-251).
+- O congelamento da `0.8.0` continua valendo.
+
+## Versionamento e fluxo
+
+- `0.8.0`. Uma PR por tarefa, a partir do `develop`. A 80.0 vem primeiro, porque cria a pasta que a 80.1 e a 80.5 usam. A 80.5
+  vem antes da 80.6. As outras não dependem entre si, e a 80.9 espera a conta do Datadog.
+- A Executora abre a PR e para. O merge é da auditoria (D-198).
+- O fechamento da fase é da auditoria, com o pacote real e o inventário do D-318.
+
+## Relatório final
+
+O que entrou em cada tarefa, com o PR e o squash. As linhas do `PublicAPI` que mudaram, por pacote, contra a folha. A matriz de
+autorização nova. As entradas do `CHANGELOG.md`. O que ficou de fora, e por quê.
