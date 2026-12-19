@@ -153,6 +153,24 @@ dois storages, o `schema.sql` (que é contrato), o `real-package` e o snapshot d
 
 Esta tarefa prova o risco R-38 (D-399).
 
+**O que o `develop` já tem e a tarefa precisa respeitar** (D-412):
+
+- **A verificação de versão da 80.1.** Ela entra no `AddNetApiFlowPostgreSqlStorage` e no `AddNetApiFlowSqlServerStorage`
+  antes desta tarefa. As duas sobrecargas novas do PostgreSQL registram a mesma verificação, de preferência por um caminho
+  comum às três. Um teste prova o aviso por uma das sobrecargas novas.
+- **A validação na partida fica no próprio storage.** O validador do núcleo (`NetApiFlowOptionsValidator`) é `internal`, e os
+  storages não têm mais a concessão do núcleo (80.0). A mensagem segue o formato da 80.2: o nome da opção, o que está errado e
+  o valor recebido.
+- **A frase do schema que falta** (80.0, D-406). A `TraceStoreSchemaMissingException.MessageForTheUser` manda rodar o script do
+  schema "as the README of the storage explains". O README de cada storage passa a citar o membro novo. Se a PR mudar a frase,
+  ela muda junto no REST, no MCP e no `storage.schemaMissing` do `translations.ts`, nos dois idiomas, com as três guardas
+  `80-0-schema-missing-*` atualizadas.
+- **Os consumidores que faltavam.** A API pública: as linhas no `PublicAPI.Unshipped.txt` dos dois storages. O `CHANGELOG.md`:
+  `### Added` para as sobrecargas, a ligação ao `IOptions<T>` e o membro do script, e `### Changed` para o `CS0121`. Os blocos do
+  README que chamam o `AddNetApiFlowPostgreSqlStorage` passam um lambda, e não `null`, e continuam compilando: a PR os cola num
+  app novo (D-247). Um storage escrito para uma versão anterior não é afetado, porque a interface não muda. O painel, o MCP, a
+  demo e os samples não mudam. O board da Miro não é afetado, a não ser que a seção "Components" passe a citar o script.
+
 **Pronto quando:** o teste das duas chamadas passa, as sobrecargas têm teste contra o banco real, o script devolvido com um
 prefixo próprio cria as tabelas num banco vazio, e o `real-package` roda o script do membro.
 
@@ -172,6 +190,16 @@ Sem linha pública. `### Changed` no `CHANGELOG.md`, com uma linha para o 404 e 
 Consumidores: o painel, o MCP (os testes e o README da seção), a demo, se ela gravar alguma resposta de erro (D-251), o
 `contratos.md`, nas seções do REST e do MCP, e a tradução do painel, se uma tela mostrar uma chave do `translations.ts` no lugar
 do `detail` (D-406).
+
+**O que o `develop` já tem e a tarefa precisa respeitar** (D-412):
+
+- **O `Limits.MaxSseClients` existe** desde a 80.2 (#684), com esse nome, no `LimitsOptions`. O 503 do stream o cita assim.
+- **Duas respostas de erro nasceram antes desta tarefa.** O 503 do storage sem tabelas (80.0) já leva o `detail` com a
+  `MessageForTheUser`. O 403 da política de escrita (80.5) vem antes desta tarefa na ordem da Executora e já nasce com `detail`.
+  Esta tarefa confere que os dois estão no formato das demais respostas de erro, e não muda o texto deles sem passar pelo D-406.
+- **O `real-package / comparison`.** O 404 no lugar do `index.html` e o erro do `status` numérico mudam o comportamento contra a
+  `0.7.1`. Se o job acusar a diferença, ela entra no `expected-differences.json`, com a frase dela no `CHANGELOG.md`.
+- **O board da Miro** não é afetado, e os samples e a API pública não mudam.
 
 **Pronto quando:** um teste de host em `Production` prova que o `detail` chega a quem erra cada parâmetro, nenhuma tela do
 painel começa com `api/` (conferido), e o schema do MCP é provado com o cliente oficial, nas três revisões do protocolo e nos
@@ -242,6 +270,24 @@ do nome do esquema), nenhuma no núcleo. A rota de troca é contrato novo da API
 
 Consumidores: o painel (a tela de colar o token, com o detector), o README nos dois idiomas, com o bloco compilado num app novo
 (D-247), a demo, que não liga a troca e não muda, e o board da Miro, se o diagrama mostrar o caminho do painel.
+
+**O que o `develop` já tem e a tarefa precisa respeitar** (D-412):
+
+- **A 80.5 vem antes.** O `RequestOriginGuard` que a rota de troca usa é o do arquivo ligado da 80.5, em `src/Shared/`. O teste
+  das rotas de escrita da 80.5 já existe quando esta tarefa começa, e ela acrescenta a rota de troca como a exceção dita nele.
+- **O cookie e a política de escrita.** Com o `DashboardWritePolicy` (80.5) ligado, quem escreve pelo navegador chega com a
+  identidade do cookie. A política de escrita aceita o esquema do cookie como a de leitura (condição 4), e um teste de host prova
+  um `DELETE /flow/api/traces` com o cookie, com a política de escrita passando e falhando. O README diz isso junto do
+  `DashboardWritePolicy`.
+- **A validação da duração** segue o formato da 80.2: o nome da opção, "must be greater than zero" e o valor recebido.
+- **A 80.4 vem antes.** As respostas de erro da rota de troca levam `detail` no formato dela.
+- **Os textos novos do painel vão ao `translations.ts`, nos dois idiomas** (D-406): a tela de colar o token, os rótulos e os
+  erros que ela mostra.
+- **Os consumidores que faltavam.** A API pública: as linhas no `PublicAPI.Unshipped.txt` do painel. O `CHANGELOG.md`: `### Added`
+  para a troca, e `### Fixed` para a frase do `.RequireAuthorization("YourPolicy")`. A PR diz se a frase consertada tem guarda
+  (D-266). O app do usuário: a rota de troca não aparece no documento OpenAPI dele. O MCP: o cookie não autentica o endpoint do
+  MCP, e um teste de host prova isso. O board da Miro é afetado, porque a seção "Components" do `docs/architecture.md` descreve
+  o acesso ao painel e ganha a troca. A Planejadora sincroniza depois do merge.
 
 No fim desta tarefa, a matriz de autorização é refeita, com o 41, o 31 e o 23.
 
