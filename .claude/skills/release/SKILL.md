@@ -116,8 +116,9 @@ em `src/*/PublicAPI.*.txt`, que a Planejadora não escreve.
     `PublicAPI.Unshipped.txt` **na tag** (`git show v<versao>:src/<Pacote>/PublicAPI.Unshipped.txt`), deixando no `Unshipped` só o
     que entrou no `develop` depois do corte. Uma linha `*REMOVED*` tira a linha dela do `Shipped` e some. O registro de guardas
     não tem passo no release.
-    **No mesmo PR, apagar todo `CompatibilitySuppressions.xml` do repositório (D-278),** hoje só o de `src/NetApiFlow.Mcp/`. Com a
-    baseline na `0.6.0`, em que as tools do MCP já são `internal`, a supressão é desnecessária, e o `pack` falha com "Supressões
+    **No mesmo PR, apagar todo `CompatibilitySuppressions.xml` do repositório (D-278, D-402).** Na `0.6.0` era só o de
+    `src/NetApiFlow.Mcp/`, e na `0.8.0` são os três da remoção dos nomes antigos (o núcleo, o painel e o MCP). Com a baseline
+    na versão que acabou de sair, a supressão é desnecessária, e o `pack` falha com "Supressões
     desnecessárias encontradas", que é erro e não aviso (medido pela auditoria). A baseline do `pack` lê o `previous-published-version.txt`, então a troca da versão e
     a exclusão da supressão vão **na mesma PR**: uma sem a outra quebra o `pack`.
 

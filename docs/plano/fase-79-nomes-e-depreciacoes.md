@@ -139,6 +139,10 @@ O que a remoção toca:
 
 Todos esses arquivos entram na seção "Consumidores do contrato" da PR.
 
+A validação de pacote contra a baseline `0.7.1` reprova o `pack` com a remoção: `CP0001` no núcleo e `CP0002` no
+`NetApiFlow.Dashboard` e no `NetApiFlow.Mcp`. A PR cria um `CompatibilitySuppressions.xml` em cada um dos três, que nomeia só o
+que ela removeu, como a #481 fez (D-278, D-402). Os três saem no passo 20 do release, junto com a baseline.
+
 **Pronto quando:** os três nomes saíram do `src`, o teste da 77.4 continua verde com a depreciação da 79.0, o `comparison`
 passa nos dois lados, e o README não diz mais que os nomes antigos funcionam.
 
