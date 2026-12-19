@@ -20,13 +20,15 @@ internal sealed class FlowRecorder
     private readonly ConcurrentDictionary<string, FlowTraceDetail> _recentlyCompleted = new();
     private readonly ConcurrentQueue<string> _recentlyCompletedOrder = new();
     private readonly NetApiFlowOptions _options;
+    private readonly FlowMetrics _metrics;
     private long _droppedTraceCount;
     private long _droppedSpanCount;
     private long _droppedLogCount;
 
-    public FlowRecorder(IOptions<NetApiFlowOptions> options)
+    public FlowRecorder(IOptions<NetApiFlowOptions> options, FlowMetrics? metrics = null)
     {
         _options = options.Value;
+        _metrics = metrics ?? FlowMetrics.CreateWithoutFactory();
     }
 
     public int ActiveTraceCount => _activeTraces.Count;
@@ -61,7 +63,7 @@ internal sealed class FlowRecorder
         if (_activeTraces.Count >= MaxActiveTraces)
         {
             Interlocked.Increment(ref _droppedTraceCount);
-            FlowMetrics.DroppedTraces.Add(1);
+            _metrics.DroppedTraces.Add(1);
             return false;
         }
 
@@ -253,7 +255,7 @@ internal sealed class FlowRecorder
         }
 
         Interlocked.Increment(ref _droppedSpanCount);
-        FlowMetrics.DroppedSpans.Add(1);
+        _metrics.DroppedSpans.Add(1);
         return false;
     }
 
@@ -303,7 +305,7 @@ internal sealed class FlowRecorder
         }
 
         Interlocked.Increment(ref _droppedLogCount);
-        FlowMetrics.DroppedLogs.Add(1);
+        _metrics.DroppedLogs.Add(1);
     }
 
     public ActiveTrace? GetActiveTrace(string traceId) =>

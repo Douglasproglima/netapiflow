@@ -28,6 +28,7 @@ internal sealed partial class PersistenceWriter : BackgroundService
     private readonly Action<FlowTrace, IReadOnlyList<FlowSpan>> _onTraceReady;
     private readonly TimeSpan _retryInterval;
     private readonly TimeProvider _clock;
+    private readonly FlowMetrics _metrics;
     private long _droppedCount;
     private long _failureCount;
     private long _notSavedSinceTheFirstFailure;
@@ -40,8 +41,10 @@ internal sealed partial class PersistenceWriter : BackgroundService
         IOptions<NetApiFlowOptions> options,
         ILogger<PersistenceWriter> logger,
         PersistenceRetryInterval? retryInterval = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        FlowMetrics? metrics = null)
     {
+        _metrics = metrics ?? FlowMetrics.CreateWithoutFactory();
         _recorder = recorder;
         _store = store;
         _options = options;
@@ -63,14 +66,15 @@ internal sealed partial class PersistenceWriter : BackgroundService
         var options = _options.Value;
         if (!TailSampleDecision.ShouldPersist(trace, options.TailSampling, options.SlowThreshold, Random.Shared.NextDouble()))
         {
-            FlowMetrics.SampledOutTraces.Add(1);
+            _metrics.SampledOutTraces.Add(1);
             return;
         }
 
         if (!_channel.Writer.TryWrite((trace, spans)))
         {
             Interlocked.Increment(ref _droppedCount);
-            FlowMetrics.PersistenceFailures.Add(1);
+            _metrics.PersistenceDropped.Add(1);
+            _metrics.PersistenceFailures.Add(1);
         }
     }
 
@@ -103,7 +107,7 @@ internal sealed partial class PersistenceWriter : BackgroundService
     {
         _notSavedSinceTheFirstFailure++;
         Interlocked.Increment(ref _failureCount);
-        FlowMetrics.PersistenceFailures.Add(1);
+        _metrics.PersistenceFailures.Add(1);
     }
 
     private void RecordFailure(string traceId, Exception exception)
@@ -111,7 +115,7 @@ internal sealed partial class PersistenceWriter : BackgroundService
         _notSavedSinceTheFirstFailure++;
         _failuresInARow++;
         Interlocked.Increment(ref _failureCount);
-        FlowMetrics.PersistenceFailures.Add(1);
+        _metrics.PersistenceFailures.Add(1);
 
         if (_failuresInARow < FailuresInARowBeforeTheCircuitOpens)
         {

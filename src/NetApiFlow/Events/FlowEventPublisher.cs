@@ -19,6 +19,7 @@ internal sealed partial class FlowEventPublisher : BackgroundService
     private readonly PersistenceWriter _persistenceWriter;
     private readonly ListenerQueue[] _queues;
     private readonly ILogger<FlowEventPublisher> _logger;
+    private readonly FlowMetrics _metrics;
 
     private readonly Action<FlowTrace> _onTraceStarted;
     private readonly Action<FlowTrace> _onTraceCompleted;
@@ -31,8 +32,10 @@ internal sealed partial class FlowEventPublisher : BackgroundService
         FlowRecorder recorder,
         PersistenceWriter persistenceWriter,
         IEnumerable<IFlowEventListener> listeners,
-        ILogger<FlowEventPublisher> logger)
+        ILogger<FlowEventPublisher> logger,
+        FlowMetrics? metrics = null)
     {
+        _metrics = metrics ?? FlowMetrics.CreateWithoutFactory();
         _recorder = recorder;
         _persistenceWriter = persistenceWriter;
         _queues = [.. listeners.Select(listener => new ListenerQueue(listener))];
@@ -77,7 +80,7 @@ internal sealed partial class FlowEventPublisher : BackgroundService
             {
                 if (!queue.TryEnqueue(flowEvent))
                 {
-                    FlowMetrics.DroppedEvents.Add(1);
+                    _metrics.DroppedEvents.Add(1);
                 }
             }
         }
