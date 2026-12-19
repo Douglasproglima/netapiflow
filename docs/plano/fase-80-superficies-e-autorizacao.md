@@ -101,6 +101,8 @@ código-fonte, aceita, e o `CHANGELOG.md` a diz.
 Linhas: 2 no `NetApiFlow.Storage.PostgreSql` pelas sobrecargas, e 1 em cada storage pelo script. Consumidores: o README dos
 dois storages, o `schema.sql` (que é contrato), o `real-package` e o snapshot dos `.nuspec`, se o pacote mudar de conteúdo.
 
+Esta tarefa prova o risco R-38 (D-399).
+
 **Pronto quando:** o teste das duas chamadas passa, as sobrecargas têm teste contra o banco real, o script devolvido com um
 prefixo próprio cria as tabelas num banco vazio, e o `real-package` roda o script do membro.
 
@@ -140,8 +142,14 @@ A folha decidiu (D-383):
 Linhas: 2 no núcleo. Consumidores: o painel (o gate do front e o detector do `design-quality.md`), a demo, com o campo nos
 `demo-fixtures` (D-251), o README e o `contratos.md`.
 
+4. **Um teste que acha as rotas de escrita sozinho** (R-39, D-399). Ele lê as rotas da API do painel registradas no host e
+   falha se uma rota com método que não seja `GET`, `HEAD` ou `OPTIONS` não avaliar o `DashboardWritePolicy`. Assim, uma rota
+   de escrita nova numa versão futura não fica fora do papel só leitura sem ninguém ver. A troca do cookie da 80.6 é a exceção,
+   dita no teste, porque é ela que autentica. O MCP fica fora, porque o protocolo usa `POST` também para ler e ele não
+   tem ferramenta que escreva (folha da 78.2).
+
 **Pronto quando:** a tabela única de testes passa nos dois pacotes, um teste prova o 403 com a política de escrita e o
-`writeAllowed` falso, e a demo construída abre com o campo novo.
+`writeAllowed` falso, o teste das rotas de escrita passa, e a demo construída abre com o campo novo.
 
 ## Tarefa 80.6: o painel num app só com JWT (item 23, ADR-0031)
 
@@ -171,6 +179,8 @@ Consumidores: o painel (a tela de colar o token, com o detector), o README nos d
 (D-247), a demo, que não liga a troca e não muda, e o board da Miro, se o diagrama mostrar o caminho do painel.
 
 No fim desta tarefa, a matriz de autorização é refeita, com o 41, o 31 e o 23.
+
+Esta tarefa prova o risco R-37 (D-399).
 
 **Pronto quando:** os testes de CSRF, de expiração, de troca de instância e de isolamento do cookie passam, um teste prova o
 `Secure` com o app vendo HTTP atrás de um proxy e o caminho do cookie com `PathBase`, as duas linhas entram na matriz de
