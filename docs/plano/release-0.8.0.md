@@ -50,11 +50,11 @@ O texto de cada linha é da Executora, na PR de cada tarefa. Esta lista diz só 
 
 | Seção | De onde vem |
 |---|---|
-| `### Added` | As propriedades `IncludedPaths` e `ExcludedPaths` (79.0). O `db.query.text` (79.2). Os três contadores novos (79.1). As superfícies da Fase 80: a exceção pública (80.0), o aviso de versão do núcleo nos satélites (80.1), o `LimitsOptions` (80.2), as sobrecargas dos storages e o método que devolve o `schema.sql` embutido (80.3), o papel só leitura (80.5), o cookie curto do painel (80.6), a contagem de canceladas (80.7) e a explicação do trace lento (80.8) |
+| `### Added` | As propriedades `IncludedPaths` e `ExcludedPaths` (79.0). O `db.query.text` (79.2). Os três contadores novos (79.1). As superfícies da Fase 80: a exceção pública (80.0), o aviso de versão do núcleo nos satélites (80.1), o `LimitsOptions` (80.2), as sobrecargas dos storages e o método que devolve o `schema.sql` embutido (80.3), o papel só leitura (80.5), o cookie curto do painel (80.6), o membro e o campo da contagem de canceladas (80.7) e a explicação do trace lento (80.8) |
 | `### Deprecated` | O `IncludePatterns` e o `ExcludePatterns` (79.0). O atributo `sql` no OTLP (79.2). O `netapiflow.persistence.failures`, que na `0.9.0` conta só as falhas reais de gravação (79.1, D-384) |
 | `### Removed` | A classe `NetApiFlow`, o `UseNetApiFlowDashboard` e o `UseNetApiFlowMcp`, cada um com o substituto (79.3) |
 | `### Changed` | Os contratos de borda da 80.4: o `detail` nas respostas de erro e o `enum` dos status do MCP, que recusa o `"1"` (D-385). Da Fase 77, já no `[Unreleased]` em `8116856`: o HTTP 499 em `Production` (77.8), o comando do SqlClient abortado como `Cancelled` (77.6) e o `EventId` fixo (77.0) |
-| `### Fixed` | Da Fase 77, já no `[Unreleased]` em `8116856`: o `RequestDelegate` com o passo `Endpoint` (77.9) e a trace abortada como `Cancelled` em `Development` (77.7) |
+| `### Fixed` | Da Fase 77, já no `[Unreleased]` em `8116856`: o `RequestDelegate` com o passo `Endpoint` (77.9) e a trace abortada como `Cancelled` em `Development` (77.7). Da Fase 80: o cartão "Bem-sucedidas" que contava a trace cancelada (80.7) e a frase do 503 do storage sem tabelas (80.0) |
 
 O `[0.7.1]` já está no `CHANGELOG.md` desde o hotfix. O `[Unreleased]` da `0.8.0` vem depois dele.
 
