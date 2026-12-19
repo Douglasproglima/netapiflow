@@ -12,7 +12,7 @@ const en = {
   'skip.toContent': 'Skip to the main content',
   'announce.traceCompleted': '{method} {route}: {status}',
   'storage.schemaMissing':
-    'The trace storage has no tables yet. Run the schema.sql of the storage package against the database, or leave AutoCreateSchema on.',
+    'The trace storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README of the storage explains.',
   'nav.flow': 'Flow',
   'nav.history': 'History',
   'nav.components': 'Components',
@@ -394,7 +394,7 @@ const ptBr: Record<keyof typeof en, string> = {
   'skip.toContent': 'Pular para o conteúdo principal',
   'announce.traceCompleted': '{method} {route}: {status}',
   'storage.schemaMissing':
-    'O armazenamento de traces ainda não tem as tabelas. Rode o schema.sql do pacote de storage no banco, ou deixe o AutoCreateSchema ligado.',
+    'O armazenamento de traces ainda não tem as tabelas. Ligue o AutoCreateSchema ou rode o script do schema do storage, como explica o README do storage.',
   'nav.flow': 'Fluxo',
   'nav.history': 'Histórico',
   'nav.components': 'Componentes',

@@ -810,7 +810,7 @@ versão anterior, e pode ser rodado de novo sem problema. O script do SQL Server
 Enquanto as tabelas não existem, o dashboard avisa em vez de falhar em silêncio. Toda rota da API do dashboard que lê os
 traces gravados (a lista do Histórico, um trace terminado, as métricas, o mapa de arquitetura e a referência do fluxo)
 responde 503 com `application/problem+json`, com o type `urn:netapiflow:problem:storage-schema-missing` e a mensagem "The trace
-storage has no tables yet. Run the schema.sql of the storage package against the database, or leave AutoCreateSchema on."
+storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README of the storage explains."
 (em inglês no corpo da resposta). O painel mostra um alerta com essa frase, as ferramentas do servidor MCP a devolvem como
 erro, e o botão que limpa os traces (`DELETE /flow/api/traces`) responde o mesmo 503. A visão ao vivo continua funcionando. Nada fica guardado: quando o schema
 passa a existir, as mesmas rotas voltam a responder 200, sem reiniciar.
@@ -1072,6 +1072,14 @@ builder.Services.AddNetApiFlowOtlpExport(options =>
     options.ConfigureOtlpExporter = otlp => otlp.Endpoint = new Uri("http://localhost:4317");
 });
 ```
+
+> **As variáveis por sinal não valem com o `AddNetApiFlowOtlpExport`.** O Datadog manda definir
+> `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` e as irmãs dela, como `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` e
+> `OTEL_EXPORTER_OTLP_TRACES_HEADERS`. A exportação as ignora. A aplicação sobe, não dá erro e não manda nada. O
+> motivo é que o `AddNetApiFlowOtlpExport` usa o `AddOtlpExporter`, e o exportador só lê as variáveis por sinal com o
+> `UseOtlpExporter`. Defina no lugar delas as variáveis gerais: `OTEL_EXPORTER_OTLP_ENDPOINT`,
+> `OTEL_EXPORTER_OTLP_PROTOCOL` e `OTEL_EXPORTER_OTLP_HEADERS`. Você também pode pôr os mesmos valores no
+> `ConfigureOtlpExporter`, como acima.
 
 > **`IncludeHttpClientSource` exporta a chamada de saída a partir da `Activity` do próprio runtime, e
 > não da que o NetApiFlow sanitiza.** Habilitá-lo também observa a `ActivitySource` nativa

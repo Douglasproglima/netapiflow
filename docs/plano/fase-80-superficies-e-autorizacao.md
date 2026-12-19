@@ -1,7 +1,8 @@
 # Fase 80: as superfícies novas e a autorização (D-353, quarta fase da `0.8.0`)
 
-**Estado (19/12/2026):** planejada (D-388). Abre depois de a Fase 79 fechar, para os acréscimos nascerem já com os nomes
-novos. Cada tarefa abaixo sai de uma linha da folha da API da `0.8.0` (`contratos.md`, seção 4), e a decisão por trás de cada
+**Estado (19/12/2026):** **aberta** (D-405), com a Fase 79 fechada, para os acréscimos nascerem já com os nomes novos. A
+primeira é a 80.0, e a tabela abaixo diz o que pode parar. A 80.0 (#682, `116d942`) e a 80.10 (#680, `0d4f656`) entraram e
+passaram na revisão da Planejadora no regime mínimo (D-408). Cada tarefa abaixo sai de uma linha da folha da API da `0.8.0` (`contratos.md`, seção 4), e a decisão por trás de cada
 linha está nas D-381 a D-387, no ADR-0030 e no ADR-0031.
 
 O escopo vem do `versao-0.8.0.md`, com um ajuste da Fase 78: o item 58 saiu da `0.8.0` (ADR-0030), e os contadores do 34
@@ -101,11 +102,15 @@ A folha decidiu (D-384):
 
 1. Oito propriedades `int` novas no `LimitsOptions`, com o padrão de hoje: `MaxActiveTraces` (500),
    `MaxRecentlyCompletedTraces` (500), `PersistenceQueueCapacity` (1000), `EventQueueCapacity` (5000),
-   `MaxErrorMessageLength` (300, com teto de 16384), `MaxSseClients` (50), `SseReplayBufferCapacity` (1000) e
+   `MaxErrorMessageLength` (300, de 1 a 300, e só encurta, D-407), `MaxSseClients` (50), `SseReplayBufferCapacity` (1000) e
    `SseClientQueueCapacity` (5000).
 2. A chave é `NetApiFlow:Limits:<Nome>`. A validação é na partida, no formato das quatro de hoje.
 3. O `MaxActiveTraces` vira um campo copiado no construtor do recorder, sem ler `IOptions` no caminho quente.
 4. As filas são lidas uma vez, na criação do canal.
+5. **O `MaxErrorMessageLength` só encurta** (D-407). O passo que o próprio NetApiFlow abre corta a mensagem em 300 ao gravar
+   a tag na `Activity`, sem acesso às opções, e os exportadores leem essa tag. Com o teto em 300, a opção vale igual para o erro
+   do trace, os logs, os spans de fora e os passos, e o contrato da tag não muda. A validação na partida recusa um valor maior
+   que 300, com uma mensagem que diz o intervalo. O README e o `CHANGELOG.md` dizem o intervalo, sem exceção por fonte.
 
 Linhas: 16 no núcleo. Consumidores: o README, na seção dos limites. Os contadores que mostram o estouro já entraram na 79.1.
 

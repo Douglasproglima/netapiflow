@@ -1,3 +1,5 @@
+extern alias pg;
+
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NetApiFlow.Storage.PostgreSql;
@@ -46,7 +48,7 @@ public sealed class PostgreSqlSchemaVerificationRetryTests(PostgreSqlContainerFi
         await connection.OpenAsync();
         await connection.CloseAsync();
         var logs = new CapturingLoggerProvider();
-        var limiter = new IntervalLogLimiter(TimeSpan.FromMinutes(1));
+        var limiter = new pg::NetApiFlow.Storage.IntervalLogLimiter(TimeSpan.FromMinutes(1));
 
         var first = await PostgreSqlSchemaVerifier.VerifyTracesAsync(connection, "t_traces", "t_spans", logs.CreateLogger("test"), limiter, CancellationToken.None);
         var second = await PostgreSqlSchemaVerifier.VerifyDeployAnnotationsAsync(connection, "t_deploys", logs.CreateLogger("test"), limiter, CancellationToken.None);
@@ -62,7 +64,7 @@ public sealed class PostgreSqlSchemaVerificationRetryTests(PostgreSqlContainerFi
         await using var connection = new NpgsqlConnection(fixture.ConnectionString);
         await connection.OpenAsync();
         var logs = new CapturingLoggerProvider();
-        var limiter = new IntervalLogLimiter(TimeSpan.FromMinutes(1));
+        var limiter = new pg::NetApiFlow.Storage.IntervalLogLimiter(TimeSpan.FromMinutes(1));
 
         var completed = await PostgreSqlSchemaVerifier.VerifyTracesAsync(connection, $"{NewPrefix()}traces", $"{NewPrefix()}spans", logs.CreateLogger("test"), limiter, CancellationToken.None);
 
@@ -80,7 +82,7 @@ public sealed class PostgreSqlSchemaVerificationRetryTests(PostgreSqlContainerFi
         var logs = new CapturingLoggerProvider();
 
         var completed = await PostgreSqlSchemaVerifier.VerifyTracesAsync(
-            connection, $"{tablePrefix}traces", $"{tablePrefix}spans", logs.CreateLogger("test"), new IntervalLogLimiter(TimeSpan.FromMinutes(1)), CancellationToken.None);
+            connection, $"{tablePrefix}traces", $"{tablePrefix}spans", logs.CreateLogger("test"), new pg::NetApiFlow.Storage.IntervalLogLimiter(TimeSpan.FromMinutes(1)), CancellationToken.None);
 
         completed.ShouldBeTrue();
         logs.Lines.ShouldBeEmpty();

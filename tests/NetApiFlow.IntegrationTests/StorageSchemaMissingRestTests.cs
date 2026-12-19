@@ -89,7 +89,7 @@ public class StorageSchemaMissingRestTests
         response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
         using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         problem.RootElement.GetProperty("type").GetString().ShouldBe(TraceStoreSchemaMissingException.ProblemType);
-        problem.RootElement.GetProperty("detail").GetString()!.ShouldContain("schema.sql");
+        problem.RootElement.GetProperty("detail").GetString().ShouldBe("The trace storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README of the storage explains.");
     }
 
     private sealed class StoreWhoseRetentionFindsNoTables(InMemoryTraceStore inner) : ITraceStore
