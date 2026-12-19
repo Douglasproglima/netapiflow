@@ -3093,5 +3093,16 @@
       "test": "NetApiFlow.Mcp.Tests.StorageSchemaMissingMcpTests.Tool_WhenTheStorageHasNoTables_ReturnsTheSentenceThatPointsAtTheSchemaAsAnError"
     },
     "job": "build-test"
+  },
+  {
+    "id": "80-0-schema-missing-banner",
+    "defect": "The alert of the dashboard, when the storage has no tables, told the reader to run the schema.sql of the storage package, in both languages, and the file is not in the package",
+    "fixedIn": "#682",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.spec.ts",
+      "test": "App when the trace storage has no tables shows an alert with the sentence of the 503 in both languages, and takes it away once the storage answers"
+    },
+    "job": "build-test"
   }
 ]

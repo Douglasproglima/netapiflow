@@ -4,15 +4,13 @@ namespace NetApiFlow.Mcp.Tools;
 
 internal static class StorageSchemaMissing
 {
-    private const string DataKey = "netapiflow.schema-missing";
-
     public static async ValueTask<T> ReadAsync<T>(Func<ValueTask<T>> read)
     {
         try
         {
             return await read();
         }
-        catch (Exception exception) when (exception.Data.Contains(DataKey))
+        catch (Exception exception) when (exception.Data.Contains(TraceStoreSchemaMissingException.DataKey))
         {
             throw new McpException(exception.Message, exception);
         }

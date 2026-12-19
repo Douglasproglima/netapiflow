@@ -227,7 +227,7 @@ describe('App', () => {
   });
 
   describe('when the trace storage has no tables', () => {
-    it('shows an alert that says to run the schema, and takes it away once the storage answers', async () => {
+    it('shows an alert with the sentence of the 503 in both languages, and takes it away once the storage answers', async () => {
       const { fixture } = setup(false);
       await TestBed.inject(Router).navigateByUrl('/');
       await fixture.whenStable();
@@ -241,7 +241,16 @@ describe('App', () => {
       await fixture.whenStable();
 
       expect(banner()?.getAttribute('role')).toBe('alert');
-      expect(banner()?.textContent).toContain('schema.sql');
+      expect(banner()?.textContent?.trim()).toBe(
+        'O armazenamento de traces ainda não tem as tabelas. Ligue o AutoCreateSchema ou rode o script do schema do storage, como explica o README do storage.',
+      );
+
+      fixture.componentInstance.setLanguage('en');
+      await fixture.whenStable();
+
+      expect(banner()?.textContent?.trim()).toBe(
+        'The trace storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README of the storage explains.',
+      );
 
       status.reportAnswered('api/traces');
       await fixture.whenStable();
