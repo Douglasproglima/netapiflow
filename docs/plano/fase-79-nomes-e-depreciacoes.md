@@ -174,8 +174,9 @@ porque já a cita.
 
 ## Versionamento e fluxo
 
-- `0.8.0`. Uma PR por tarefa, de `feature/*` ou `chore/*` a partir do `develop`, na ordem 79.0, 79.1, 79.2 e 79.3. A 79.1 e a
-  79.2 podem andar em paralelo, e a 79.3 espera as três. A 79.4 não depende de nenhuma e entra quando a fila deixar, antes
+- `0.8.0`. Uma PR por tarefa, de `feature/*` ou `chore/*` a partir do `develop`, na ordem 79.0, 79.2, 79.1 e 79.3. A 79.2 vem antes
+  da 79.1 para o guia do Datadog (Tarefa 80.9) começar mais cedo, dentro do trial, e a 80.9 entra na fila logo depois da
+  79.2 (D-390). A 79.1 e a 79.2 não dependem uma da outra, e a 79.3 espera as três. A 79.4 não depende de nenhuma e entra quando a fila deixar, antes
   do fechamento da fase.
 - A Executora abre a PR e para. O merge é da auditoria (D-198).
 - O fechamento da fase é da auditoria, com o pacote real, como na Fase 77.
