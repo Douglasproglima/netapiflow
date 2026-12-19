@@ -1,1 +1,2 @@
 #nullable enable
+*REMOVED*static NetApiFlow.Dashboard.Endpoints.NetApiFlowDashboardEndpointRouteBuilderExtensions.UseNetApiFlowDashboard(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! basePath = "/flow") -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!

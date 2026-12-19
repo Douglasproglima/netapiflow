@@ -5,7 +5,6 @@ using NetApiFlow.Dashboard;
 using NetApiFlow.Dashboard.Endpoints;
 using NetApiFlow.EntityFrameworkCore;
 using NetApiFlow.Storage.PostgreSql;
-using Flow = NetApiFlow.NetApiFlow;
 
 var connectionString = Environment.GetEnvironmentVariable("SMOKE_PG")!;
 
@@ -26,7 +25,7 @@ builder.Services.AddDbContext<SmokeDbContext>((serviceProvider, options) => opti
     .AddInterceptors(serviceProvider.GetRequiredService<FlowDbCommandInterceptor>()));
 
 var app = builder.Build();
-app.UseNetApiFlowDashboard();
+app.MapNetApiFlowDashboard();
 app.MapControllers();
 app.MapGet("/mini/step", async () =>
 {

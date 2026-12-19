@@ -7,7 +7,7 @@ Checks that need a project outside `NetApiFlow.slnx` to prove anything, so they 
 
 Proves the six packed `.nupkg` work standalone, the way a real consumer installs them: no
 `ProjectReference` into the rest of the repo, no NetApiFlow.slnx. `DashboardPackageVerification`
-is a runnable host calling `UseNetApiFlowDashboard` at `/flow` and at `/qualquer/caminho`;
+is a runnable host calling `UseNetApiFlowDashboard` at `/flow` and at `/qualquer/caminho`; it pins NetApiFlow 0.1.0 on purpose, so it keeps the method name of that version;
 `DashboardPackageVerification.Tests` checks both with `HttpClient`.
 
 ### Running it
@@ -108,7 +108,7 @@ without packing anything first.
 ## Native AOT core verification
 
 The opposite claim to the one above: a host that marks steps the recommended way has to publish
-clean. `AotCoreVerification` calls only `AddNetApiFlow()` and `NetApiFlow.Step(...)`, no proxy
+clean. `AotCoreVerification` calls only `AddNetApiFlow()` and `Flow.Step(...)`, no proxy
 form, no EF Core.
 
 ```bash
@@ -124,10 +124,10 @@ host calling `AddNetApiFlow()` alone got those six, no matter what else it did.
 
 ## Native AOT manual-path verification
 
-The sibling check above proves `NetApiFlow.Step(...)` alone publishes clean. This one checks the
+The sibling check above proves `Flow.Step(...)` alone publishes clean. This one checks the
 other half of the same README sentence: it also recommends the `NetApiFlow.EntityFrameworkCore`
 interceptor as a form that stays safe under Native AOT. `AotManualPathVerification` adds that
-interceptor on top of `AddNetApiFlow()` and `NetApiFlow.Step(...)`, never
+interceptor on top of `AddNetApiFlow()` and `Flow.Step(...)`, never
 `AddFlowTracked`/`DecorateFlowTracked`.
 
 ```bash
@@ -154,7 +154,7 @@ they are absent. It is also the release smoke: `AddNetApiFlow()` with no lambda,
 with SQL Server storage and `Microsoft.Data.SqlClient` 7.1.2 referenced by the app.
 `OptionsFromConfigVerification` has a controller (pre-pipeline steps only exist in MVC), an
 authorization filter, and two endpoints: `/api/smoke` writes a warning inside a
-`NetApiFlow.Step(...)` and runs a `SqlCommand`, and `/mini/plain` runs a `SqlCommand` from a Minimal
+`Flow.Step(...)` and runs a `SqlCommand`, and `/mini/plain` runs a `SqlCommand` from a Minimal
 API endpoint outside any step.
 
 From the repo root, with `<n>` a number not used before for that version (never the real version
@@ -198,8 +198,8 @@ four routes:
 | Route | Shape | Expected in the trace |
 |---|---|---|
 | `/api/raw` | controller, `NpgsqlCommand` directly | one `Npgsql` span, child of the controller step |
-| `/api/step` | controller, `NpgsqlCommand` inside `NetApiFlow.Step(...)` | one `Npgsql` span, child of that step |
-| `/mini/step` | Minimal API, `NpgsqlCommand` inside `NetApiFlow.Step(...)` | one `Npgsql` span, child of that step |
+| `/api/step` | controller, `NpgsqlCommand` inside `Flow.Step(...)` | one `Npgsql` span, child of that step |
+| `/mini/step` | Minimal API, `NpgsqlCommand` inside `Flow.Step(...)` | one `Npgsql` span, child of that step |
 | `/api/ef` | controller, EF Core with the package's interceptor | exactly one `Database` span, `EntityFrameworkCore`, and no `Npgsql` span |
 
 From the repo root, with `<n>` a number not used before for that version (never the real version

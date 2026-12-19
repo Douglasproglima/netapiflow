@@ -26,6 +26,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `NetApiFlow`, `NetApiFlow.EntityFrameworkCore`: the `sql` attribute of the OTLP export is deprecated. Use `db.query.text`. The export sends both in 0.8.0 and stops sending `sql` in 0.9.0. The `sql` tag that the dashboard, the REST API and the MCP show does not change.
 - `NetApiFlow`: `netapiflow.persistence.failures` still counts the traces dropped because the persistence queue was full in 0.8.0, and from 0.9.0 it counts only the traces that failed to persist. To alert on the full queue, use `netapiflow.persistence.dropped`.
 
+### Removed
+
+- `NetApiFlow`: the static class `NetApiFlow.NetApiFlow`, which forwarded to `Flow` since 0.6.0. Use `Flow`: `Flow.Step(...)`, `Flow.CurrentTraceId` and `Flow.GetRecentTrace(...)`.
+- `NetApiFlow.Dashboard`: `UseNetApiFlowDashboard`, which forwarded to `MapNetApiFlowDashboard` since 0.6.0. Use `MapNetApiFlowDashboard`.
+- `NetApiFlow.Mcp`: `UseNetApiFlowMcp`, which forwarded to `MapNetApiFlowMcp` since 0.6.0. Use `MapNetApiFlowMcp`.
+
 ### Fixed
 
 - `NetApiFlow`: a Minimal API endpoint mapped with the signature of a `RequestDelegate` now gets its `Endpoint` step, like any other Minimal API endpoint. C# picks the `RequestDelegate` overload of `MapGet`, `MapPost` and `MapMethods` for a handler such as `async (HttpContext context) => await ...`, and an endpoint mapped that way carries no `MethodInfo`, so its step was never opened. The trace of such a request had no `Endpoint` step, whether or not the client aborted it, and a database command that the client aborted left a trace with only the `SqlClient` step. The step is named like the one of an anonymous handler, `Minimal API` with the verb and the route. Endpoints that ASP.NET Core maps by itself still get no `Endpoint` step: `MapFallback`, `MapFallbackToFile`, the static assets, `MapHealthChecks` and the SignalR hubs.

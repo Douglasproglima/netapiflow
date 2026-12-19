@@ -166,10 +166,9 @@ A manual step does not see the exception of the block it wraps. If the block thr
 `Controller`) is marked as failed. To make the step itself show the failure, catch the exception and call
 `step.MarkError(exception)` before you rethrow it.
 
-Before 0.6.0 this class was `NetApiFlow.NetApiFlow`, and the dashboard and the MCP server were
-mounted with `UseNetApiFlowDashboard` and `UseNetApiFlowMcp`. Those names still work and forward to the new
-ones. They are marked `[Obsolete]`, so the compiler shows warning `CS0618` where you use them. They
-will be removed in a later version, and the CHANGELOG will say so before that happens.
+In 0.6.0 this class was renamed from `NetApiFlow.NetApiFlow` to `Flow`, and the dashboard and the MCP
+server are mounted with `MapNetApiFlowDashboard` and `MapNetApiFlowMcp`, not with `UseNetApiFlowDashboard`
+and `UseNetApiFlowMcp`. The old names stopped working in 0.8.0. The CHANGELOG says what to use in their place.
 
 Automatic form, from `samples/SampleApi.Controllers/Program.cs`: `OrderService`/`OrderRepository`
 carry no NetApiFlow code at all, every call to them is tracked because of this one registration:

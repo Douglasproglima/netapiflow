@@ -1,10 +1,7 @@
-#pragma warning disable CS0618
-
 using Microsoft.AspNetCore.Builder;
 using NetApiFlow;
 using NetApiFlow.Dashboard;
 using NetApiFlow.Dashboard.Endpoints;
-using Flow = NetApiFlow.NetApiFlow;
 
 var variant = Environment.GetEnvironmentVariable("COMPARISON_VARIANT") ?? "default";
 var reExecutesStatusCodes = variant is "exclude-internal" or "exclude-error";
@@ -104,7 +101,7 @@ app.Map("/nested", branch =>
     });
 });
 
-app.UseNetApiFlowDashboard();
+app.MapNetApiFlowDashboard();
 app.MapControllers();
 
 app.MapGet("/hello", () => "Hello");

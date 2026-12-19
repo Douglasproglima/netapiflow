@@ -169,10 +169,9 @@ Uma etapa manual não enxerga a exceção do bloco que ela envolve. Se o bloco l
 fica marcada como falha. Para a própria etapa mostrar a falha, capture a exceção e chame
 `step.MarkError(exception)` antes de relançá-la.
 
-Antes da 0.6.0 esta classe era a `NetApiFlow.NetApiFlow`, e o dashboard e o servidor MCP eram
-montados com `UseNetApiFlowDashboard` e `UseNetApiFlowMcp`. Esses nomes continuam funcionando e encaminham
-para os novos. Eles estão marcados com `[Obsolete]`, então o compilador mostra o aviso `CS0618` onde
-você os usa. Eles vão ser removidos numa versão futura, e o CHANGELOG avisa antes.
+Na 0.6.0 esta classe passou de `NetApiFlow.NetApiFlow` para `Flow`, e o dashboard e o servidor MCP são
+montados com `MapNetApiFlowDashboard` e `MapNetApiFlowMcp`, e não mais com `UseNetApiFlowDashboard` e
+`UseNetApiFlowMcp`. Os nomes antigos deixaram de funcionar na 0.8.0. O CHANGELOG diz o que usar no lugar.
 
 Forma automática, de `samples/SampleApi.Controllers/Program.cs`. `OrderService`/`OrderRepository`
 não têm nenhum código do NetApiFlow. Toda chamada a eles é rastreada só por causa deste registro:
