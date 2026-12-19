@@ -43,3 +43,4 @@ Discussion é o lugar certo pra uma conversa permanente.
 | [ADR-0028](0028-identidade-propria-da-trace.md) | A trace do NetApiFlow tem identidade própria, e o W3C trace id vira uma tag | Aceito | [#383](https://github.com/Douglasproglima/netapiflow/discussions/383) |
 | [ADR-0029](0029-politica-de-depreciacao-e-caminho-para-a-1-0.md) | Política de depreciação, um ciclo publicado antes de remover, e o caminho para a 1.0 | Aceito | [#548](https://github.com/Douglasproglima/netapiflow/discussions/548) |
 | [ADR-0030](0030-superficie-publica-no-lugar-das-concessoes-dos-storages.md) | Os storages deixam a concessão do núcleo, e o painel a mantém | Aceito | [#651](https://github.com/Douglasproglima/netapiflow/discussions/651) |
+| [ADR-0031](0031-painel-num-app-so-com-jwt.md) | Como o painel abre no navegador num app que só tem JWT | Aceito | [#653](https://github.com/Douglasproglima/netapiflow/discussions/653) |
