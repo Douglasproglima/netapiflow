@@ -1040,6 +1040,9 @@ builder.Services.AddOpenTelemetry()
 Use o `AddNetApiFlowOtlpExport` quando o NetApiFlow for tudo o que a sua aplicação exporta e você não
 quiser montar o OpenTelemetry por conta própria.
 
+Para ler os traces no Datadog, sem Agent e sem Collector, siga o
+[guia do Datadog](docs/guides/datadog.md) (em inglês).
+
 ```csharp
 builder.Services.AddNetApiFlowOtlpExport(options =>
 {
