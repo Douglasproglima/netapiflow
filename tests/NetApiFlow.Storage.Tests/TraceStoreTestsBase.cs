@@ -212,6 +212,33 @@ public abstract class TraceStoreTestsBase
     }
 
     [Fact]
+    public async Task GetTraceStatsAsync_CountsCancelledTracesApartFromTheErrors()
+    {
+        var store = CreateStore();
+        await store.SaveAsync(MakeTrace("cc-success", status: FlowStatus.Success), [], CancellationToken.None);
+        await store.SaveAsync(MakeTrace("cc-error", status: FlowStatus.Error), [], CancellationToken.None);
+        await store.SaveAsync(MakeTrace("cc-cancelled-1", status: FlowStatus.Cancelled), [], CancellationToken.None);
+        await store.SaveAsync(MakeTrace("cc-cancelled-2", status: FlowStatus.Cancelled), [], CancellationToken.None);
+
+        var stats = await store.GetTraceStatsAsync(new StatsQuery(), CancellationToken.None);
+
+        stats.CancelledCount.ShouldBe(2);
+        stats.ErrorCount.ShouldBe(1);
+        (stats.TotalTraces - stats.ErrorCount - stats.CancelledCount).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task GetTraceStatsAsync_WithNoCancelledTrace_ReportsZeroAndNotNull()
+    {
+        var store = CreateStore();
+        await store.SaveAsync(MakeTrace("cz-success", status: FlowStatus.Success), [], CancellationToken.None);
+
+        var stats = await store.GetTraceStatsAsync(new StatsQuery(), CancellationToken.None);
+
+        stats.CancelledCount.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task GetRouteStatsAsync_AggregatesPerMethodAndRouteTemplate()
     {
         var store = CreateStore();

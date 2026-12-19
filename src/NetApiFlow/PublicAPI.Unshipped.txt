@@ -10,3 +10,5 @@ const NetApiFlow.TraceStoreSchemaMissingException.MessageForTheUser = "The trace
 const NetApiFlow.TraceStoreSchemaMissingException.ProblemType = "urn:netapiflow:problem:storage-schema-missing" -> string!
 NetApiFlow.TraceStoreSchemaMissingException
 NetApiFlow.TraceStoreSchemaMissingException.TraceStoreSchemaMissingException(System.Exception! inner) -> void
+NetApiFlow.TraceStats.CancelledCount.get -> int?
+NetApiFlow.TraceStats.CancelledCount.init -> void

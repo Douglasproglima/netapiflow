@@ -116,6 +116,7 @@ export interface EndpointDescriptor {
 export interface MetricsSummary {
   totalTraces: number;
   errorCount: number;
+  cancelledCount?: number | null;
   errorRate: number;
   averageDurationMicros: number;
   p95DurationMicros: number;

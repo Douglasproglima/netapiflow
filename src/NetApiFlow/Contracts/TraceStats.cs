@@ -9,6 +9,10 @@ public sealed record TraceStats
     /// <summary>Number of traces that ended in error.</summary>
     public required int ErrorCount { get; init; }
 
+    /// <summary>Number of traces that ended cancelled by the client. <see langword="null"/> means the storage does not
+    /// report it, and zero means it reports that there are none.</summary>
+    public int? CancelledCount { get; init; }
+
     /// <summary>Average duration, in microseconds.</summary>
     public required long AverageDurationMicros { get; init; }
 

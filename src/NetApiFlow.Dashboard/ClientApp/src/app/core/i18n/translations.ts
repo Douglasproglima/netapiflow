@@ -44,6 +44,8 @@ const en = {
 
   'metrics.traces': 'Traces',
   'metrics.successful': 'Successful',
+  'metrics.successful.hint':
+    'May include cancelled requests: this storage does not report how many were cancelled.',
   'metrics.errors': 'Errors',
   'metrics.avgLatency': 'Avg latency',
   'metrics.maxLatency': 'Max latency',
@@ -416,6 +418,8 @@ const ptBr: Record<keyof typeof en, string> = {
 
   'metrics.traces': 'Rastreamentos',
   'metrics.successful': 'Bem-sucedidas',
+  'metrics.successful.hint':
+    'Pode incluir requisições canceladas: este storage não informa quantas foram.',
   'metrics.errors': 'Erros',
   'metrics.avgLatency': 'Latência média',
   'metrics.maxLatency': 'Latência máxima',
