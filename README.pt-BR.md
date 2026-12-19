@@ -1073,7 +1073,7 @@ builder.Services.AddNetApiFlowOtlpExport(options =>
 });
 ```
 
-> **As variáveis por sinal não valem com o `AddNetApiFlowOtlpExport`.** O Datadog e outros backends mandam definir
+> **As variáveis por sinal não valem com o `AddNetApiFlowOtlpExport`.** O Datadog manda definir
 > `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` e as irmãs dela, como `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` e
 > `OTEL_EXPORTER_OTLP_TRACES_HEADERS`. A exportação as ignora. A aplicação sobe, não dá erro e não manda nada. O
 > motivo é que o `AddNetApiFlowOtlpExport` usa o `AddOtlpExporter`, e o exportador só lê as variáveis por sinal com o

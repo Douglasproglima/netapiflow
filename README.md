@@ -1061,7 +1061,7 @@ builder.Services.AddNetApiFlowOtlpExport(options =>
 });
 ```
 
-> **The per-signal variables do not work with `AddNetApiFlowOtlpExport`.** Datadog and other backends tell you to
+> **The per-signal variables do not work with `AddNetApiFlowOtlpExport`.** Datadog tells you to
 > set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` and its siblings, such as `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` and
 > `OTEL_EXPORTER_OTLP_TRACES_HEADERS`. The export ignores them. The app starts, raises no error and sends
 > nothing. The reason is that `AddNetApiFlowOtlpExport` uses `AddOtlpExporter`, and the exporter reads the
