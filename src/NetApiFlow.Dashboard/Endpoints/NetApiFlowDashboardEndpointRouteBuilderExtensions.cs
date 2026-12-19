@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -50,15 +49,6 @@ public static class NetApiFlowDashboardEndpointRouteBuilderExtensions
 
         return new CompositeEndpointConventionBuilder(apiGroup, staticGroup);
     }
-
-    /// <summary>The former name of <see cref="MapNetApiFlowDashboard"/>, which it forwards to.</summary>
-    /// <param name="endpoints">The route builder to add the dashboard to.</param>
-    /// <param name="basePath">The path the dashboard is served at.</param>
-    /// <returns>A builder that applies a convention to every dashboard route.</returns>
-    [Obsolete("Use MapNetApiFlowDashboard. It is removed in 0.8.0.")]
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public static IEndpointConventionBuilder UseNetApiFlowDashboard(this IEndpointRouteBuilder endpoints, string basePath = "/flow") =>
-        endpoints.MapNetApiFlowDashboard(basePath);
 
     private static IResult ServeStaticOrFallback(
         HttpContext context,

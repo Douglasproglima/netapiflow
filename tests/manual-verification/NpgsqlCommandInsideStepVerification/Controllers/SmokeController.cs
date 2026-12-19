@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using Flow = NetApiFlow.NetApiFlow;
+using NetApiFlow;
 
 namespace NpgsqlCommandInsideStepVerification.Controllers;
 

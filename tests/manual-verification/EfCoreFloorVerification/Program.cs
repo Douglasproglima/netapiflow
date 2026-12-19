@@ -25,7 +25,7 @@ using (var scope = app.Services.CreateScope())
     scope.ServiceProvider.GetRequiredService<FloorDbContext>().Database.EnsureCreated();
 }
 
-app.UseNetApiFlowDashboard();
+app.MapNetApiFlowDashboard();
 app.MapControllers();
 app.Run();
 

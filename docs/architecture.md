@@ -18,7 +18,7 @@ flowchart TD
     DRV["Native sources (ExternalSources)<br/>HttpClient, Npgsql"] -- Activity --> AL["FlowActivityListener<br/>samples each span"]
     SQLDRV["Microsoft.Data.SqlClient 6.0 or later<br/>(ExternalSources)"] -- DiagnosticListener events --> SCL["SqlClientCommandListener<br/>opens one step per command"]
     SCL -- Activity, source NetApiFlow --> AL
-    STEPS["Steps<br/>NetApiFlow.Step, MediatR behavior, EF Core interceptor"] -- Activity --> AL
+    STEPS["Steps<br/>Flow.Step, MediatR behavior, EF Core interceptor"] -- Activity --> AL
     AL -- TryAddSpan, CompleteSpan --> REC
     STEPS -. ActivitySource NetApiFlow .-> OTEL("NetApiFlow.OpenTelemetry<br/>OTLP export")
     REC -. recently completed buffer .-> TEST("NetApiFlow.Testing<br/>assertions in integration tests")
@@ -117,7 +117,7 @@ it was drawn from. When the two disagree, this file is right.
   is corrected to the template of the branch endpoint when it matches, or dropped from the
   recorder, with none of its steps, when that endpoint is excluded.
 - **`FlowActivityListener`**: bridges `System.Diagnostics.Activity` into `FlowRecorder`. Every
-  `NetApiFlow.Step(...)` call becomes an `Activity`; this listener is the only place that decides,
+  `Flow.Step(...)` call becomes an `Activity`; this listener is the only place that decides,
   per span, whether to record it (`ActivityListener.Sample`). It takes no OpenTelemetry SDK
   dependency (see [ADR-0002](adr/0002-activitysource-nativo-sem-otel-sdk.md)). When
   `ExternalSources` is enabled, it also observes `HttpClient`'s own `ActivitySource` and maps

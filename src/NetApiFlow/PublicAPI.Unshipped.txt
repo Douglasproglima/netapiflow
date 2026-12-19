@@ -1,3 +1,7 @@
 #nullable enable
 NetApiFlow.NetApiFlowOptions.ExcludedPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
 NetApiFlow.NetApiFlowOptions.IncludedPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*NetApiFlow.NetApiFlow
+*REMOVED*static NetApiFlow.NetApiFlow.CurrentTraceId.get -> string?
+*REMOVED*static NetApiFlow.NetApiFlow.GetRecentTrace(System.IServiceProvider! services, string! traceId) -> NetApiFlow.FlowTraceDetail?
+*REMOVED*static NetApiFlow.NetApiFlow.Step(string! component, string! operation, NetApiFlow.ComponentType type = NetApiFlow.ComponentType.Custom) -> NetApiFlow.FlowStep

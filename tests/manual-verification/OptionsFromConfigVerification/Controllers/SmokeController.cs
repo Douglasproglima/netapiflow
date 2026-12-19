@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
-using Flow = NetApiFlow.NetApiFlow;
+using NetApiFlow;
 
 namespace OptionsFromConfigVerification.Controllers;
 
