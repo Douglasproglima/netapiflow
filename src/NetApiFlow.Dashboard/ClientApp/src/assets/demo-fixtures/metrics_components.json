@@ -2,201 +2,201 @@
   {
     "component": "OrderRepository",
     "operation": "FindAsync",
-    "executionCount": 18,
+    "executionCount": 55,
     "errorCount": 0,
-    "medianDurationMicros": 5278,
-    "averageDurationMicros": 28351,
-    "p95DurationMicros": 298146,
-    "maxDurationMicros": 298146
+    "medianDurationMicros": 2856,
+    "averageDurationMicros": 6643,
+    "p95DurationMicros": 4809,
+    "maxDurationMicros": 131392
   },
   {
     "component": "EntityFrameworkCore",
     "operation": "SELECT Orders",
-    "executionCount": 18,
+    "executionCount": 55,
     "errorCount": 0,
-    "medianDurationMicros": 3081,
-    "averageDurationMicros": 5331,
-    "p95DurationMicros": 31837,
-    "maxDurationMicros": 31837
+    "medianDurationMicros": 1827,
+    "averageDurationMicros": 1918,
+    "p95DurationMicros": 2858,
+    "maxDurationMicros": 2977
   },
   {
     "component": "OrdersController",
     "operation": "Get",
-    "executionCount": 9,
+    "executionCount": 21,
     "errorCount": 0,
-    "medianDurationMicros": 5520,
-    "averageDurationMicros": 51102,
-    "p95DurationMicros": 304073,
-    "maxDurationMicros": 304073
+    "medianDurationMicros": 3140,
+    "averageDurationMicros": 13071,
+    "p95DurationMicros": 75193,
+    "maxDurationMicros": 137345
   },
   {
     "component": "OrderService",
     "operation": "GetAsync",
-    "executionCount": 9,
+    "executionCount": 21,
     "errorCount": 0,
-    "medianDurationMicros": 5260,
-    "averageDurationMicros": 50361,
-    "p95DurationMicros": 298559,
-    "maxDurationMicros": 298559
-  },
-  {
-    "component": "OrdersController",
-    "operation": "GetParallel",
-    "executionCount": 4,
-    "errorCount": 0,
-    "medianDurationMicros": 503,
-    "averageDurationMicros": 1248,
-    "p95DurationMicros": 3090,
-    "maxDurationMicros": 3090
-  },
-  {
-    "component": "OrderService",
-    "operation": "GetManyInParallelAsync",
-    "executionCount": 4,
-    "errorCount": 0,
-    "medianDurationMicros": 179,
-    "averageDurationMicros": 833,
-    "p95DurationMicros": 2042,
-    "maxDurationMicros": 2042
+    "medianDurationMicros": 3079,
+    "averageDurationMicros": 12727,
+    "p95DurationMicros": 74992,
+    "maxDurationMicros": 131885
   },
   {
     "component": "OrdersController",
     "operation": "GetSummary",
-    "executionCount": 4,
+    "executionCount": 21,
     "errorCount": 0,
-    "medianDurationMicros": 931,
-    "averageDurationMicros": 4316,
-    "p95DurationMicros": 10889,
-    "maxDurationMicros": 10889
+    "medianDurationMicros": 2049,
+    "averageDurationMicros": 1567,
+    "p95DurationMicros": 3680,
+    "maxDurationMicros": 3885
   },
   {
     "component": "OrderService",
     "operation": "GetSummaryAsync",
-    "executionCount": 4,
+    "executionCount": 21,
     "errorCount": 0,
-    "medianDurationMicros": 673,
-    "averageDurationMicros": 3769,
-    "p95DurationMicros": 9227,
-    "maxDurationMicros": 9227
+    "medianDurationMicros": 2018,
+    "averageDurationMicros": 1484,
+    "p95DurationMicros": 3494,
+    "maxDurationMicros": 3590
   },
   {
     "component": "OrdersController",
-    "operation": "GetSequential",
-    "executionCount": 4,
+    "operation": "GetParallel",
+    "executionCount": 11,
     "errorCount": 0,
-    "medianDurationMicros": 290,
-    "averageDurationMicros": 1555,
-    "p95DurationMicros": 3105,
-    "maxDurationMicros": 3105
+    "medianDurationMicros": 112,
+    "averageDurationMicros": 363,
+    "p95DurationMicros": 2342,
+    "maxDurationMicros": 2342
   },
   {
     "component": "OrderService",
-    "operation": "GetManySequentiallyAsync",
-    "executionCount": 4,
+    "operation": "GetManyInParallelAsync",
+    "executionCount": 11,
     "errorCount": 0,
-    "medianDurationMicros": 147,
-    "averageDurationMicros": 1064,
-    "p95DurationMicros": 2064,
-    "maxDurationMicros": 2064
-  },
-  {
-    "component": "OrderRepository",
-    "operation": "FindManyAsync",
-    "executionCount": 4,
-    "errorCount": 0,
-    "medianDurationMicros": 62,
-    "averageDurationMicros": 662,
-    "p95DurationMicros": 1516,
-    "maxDurationMicros": 1516
+    "medianDurationMicros": 38,
+    "averageDurationMicros": 209,
+    "p95DurationMicros": 1380,
+    "maxDurationMicros": 1380
   },
   {
     "component": "OrdersController",
     "operation": "GetSlowly",
-    "executionCount": 3,
+    "executionCount": 11,
     "errorCount": 0,
-    "medianDurationMicros": 331861,
-    "averageDurationMicros": 336970,
-    "p95DurationMicros": 364610,
-    "maxDurationMicros": 364610
+    "medianDurationMicros": 312297,
+    "averageDurationMicros": 312961,
+    "p95DurationMicros": 323574,
+    "maxDurationMicros": 323574
   },
   {
     "component": "OrderService",
     "operation": "GetSlowlyAsync",
-    "executionCount": 3,
+    "executionCount": 11,
     "errorCount": 0,
-    "medianDurationMicros": 331615,
-    "averageDurationMicros": 335749,
-    "p95DurationMicros": 364384,
-    "maxDurationMicros": 364384
+    "medianDurationMicros": 312253,
+    "averageDurationMicros": 312820,
+    "p95DurationMicros": 323527,
+    "maxDurationMicros": 323527
   },
   {
     "component": "OrdersController",
     "operation": "GetShippingStatus",
-    "executionCount": 3,
+    "executionCount": 11,
     "errorCount": 0,
-    "medianDurationMicros": 22553,
-    "averageDurationMicros": 1194071,
-    "p95DurationMicros": 3539573,
-    "maxDurationMicros": 3539573
+    "medianDurationMicros": 33839,
+    "averageDurationMicros": 71829,
+    "p95DurationMicros": 205123,
+    "maxDurationMicros": 205123
   },
   {
     "component": "OrderService",
     "operation": "GetShippingStatusAsync",
-    "executionCount": 3,
+    "executionCount": 11,
     "errorCount": 0,
-    "medianDurationMicros": 22413,
-    "averageDurationMicros": 1193027,
-    "p95DurationMicros": 3536681,
-    "maxDurationMicros": 3536681
+    "medianDurationMicros": 33668,
+    "averageDurationMicros": 71649,
+    "p95DurationMicros": 203905,
+    "maxDurationMicros": 203905
   },
   {
     "component": "HttpClient",
     "operation": "GET api.github.com/zen",
-    "executionCount": 3,
+    "executionCount": 11,
     "errorCount": 0,
-    "medianDurationMicros": 20988,
-    "averageDurationMicros": 1120983,
-    "p95DurationMicros": 3322812,
-    "maxDurationMicros": 3322812
+    "medianDurationMicros": 32268,
+    "averageDurationMicros": 67681,
+    "p95DurationMicros": 192339,
+    "maxDurationMicros": 192339
   },
   {
     "component": "OrdersController",
     "operation": "Confirm",
-    "executionCount": 3,
+    "executionCount": 11,
     "errorCount": 0,
-    "medianDurationMicros": 12817,
-    "averageDurationMicros": 11030,
-    "p95DurationMicros": 13299,
-    "maxDurationMicros": 13299
+    "medianDurationMicros": 3201,
+    "averageDurationMicros": 3641,
+    "p95DurationMicros": 6984,
+    "maxDurationMicros": 6984
   },
   {
     "component": "OrderService",
     "operation": "GetWithBusinessRuleAsync",
-    "executionCount": 3,
+    "executionCount": 11,
     "errorCount": 0,
-    "medianDurationMicros": 9211,
-    "averageDurationMicros": 9691,
-    "p95DurationMicros": 13198,
-    "maxDurationMicros": 13198
+    "medianDurationMicros": 3157,
+    "averageDurationMicros": 3443,
+    "p95DurationMicros": 5535,
+    "maxDurationMicros": 5535
+  },
+  {
+    "component": "OrdersController",
+    "operation": "GetSequential",
+    "executionCount": 11,
+    "errorCount": 0,
+    "medianDurationMicros": 111,
+    "averageDurationMicros": 493,
+    "p95DurationMicros": 2960,
+    "maxDurationMicros": 2960
+  },
+  {
+    "component": "OrderService",
+    "operation": "GetManySequentiallyAsync",
+    "executionCount": 11,
+    "errorCount": 0,
+    "medianDurationMicros": 52,
+    "averageDurationMicros": 325,
+    "p95DurationMicros": 1730,
+    "maxDurationMicros": 1730
+  },
+  {
+    "component": "OrderRepository",
+    "operation": "FindManyAsync",
+    "executionCount": 11,
+    "errorCount": 0,
+    "medianDurationMicros": 27,
+    "averageDurationMicros": 193,
+    "p95DurationMicros": 1301,
+    "maxDurationMicros": 1301
   },
   {
     "component": "OrdersController",
     "operation": "Export",
-    "executionCount": 3,
+    "executionCount": 11,
     "errorCount": 0,
-    "medianDurationMicros": 375260,
-    "averageDurationMicros": 261679,
-    "p95DurationMicros": 403361,
-    "maxDurationMicros": 403361
+    "medianDurationMicros": 214697,
+    "averageDurationMicros": 260200,
+    "p95DurationMicros": 415083,
+    "maxDurationMicros": 415083
   },
   {
     "component": "OrderService",
     "operation": "ExportAsync",
-    "executionCount": 3,
+    "executionCount": 11,
     "errorCount": 0,
-    "medianDurationMicros": 372106,
-    "averageDurationMicros": 260449,
-    "p95DurationMicros": 402961,
-    "maxDurationMicros": 402961
+    "medianDurationMicros": 213200,
+    "averageDurationMicros": 259914,
+    "p95DurationMicros": 414901,
+    "maxDurationMicros": 414901
   }
 ]

@@ -1,17 +1,17 @@
 {
-  "totalExecutions": 4,
+  "totalExecutions": 11,
   "nodes": [
     {
       "component": "OrdersController",
       "operation": "GetParallel",
       "type": "Controller",
-      "executionCount": 4
+      "executionCount": 11
     },
     {
       "component": "OrderService",
       "operation": "GetManyInParallelAsync",
       "type": "Service",
-      "executionCount": 4
+      "executionCount": 11
     }
   ],
   "edges": [
@@ -20,7 +20,7 @@
       "fromOperation": "GetParallel",
       "toComponent": "OrderService",
       "toOperation": "GetManyInParallelAsync",
-      "callCount": 4
+      "callCount": 11
     }
   ]
 }

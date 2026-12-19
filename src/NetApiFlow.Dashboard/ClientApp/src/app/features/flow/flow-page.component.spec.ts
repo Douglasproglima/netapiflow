@@ -137,6 +137,9 @@ describe('FlowPageComponent', () => {
     blueprint: FlowTraceDetail | null = null,
   ): Promise<TestRequest[]> {
     await fixture.whenStable();
+    for (const request of httpMock.match('api/metrics/components')) {
+      request.flush([]);
+    }
     const requests = httpMock.match((request) => request.url === 'api/blueprint');
     for (const request of requests) {
       if (blueprint) {
@@ -909,9 +912,42 @@ describe('FlowPageComponent', () => {
     httpMock.expectOne('api/traces/t1').flush(makeTrace('t1'));
     flushWorkspaceChildRequests();
     await fixture.whenStable();
+    for (const request of httpMock.match('api/metrics/components')) {
+      request.flush([]);
+    }
     await flushLiveBlueprint(fixture);
 
     expect(fixture.componentInstance.graph().nodes[0].state).toBe('slow');
+  });
+
+  it('asks for the statistics of the components only for a finished trace over the slow threshold, and explains it', async () => {
+    configure('t1');
+    const fixture = TestBed.createComponent(FlowPageComponent);
+    await fixture.whenStable();
+
+    flushAllConfigRequests(50);
+    httpMock.expectOne('api/traces/t1').flush(makeTrace('t1'));
+    flushWorkspaceChildRequests();
+    await fixture.whenStable();
+    for (const request of httpMock.match('api/metrics/components')) {
+      request.flush([
+        {
+          component: 'OrderController',
+          operation: 'Get',
+          executionCount: 30,
+          errorCount: 0,
+          medianDurationMicros: 80,
+          averageDurationMicros: 80,
+          p95DurationMicros: 90,
+          maxDurationMicros: 90,
+        },
+      ]);
+    }
+    await flushLiveBlueprint(fixture);
+
+    expect(
+      fixture.nativeElement.querySelector('.flow-details__explanation')?.textContent,
+    ).toContain('OrderController.Get');
   });
 
   it('falls back to a reasonable default threshold when GET /config fails, instead of blocking the graph (M9)', async () => {

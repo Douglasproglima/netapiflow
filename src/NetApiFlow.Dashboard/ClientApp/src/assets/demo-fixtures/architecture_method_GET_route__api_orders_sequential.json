@@ -1,23 +1,23 @@
 {
-  "totalExecutions": 4,
+  "totalExecutions": 11,
   "nodes": [
     {
       "component": "OrdersController",
       "operation": "GetSequential",
       "type": "Controller",
-      "executionCount": 4
+      "executionCount": 11
     },
     {
       "component": "OrderService",
       "operation": "GetManySequentiallyAsync",
       "type": "Service",
-      "executionCount": 4
+      "executionCount": 11
     },
     {
       "component": "OrderRepository",
       "operation": "FindManyAsync",
       "type": "Repository",
-      "executionCount": 4
+      "executionCount": 11
     }
   ],
   "edges": [
@@ -26,14 +26,14 @@
       "fromOperation": "GetSequential",
       "toComponent": "OrderService",
       "toOperation": "GetManySequentiallyAsync",
-      "callCount": 4
+      "callCount": 11
     },
     {
       "fromComponent": "OrderService",
       "fromOperation": "GetManySequentiallyAsync",
       "toComponent": "OrderRepository",
       "toOperation": "FindManyAsync",
-      "callCount": 4
+      "callCount": 11
     }
   ]
 }

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { FlowDetailsPanelComponent } from './flow-details-panel.component';
 import { LanguageService } from '../../../core/i18n/language.service';
-import { FlowSpan, FlowTraceDetail, SpanDetail } from '../../../core/models';
+import { ComponentStat, FlowSpan, FlowTraceDetail, SpanDetail } from '../../../core/models';
 
 function makeTrace(): FlowTraceDetail {
   const spans: FlowSpan[] = [
@@ -517,6 +517,117 @@ describe('FlowDetailsPanelComponent', () => {
       expect(labels).not.toContain('W3C trace');
       expect(values).not.toContain(W3C_ID);
       expect(values[0]).toBe(OWN_ID);
+    });
+  });
+
+  describe('the explanation of a slow trace', () => {
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    function stat(operation: string, executionCount: number): ComponentStat {
+      return {
+        component: 'OrderRepository',
+        operation,
+        executionCount,
+        errorCount: 0,
+        medianDurationMicros: 1_000,
+        averageDurationMicros: 1_000,
+        p95DurationMicros: 3_000,
+        maxDurationMicros: 3_000,
+      };
+    }
+
+    async function render(
+      stats: readonly ComponentStat[] | null,
+      options: {
+        slowThresholdMicros?: number;
+        tailSamplingEnabled?: boolean;
+        language?: 'pt-BR' | 'en';
+      } = {},
+    ) {
+      TestBed.configureTestingModule({ providers: [provideRouter([])] });
+      TestBed.inject(LanguageService).setLanguage(options.language ?? 'en');
+      const trace = makeTrace();
+      trace.spans = [trace.spans[0], dbSpan('db', 1)];
+      const fixture = TestBed.createComponent(FlowDetailsPanelComponent);
+      fixture.componentRef.setInput('trace', trace);
+      fixture.componentRef.setInput('slowThresholdMicros', options.slowThresholdMicros ?? 50_000);
+      fixture.componentRef.setInput('componentStats', stats);
+      fixture.componentRef.setInput('tailSamplingEnabled', options.tailSamplingEnabled ?? false);
+      await fixture.whenStable();
+      return fixture.nativeElement as HTMLElement;
+    }
+
+    it('points at the step that went past its usual time, and marks it in the waterfall', async () => {
+      const page = await render([stat('SELECT Orders', 30)]);
+
+      expect(page.querySelector('.flow-details__explanation')?.textContent).toContain(
+        'OrderRepository.SELECT Orders took 50 ms. Its usual time is 1 ms. This is where the time went.',
+      );
+      const marked = page.querySelectorAll('.flow-waterfall__row[data-explained]');
+      expect(marked).toHaveLength(1);
+      expect(marked[0].textContent).toContain('OrderRepository.SELECT Orders');
+      expect(marked[0].textContent).toContain('here');
+    });
+
+    it('says the same in Portuguese', async () => {
+      const page = await render([stat('SELECT Orders', 30)], { language: 'pt-BR' });
+
+      expect(page.querySelector('.flow-details__explanation')?.textContent).toContain(
+        'OrderRepository.SELECT Orders levou 50 ms. O normal dela é 1 ms. Foi aqui que o tempo foi.',
+      );
+    });
+
+    it('says there is no history yet when the step has fewer than 10 runs', async () => {
+      const page = await render([
+        stat('SELECT Orders', 4),
+        { ...stat('Get', 4), component: 'OrdersController' },
+      ]);
+
+      expect(page.querySelector('.flow-details__explanation')?.textContent).toContain(
+        'There is not enough history to compare this step yet (4 of 10 runs).',
+      );
+    });
+
+    it('says nothing stood out, and names the step with the most time of its own', async () => {
+      const slowAlways = {
+        ...stat('SELECT Orders', 30),
+        medianDurationMicros: 50_000,
+        p95DurationMicros: 60_000,
+      };
+
+      const page = await render([slowAlways]);
+
+      expect(page.querySelector('.flow-details__explanation')?.textContent).toContain(
+        'No step stood out from its usual time.',
+      );
+    });
+
+    it('warns that the usual times come from a sample when tail sampling is on', async () => {
+      const page = await render([stat('SELECT Orders', 30)], { tailSamplingEnabled: true });
+
+      expect(page.querySelector('.flow-details__explanation-note')?.textContent).toContain(
+        'The usual times come from a sample of the traces, because tail sampling is on.',
+      );
+    });
+
+    it('does not warn about a sample when tail sampling is off', async () => {
+      const page = await render([stat('SELECT Orders', 30)]);
+
+      expect(page.querySelector('.flow-details__explanation-note')).toBeNull();
+    });
+
+    it('explains nothing for a trace under the slow threshold', async () => {
+      const page = await render([stat('SELECT Orders', 30)], { slowThresholdMicros: 250_000 });
+
+      expect(page.querySelector('.flow-details__explanation')).toBeNull();
+    });
+
+    it('explains nothing while the statistics have not arrived', async () => {
+      const page = await render(null);
+
+      expect(page.querySelector('.flow-details__explanation')).toBeNull();
     });
   });
 });

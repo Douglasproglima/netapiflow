@@ -1,23 +1,23 @@
 {
-  "totalExecutions": 3,
+  "totalExecutions": 11,
   "nodes": [
     {
       "component": "OrdersController",
       "operation": "GetShippingStatus",
       "type": "Controller",
-      "executionCount": 3
+      "executionCount": 11
     },
     {
       "component": "OrderService",
       "operation": "GetShippingStatusAsync",
       "type": "Service",
-      "executionCount": 3
+      "executionCount": 11
     },
     {
       "component": "HttpClient",
       "operation": "GET api.github.com/zen",
       "type": "Http",
-      "executionCount": 3
+      "executionCount": 11
     }
   ],
   "edges": [
@@ -26,14 +26,14 @@
       "fromOperation": "GetShippingStatus",
       "toComponent": "OrderService",
       "toOperation": "GetShippingStatusAsync",
-      "callCount": 3
+      "callCount": 11
     },
     {
       "fromComponent": "OrderService",
       "fromOperation": "GetShippingStatusAsync",
       "toComponent": "HttpClient",
       "toOperation": "GET api.github.com/zen",
-      "callCount": 3
+      "callCount": 11
     }
   ]
 }
