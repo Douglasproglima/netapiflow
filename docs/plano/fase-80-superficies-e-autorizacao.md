@@ -59,7 +59,8 @@ A folha decidiu (D-382 e ADR-0030):
 5. O nome `MessageForTheUser` e o texto passam pelo crivo de nome antes de a constante virar pública.
 
 Linhas: o tipo, o construtor e as três constantes, no núcleo. Consumidores: o painel, o MCP (o `StorageSchemaMissingMcpTests`
-muda junto), o README dos dois storages e a API pública. A PR traz a linha no `guards.json` do defeito da frase, com o teste
+muda junto), o README dos dois storages, a API pública e a tradução do painel: o banner do 503 mostra a chave
+`storage.schemaMissing` do `translations.ts`, e não o `detail`, e as duas traduções mudam junto (D-406). A PR traz a linha no `guards.json` do defeito da frase, com o teste
 visto falhando antes (D-266).
 
 6. **O `CS0433` do `NetApiFlow.Storage.Tests`** (D-404). Os `ProjectReference` dos dois storages nesse projeto ganham
@@ -154,8 +155,9 @@ A folha decidiu (D-385):
 5. A descrição de `method` e `route` diz o que se mediu sobre a caixa e a barra final.
 
 Sem linha pública. `### Changed` no `CHANGELOG.md`, com uma linha para o 404 e uma para a quebra do texto numérico.
-Consumidores: o painel, o MCP (os testes e o README da seção), a demo, se ela gravar alguma resposta de erro (D-251), e o
-`contratos.md`, nas seções do REST e do MCP.
+Consumidores: o painel, o MCP (os testes e o README da seção), a demo, se ela gravar alguma resposta de erro (D-251), o
+`contratos.md`, nas seções do REST e do MCP, e a tradução do painel, se uma tela mostrar uma chave do `translations.ts` no lugar
+do `detail` (D-406).
 
 **Pronto quando:** um teste de host em `Production` prova que o `detail` chega a quem erra cada parâmetro, nenhuma tela do
 painel começa com `api/` (conferido), e o schema do MCP é provado com o cliente oficial, nas três revisões do protocolo e nos
