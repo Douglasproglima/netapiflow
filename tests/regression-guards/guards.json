@@ -2739,7 +2739,7 @@
     "guard": {
       "kind": "vitest",
       "file": "src/app/app.spec.ts",
-      "test": "App when the trace storage has no tables shows an alert that says to run the schema, and takes it away once the storage answers"
+      "test": "App when the trace storage has no tables shows an alert with the sentence of the 503 in both languages, and takes it away once the storage answers"
     },
     "job": "build-test"
   },
