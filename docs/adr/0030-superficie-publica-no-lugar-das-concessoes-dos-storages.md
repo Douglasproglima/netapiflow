@@ -99,3 +99,11 @@ item 3 da decisão diz quando isso é aceitável, e a decisão é da 78.2.
 **19/12/2026, D-388.** O texto aceito dizia "os outros quatro tipos" e listava cinco nomes. A auditoria mediu no `develop`: os
 storages usam os cinco, e não usam a `TraceStoreSchemaMissingException` diretamente, porque quem a lança são os dois
 decoradores. A contagem foi corrigida para cinco. A decisão não muda.
+
+**19/12/2026, D-404.** O `CS0433` apareceu na Tarefa 80.0: o `NetApiFlow.Storage.Tests` vê os internos dos dois storages e usa os
+tipos ligados pelo nome, e são 12 erros por TFM em cinco arquivos de teste. O texto aceito previa, nesse caso, uma cópia por
+storage no próprio namespace, com um teste que as compara. A saída é outra, e fica toda no projeto de teste: os
+`ProjectReference` dos dois storages no `NetApiFlow.Storage.Tests` ganham `Aliases="global,pg"` e `Aliases="global,sql"`, e
+só os nomes ambíguos, nos arquivos que os usam, levam o `pg::` ou o `sql::`. O código de produção continua com um arquivo-fonte
+só, que é o motivo da decisão 1 (sem deriva entre as cópias), e o teste de comparação deixa de ser preciso. A cópia por storage
+volta a valer só se o `extern alias` não resolver. A decisão não muda.

@@ -17,7 +17,7 @@ ADR-0031. O que sobra são três pontos de parada já previstos, que a Executora
 
 | Tarefa | Classe | O que ainda pode parar, e quem decide |
 |---|---|---|
-| 80.0 | Mecânica | O `CS0433` da pasta dos arquivos ligados, se aparecer: a Planejadora decide. O nome da constante passa pelo crivo da 78.0 na PR |
+| 80.0 | Mecânica | O `CS0433` apareceu e está decidido: `extern alias` no projeto de teste (D-404). O nome da constante passa pelo crivo da 78.0 na PR |
 | 80.1 | Mecânica | Nada. Usa a pasta da 80.0 |
 | 80.2 | Mecânica | Os nomes finais passam pelo crivo na PR. O custo segue a D-396 |
 | 80.3 | Mecânica | Se o inicializador tiver passo que o script não tem, o teste de equivalência já é a saída prevista. O nome do método do script passa pelo crivo |
@@ -35,7 +35,8 @@ ADR-0031. O que sobra são três pontos de parada já previstos, que a Executora
 **O arquivo-fonte ligado tem uma pasta só.** Ele aparece em três decisões: o 57, o 31 e o 59. É a terceira repetição, e por
 isso a Tarefa 80.0 cria a pasta em `src` onde todos moram, compilados em cada pacote por `<Compile Include="..."
 Link="..." />`, `internal`. Um projeto de teste que vê dois tipos com o mesmo nome completo falha com `CS0433`. Se isso
-acontecer, a Executora para e relata, e a Planejadora decide entre cópias com um teste que as compara e outro caminho.
+acontecer, a Executora para e relata, e a Planejadora decide entre cópias com um teste que as compara e outro caminho. Aconteceu
+na 80.0, e a decisão é o `extern alias` no projeto de teste (D-404, passo 6 da tarefa).
 
 **Cada nome público novo passa pelo crivo de nome da 78.0** antes de entrar no `PublicAPI.Unshipped.txt`. A folha dá o desenho
 preferido e, em alguns casos, um nome de trabalho. O nome final sai na PR, e a Planejadora o confere no regime mínimo.
@@ -60,6 +61,14 @@ A folha decidiu (D-382 e ADR-0030):
 Linhas: o tipo, o construtor e as três constantes, no núcleo. Consumidores: o painel, o MCP (o `StorageSchemaMissingMcpTests`
 muda junto), o README dos dois storages e a API pública. A PR traz a linha no `guards.json` do defeito da frase, com o teste
 visto falhando antes (D-266).
+
+6. **O `CS0433` do `NetApiFlow.Storage.Tests`** (D-404). Os `ProjectReference` dos dois storages nesse projeto ganham
+   `Aliases="global,pg"` e `Aliases="global,sql"`. Só os nomes ambíguos levam o prefixo (`pg::` ou `sql::`, com o
+   `extern alias` no topo do arquivo), e só nos arquivos que os usam. Se um teste precisar do tipo ligado no núcleo, o
+   `ProjectReference` do núcleo ganha `Aliases="global,core"` pela mesma regra. Nenhum teste é enfraquecido para comparar pelo
+   nome. O `StorageRegistrationTests` passa a afirmar o tipo do storage certo. O `CS0246` do `StorageSchemaMissingRestTests`
+   se resolve ligando o arquivo no projeto de teste. Se o `extern alias` não resolver, a Executora para e relata, e a saída é
+   a cópia por storage do ADR-0030, com o teste que compara.
 
 **Pronto quando:** os storages compilam sem a concessão do núcleo, os testes dos storages passam, o 503 do painel e o erro do
 MCP mostram a frase nova, e a pasta dos arquivos ligados existe.
