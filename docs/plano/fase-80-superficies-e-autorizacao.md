@@ -431,6 +431,43 @@ Consumidores: só o site. Nenhuma linha pública, nenhum código do repositório
 de `docs/images/datadog/`; o link para o guia responde depois do release; e um print de cada página, nos dois temas e em
 390 px, está na PR.
 
+## O fechamento (D-414, em rascunho)
+
+Esta seção nasce em rascunho, numa PR que fica em DRAFT até a última tarefa entrar, como a #679 fez com a Fase 79. Cada linha
+se preenche com o merge da tarefa e a revisão da Planejadora no regime mínimo (D-272).
+
+| Tarefa | Item | PR | Squash | Revisão | Situação |
+|---|---|---|---|---|---|
+| 80.0 | 57 | #682 | `116d942` | D-408 | Entregue |
+| 80.1 | 59 | | | | Por fazer, a primeira da fila |
+| 80.2 | 34 | #684 | `b783d9f` | D-411 | Entregue |
+| 80.3 | 36 e 76 | | | | Por fazer |
+| 80.4 | 37 e 38 | | | | Por fazer, depois da 80.2 |
+| 80.5 | 31 e 41 | | | | Por fazer, depois da 80.0 e antes da 80.6 |
+| 80.6 | 23 | | | | Por fazer, a última da fila |
+| 80.7 | 88 | #690 | | | Aberta, com a regravação das fixtures depois da #686 |
+| 80.8 | 89 | #686 | `4f3f8c8` | D-413 | Entregue |
+| 80.9 | 90 | #661 e #674 | `a94ceb4` e `c2e8b7e` | D-397 e D-401 | Entregue, com o adendo de métricas. A chave do trial foi revogada |
+| 80.10 | 97 | #680 | `0d4f656` | D-408 | Entregue, só texto |
+| 80.11 | Pedido do dono | site#5 | | | Aberta no `netapiflow-site`, e fica aberta até o passo 18 do release (D-393). Não segura o fechamento |
+
+**O que o fechamento confere, além das linhas:**
+
+- **A API pública.** As linhas do `PublicAPI.Unshipped.txt` que a fase acrescentou, por pacote, contra a folha (`contratos.md`,
+  seção 4). Até aqui: 5 no núcleo pela 80.0 e 16 no núcleo pela 80.2. Faltam as da 80.3, da 80.5 e da 80.6.
+- **A matriz de autorização nova**, que a 80.6 refaz com o 41, o 31 e o 23.
+- **As entradas do `CHANGELOG.md`** de cada tarefa.
+- **Os riscos.** O R-37 (80.6), o R-38 (80.3) e o R-39 (80.5) passam a `Mitigado` em `riscos.md`, com a prova citada.
+
+**O pacote real do fechamento.** *(Parágrafo da auditoria: o pacote `0.8.0-audit.<N>` do `develop` do fechamento, a sonda de
+cada tarefa num app novo e a comparação com a `0.7.1`.)*
+
+**O board da Miro.** *(A 80.5 e a 80.6 mudam a seção "Components" do `docs/architecture.md`. A Planejadora sincroniza depois de
+cada merge, e aqui entra o commit do subtítulo e a conferência da auditoria por print sem login.)*
+
+**O portão 4 vem logo depois.** Com a fase fechada, o portão 1 do `release-0.8.0.md` fica completo, e o inventário completo
+(portão 4, "O roteiro do inventário completo", D-409) começa com o pacote do `develop` desse momento, antes do núcleo fixo.
+
 ## Fora de escopo
 
 - O item 58, que saiu da `0.8.0` (ADR-0030).
