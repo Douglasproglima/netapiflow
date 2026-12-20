@@ -188,6 +188,7 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
         {
             TotalTraces = statuses.Count,
             ErrorCount = statuses.Count(s => s is FlowStatus.Error or FlowStatus.Timeout),
+            CancelledCount = statuses.Count(s => s is FlowStatus.Cancelled),
             AverageDurationMicros = durations.Count == 0 ? 0 : (long)durations.Average(),
             P95DurationMicros = Percentile(durations, 0.95),
             MaxDurationMicros = durations.Count == 0 ? 0 : durations[^1],

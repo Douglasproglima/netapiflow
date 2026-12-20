@@ -56,7 +56,12 @@
               <small>{{ card.valueUnit }}</small>
             }
           </div>
-          <div class="metric-cards__label">{{ card.labelKey | t }}</div>
+          <div class="metric-cards__label" [attr.title]="card.hintKey ? (card.hintKey | t) : null">
+            {{ card.labelKey | t }}
+            @if (card.hintKey) {
+              <span class="sr-only">{{ card.hintKey | t }}</span>
+            }
+          </div>
         </div>
       </div>
     }

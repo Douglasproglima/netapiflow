@@ -1,13 +1,13 @@
 {
   "items": [
     {
-      "traceId": "e36b91dd8f33cd81fc924217907d6a1b",
+      "traceId": "3102fc9a6e4af7f71628cc0b3376edcd",
       "method": "GET",
       "routeTemplate": "/api/orders/{id:int}/export",
       "httpStatus": 200,
       "status": "Success",
-      "startedAt": "2026-12-19T22:17:07.914643Z",
-      "durationMicros": 3708,
+      "startedAt": "2026-12-19T23:55:59.184661Z",
+      "durationMicros": 3140,
       "truncated": false
     }
   ],

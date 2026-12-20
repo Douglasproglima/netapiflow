@@ -128,6 +128,7 @@ internal sealed class InMemoryTraceStore : ITraceStore
         {
             TotalTraces = traces.Count,
             ErrorCount = traces.Count(t => t.Status is FlowStatus.Error or FlowStatus.Timeout),
+            CancelledCount = traces.Count(t => t.Status is FlowStatus.Cancelled),
             AverageDurationMicros = durations.Count == 0 ? 0 : (long)durations.Average(),
             P95DurationMicros = Percentile(durations, 0.95),
             MaxDurationMicros = durations.Count == 0 ? 0 : durations[^1],

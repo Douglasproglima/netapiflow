@@ -1,0 +1,52 @@
+{
+  "traceId": "f02b8cb6c85f0b141b5247bca5bcab0e",
+  "method": "GET",
+  "routeTemplate": "/api/orders/{id:int}/summary",
+  "httpStatus": 200,
+  "status": "Success",
+  "startedAt": "2026-12-19T23:55:52.510908Z",
+  "endedAt": "2026-12-19T23:55:52.511322Z",
+  "durationMicros": 414,
+  "spanCount": 2,
+  "truncated": false,
+  "errorMessage": null,
+  "tags": {
+    "w3c.trace_id": "fa29406afc96ff6619ab8bccb2ab02d3"
+  },
+  "spans": [
+    {
+      "spanId": "ef6467b9954df30c",
+      "parentSpanId": null,
+      "sequence": 1,
+      "component": "OrdersController",
+      "operation": "GetSummary",
+      "type": "Controller",
+      "startedAt": "2026-12-19T23:55:52.511261Z",
+      "endedAt": "2026-12-19T23:55:52.511293Z",
+      "durationMicros": 31,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    },
+    {
+      "spanId": "8f7fc7a1c7e0f434",
+      "parentSpanId": "ef6467b9954df30c",
+      "sequence": 2,
+      "component": "OrderService",
+      "operation": "GetSummaryAsync",
+      "type": "Service",
+      "startedAt": "2026-12-19T23:55:52.511277Z",
+      "endedAt": "2026-12-19T23:55:52.511287Z",
+      "durationMicros": 9,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    }
+  ]
+}
