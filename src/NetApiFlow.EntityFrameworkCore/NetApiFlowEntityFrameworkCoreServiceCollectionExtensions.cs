@@ -1,4 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using NetApiFlow.Versioning;
 
 namespace NetApiFlow.EntityFrameworkCore;
 
@@ -13,6 +16,7 @@ public static class NetApiFlowEntityFrameworkCoreServiceCollectionExtensions
     public static IServiceCollection AddNetApiFlowEntityFrameworkCore(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, CoreVersionCheck>());
         services.AddSingleton<FlowDbCommandInterceptor>();
         return services;
     }

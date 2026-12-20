@@ -1,7 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using NetApiFlow.Versioning;
 using Npgsql;
 
 namespace NetApiFlow.Storage.PostgreSql;
@@ -23,6 +25,7 @@ public static class NetApiFlowPostgreSqlServiceCollectionExtensions
         this IServiceCollection services, string connectionString, Action<PostgreSqlStorageOptions>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, CoreVersionCheck>());
         ThrowIfMissing(connectionString);
 
         var options = new PostgreSqlStorageOptions();

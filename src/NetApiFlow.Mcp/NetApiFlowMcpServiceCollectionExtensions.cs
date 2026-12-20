@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using NetApiFlow.Mcp.Endpoints;
 using NetApiFlow.Mcp.Tools;
+using NetApiFlow.Versioning;
 
 namespace NetApiFlow.Mcp;
 
@@ -14,6 +15,7 @@ public static class NetApiFlowMcpServiceCollectionExtensions
     public static IServiceCollection AddNetApiFlowMcp(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, CoreVersionCheck>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, NetApiFlowMcpStartupCheck>());
         services.AddMcpServer()
             .WithHttpTransport()
