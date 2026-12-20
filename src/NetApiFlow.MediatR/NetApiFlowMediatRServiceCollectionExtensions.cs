@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using NetApiFlow.Versioning;
 
 namespace NetApiFlow.MediatR;
 
@@ -13,6 +15,7 @@ public static class NetApiFlowMediatRServiceCollectionExtensions
     public static IServiceCollection AddNetApiFlowMediatR(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, CoreVersionCheck>());
         services.TryAddEnumerable(ServiceDescriptor.Transient(typeof(global::MediatR.IPipelineBehavior<,>), typeof(FlowTrackingBehavior<,>)));
         return services;
     }

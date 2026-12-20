@@ -45,6 +45,8 @@ dotnet add package NetApiFlow.Dashboard
 > **Update all the NetApiFlow packages together.** Each package asks for the core at exactly its own
 > version. If they do not match, NuGet tells you when it restores: `NU1605` (an error) when the core
 > is older than a package needs, and `NU1608` (a warning, worth turning into an error) when it is newer.
+> When the app starts with versions that do not match, each package that is out of step also logs one
+> warning, `CoreVersionDiffers`, that names both versions.
 
 Then add the NetApiFlow lines to the `Program.cs` the template generated. On .NET 10, `AddOpenApi()`
 and `MapOpenApi()` are the template's own, so keep them: the dashboard's Runner lists your endpoints
