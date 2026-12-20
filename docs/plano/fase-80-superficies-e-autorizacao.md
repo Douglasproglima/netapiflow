@@ -446,7 +446,7 @@ se preenche com o merge da tarefa e a revisão da Planejadora no regime mínimo 
 | 80.4 | 37 e 38 | | | | Por fazer, depois da 80.2 |
 | 80.5 | 31 e 41 | | | | Por fazer, depois da 80.0 e antes da 80.6 |
 | 80.6 | 23 | | | | Por fazer, a última da fila |
-| 80.7 | 88 | #690 | | | Aberta, com a regravação das fixtures depois da #686 |
+| 80.7 | 88 | #690 | `fdb4260` | D-415 | Entregue, com a demo regravada pelo gerador corrigido da #686 |
 | 80.8 | 89 | #686 | `4f3f8c8` | D-413 | Entregue |
 | 80.9 | 90 | #661 e #674 | `a94ceb4` e `c2e8b7e` | D-397 e D-401 | Entregue, com o adendo de métricas. A chave do trial foi revogada |
 | 80.10 | 97 | #680 | `0d4f656` | D-408 | Entregue, só texto |
