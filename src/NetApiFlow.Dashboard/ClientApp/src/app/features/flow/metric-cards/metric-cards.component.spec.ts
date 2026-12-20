@@ -15,6 +15,7 @@ import { SseService } from '../../../core/sse.service';
 const SUMMARY: MetricsSummary = {
   totalTraces: 10,
   errorCount: 3,
+  cancelledCount: 0,
   errorRate: 0.3,
   averageDurationMicros: 21_500,
   p95DurationMicros: 88_200,
@@ -107,6 +108,52 @@ describe('MetricCardsComponent', () => {
       )
       .flush(page);
   }
+
+  async function successfulCardOf(summary: MetricsSummary) {
+    const fixture = TestBed.createComponent(MetricCardsComponent);
+    await fixture.whenStable();
+    flushConfig();
+    httpMock.expectOne('api/metrics').flush(summary);
+    httpMock.expectOne('api/metrics/components').flush(COMPONENT_STATS);
+    flushSparkline();
+    await fixture.whenStable();
+    return {
+      card: fixture.componentInstance
+        .cards()
+        .find((card) => card.labelKey === 'metrics.successful'),
+      element: fixture.nativeElement as HTMLElement,
+    };
+  }
+
+  describe('the successful card and the cancelled traces', () => {
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    it('does not count a cancelled trace as successful', async () => {
+      const { card } = await successfulCardOf({ ...SUMMARY, cancelledCount: 2 });
+
+      expect(card?.value).toBe('5');
+      expect(card?.hintKey).toBeUndefined();
+    });
+
+    it.each([
+      ['null', null],
+      ['missing', undefined],
+    ])(
+      'shows the number marked as approximate, with the hint, when cancelledCount is %s',
+      async (_name, cancelledCount) => {
+        const { card, element } = await successfulCardOf({ ...SUMMARY, cancelledCount });
+
+        expect(card?.value).toBe('~7');
+        expect(card?.hintKey).toBe('metrics.successful.hint');
+        expect(element.querySelector('.sr-only')?.textContent).toContain(
+          'Pode incluir requisições canceladas',
+        );
+        expect(element.querySelector('[title^="Pode incluir"]')).not.toBeNull();
+      },
+    );
+  });
 
   it('renders success/errors derived from errorCount and steps executed summed from component metrics', async () => {
     const fixture = TestBed.createComponent(MetricCardsComponent);
