@@ -1,9 +1,9 @@
 {
   "totalTraces": 108,
   "errorCount": 0,
-  "cancelledCount": 0,
+  "cancelledCount": 10,
   "errorRate": 0,
-  "averageDurationMicros": 190087,
-  "p95DurationMicros": 487484,
-  "maxDurationMicros": 575934
+  "averageDurationMicros": 187619,
+  "p95DurationMicros": 564530,
+  "maxDurationMicros": 606280
 }
