@@ -48,6 +48,14 @@ internal static class DashboardProblems
     public static IResult ApiRouteNotFound() =>
         NotFound("There is no such route in the dashboard API. Check the path and the method.");
 
+    public static IResult BearerTokenRequired() =>
+        BadRequest("Send the token in the Authorization header, as: Authorization: Bearer <token>.");
+
+    public static IResult TokenNotAccepted() =>
+        Results.Problem(
+            detail: "The token was not accepted, or it has already expired. Send a token that is still valid.",
+            statusCode: StatusCodes.Status401Unauthorized);
+
     public static IResult TooManyStreamClients(int limit) =>
         Results.Problem(
             detail: $"The dashboard already has {limit} clients connected, which is the limit set by Limits.MaxSseClients. Close another tab and try again.",

@@ -13,16 +13,8 @@ internal sealed record DashboardExchangeRoute;
 
 internal sealed record DashboardShellRoute
 {
-    public static bool Matches(HttpContext context)
-    {
-        if (context.GetEndpoint()?.Metadata.GetMetadata<DashboardShellRoute>() is null)
-        {
-            return false;
-        }
-
-        var basePath = context.RequestServices.GetRequiredService<IOptions<NetApiFlowOptions>>().Value.DashboardBasePath;
-        return !context.Request.Path.StartsWithSegments($"{basePath.TrimEnd('/')}/api", StringComparison.OrdinalIgnoreCase);
-    }
+    public static bool Matches(HttpContext context) =>
+        context.GetEndpoint()?.Metadata.GetMetadata<DashboardShellRoute>() is not null;
 }
 
 internal static class DashboardSessionExchange
@@ -37,9 +29,7 @@ internal static class DashboardSessionExchange
     {
         if (!context.Request.Headers.Authorization.ToString().StartsWith(BearerPrefix, StringComparison.OrdinalIgnoreCase))
         {
-            return Results.Problem(
-                detail: "Send the token in the Authorization header, as: Authorization: Bearer <token>.",
-                statusCode: StatusCodes.Status400BadRequest);
+            return DashboardProblems.BearerTokenRequired();
         }
 
         var identities = context.User.Identities
@@ -49,9 +39,7 @@ internal static class DashboardSessionExchange
         var expires = EarlierOf(now + options.Value.MaxLifetime, TokenExpiration(identities));
         if (identities.Count == 0 || expires <= now)
         {
-            return Results.Problem(
-                detail: "The token was not accepted, or it has already expired. Send a token that is still valid.",
-                statusCode: StatusCodes.Status401Unauthorized);
+            return DashboardProblems.TokenNotAccepted();
         }
 
         var principal = new ClaimsPrincipal(identities.Select(identity =>

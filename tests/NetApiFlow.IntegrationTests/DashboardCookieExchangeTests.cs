@@ -219,6 +219,33 @@ public class DashboardCookieExchangeTests
     }
 
     [Fact]
+    public async Task TheExchange_CalledWithOnlyTheCookie_SaysWhereTheTokenGoes()
+    {
+        using var host = await StartAsync(new Setup());
+        var client = Client(host);
+        var cookie = await CookieOfAsync(client, "admin");
+
+        var response = await SendWithCookieAsync(client, HttpMethod.Post, "/flow/api/session", cookie);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
+        (await response.Content.ReadAsStringAsync()).ShouldContain("Authorization: Bearer <token>");
+    }
+
+    [Fact]
+    public async Task TheExchange_WithATokenThatEndsBeforeItStarts_SaysItWasNotAccepted()
+    {
+        using var host = await StartAsync(new Setup());
+        var expired = DateTimeOffset.UtcNow.AddMinutes(-5).ToUnixTimeSeconds();
+
+        var response = await ExchangeAsync(Client(host), $"admin:{expired}");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        response.Headers.Contains("Set-Cookie").ShouldBeFalse();
+        (await response.Content.ReadAsStringAsync()).ShouldContain("The token was not accepted, or it has already expired.");
+    }
+
+    [Fact]
     public async Task TheExchange_WithATokenThatThePolicyOfTheDashboardRefuses_AnswersNoCookie()
     {
         using var host = await StartAsync(new Setup());
@@ -293,7 +320,8 @@ public class DashboardCookieExchangeTests
         var response = await Client(host).GetAsync("/flow/api/nothing-here");
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        response.Content.Headers.ContentType?.MediaType.ShouldNotBe("text/html");
+        response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
+        (await response.Content.ReadAsStringAsync()).ShouldContain("There is no such route in the dashboard API. Check the path and the method.");
     }
 
     [Fact]
