@@ -3170,5 +3170,16 @@
       "test": "NetApiFlow.IntegrationTests.DashboardErrorDetailTests.AListOfStatuses_IsRefusedAndNeverReadAsTheSumOfTheirNumbers"
     },
     "job": "build-test"
+  },
+  {
+    "id": "80-6-cookie-mcp",
+    "defect": "The cookie of the dashboard authenticated the MCP endpoint when the MCP shared the policy of the dashboard, which lists the scheme of the cookie",
+    "fixedIn": "#708",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardCookieExchangeTests.TheCookie_DoesNotAuthenticateTheMcpEndpointEvenWhenItSharesThePolicyOfTheDashboard"
+    },
+    "job": "build-test"
   }
 ]

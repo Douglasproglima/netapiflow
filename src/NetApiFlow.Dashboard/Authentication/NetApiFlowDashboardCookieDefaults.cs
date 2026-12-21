@@ -8,5 +8,5 @@ public static class NetApiFlowDashboardCookieDefaults
     /// policy that protects the dashboard, next to the scheme that accepts the bearer token, so that the policy
     /// accepts the cookie explicitly.
     /// </summary>
-    public const string AuthenticationScheme = "NetApiFlow.Dashboard";
+    public const string AuthenticationScheme = AccessGate.DashboardCookieScheme.Name;
 }
