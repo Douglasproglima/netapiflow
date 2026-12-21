@@ -457,7 +457,11 @@ se preenche com o merge da tarefa e a revisão da Planejadora no regime mínimo 
 **O que o fechamento confere, além das linhas:**
 
 - **A API pública.** As linhas do `PublicAPI.Unshipped.txt` que a fase acrescentou, por pacote, contra a folha (`contratos.md`,
-  seção 4). Até aqui: 5 no núcleo pela 80.0 e 16 no núcleo pela 80.2. Depois, 2 no núcleo pela 80.5 e 4 nos storages pela 80.3 (3 no PostgreSQL e 1 no SQL Server). Falta a da 80.6.
+  seção 4). Medido pelo `git diff v0.7.1..d066cf6` dos `PublicAPI.*.txt`, e não pela memória das PRs. A Fase 80, até aqui: no
+  núcleo, 5 pela 80.0, 16 pela 80.2, 2 pela 80.5 e 2 pela 80.7 (o `TraceStats.CancelledCount`, `get` e `init`), 25 ao todo; nos
+  storages, 4 pela 80.3, 3 no PostgreSQL e 1 no SQL Server. Falta a da 80.6, no painel. A versão inteira, no mesmo diff: o núcleo
+  tem 31 linhas, que são as 25 da Fase 80, as 2 da 79.0 e as 4 `*REMOVED*` da 79.3. O painel e o MCP têm 1 `*REMOVED*` cada, da
+  79.3, e os storages, as 4 da 80.3. A soma se refaz no fechamento, com o `develop` desse dia.
 - **A matriz de autorização nova**, que a 80.6 refaz com o 41, o 31 e o 23.
 - **As entradas do `CHANGELOG.md`** de cada tarefa.
 - **Os riscos.** O R-37 (80.6), o R-38 (80.3) e o R-39 (80.5) passam a `Mitigado` em `riscos.md`, com a prova citada.
