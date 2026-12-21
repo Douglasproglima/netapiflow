@@ -686,6 +686,16 @@ builder.Services.AddNetApiFlowPostgreSqlStorage(
 `NetApiFlow.Storage.SqlServer` mirrors the same shape: `AddNetApiFlowSqlServerStorage`, with
 `using NetApiFlow.Storage.SqlServer;`.
 
+PostgreSQL has two more forms. `AddNetApiFlowPostgreSqlStorage(dataSource)` takes the `NpgsqlDataSource` of your
+app, so the storage shares its pool and never disposes it. `AddNetApiFlowPostgreSqlStorage()` with no connection string
+takes the `NpgsqlDataSource` you registered in DI, for example with `AddNpgsqlDataSource`, and its first use throws a
+message that says what to register if there is none. A literal `null` as the second argument no longer compiles
+(`CS0121`), because it could mean a connection string, a data source or no configure action. For both storages, the
+options (`TablePrefix` and `AutoCreateSchema`) also come from `services.Configure<...StorageOptions>` and from the
+configuration section `NetApiFlow:Storage:PostgreSql` or `NetApiFlow:Storage:SqlServer`. Calling the registration
+twice applies the configure of each call, in order, to one set of options, and a `TablePrefix` that is not a valid
+name stops the app when it starts, with a message that names the option and the value.
+
 That package depends on `Microsoft.Data.SqlClient` 5.2.2. With that version,
 `ExternalActivitySource.SqlClient` records no SQL command: the driver reports its events in a form
 NetApiFlow cannot read, and the host logs that once at `Information`. To record SQL commands, add
@@ -794,12 +804,12 @@ builder.Services.AddNetApiFlowPostgreSqlStorage(
 
 With `AutoCreateSchema = false` nothing is created or changed. On first use the storage only checks
 that the tables and the `route_key` column exist. If something is missing it logs an error that says
-what is missing and where the script is, and it does not take your request down. Run `schema.sql`
-yourself: `src/NetApiFlow.Storage.PostgreSql/schema.sql` or
-`src/NetApiFlow.Storage.SqlServer/schema.sql` in the repository, at the tag of the version you
-installed (`https://github.com/Douglasproglima/netapiflow/tree/v<version>/src`). If you changed
-`TablePrefix`, replace `netapiflow_` in the script first. The script creates what is missing and
-upgrades tables written by an earlier version, and it is safe to run again. The SQL Server script
+what is missing and where the script is, and it does not take your request down. Run the schema script
+yourself. It is inside the package: `new PostgreSqlStorageOptions { TablePrefix = "..." }.GetSchemaScript()`, or
+`new SqlServerStorageOptions { TablePrefix = "..." }.GetSchemaScript()`, returns it with your `TablePrefix` already in
+place, and you run the text against the database. It is the `schema.sql` of the repository, at the tag of the
+version you installed (`https://github.com/Douglasproglima/netapiflow/tree/v<version>/src`). The script creates what
+is missing and upgrades tables written by an earlier version, and it is safe to run again. The SQL Server script
 separates its batches with `GO`, so run it with `sqlcmd`, SSMS or Azure Data Studio.
 
 While the tables are missing, the dashboard says so instead of failing in silence. Every route of the dashboard API

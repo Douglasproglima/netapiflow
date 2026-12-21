@@ -1,6 +1,6 @@
--- NetApiFlow.Storage.SqlServer schema, for a prefix of "netapiflow_" (the default). If you
--- configured a different TablePrefix, replace it in every table/index/constraint name below
--- before running this script. It is what the package runs on first use when AutoCreateSchema is
+-- NetApiFlow.Storage.SqlServer schema, written for the default prefix of the table names. With a
+-- different TablePrefix, run SqlServerStorageOptions.GetSchemaScript() instead: it returns this script with
+-- your prefix already in place. It does what the package does on first use when AutoCreateSchema is
 -- true, so run it yourself when AutoCreateSchema is false.
 --
 -- Safe to run again, and safe to run on tables written by an earlier version: it creates what is
