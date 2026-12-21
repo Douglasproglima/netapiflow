@@ -807,7 +807,7 @@ that reads the saved traces (the History list, a finished trace, the metrics, th
 flow) answers 503 with `application/problem+json`, with the type `urn:netapiflow:problem:storage-schema-missing` and the message
 "The trace storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README
 of the storage explains." The panel shows an alert with that sentence, the tools of the MCP server return it as their error,
-and the button that clears the traces (`DELETE /flow/api/traces`) answers the same 503. The live view keeps working. Nothing is remembered: once the
+and `DELETE /flow/api/traces` answers the same 503. The live view keeps working. Nothing is remembered: once the
 schema exists, the same routes answer 200 with no restart.
 
 Until the tables exist, the traces your application produces cannot be saved. A save that fails
@@ -938,7 +938,7 @@ exception page does that for you.
 Every response of the dashboard and of the MCP endpoint carries `X-Content-Type-Options: nosniff`,
 `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors
 'none'`. That includes the 403 and the 404 of the access check. No other page can show the dashboard
-in a frame, so nothing can hide its delete button under a click.
+in a frame, so another site cannot frame the dashboard to trick a click.
 
 The page of the dashboard itself carries a full policy:
 

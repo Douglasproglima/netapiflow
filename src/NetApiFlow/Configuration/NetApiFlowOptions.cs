@@ -48,8 +48,8 @@ public sealed class NetApiFlowOptions
 
     /// <summary>
     /// The name of an authorization policy that the routes of the dashboard that write must also satisfy, which are
-    /// <c>DELETE /traces</c> and <c>POST /deploys</c>. A request that fails it gets 403, and the dashboard hides its
-    /// clear and deploy buttons from that user. Leave it <see langword="null"/> and those routes use the same access as
+    /// <c>DELETE /traces</c> and <c>POST /deploys</c>. A request that fails it gets 403, and <c>GET /config</c>
+    /// answers <c>writeAllowed: false</c> to that user. Leave it <see langword="null"/> and those routes use the same access as
     /// the reads. When an <see cref="IFlowAccessFilter"/> is registered, the filter decides alone and this is not read.
     /// Default: <see langword="null"/>.
     /// </summary>

@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using NetApiFlow.Dashboard;
 using NetApiFlow.Dashboard.Endpoints;
 using Shouldly;
@@ -27,8 +28,19 @@ public class DashboardWritePolicyTests
         public ValueTask<bool> AuthorizeAsync(HttpContext context) => ValueTask.FromResult(true);
     }
 
-    private static async Task<IHost> StartAsync(string? writePolicy, bool withAuthorization = true, Action<IServiceCollection>? configureServices = null) =>
+    private static async Task<IHost> StartAsync(
+        string? writePolicy,
+        bool withAuthorization = true,
+        Action<IServiceCollection>? configureServices = null,
+        List<(LogLevel Level, string Message)>? logs = null) =>
         await Host.CreateDefaultBuilder()
+            .ConfigureLogging(builder =>
+            {
+                if (logs is not null)
+                {
+                    builder.AddProvider(new ListLoggerProvider(logs));
+                }
+            })
             .ConfigureWebHost(webBuilder =>
             {
                 webBuilder.UseTestServer();
@@ -149,20 +161,38 @@ public class DashboardWritePolicyTests
     [Fact]
     public async Task WithAPolicyThatTheApplicationNeverRegistered_TheWritingRoutesAnswer403InsteadOfOpening()
     {
-        using var host = await StartAsync("ANameNobodyDeclared");
+        var logs = new List<(LogLevel Level, string Message)>();
+        using var host = await StartAsync("ANameNobodyDeclared", logs: logs);
         var client = Client(host, asWriter: true);
 
         (await ClearTracesAsync(client)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await WriteAllowedAsync(client)).ShouldBeFalse();
+
+        var warning = logs.First(line => line.Level == LogLevel.Warning && line.Message.Contains("ANameNobodyDeclared"));
+        warning.Message.ShouldContain("Declare the policy with AddAuthorization or fix the name");
     }
 
     [Fact]
     public async Task WithAPolicyAndNoAuthorizationServices_TheWritingRoutesAnswer403InsteadOfOpening()
     {
-        using var host = await StartAsync(WritePolicy, withAuthorization: false);
+        var logs = new List<(LogLevel Level, string Message)>();
+        using var host = await StartAsync(WritePolicy, withAuthorization: false, logs: logs);
         var client = Client(host, asWriter: true);
 
         (await MarkDeployAsync(client)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        logs.ShouldContain(line => line.Level == LogLevel.Warning && line.Message.Contains(WritePolicy));
+    }
+
+    [Fact]
+    public async Task WithADeclaredPolicy_NothingIsWarnedAbout()
+    {
+        var logs = new List<(LogLevel Level, string Message)>();
+        using var host = await StartAsync(WritePolicy, logs: logs);
+        var client = Client(host, asWriter: false);
+
+        await ClearTracesAsync(client);
+
+        logs.ShouldNotContain(line => line.Level >= LogLevel.Warning && line.Message.Contains("DashboardWritePolicy"));
     }
 
     [Fact]
@@ -199,5 +229,25 @@ public class DashboardWritePolicyTests
             .Where(route => route.Route.Metadata.GetMetadata<DashboardWriteRoute>() is null)
             .Select(route => $"{string.Join(",", route.Methods)} {route.Route.RoutePattern.RawText}")
             .ShouldBeEmpty("A route of the dashboard that writes must evaluate DashboardWritePolicy, or the read only role does not hold.");
+    }
+
+    private sealed class ListLoggerProvider(List<(LogLevel Level, string Message)> lines) : ILoggerProvider
+    {
+        public ILogger CreateLogger(string categoryName) => new ListLogger(lines);
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class ListLogger(List<(LogLevel Level, string Message)> lines) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state)
+                where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+                lines.Add((logLevel, formatter(state, exception)));
+        }
     }
 }
