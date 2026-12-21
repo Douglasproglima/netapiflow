@@ -6,6 +6,10 @@
   <p class="app-demo-banner" role="status">{{ 'demo.banner' | t }}</p>
 }
 
+@if (sessionGate.needsToken()) {
+  <app-token-gate />
+}
+
 @if (storageStatus.schemaMissing()) {
   <p class="app-storage-banner" role="alert">{{ 'storage.schemaMissing' | t }}</p>
 }
