@@ -444,7 +444,7 @@ se preenche com o merge da tarefa e a revisão da Planejadora no regime mínimo 
 | 80.0 | 57 | #682 | `116d942` | D-408 | Entregue |
 | 80.1 | 59 | #696 | `0620e85` | D-416 | Entregue. A sonda com pacotes reais em descompasso fica para o fechamento, pela auditoria |
 | 80.2 | 34 | #684 | `b783d9f` | D-411 | Entregue |
-| 80.3 | 36 e 76 | | | | Por fazer |
+| 80.3 | 36 e 76 | #701 | `92a9d6f` | D-419 | Entregue, com a prova do R-38 |
 | 80.4 | 37 e 38 | | | | Por fazer, depois da 80.2 |
 | 80.5 | 31 e 41 | #699 | `051d2e6` | D-418 | Entregue, sem tela nova (D-417). Afetou o board, sincronizado com `051d2e6` |
 | 80.6 | 23 | | | | Por fazer, a última da fila |
@@ -457,7 +457,7 @@ se preenche com o merge da tarefa e a revisão da Planejadora no regime mínimo 
 **O que o fechamento confere, além das linhas:**
 
 - **A API pública.** As linhas do `PublicAPI.Unshipped.txt` que a fase acrescentou, por pacote, contra a folha (`contratos.md`,
-  seção 4). Até aqui: 5 no núcleo pela 80.0 e 16 no núcleo pela 80.2. Faltam as da 80.3, da 80.5 e da 80.6.
+  seção 4). Até aqui: 5 no núcleo pela 80.0 e 16 no núcleo pela 80.2. Depois, 2 no núcleo pela 80.5 e 4 nos storages pela 80.3 (3 no PostgreSQL e 1 no SQL Server). Falta a da 80.6.
 - **A matriz de autorização nova**, que a 80.6 refaz com o 41, o 31 e o 23.
 - **As entradas do `CHANGELOG.md`** de cada tarefa.
 - **Os riscos.** O R-37 (80.6), o R-38 (80.3) e o R-39 (80.5) passam a `Mitigado` em `riscos.md`, com a prova citada.
