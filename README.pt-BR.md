@@ -999,6 +999,11 @@ Três tools só leitura, sobre o mesmo `ITraceStore` que o dashboard lê: `list_
 `get_trace` e `get_component_stats`. Nenhuma tool de escrita existe nesta versão. Nada apaga um
 trace nem dispara um replay via MCP.
 
+O `status` do `list_recent_traces` é `Running`, `Success`, `Error`, `Cancelled` ou `Timeout`, e o schema da tool
+lista os cinco. A caixa é ignorada, então `success` funciona. Um número, como `1`, ou uma lista, como
+`Success,Error`, responde um erro que diz os valores aceitos. O `limit` vai de 1 a 200. O `method` ignora a
+caixa, e a `route` ignora a barra final, mas não a caixa.
+
 > **Mesma regra de segurança do dashboard.** Fora de `IHostEnvironment.IsDevelopment()`, toda
 > requisição que o endpoint do MCP atende responde **404**, a menos que você configure explicitamente
 > `.RequireAuthorization(...)` ou um `IFlowAccessFilter` próprio, igual a

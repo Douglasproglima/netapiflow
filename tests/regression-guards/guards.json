@@ -3126,5 +3126,49 @@
       "test": "NetApiFlow.Storage.Tests.InMemoryTraceStoreTests.GetTraceStatsAsync_CountsCancelledTracesApartFromTheErrors"
     },
     "job": "build-test"
+  },
+  {
+    "id": "80-4-mcp-status-schema",
+    "defect": "The schema of list_recent_traces described the status as three values and gave no enum, so a client that read it never learned that Cancelled and Timeout exist, and a number or a list filtered silently",
+    "fixedIn": "#703",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Mcp.Tests",
+      "test": "NetApiFlow.Mcp.Tests.ListRecentTracesSchemaTests.TheSchemaOfStatus_ListsTheFiveNamesAndTheSchemaOfLimitHasItsRange"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "80-4-dashboard-api-unknown-path-404",
+    "defect": "A path that did not exist under /flow/api/ answered 200 with the index.html of the dashboard, and the JSON parser of the client failed far from the cause",
+    "fixedIn": "#703",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardErrorDetailTests.APathUnderTheApiThatDoesNotExist_AnswersA404InsteadOfTheIndexPage"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "80-4-dashboard-error-detail",
+    "defect": "A wrong query parameter of the dashboard REST API answered an empty body in Production, and most other errors had no detail that said what was wrong",
+    "fixedIn": "#703",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardErrorDetailTests.InProduction_AWrongQuery_AnswersA400ThatSaysWhatIsWrong"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "80-4-dashboard-status-list",
+    "defect": "A list of statuses in the status filter of GET /traces, such as Success,Error, was read as the sum of their numbers, which is Cancelled, and filtered in silence by it",
+    "fixedIn": "#703",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardErrorDetailTests.AListOfStatuses_IsRefusedAndNeverReadAsTheSumOfTheirNumbers"
+    },
+    "job": "build-test"
   }
 ]
