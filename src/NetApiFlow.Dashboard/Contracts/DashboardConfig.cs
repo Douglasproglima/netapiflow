@@ -17,4 +17,7 @@ internal sealed record DashboardConfig
     /// dashboard's <c>&lt;base href&gt;</c>, which already combines it with the dashboard's own
     /// mount path.</summary>
     public required string HostPathBase { get; init; }
+
+    /// <summary>Whether this request may use the routes that write, so the dashboard can hide the buttons that need them.</summary>
+    public required bool WriteAllowed { get; init; }
 }

@@ -2,7 +2,7 @@
 
 **Estado (19/12/2026):** **aberta** (D-405), com a Fase 79 fechada, para os acréscimos nascerem já com os nomes novos. A
 primeira é a 80.0, e a tabela abaixo diz o que pode parar. A 80.0 (#682, `116d942`) e a 80.10 (#680, `0d4f656`) entraram e
-passaram na revisão da Planejadora no regime mínimo (D-408). A 80.2 (#684, `b783d9f`) também (D-411), a 80.8 (#686, `4f3f8c8`) também (D-413), a 80.7 (#690, `fdb4260`) também (D-415), e a 80.1 (#696, `0620e85`) também (D-416). Cada tarefa abaixo sai de uma linha da folha da API da `0.8.0` (`contratos.md`, seção 4), e a decisão por trás de cada
+passaram na revisão da Planejadora no regime mínimo (D-408). A 80.2 (#684, `b783d9f`) também (D-411), a 80.8 (#686, `4f3f8c8`) também (D-413), a 80.7 (#690, `fdb4260`) também (D-415), a 80.1 (#696, `0620e85`) também (D-416), e a 80.5 (#699, `051d2e6`) também (D-418). Cada tarefa abaixo sai de uma linha da folha da API da `0.8.0` (`contratos.md`, seção 4), e a decisão por trás de cada
 linha está nas D-381 a D-387, no ADR-0030 e no ADR-0031.
 
 O escopo vem do `versao-0.8.0.md`, com um ajuste da Fase 78: o item 58 saiu da `0.8.0` (ADR-0030), e os contadores do 34
@@ -216,11 +216,13 @@ A folha decidiu (D-383):
 2. `NetApiFlowOptions.DashboardWritePolicy` (`string?`, padrão `null`), com a chave `NetApiFlow:DashboardWritePolicy`. Com um
    nome, o `DELETE /flow/api/traces` e o `POST /flow/api/deploys` avaliam também essa política e respondem 403 com
    `problem+json` se ela falhar. Com o `IFlowAccessFilter` registrado, o filtro continua decidindo sozinho (ADR-0015).
-3. O `GET /flow/api/config` ganha o campo `writeAllowed`, calculado por requisição. O painel esconde os dois botões quando ele
-   é `false`.
+3. O `GET /flow/api/config` ganha o campo `writeAllowed`, calculado por requisição. **Nenhuma tela muda** (D-417). O painel não
+   tem botão de limpar traces nem de marcar deploy: o `ApiService.deleteTraces()` e o `createDeploy()` existem desde a `0.1.0`, e
+   nenhuma tela os chama. O campo fica como contrato para um botão futuro (item 98 do roadmap) e para quem chama a API REST.
 
-Linhas: 2 no núcleo. Consumidores: o painel (o gate do front e o detector do `design-quality.md`), a demo, com o campo nos
-`demo-fixtures` (D-251), o README e o `contratos.md`.
+Linhas: 2 no núcleo. Consumidores: a demo, com o campo nos `demo-fixtures` (D-251), o README e o `contratos.md`. Se o
+`ClientApp` só mudar nas fixtures, o detector do `design-quality.md` não roda, e o gate do front continua valendo. O README
+deixa de falar de um botão que não existe (D-417).
 
 4. **Um teste que acha as rotas de escrita sozinho** (R-39, D-399). Ele lê as rotas da API do painel registradas no host e
    falha se uma rota com método que não seja `GET`, `HEAD` ou `OPTIONS` não avaliar o `DashboardWritePolicy`. Assim, uma rota

@@ -28,3 +28,5 @@ NetApiFlow.LimitsOptions.SseClientQueueCapacity.get -> int
 NetApiFlow.LimitsOptions.SseClientQueueCapacity.set -> void
 NetApiFlow.LimitsOptions.SseReplayBufferCapacity.get -> int
 NetApiFlow.LimitsOptions.SseReplayBufferCapacity.set -> void
+NetApiFlow.NetApiFlowOptions.DashboardWritePolicy.get -> string?
+NetApiFlow.NetApiFlowOptions.DashboardWritePolicy.set -> void
