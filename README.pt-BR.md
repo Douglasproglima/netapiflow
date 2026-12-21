@@ -816,7 +816,7 @@ traces gravados (a lista do Histórico, um trace terminado, as métricas, o mapa
 responde 503 com `application/problem+json`, com o type `urn:netapiflow:problem:storage-schema-missing` e a mensagem "The trace
 storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README of the storage explains."
 (em inglês no corpo da resposta). O painel mostra um alerta com essa frase, as ferramentas do servidor MCP a devolvem como
-erro, e o botão que limpa os traces (`DELETE /flow/api/traces`) responde o mesmo 503. A visão ao vivo continua funcionando. Nada fica guardado: quando o schema
+erro, e `DELETE /flow/api/traces` responde o mesmo 503. A visão ao vivo continua funcionando. Nada fica guardado: quando o schema
 passa a existir, as mesmas rotas voltam a responder 200, sem reiniciar.
 
 Enquanto as tabelas não existem, os traces que a sua aplicação produz não podem ser gravados. Uma
@@ -843,10 +843,14 @@ inalcançável. A exceção completa é registrada em `Debug`.
 > Não existe padrão "parcialmente aberto". Sem nenhum dos dois configurados, produção sempre
 > devolve 404.
 >
-> **A mesma regra vale para as duas rotas que escrevem, e não existe papel somente leitura.** `DELETE
-> /flow/api/traces` apaga todos os traces guardados, e `POST /flow/api/deploys` acrescenta uma marca de
-> deploy. Quem consegue abrir o dashboard consegue chamar as duas. Se alguns usuários só devem ler,
-> ponha essa decisão no seu `IFlowAccessFilter`, que enxerga o método de toda requisição.
+> **A mesma regra vale para as duas rotas que escrevem.** `DELETE /flow/api/traces` apaga todos os
+> traces guardados, e `POST /flow/api/deploys` acrescenta uma marca de deploy. Quem consegue abrir o
+> dashboard consegue chamar as duas, a não ser que você ponha o nome de uma política de autorização em
+> `options.DashboardWritePolicy` (ou na chave `NetApiFlow:DashboardWritePolicy`). Aí as duas rotas também
+> avaliam essa política, quem falha nela recebe 403 com um `problem+json`, e o `GET /flow/api/config`
+> responde `writeAllowed: false` para esse usuário. A leitura continua tão aberta quanto antes. Um
+> `IFlowAccessFilter` registrado continua decidindo sozinho e a política não é lida, então nesse caso ponha
+> a mesma decisão no filtro, que enxerga o método de toda requisição.
 >
 > **Uma aplicação com `FallbackPolicy` que exige usuário autenticado** (comum em API com JWT)
 > recebe no dashboard o desafio do esquema de autenticação dela, em qualquer ambiente: **401** com
@@ -944,7 +948,7 @@ desenvolvedor faz isso por você.
 Toda resposta do dashboard e do endpoint do MCP carrega `X-Content-Type-Options: nosniff`,
 `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY` e `Content-Security-Policy: frame-ancestors
 'none'`. Isso inclui o 403 e o 404 da conferência de acesso. Nenhuma outra página consegue mostrar o
-dashboard num frame, então nada esconde o botão de apagar embaixo de um clique.
+dashboard num frame, então outro site não consegue emoldurar o dashboard para enganar um clique.
 
 A página do dashboard em si carrega uma política completa:
 
