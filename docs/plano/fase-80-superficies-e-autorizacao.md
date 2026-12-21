@@ -2,7 +2,7 @@
 
 **Estado (19/12/2026):** **aberta** (D-405), com a Fase 79 fechada, para os acréscimos nascerem já com os nomes novos. A
 primeira é a 80.0, e a tabela abaixo diz o que pode parar. A 80.0 (#682, `116d942`) e a 80.10 (#680, `0d4f656`) entraram e
-passaram na revisão da Planejadora no regime mínimo (D-408). A 80.2 (#684, `b783d9f`) também (D-411), a 80.8 (#686, `4f3f8c8`) também (D-413), a 80.7 (#690, `fdb4260`) também (D-415), a 80.1 (#696, `0620e85`) também (D-416), a 80.5 (#699, `051d2e6`) também (D-418), a 80.3 (#701, `92a9d6f`) também (D-419), a 80.4 (#703, `9d14841`) também (D-420), e a 80.6 (#706, `896ae2a`) também (D-421). As doze tarefas estão entregues. A sonda de fechamento achou dois defeitos, corrigidos pela #708 (`c697150`, D-422), e a fase espera o fechamento. Cada tarefa abaixo sai de uma linha da folha da API da `0.8.0` (`contratos.md`, seção 4), e a decisão por trás de cada
+passaram na revisão da Planejadora no regime mínimo (D-408). A 80.2 (#684, `b783d9f`) também (D-411), a 80.8 (#686, `4f3f8c8`) também (D-413), a 80.7 (#690, `fdb4260`) também (D-415), a 80.1 (#696, `0620e85`) também (D-416), a 80.5 (#699, `051d2e6`) também (D-418), a 80.3 (#701, `92a9d6f`) também (D-419), a 80.4 (#703, `9d14841`) também (D-420), e a 80.6 (#706, `896ae2a`) também (D-421). As doze tarefas estão entregues. A sonda de fechamento achou dois defeitos, corrigidos pela #708 (`c697150`, D-422). A fase está fechada (21/12/2026, D-414). Cada tarefa abaixo sai de uma linha da folha da API da `0.8.0` (`contratos.md`, seção 4), e a decisão por trás de cada
 linha está nas D-381 a D-387, no ADR-0030 e no ADR-0031.
 
 O escopo vem do `versao-0.8.0.md`, com um ajuste da Fase 78: o item 58 saiu da `0.8.0` (ADR-0030), e os contadores do 34
@@ -434,10 +434,10 @@ Consumidores: só o site. Nenhuma linha pública, nenhum código do repositório
 de `docs/images/datadog/`; o link para o guia responde depois do release; e um print de cada página, nos dois temas e em
 390 px, está na PR.
 
-## O fechamento (D-414, em rascunho)
+## O fechamento (D-414)
 
-Esta seção nasce em rascunho, numa PR que fica em DRAFT até a última tarefa entrar, como a #679 fez com a Fase 79. Cada linha
-se preenche com o merge da tarefa e a revisão da Planejadora no regime mínimo (D-272).
+A fase fechou em 21/12/2026. Cada tarefa entrou por uma PR própria, revisada pela Planejadora no regime mínimo (D-272), e a
+auditoria fechou com o pacote real.
 
 | Tarefa | Item | PR | Squash | Revisão | Situação |
 |---|---|---|---|---|---|
@@ -447,36 +447,62 @@ se preenche com o merge da tarefa e a revisão da Planejadora no regime mínimo 
 | 80.3 | 36 e 76 | #701 | `92a9d6f` | D-419 | Entregue, com a prova do R-38 |
 | 80.4 | 37 e 38 | #703 | `9d14841` | D-420 | Entregue, com quatro guardas novas |
 | 80.5 | 31 e 41 | #699 | `051d2e6` | D-418 | Entregue, sem tela nova (D-417). Afetou o board, sincronizado com `051d2e6` |
-| 80.6 | 23 | #706 | `896ae2a` | D-421 | Entregue. A matriz de autorização inteira e o proxy reverso real passaram ao fechamento. Afetou o board, sincronizado com `896ae2a` |
+| 80.6 | 23 | #706 e #708 | `896ae2a` e `c697150` | D-421 e D-422 | Entregue. A sonda de fechamento achou o cookie autenticando o MCP com a política compartilhada, e a #708 corrigiu, com a guarda `80-6-cookie-mcp`. Afetou o board, sincronizado com `896ae2a` |
 | 80.7 | 88 | #690 | `fdb4260` | D-415 | Entregue, com a demo regravada pelo gerador corrigido da #686 |
 | 80.8 | 89 | #686 | `4f3f8c8` | D-413 | Entregue |
 | 80.9 | 90 | #661 e #674 | `a94ceb4` e `c2e8b7e` | D-397 e D-401 | Entregue, com o adendo de métricas. A chave do trial foi revogada |
 | 80.10 | 97 | #680 | `0d4f656` | D-408 | Entregue, só texto |
 | 80.11 | Pedido do dono | site#5 | | | Aberta no `netapiflow-site`, e fica aberta até o passo 18 do release (D-393). Não segura o fechamento |
 
-**O que o fechamento confere, além das linhas:**
+**O que o fechamento conferiu, além das linhas:**
 
-- **A API pública.** As linhas do `PublicAPI.Unshipped.txt` que a fase acrescentou, por pacote, contra a folha (`contratos.md`,
-  seção 4). Medido pelo `git diff v0.7.1..95f4795` dos `PublicAPI.*.txt`, e não pela memória das PRs. A Fase 80: no
-  núcleo, 5 pela 80.0, 16 pela 80.2, 2 pela 80.5 e 2 pela 80.7 (o `TraceStats.CancelledCount`, `get` e `init`), 25 ao todo; nos
-  storages, 4 pela 80.3, 3 no PostgreSQL e 1 no SQL Server; no painel, 8 pela 80.6. A versão inteira, no mesmo diff: o núcleo
-  tem 31 linhas, que são as 25 da Fase 80, as 2 da 79.0 e as 4 `*REMOVED*` da 79.3. O painel tem 9, as 8 da 80.6 e 1 `*REMOVED*`
-  da 79.3. O MCP tem 1 `*REMOVED*`, da 79.3, e os storages, as 4 da 80.3. A soma se refaz no fechamento, com o `develop` desse dia.
-- **A matriz de autorização nova**, com o 41, o 31 e o 23. A #706 refez só a linha do app só de JWT, e a auditoria refaz a matriz
-  inteira no fechamento (D-421).
-- **As duas linhas da matriz de `PathBase` e proxy do D-318.** O caminho do cookie e o `Secure` atrás de proxy têm teste de host
-  na #706. O proxy reverso real fica com a auditoria, no fechamento (D-421).
-- **As entradas do `CHANGELOG.md`** de cada tarefa.
-- **Os riscos.** O R-37 (80.6), o R-38 (80.3) e o R-39 (80.5) passam a `Mitigado` em `riscos.md`, com a prova citada.
+- **A API pública**, medida pelo `git diff v0.7.1..bb20488` dos `PublicAPI.*.txt`, e não pela memória das PRs. A Fase 80 pôs 25
+  linhas no núcleo (5 da 80.0, 16 da 80.2, 2 da 80.5 e 2 da 80.7), 4 nos storages (3 no PostgreSQL e 1 no SQL Server, da 80.3) e 8
+  no painel (80.6). A #708 não mudou nenhuma. A versão inteira, no mesmo diff: o núcleo tem 31 linhas, que são as 25 da fase, as 2
+  da 79.0 e as 4 `*REMOVED*` da 79.3. O painel tem 9, as 8 da 80.6 e 1 `*REMOVED*` da 79.3. O MCP tem 1 `*REMOVED*`, da 79.3. Cada
+  linha estava prevista na folha (`contratos.md`, seção 4), e a revisão de cada tarefa conferiu a sua.
+- **A matriz de autorização nova**, refeita inteira pela auditoria com o pacote real: 22 casos num app só de JWT, todos batendo
+  (o parágrafo abaixo).
+- **As duas linhas da matriz de `PathBase` e proxy do D-318.** Testes de host na #706 e um proxy reverso real no fechamento, em
+  três montagens (o parágrafo abaixo).
+- **As entradas do `CHANGELOG.md`.** A revisão de cada tarefa conferiu a sua linha. A #708 pôs duas em `### Fixed`.
+- **Os riscos.** O R-37 (80.6), o R-38 (80.3) e o R-39 (80.5) passaram a `Mitigado` em `riscos.md`, com a prova citada.
 
-**O pacote real do fechamento.** *(Parágrafo da auditoria: o pacote `0.8.0-audit.<N>` do `develop` do fechamento, a sonda de
-cada tarefa num app novo e a comparação com a `0.7.1`.)*
+**O pacote real do fechamento (auditoria, 21/12/2026).** A primeira rodada, com o `0.8.0-audit.6` em `896ae2a`, achou dois
+defeitos: o cookie do painel autenticava o MCP quando o MCP usava a mesma política do painel, e o aviso `CoreVersionDiffers`
+mandava voltar à versão menor. A #708 (`c697150`) corrigiu os dois (D-422). A segunda rodada empacotou os nove pacotes de
+`c697150` como `0.8.0-audit.8`, e o núcleo sozinho como `0.8.0-audit.9`. A sonda rodou num app `net10.0` novo, em `Production`,
+com o `JwtBearer` real e o trecho do README colado na ordem.
 
-**O board da Miro.** A 80.5 e a 80.6 mudaram só a seção "Components" do `docs/architecture.md`, e nenhum bloco Mermaid. A Planejadora
-sincronizou o board com `051d2e6` (D-418) e depois com `896ae2a` (D-421), nos seis subtítulos dos dois idiomas. *(Aqui entra a
-conferência da auditoria por print sem login, e o diff do `docs/architecture.md` entre `896ae2a` e o commit do fechamento.)*
+- **A matriz de autorização do app só de JWT bateu nos 22 casos.** A casca anônima dá 200, e a API e o stream anônimos dão 401.
+  Um caminho desconhecido sob `/flow/api` dá 404 com `problem+json`. A troca dá 401 sem token, 403 com o papel errado e 403 com
+  o `Origin` de fora. Para o Viewer, dá 204, com o cookie `__Secure-`, `HttpOnly`, `Secure`, `SameSite=Strict` e `Path=/flow`, que
+  expira no `exp` do token (10 min) e não nos 30. O `writeAllowed` sai `false` para o Viewer e `true` para o Admin. O `DELETE` do
+  Viewer dá 403 com o `detail`, e o do Admin dá 403 com o `Origin` de fora e 204 com o certo. O cookie dá 401 na API do app, e o
+  stream com o cookie dá 200. No MCP, com a mesma política do painel listando o cookie, só o cookie dá 401, o bearer dá 200, o
+  bearer mais o cookie dá 200 e o anônimo dá 401. O `status=Success,Error` dá 400.
+- **No navegador**, num contexto limpo do Playwright, a tela pede o token, e o painel abre depois dele. O `document.cookie`, o
+  `localStorage` e o `sessionStorage` ficam vazios, e o token não fica no DOM.
+- **O descompasso de versão.** O núcleo `audit.9` com o painel e o PostgreSQL `audit.8` dá `NU1608` no build, e o
+  `CoreVersionDiffers` aparece uma vez na partida, mandando todos os pacotes para a `audit.9`.
+- **O `GetSchemaScript`** com o prefixo `acme_` troca o prefixo em 21 pontos, sem nenhum `netapiflow_` fora dos comentários, e um
+  prefixo inválido dá `ArgumentException`.
+- **O proxy reverso real**: um YARP 2.3.0 na frente do mesmo app, por HTTP, em três montagens. Sem `UseForwardedHeaders`, a troca
+  dá 403, com a recusa do `Origin` que nomeia o `Host`, como o README descreve. Com o `UseForwardedHeaders` e o `XForwardedHost`, a
+  troca dá 204, a configuração com o cookie dá 200, e o `DELETE` dá 204 com o `Origin` certo e 403 com o de fora. Com o
+  `UsePathBase("/tools")` no proxy, que manda o `X-Forwarded-Prefix`, e o app com o `XForwardedPrefix`: a casca responde com
+  `base href="/tools/flow/"`, o cookie sai com `Path=/tools/flow`, a configuração dá 200, o `DELETE` dá 204 com o `Origin` certo e
+  403 com o de fora, um caminho desconhecido sob `/tools/flow/api` dá 404, e no MCP só o cookie dá 401 e o bearer 200. No
+  navegador, o painel e o Histórico abrem sob `/tools`, com o `document.cookie` vazio. Um YARP que só corta o prefixo não manda o
+  `X-Forwarded-Prefix`, e aí a casca sai com `/flow/`. É configuração do proxy, e virou o item 99 do roadmap.
+- **O que a sonda não cobriu:** o PostgreSQL e o SQL Server reais, que ficaram com o job `real-package` do CI, verde em `c697150`;
+  e o `net8.0`, que fica para o núcleo fixo do release.
 
-**O portão 4 vem logo depois.** Com a fase fechada, o portão 1 do `release-0.8.0.md` fica completo, e o inventário completo
+**O board da Miro.** A 80.5 e a 80.6 mudaram só a seção "Components" do `docs/architecture.md`, e nenhum bloco Mermaid. A
+Planejadora sincronizou o board com `051d2e6` (D-418) e com `896ae2a` (D-421), nos seis subtítulos dos dois idiomas, e a
+auditoria conferiu as duas vezes por print sem login. O `docs/architecture.md` não mudou entre `896ae2a` e `bb20488`.
+
+**O portão 4 vem logo depois.** Com a fase fechada, o portão 1 do `release-0.8.0.md` está completo, e o inventário completo
 (portão 4, "O roteiro do inventário completo", D-409) começa com o pacote do `develop` desse momento, antes do núcleo fixo.
 
 ## Fora de escopo
