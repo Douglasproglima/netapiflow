@@ -216,11 +216,13 @@ A folha decidiu (D-383):
 2. `NetApiFlowOptions.DashboardWritePolicy` (`string?`, padrão `null`), com a chave `NetApiFlow:DashboardWritePolicy`. Com um
    nome, o `DELETE /flow/api/traces` e o `POST /flow/api/deploys` avaliam também essa política e respondem 403 com
    `problem+json` se ela falhar. Com o `IFlowAccessFilter` registrado, o filtro continua decidindo sozinho (ADR-0015).
-3. O `GET /flow/api/config` ganha o campo `writeAllowed`, calculado por requisição. O painel esconde os dois botões quando ele
-   é `false`.
+3. O `GET /flow/api/config` ganha o campo `writeAllowed`, calculado por requisição. **Nenhuma tela muda** (D-417). O painel não
+   tem botão de limpar traces nem de marcar deploy: o `ApiService.deleteTraces()` e o `createDeploy()` existem desde a `0.1.0`, e
+   nenhuma tela os chama. O campo fica como contrato para um botão futuro (item 98 do roadmap) e para quem chama a API REST.
 
-Linhas: 2 no núcleo. Consumidores: o painel (o gate do front e o detector do `design-quality.md`), a demo, com o campo nos
-`demo-fixtures` (D-251), o README e o `contratos.md`.
+Linhas: 2 no núcleo. Consumidores: a demo, com o campo nos `demo-fixtures` (D-251), o README e o `contratos.md`. Se o
+`ClientApp` só mudar nas fixtures, o detector do `design-quality.md` não roda, e o gate do front continua valendo. O README
+deixa de falar de um botão que não existe (D-417).
 
 4. **Um teste que acha as rotas de escrita sozinho** (R-39, D-399). Ele lê as rotas da API do painel registradas no host e
    falha se uma rota com método que não seja `GET`, `HEAD` ou `OPTIONS` não avaliar o `DashboardWritePolicy`. Assim, uma rota
