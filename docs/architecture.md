@@ -176,11 +176,14 @@ it was drawn from. When the two disagree, this file is right.
   client served from the same assembly, embedded as a manifest resource (see
   [ADR-0005](adr/0005-dashboard-angular-embutido.md)). Access is gated outside Development unless
   `RequireAuthorization` or `IFlowAccessFilter` is configured (see
-  [ADR-0006](adr/0006-dashboard-restrito-a-development.md)).
+  [ADR-0006](adr/0006-dashboard-restrito-a-development.md)). The two routes that write also
+  evaluate `DashboardWritePolicy` when it is set, and `GET /config` tells the client with
+  `writeAllowed`.
 - **`NetApiFlow.Mcp`**: three read-only MCP tools over the same `ITraceStore`, no dependency on
   `NetApiFlow.Dashboard` (see [ADR-0013](adr/0013-servidor-mcp-somente-leitura.md)). It shares the
-  dashboard's access gate via `IFlowAccessFilter` in the core, instead of duplicating it (see
-  [ADR-0015](adr/0015-filtro-de-acesso-unico-no-nucleo.md)).
+  dashboard's access gate as one linked source file, `src/Shared/AccessGate`, compiled into both
+  packages, with a hook for what is specific to the MCP, and the filter is `IFlowAccessFilter` in
+  the core (see [ADR-0015](adr/0015-filtro-de-acesso-unico-no-nucleo.md)).
 
 ## Cross-cutting decisions
 

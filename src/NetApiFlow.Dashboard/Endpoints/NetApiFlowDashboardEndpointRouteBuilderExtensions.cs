@@ -66,13 +66,13 @@ public static class NetApiFlowDashboardEndpointRouteBuilderExtensions
 
             if (contentType == "text/html")
             {
-                SecurityHeaders.ApplyDocumentPolicy(context.Response);
+                DashboardDocumentPolicy.Apply(context.Response);
             }
 
             return Results.File(fileInfo.CreateReadStream(), contentType);
         }
 
-        SecurityHeaders.ApplyDocumentPolicy(context.Response);
+        DashboardDocumentPolicy.Apply(context.Response);
         var fullBasePath = $"{context.Request.PathBase}{basePath}/";
         return Results.Content(indexHtmlCache.GetHtml(fullBasePath), "text/html");
     }

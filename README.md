@@ -833,10 +833,13 @@ exception is logged at `Debug`.
 >
 > There is no "partially open" default. If neither is configured, production always 404s.
 >
-> **The same rule covers the two routes that write, and there is no read-only role.** `DELETE
-> /flow/api/traces` deletes every stored trace, and `POST /flow/api/deploys` adds a deploy marker. Whoever
-> can open the dashboard can call both. If some users should only read, put that decision in your
-> `IFlowAccessFilter`, which sees the method of every request.
+> **The same rule covers the two routes that write.** `DELETE /flow/api/traces` deletes every stored
+> trace, and `POST /flow/api/deploys` adds a deploy marker. Whoever can open the dashboard can call both,
+> unless you name an authorization policy in `options.DashboardWritePolicy` (or in the key
+> `NetApiFlow:DashboardWritePolicy`). Then those two routes also evaluate that policy, a user that fails it
+> gets a 403 with a `problem+json`, and `GET /flow/api/config` answers `writeAllowed: false` to that user.
+> Reading stays as open as before. A registered `IFlowAccessFilter` still decides alone and the policy is
+> not read, so in that case put the same decision in the filter, which sees the method of every request.
 >
 > **An app with a `FallbackPolicy` that requires an authenticated user** (common in JWT APIs) gets
 > the challenge of its authentication scheme on the dashboard instead, in every environment: a

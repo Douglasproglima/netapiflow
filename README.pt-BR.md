@@ -843,10 +843,14 @@ inalcançável. A exceção completa é registrada em `Debug`.
 > Não existe padrão "parcialmente aberto". Sem nenhum dos dois configurados, produção sempre
 > devolve 404.
 >
-> **A mesma regra vale para as duas rotas que escrevem, e não existe papel somente leitura.** `DELETE
-> /flow/api/traces` apaga todos os traces guardados, e `POST /flow/api/deploys` acrescenta uma marca de
-> deploy. Quem consegue abrir o dashboard consegue chamar as duas. Se alguns usuários só devem ler,
-> ponha essa decisão no seu `IFlowAccessFilter`, que enxerga o método de toda requisição.
+> **A mesma regra vale para as duas rotas que escrevem.** `DELETE /flow/api/traces` apaga todos os
+> traces guardados, e `POST /flow/api/deploys` acrescenta uma marca de deploy. Quem consegue abrir o
+> dashboard consegue chamar as duas, a não ser que você ponha o nome de uma política de autorização em
+> `options.DashboardWritePolicy` (ou na chave `NetApiFlow:DashboardWritePolicy`). Aí as duas rotas também
+> avaliam essa política, quem falha nela recebe 403 com um `problem+json`, e o `GET /flow/api/config`
+> responde `writeAllowed: false` para esse usuário. A leitura continua tão aberta quanto antes. Um
+> `IFlowAccessFilter` registrado continua decidindo sozinho e a política não é lida, então nesse caso ponha
+> a mesma decisão no filtro, que enxerga o método de toda requisição.
 >
 > **Uma aplicação com `FallbackPolicy` que exige usuário autenticado** (comum em API com JWT)
 > recebe no dashboard o desafio do esquema de autenticação dela, em qualquer ambiente: **401** com

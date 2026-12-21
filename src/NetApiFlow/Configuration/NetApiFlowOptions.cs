@@ -47,6 +47,15 @@ public sealed class NetApiFlowOptions
     public string OpenApiDocumentPath { get; set; } = "/openapi/v1.json";
 
     /// <summary>
+    /// The name of an authorization policy that the routes of the dashboard that write must also satisfy, which are
+    /// <c>DELETE /traces</c> and <c>POST /deploys</c>. A request that fails it gets 403, and the dashboard hides its
+    /// clear and deploy buttons from that user. Leave it <see langword="null"/> and those routes use the same access as
+    /// the reads. When an <see cref="IFlowAccessFilter"/> is registered, the filter decides alone and this is not read.
+    /// Default: <see langword="null"/>.
+    /// </summary>
+    public string? DashboardWritePolicy { get; set; }
+
+    /// <summary>
     /// Writes <c>X-NetApiFlow-TraceId</c> on the response of every traced request, so a caller can
     /// find the trace and <c>NetApiFlow.Testing</c> can read it. Default: <see langword="true"/> in
     /// Development and <see langword="false"/> everywhere else. Set it to <see langword="true"/> to keep
