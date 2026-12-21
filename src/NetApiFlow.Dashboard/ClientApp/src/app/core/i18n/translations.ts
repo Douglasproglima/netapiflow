@@ -13,6 +13,17 @@ const en = {
   'announce.traceCompleted': '{method} {route}: {status}',
   'storage.schemaMissing':
     'The trace storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README of the storage explains.',
+  'tokenGate.title': 'Sign in to the dashboard',
+  'tokenGate.intro':
+    'This app asks for a token. Paste the same bearer token your API accepts. It is sent once, to open a short session, and is never stored.',
+  'tokenGate.label': 'Bearer token',
+  'tokenGate.submit': 'Open the dashboard',
+  'tokenGate.submitting': 'Opening...',
+  'tokenGate.error.rejected': 'The token was not accepted, or it has expired. Paste a valid one.',
+  'tokenGate.error.forbidden': 'The token is valid, but it is not allowed to open the dashboard.',
+  'tokenGate.error.notEnabled':
+    'This app does not turn on token sign-in for the dashboard. See the README of NetApiFlow.Dashboard.',
+  'tokenGate.error.network': 'The dashboard could not be reached. Try again in a moment.',
   'nav.flow': 'Flow',
   'nav.history': 'History',
   'nav.components': 'Components',
@@ -397,6 +408,17 @@ const ptBr: Record<keyof typeof en, string> = {
   'announce.traceCompleted': '{method} {route}: {status}',
   'storage.schemaMissing':
     'O armazenamento de traces ainda não tem as tabelas. Ligue o AutoCreateSchema ou rode o script do schema do storage, como explica o README do storage.',
+  'tokenGate.title': 'Entrar no dashboard',
+  'tokenGate.intro':
+    'Este app pede um token. Cole o mesmo token de acesso (bearer) que a sua API aceita. Ele é enviado uma vez, para abrir uma sessão curta, e nunca é guardado.',
+  'tokenGate.label': 'Token de acesso (bearer)',
+  'tokenGate.submit': 'Abrir o dashboard',
+  'tokenGate.submitting': 'Abrindo...',
+  'tokenGate.error.rejected': 'O token não foi aceito, ou já expirou. Cole um token válido.',
+  'tokenGate.error.forbidden': 'O token é válido, mas não tem permissão para abrir o dashboard.',
+  'tokenGate.error.notEnabled':
+    'Este app não ligou a entrada por token para o dashboard. Veja o README do NetApiFlow.Dashboard.',
+  'tokenGate.error.network': 'Não foi possível falar com o dashboard. Tente de novo em instantes.',
   'nav.flow': 'Fluxo',
   'nav.history': 'Histórico',
   'nav.components': 'Componentes',
