@@ -32,7 +32,7 @@ o plano conhece é o fim do trial do Datadog, por volta de 02/01/2027 (D-390).
 | 1 | A fila de fases fechada: 77 (fechada, D-377), 78 (fechada, D-388), 79 (fechada, D-405) e 80 (fechada, D-414). Cada uma com a revisão da Planejadora no regime mínimo (D-272), o fechamento da auditoria com o pacote real, a linha em `decisoes.md` e a linha no `README.md` do plano. A 80.11 é a exceção: a PR dela fica aberta até o passo 18 (D-393) | A auditoria fecha, e a Planejadora registra |
 | 2 | **D-318, item 1.** As matrizes de autorização, de integrações e de `PathBase` e proxy, e o mapa de cobertura do CI, pelo que entrou na `0.8.0`. A de autorização é a nova, da 80.6. A matriz de `PathBase` e proxy inclui o cookie da 80.6 com `CookieSecurePolicy.Always` e o `Path` sob `PathBase` (nota da auditoria na D-388) | A auditoria |
 | 3 | **D-318, item 2, o núcleo fixo,** refeito inteiro com o pacote real do `develop` do corte. O roteiro está na seção "O roteiro do núcleo fixo", abaixo | A auditoria |
-| 4 | **D-318, item 3, que é portão nesta versão.** O inventário completo, o README frase a frase e o mapa inteiro do CI. Cada linha do `PublicAPI.Unshipped.txt` no corte está prevista na folha da API (`contratos.md`, seção 4) ou numa decisão posterior, e a lista vai para o registro do portão, por pacote. Os três `CompatibilitySuppressions.xml` da 79.3 (o do núcleo, o do `NetApiFlow.Dashboard` e o do `NetApiFlow.Mcp`) nomeiam só o que a 79.3 removeu, e nada além disso (D-402). O roteiro está na seção "O roteiro do inventário completo", abaixo (D-409) | A auditoria |
+| 4 | **D-318, item 3, que é portão nesta versão.** O inventário completo, o README frase a frase e o mapa inteiro do CI. Cada linha do `PublicAPI.Unshipped.txt` no corte está prevista na folha da API (`contratos.md`, seção 4) ou numa decisão posterior, e a lista vai para o registro do portão, por pacote. Os três `CompatibilitySuppressions.xml` da 79.3 (o do núcleo, o do `NetApiFlow.Dashboard` e o do `NetApiFlow.Mcp`) nomeiam só o que a 79.3 removeu, e nada além disso (D-402). O roteiro está na seção "O roteiro do inventário completo", abaixo (D-409). O registro fica na seção "O registro do inventário completo", abaixo | A auditoria |
 | 5 | A política de Trusted Publishing do nuget.org continua apontando para este repositório e para o `release.yml` (tarefa 7.7) | O dono, pelo relato da auditoria |
 | 6 | O `develop` com todos os checks obrigatórios verdes no head, e `git status` limpo. Desde a D-374, o `visual-quality` também é obrigatório no `develop` | A `EXECUTORA-RELEASE` |
 | 7 | O `[Unreleased]` do `CHANGELOG.md` lido contra o que entrou, fase a fase. Ver "O que o `CHANGELOG.md` tem de ter", abaixo. Cada linha do `expected-differences.json` tem a frase dela no `CHANGELOG` (D-310 e D-315) | A auditoria |
@@ -206,6 +206,157 @@ D-318, e a auditoria decidiu fazer o inventário. Ele é feito pelo sistema inte
    na branch do release, porque o README já passou frase a frase.
 6. **O registro** é da auditoria, como na `0.6.0`. A Planejadora registra numa D o resumo, o que ficou para o roadmap e o que não
    foi coberto.
+
+## O registro do inventário completo (portão 4, em rascunho)
+
+Esta seção é o esqueleto do registro do inventário. O roteiro está na seção anterior, e o conteúdo é da auditoria, que preenche
+cada linha. A PR fica em DRAFT até o inventário terminar. Depois, a Planejadora registra numa D o resumo, o que ficou para o
+roadmap e o que não foi coberto (o passo 6 do roteiro).
+
+**O pacote e o app.** *(O pacote `0.8.0-audit.<N>` e o commit do `develop`, a data, o app novo, o TFM e o ambiente.)*
+
+### 1. As quatro matrizes
+
+**Autorização.** O ponto de partida são o `DashboardAuthorizationMatrixTests` e o `McpAuthorizationMatrixTests`. Cada célula diz
+o status medido.
+
+| Superfície | `Development`, sem política | `Production`, sem política | Com a política | Com o `IFlowAccessFilter` | Com o `DashboardWritePolicy` | Com o cookie curto |
+|---|---|---|---|---|---|---|
+| As rotas REST de leitura | | | | | | |
+| O `DELETE /flow/api/traces` e o `POST /flow/api/deploys` | | | | | | |
+| O stream SSE | | | | | | |
+| A casca e os arquivos do painel | | | | | | |
+| A troca do bearer (`POST {{painel}}/api/session`) | | | | | | |
+| A API do app, com o cookie | | | | | | |
+| O MCP (`tools/list` e `tools/call`) | | | | | | |
+
+*(O que os dois testes de host não cobrem.)*
+
+**Integrações.** Cada pacote opcional num app novo.
+
+| Pacote | O que se mediu | Resultado |
+|---|---|---|
+| `NetApiFlow.EntityFrameworkCore` | | |
+| `NetApiFlow.MediatR` | | |
+| O `SqlClient` | | |
+| O `Npgsql` | | |
+| `NetApiFlow.Storage.PostgreSql` | | |
+| `NetApiFlow.Storage.SqlServer` | | |
+| `NetApiFlow.Mcp` | | |
+| `NetApiFlow.OpenTelemetry`, com o export OTLP, o `db.query.text` (79.2) e o aviso das variáveis por sinal (80.10) | | |
+| `NetApiFlow.Testing` | | |
+| Os contadores do `Meter` `NetApiFlow` (79.1) | | |
+
+**`PathBase` e proxy.**
+
+| Montagem | Painel | MCP | Resultado |
+|---|---|---|---|
+| Sob `UsePathBase` | | | |
+| Atrás de um proxy que termina o TLS | | | |
+| O `Secure` do cookie, com o app vendo HTTP (80.6) | | | |
+| O caminho do cookie com o `PathBase` (80.6) | | | |
+
+**O mapa de cobertura do CI.** Cada job e o que ele prova.
+
+| Job | O que prova | Resultado |
+|---|---|---|
+| `build-test` (ubuntu) | | |
+| `build-test` (windows) | | |
+| O registro de guardas | | |
+| `real-package` | | |
+| `real-package / comparison` | | |
+| `built-demo` | | |
+| `visual-quality` | | |
+| `secret-scan` | | |
+| `pr-lint` e `detect-changes` | | |
+
+Cada consumidor da tabela do `contratos-e-consumidores.md`, com o passo que o prova, ou "manual" e quem faz.
+
+| Consumidor | O passo, ou manual e quem faz |
+|---|---|
+| A demo estática | |
+| O painel | |
+| O MCP | |
+| O README | |
+| Os samples | |
+| O app do usuário | |
+| A API pública | |
+| O site | |
+| O board da Miro | |
+
+### 2. A API pública
+
+| Pacote | Linhas no `PublicAPI.Unshipped.txt` | Previstas na folha ou numa decisão posterior | Fora das duas |
+|---|---|---|---|
+| `NetApiFlow` | | | |
+| `NetApiFlow.Dashboard` | | | |
+| `NetApiFlow.EntityFrameworkCore` | | | |
+| `NetApiFlow.MediatR` | | | |
+| `NetApiFlow.Mcp` | | | |
+| `NetApiFlow.OpenTelemetry` | | | |
+| `NetApiFlow.Storage.PostgreSql` | | | |
+| `NetApiFlow.Storage.SqlServer` | | | |
+| `NetApiFlow.Testing` | | | |
+
+*(As seis linhas `*REMOVED*` contra o `### Removed` do `CHANGELOG.md`, e as três supressões contra o que a 79.3 removeu, D-402.)*
+
+### 3. O README frase a frase
+
+| Documento | Frases conferidas | Blocos colados e compilados | Divergências |
+|---|---|---|---|
+| `README.md` | | | |
+| `README.pt-BR.md` | | | |
+| Os READMEs dos nove pacotes | | | |
+| O guia do Datadog | | | |
+
+As frases que a `0.8.0` toca, primeiro.
+
+| Frase | Inglês | Português | Resultado |
+|---|---|---|---|
+| Os nomes que saíram (79.3) | | | |
+| O `IncludedPaths` e o `ExcludedPaths` (79.0) | | | |
+| Os contadores (79.1) | | | |
+| O `db.query.text` (79.2) | | | |
+| Os limites e o `MaxErrorMessageLength` de 1 a 300 (80.2, D-407) | | | |
+| O script do schema (80.3) | | | |
+| O `writeAllowed` (80.5) | | | |
+| O painel num app só de JWT e o Data Protection (80.6) | | | |
+| As variáveis OTLP por sinal (80.10) | | | |
+| A frase do 503 que o painel mostra (80.0, D-406) | | | |
+
+### 4. As telas, clicando tudo
+
+| Tela | Host vivo, claro e escuro, `1440x900` e `390x844` | Demo construída | Controles usados | Achados |
+|---|---|---|---|---|
+| Fluxo | | | | |
+| Histórico | | | | |
+| Diff | | | | |
+| Componentes | | | | |
+| Insights | | | | |
+| Arquitetura | | | | |
+| Runner | | | | |
+
+*(A tradução de cada texto novo nos dois idiomas, D-406.)*
+
+### 5. As superfícies de contrato fora da tela
+
+| Superfície | O que se mediu | Resultado |
+|---|---|---|
+| As rotas REST do `contratos.md`, com o `detail` da 80.4 | | |
+| As tools do MCP com o cliente oficial, nas três revisões e nos dois TFMs (D-282) | | |
+| O stream SSE, com o `Limits.MaxSseClients` (80.2) | | |
+| O `schema.sql` e o script do `GetSchemaScript()` (80.3) | | |
+| Os samples compilam e rodam | | |
+
+### O que o inventário achou
+
+| Achado | Reproduzido | Decisão: o `develop`, com a guarda (D-266), ou o roadmap, com o motivo | PR ou item |
+|---|---|---|---|
+|  |  |  |  |
+
+### O resultado
+
+*(Portão 4 verde ou não. O pacote do corte, e se o núcleo fixo usa o mesmo pacote. O que não foi coberto, e por quê.)*
 
 ## Os passos
 
