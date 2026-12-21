@@ -178,7 +178,12 @@ it was drawn from. When the two disagree, this file is right.
   `RequireAuthorization` or `IFlowAccessFilter` is configured (see
   [ADR-0006](adr/0006-dashboard-restrito-a-development.md)). The two routes that write also
   evaluate `DashboardWritePolicy` when it is set, and `GET /config` tells the client with
-  `writeAllowed`.
+  `writeAllowed`. In an app that only has JWT, `AddNetApiFlowDashboardCookie` turns on
+  `POST {basePath}/api/session`: it trades a bearer token, validated by the app's own
+  authentication, for a short `HttpOnly` cookie limited to the dashboard path. The cookie
+  authenticates only the dashboard routes, and the page of the dashboard answers without a
+  credential so the screen that asks for the token can load (see
+  [ADR-0031](adr/0031-painel-num-app-so-com-jwt.md)).
 - **`NetApiFlow.Mcp`**: three read-only MCP tools over the same `ITraceStore`, no dependency on
   `NetApiFlow.Dashboard` (see [ADR-0013](adr/0013-servidor-mcp-somente-leitura.md)). It shares the
   dashboard's access gate as one linked source file, `src/Shared/AccessGate`, compiled into both
