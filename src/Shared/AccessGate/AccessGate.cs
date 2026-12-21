@@ -9,7 +9,8 @@ internal sealed class AccessGate(
     string subject,
     Func<IServiceProvider, bool>? cannotTellTheEndpoint = null,
     Action? onAdmitted = null,
-    Func<HttpContext, bool>? admitsWithoutCredential = null)
+    Func<HttpContext, bool>? admitsWithoutCredential = null,
+    bool refusesTheDashboardCookie = false)
 {
     public async ValueTask<object?> EnforceAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
@@ -19,6 +20,11 @@ internal sealed class AccessGate(
         if (refusal is not null)
         {
             return Results.Text(refusal, statusCode: StatusCodes.Status403Forbidden);
+        }
+
+        if (refusesTheDashboardCookie && DashboardCookieScheme.IsTheOnlyAuthenticatedIdentity(httpContext.User))
+        {
+            return Results.StatusCode(StatusCodes.Status401Unauthorized);
         }
 
         if (cannotTellTheEndpoint?.Invoke(httpContext.RequestServices) == true)

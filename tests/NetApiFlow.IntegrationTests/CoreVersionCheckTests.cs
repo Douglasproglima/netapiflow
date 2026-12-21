@@ -44,6 +44,22 @@ public class CoreVersionCheckTests
         warning.Message.ShouldContain("dotnet list package");
     }
 
+    [Theory]
+    [InlineData("0.7.1", "0.8.0", "0.8.0")]
+    [InlineData("0.8.0-audit.7", "0.8.0-audit.6", "0.8.0-audit.7")]
+    [InlineData("0.8.0-audit.6", "0.8.0-audit.7", "0.8.0-audit.7")]
+    [InlineData("0.8.0-audit.9", "0.8.0-audit.10", "0.8.0-audit.10")]
+    [InlineData("0.8.0", "0.8.0-audit.7", "0.8.0")]
+    [InlineData("0.8.0-audit.7", "0.8.0", "0.8.0")]
+    [InlineData("0.9.0", "0.8.9", "0.9.0")]
+    public async Task Dashboard_WhenTheVersionsDiffer_TellsEveryPackageToGoToTheNewerOne(string core, string satellite, string expected)
+    {
+        var logs = await StartTheDashboardCheckAsync(new CoreVersions(core, satellite));
+
+        var warning = logs.Where(line => line.Level == LogLevel.Warning).ShouldHaveSingleItem();
+        warning.Message.ShouldContain($"Update every NetApiFlow package of the app to {expected} (");
+    }
+
     [Fact]
     public async Task Dashboard_WhenTheCoreHasTheSameVersion_DoesNotWarn()
     {
