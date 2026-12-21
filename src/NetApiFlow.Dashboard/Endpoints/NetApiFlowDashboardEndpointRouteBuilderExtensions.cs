@@ -50,6 +50,9 @@ public static class NetApiFlowDashboardEndpointRouteBuilderExtensions
         return new CompositeEndpointConventionBuilder(apiGroup, staticGroup);
     }
 
+    private static bool IsUnderTheApiPath(string path) =>
+        path.Equals("api", StringComparison.OrdinalIgnoreCase) || path.StartsWith("api/", StringComparison.OrdinalIgnoreCase);
+
     private static IResult ServeStaticOrFallback(
         HttpContext context,
         string path,
@@ -57,6 +60,11 @@ public static class NetApiFlowDashboardEndpointRouteBuilderExtensions
         IFileProvider fileProvider,
         DashboardIndexHtmlCache indexHtmlCache)
     {
+        if (IsUnderTheApiPath(path))
+        {
+            return DashboardProblems.ApiRouteNotFound();
+        }
+
         var fileInfo = fileProvider.GetFileInfo(path);
         if (fileInfo.Exists && !fileInfo.IsDirectory)
         {
