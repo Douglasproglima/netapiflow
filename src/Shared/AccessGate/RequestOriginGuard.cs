@@ -4,11 +4,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-namespace NetApiFlow.Mcp.Endpoints;
+namespace NetApiFlow.AccessGate;
 
 internal static class RequestOriginGuard
 {
-    private const string Subject = "the MCP endpoint";
     private const string AllowedHostsKey = "AllowedHosts";
     private const string Wildcard = "*";
     private const string WildcardSubdomainPrefix = "*.";
@@ -16,7 +15,7 @@ internal static class RequestOriginGuard
     private const int DefaultHttpPort = 80;
     private const int DefaultHttpsPort = 443;
 
-    public static string? Refusal(HttpContext context)
+    public static string? Refusal(HttpContext context, string subject)
     {
         var request = context.Request;
         var services = context.RequestServices;
@@ -25,10 +24,10 @@ internal static class RequestOriginGuard
             && request.Host.HasValue
             && !IsLoopbackOrDeclared(request.Host.Host, services.GetService<IConfiguration>()))
         {
-            return HostRefusal(request.Host.Host);
+            return HostRefusal(request.Host.Host, subject);
         }
 
-        return OriginMatchesHost(request) ? null : OriginRefusal(request);
+        return OriginMatchesHost(request) ? null : OriginRefusal(request, subject);
     }
 
     private static bool IsLoopbackOrDeclared(string hostName, IConfiguration? configuration) =>
@@ -68,16 +67,16 @@ internal static class RequestOriginGuard
             && originUri.Port == (request.Host.Port ?? defaultPort);
     }
 
-    private static string HostRefusal(string host) =>
+    private static string HostRefusal(string host, string subject) =>
         $"NetApiFlow refused this request. The Host '{Echo(host)}' is not a loopback name and is not declared. "
-        + $"In Development {Subject} only answers to localhost, 127.0.0.1 and [::1], so that a web page on another site cannot reach it through DNS rebinding. "
+        + $"In Development {subject} only answers to localhost, 127.0.0.1 and [::1], so that a web page on another site cannot reach it through DNS rebinding. "
         + $"To open it by another name, such as a LAN address, declare the name in the {AllowedHostsKey} setting, "
         + $"for example \"{AllowedHostsKey}\": \"localhost;{Echo(host)}\". A '{Wildcard}' does not count as declared.";
 
-    private static string OriginRefusal(HttpRequest request) =>
+    private static string OriginRefusal(HttpRequest request, string subject) =>
         $"NetApiFlow refused this request. The Origin '{Echo(request.Headers.Origin.ToString())}' does not match the Host '{Echo(request.Host.ToString())}' that the application sees. "
         + $"If the application runs behind a reverse proxy that rewrites the Host, keep the original Host in the proxy (in nginx, proxy_set_header Host $http_host) "
-        + $"or call UseForwardedHeaders with ForwardedHeaders.XForwardedHost before {Subject}.";
+        + $"or call UseForwardedHeaders with ForwardedHeaders.XForwardedHost before {subject}.";
 
     private static string Echo(string value) =>
         new(value.Take(MaxEchoedLength).Select(character => char.IsControl(character) ? '?' : character).ToArray());

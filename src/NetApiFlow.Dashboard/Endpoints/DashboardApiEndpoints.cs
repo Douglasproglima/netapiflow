@@ -36,7 +36,7 @@ internal static class DashboardApiEndpoints
         group.MapGet("/traces/live", GetLiveTraces);
         group.MapGet("/traces/{traceId}", GetTraceDetail);
         group.MapGet("/traces/{traceId}/spans/{spanId}", GetSpanDetail);
-        group.MapDelete("/traces", DeleteTraces);
+        group.MapDelete("/traces", DeleteTraces).RequireTheWritePolicy();
         group.MapGet("/blueprint", GetBlueprint);
         group.MapGet("/endpoints", GetEndpoints);
         group.MapGet("/metrics", GetMetrics);
@@ -44,7 +44,7 @@ internal static class DashboardApiEndpoints
         group.MapGet("/metrics/routes", GetRouteMetrics);
         group.MapGet("/architecture", GetArchitecture);
         group.MapGet("/config", GetConfig);
-        group.MapPost("/deploys", CreateDeploy);
+        group.MapPost("/deploys", CreateDeploy).RequireTheWritePolicy();
         group.MapGet("/deploys", GetDeploys);
         group.MapStream();
 
@@ -323,7 +323,7 @@ internal static class DashboardApiEndpoints
         return Results.Json(map, DashboardJsonOptions.Rest);
     }
 
-    private static IResult GetConfig(IOptions<NetApiFlowOptions> options, HttpContext httpContext)
+    private static async Task<IResult> GetConfig(IOptions<NetApiFlowOptions> options, HttpContext httpContext)
     {
         var config = new DashboardConfig
         {
@@ -333,6 +333,7 @@ internal static class DashboardApiEndpoints
             SuccessSampleRate = options.Value.TailSampling.SuccessSampleRate,
             OpenApiDocumentPath = options.Value.OpenApiDocumentPath,
             HostPathBase = httpContext.Request.PathBase.Value ?? string.Empty,
+            WriteAllowed = await DashboardWriteAccess.IsAllowedAsync(httpContext),
         };
 
         return Results.Json(config, DashboardJsonOptions.Rest);

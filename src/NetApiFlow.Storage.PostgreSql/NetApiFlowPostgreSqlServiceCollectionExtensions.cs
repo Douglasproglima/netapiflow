@@ -1,6 +1,3 @@
-// Each overload keeps configure optional, so a call with only a connection string, only a data source or nothing at all stays valid.
-#pragma warning disable RS0026
-
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -23,6 +20,8 @@ public static class NetApiFlowPostgreSqlServiceCollectionExtensions
 
     private const string LoggerCategory = "NetApiFlow.Storage.PostgreSql";
 
+    // Each overload keeps configure optional, so a call with only a connection string, only a data source or nothing at all stays valid.
+#pragma warning disable RS0026
     /// <summary>
     /// Replaces the default in-memory <see cref="ITraceStore"/> and <see cref="IDeployAnnotationStore"/>
     /// with ones backed by PostgreSQL. Call after <c>AddNetApiFlow(...)</c>, since this overrides their
@@ -64,6 +63,8 @@ public static class NetApiFlowPostgreSqlServiceCollectionExtensions
             provider => PostgreSqlConnections.FromDataSource(provider.GetService<NpgsqlDataSource>() ?? throw new InvalidOperationException(MissingDataSourceMessage)),
             configure);
     }
+
+#pragma warning restore RS0026
 
     private static IServiceCollection Register(
         IServiceCollection services, Func<IServiceProvider, PostgreSqlConnections> connections, Action<PostgreSqlStorageOptions>? configure)
