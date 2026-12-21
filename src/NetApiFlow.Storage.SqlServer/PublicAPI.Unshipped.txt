@@ -1,1 +1,2 @@
 #nullable enable
+NetApiFlow.Storage.SqlServer.SqlServerStorageOptions.GetSchemaScript() -> string!

@@ -20,7 +20,7 @@ internal static partial class PostgreSqlTableNames
         return $"{tablePrefix}deploy_annotations";
     }
 
-    private static void ValidateOrThrow(string tablePrefix)
+    public static void ValidateOrThrow(string tablePrefix)
     {
         if (!ValidPrefix().IsMatch(tablePrefix))
         {
