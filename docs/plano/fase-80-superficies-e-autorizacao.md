@@ -447,7 +447,7 @@ se preenche com o merge da tarefa e a revisão da Planejadora no regime mínimo 
 | 80.3 | 36 e 76 | #701 | `92a9d6f` | D-419 | Entregue, com a prova do R-38 |
 | 80.4 | 37 e 38 | #703 | `9d14841` | D-420 | Entregue, com quatro guardas novas |
 | 80.5 | 31 e 41 | #699 | `051d2e6` | D-418 | Entregue, sem tela nova (D-417). Afetou o board, sincronizado com `051d2e6` |
-| 80.6 | 23 | | | | Em execução, a última da fila |
+| 80.6 | 23 | #706 | `896ae2a` | D-421 | Entregue. A matriz de autorização inteira e o proxy reverso real passaram ao fechamento. Afetou o board, sincronizado com `896ae2a` |
 | 80.7 | 88 | #690 | `fdb4260` | D-415 | Entregue, com a demo regravada pelo gerador corrigido da #686 |
 | 80.8 | 89 | #686 | `4f3f8c8` | D-413 | Entregue |
 | 80.9 | 90 | #661 e #674 | `a94ceb4` e `c2e8b7e` | D-397 e D-401 | Entregue, com o adendo de métricas. A chave do trial foi revogada |
@@ -457,19 +457,24 @@ se preenche com o merge da tarefa e a revisão da Planejadora no regime mínimo 
 **O que o fechamento confere, além das linhas:**
 
 - **A API pública.** As linhas do `PublicAPI.Unshipped.txt` que a fase acrescentou, por pacote, contra a folha (`contratos.md`,
-  seção 4). Medido pelo `git diff v0.7.1..d066cf6` dos `PublicAPI.*.txt`, e não pela memória das PRs. A Fase 80, até aqui: no
+  seção 4). Medido pelo `git diff v0.7.1..95f4795` dos `PublicAPI.*.txt`, e não pela memória das PRs. A Fase 80: no
   núcleo, 5 pela 80.0, 16 pela 80.2, 2 pela 80.5 e 2 pela 80.7 (o `TraceStats.CancelledCount`, `get` e `init`), 25 ao todo; nos
-  storages, 4 pela 80.3, 3 no PostgreSQL e 1 no SQL Server. Falta a da 80.6, no painel. A versão inteira, no mesmo diff: o núcleo
-  tem 31 linhas, que são as 25 da Fase 80, as 2 da 79.0 e as 4 `*REMOVED*` da 79.3. O painel e o MCP têm 1 `*REMOVED*` cada, da
-  79.3, e os storages, as 4 da 80.3. A soma se refaz no fechamento, com o `develop` desse dia.
-- **A matriz de autorização nova**, que a 80.6 refaz com o 41, o 31 e o 23.
+  storages, 4 pela 80.3, 3 no PostgreSQL e 1 no SQL Server; no painel, 8 pela 80.6. A versão inteira, no mesmo diff: o núcleo
+  tem 31 linhas, que são as 25 da Fase 80, as 2 da 79.0 e as 4 `*REMOVED*` da 79.3. O painel tem 9, as 8 da 80.6 e 1 `*REMOVED*`
+  da 79.3. O MCP tem 1 `*REMOVED*`, da 79.3, e os storages, as 4 da 80.3. A soma se refaz no fechamento, com o `develop` desse dia.
+- **A matriz de autorização nova**, com o 41, o 31 e o 23. A #706 refez só a linha do app só de JWT, e a auditoria refaz a matriz
+  inteira no fechamento (D-421).
+- **As duas linhas da matriz de `PathBase` e proxy do D-318.** O caminho do cookie e o `Secure` atrás de proxy têm teste de host
+  na #706. O proxy reverso real fica com a auditoria, no fechamento (D-421).
 - **As entradas do `CHANGELOG.md`** de cada tarefa.
 - **Os riscos.** O R-37 (80.6), o R-38 (80.3) e o R-39 (80.5) passam a `Mitigado` em `riscos.md`, com a prova citada.
 
 **O pacote real do fechamento.** *(Parágrafo da auditoria: o pacote `0.8.0-audit.<N>` do `develop` do fechamento, a sonda de
 cada tarefa num app novo e a comparação com a `0.7.1`.)*
 
-**O board da Miro.** A 80.5 mudou a seção "Components" do `docs/architecture.md`, e a Planejadora sincronizou o board com `051d2e6` (D-418). A 80.6 também deve mudar essa seção. *(Aqui entra o commit da última sincronização e a conferência da auditoria por print sem login.)*
+**O board da Miro.** A 80.5 e a 80.6 mudaram só a seção "Components" do `docs/architecture.md`, e nenhum bloco Mermaid. A Planejadora
+sincronizou o board com `051d2e6` (D-418) e depois com `896ae2a` (D-421), nos seis subtítulos dos dois idiomas. *(Aqui entra a
+conferência da auditoria por print sem login, e o diff do `docs/architecture.md` entre `896ae2a` e o commit do fechamento.)*
 
 **O portão 4 vem logo depois.** Com a fase fechada, o portão 1 do `release-0.8.0.md` fica completo, e o inventário completo
 (portão 4, "O roteiro do inventário completo", D-409) começa com o pacote do `develop` desse momento, antes do núcleo fixo.
