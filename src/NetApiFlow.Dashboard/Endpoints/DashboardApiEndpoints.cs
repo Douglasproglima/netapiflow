@@ -1,4 +1,3 @@
-using NetApiFlow.Dashboard.Authentication;
 using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
@@ -7,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using NetApiFlow.Dashboard.Authentication;
 using NetApiFlow.Dashboard.Contracts;
 using NetApiFlow.Dashboard.Json;
 using NetApiFlow.Dashboard.Sse;

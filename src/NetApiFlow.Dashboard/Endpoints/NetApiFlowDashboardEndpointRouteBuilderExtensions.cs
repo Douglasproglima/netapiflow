@@ -1,4 +1,3 @@
-using NetApiFlow.Dashboard.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -6,6 +5,7 @@ using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
+using NetApiFlow.Dashboard.Authentication;
 using NetApiFlow.Dashboard.StaticFiles;
 
 namespace NetApiFlow.Dashboard.Endpoints;
