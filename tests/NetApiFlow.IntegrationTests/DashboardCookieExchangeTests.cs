@@ -69,6 +69,7 @@ public class DashboardCookieExchangeTests
         string? PathBase = null,
         bool PolicyListsTheCookie = true,
         bool WithMcp = false,
+        bool McpSharesTheDashboardPolicy = false,
         Action<IServiceCollection>? Services = null);
 
     private static async Task<IHost> StartAsync(Setup setup) =>
@@ -126,7 +127,15 @@ public class DashboardCookieExchangeTests
                         endpoints.MapGet("/app/secret", () => "secret").RequireAuthorization();
                         if (setup.WithMcp)
                         {
-                            endpoints.MapNetApiFlowMcp().RequireAuthorization();
+                            var mcp = endpoints.MapNetApiFlowMcp();
+                            if (setup.McpSharesTheDashboardPolicy)
+                            {
+                                mcp.RequireAuthorization("Dashboard");
+                            }
+                            else
+                            {
+                                mcp.RequireAuthorization();
+                            }
                         }
                     });
                 });
@@ -398,6 +407,60 @@ public class DashboardCookieExchangeTests
         var response = await client.SendAsync(request);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task TheCookie_DoesNotAuthenticateTheMcpEndpointEvenWhenItSharesThePolicyOfTheDashboard()
+    {
+        using var host = await StartAsync(new Setup(WithMcp: true, McpSharesTheDashboardPolicy: true));
+        var client = Client(host);
+        var cookie = await CookieOfAsync(client, "admin");
+
+        var response = await ListMcpToolsAsync(client, cookie: cookie);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task TheBearerToken_StillOpensTheMcpEndpointWhenItSharesThePolicyOfTheDashboard()
+    {
+        using var host = await StartAsync(new Setup(WithMcp: true, McpSharesTheDashboardPolicy: true));
+
+        var response = await ListMcpToolsAsync(Client(host), bearer: "admin");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task TheCookieNextToABearerToken_StillOpensTheMcpEndpoint()
+    {
+        using var host = await StartAsync(new Setup(WithMcp: true, McpSharesTheDashboardPolicy: true));
+        var client = Client(host);
+        var cookie = await CookieOfAsync(client, "admin");
+
+        var response = await ListMcpToolsAsync(client, cookie: cookie, bearer: "admin");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    private static async Task<HttpResponseMessage> ListMcpToolsAsync(HttpClient client, string? cookie = null, string? bearer = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/flow/mcp")
+        {
+            Content = new StringContent("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""", System.Text.Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Add("Accept", "application/json, text/event-stream");
+        if (cookie is not null)
+        {
+            request.Headers.Add("Cookie", cookie);
+        }
+
+        if (bearer is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
+        }
+
+        return await client.SendAsync(request);
     }
 
     [Fact]

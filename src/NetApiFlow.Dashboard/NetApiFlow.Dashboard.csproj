@@ -116,6 +116,7 @@
   <ItemGroup>
     <Compile Include="..\Shared\Versioning\CoreVersionCheck.cs" Link="Shared\Versioning\CoreVersionCheck.cs" />
     <Compile Include="..\Shared\AccessGate\AccessGate.cs" Link="Shared\AccessGate\AccessGate.cs" />
+    <Compile Include="..\Shared\AccessGate\DashboardCookieScheme.cs" Link="Shared\AccessGate\DashboardCookieScheme.cs" />
     <Compile Include="..\Shared\AccessGate\RequestOriginGuard.cs" Link="Shared\AccessGate\RequestOriginGuard.cs" />
     <Compile Include="..\Shared\AccessGate\SecurityHeaders.cs" Link="Shared\AccessGate\SecurityHeaders.cs" />
   </ItemGroup>
