@@ -88,17 +88,14 @@ internal static class DashboardApiEndpoints
     }
 
     private static async Task<IResult> GetTraces(
-        FlowStatus? status, string? method, string? route, string? tenant,
-        DateTime? from, DateTime? to, long? minDurationMicros,
-        int? page, int? pageSize, string? sort, string? order,
+        string? status, string? method, string? route, string? tenant,
+        string? from, string? to, string? minDurationMicros,
+        string? page, string? pageSize, string? sort, string? order,
         ITraceStore store, CancellationToken cancellationToken)
     {
-        var resolvedPage = page ?? 1;
-        var resolvedPageSize = pageSize ?? 50;
-
-        if (resolvedPage < 1 || resolvedPageSize < 1 || resolvedPageSize > 200)
+        if (!DashboardQuery.TryReadTraceFilters(status, from, to, minDurationMicros, page, pageSize, out var filters, out var refusal))
         {
-            return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
+            return refusal;
         }
 
         TraceSortField? sortField = null;
@@ -129,15 +126,15 @@ internal static class DashboardApiEndpoints
 
         var query = new TraceQuery
         {
-            Status = status,
+            Status = filters.Status,
             Method = method,
             RouteTemplate = route is null ? null : RouteTemplateNormalizer.Normalize(route),
             Tenant = tenant,
-            From = from,
-            To = to,
-            MinDurationMicros = minDurationMicros,
-            Page = resolvedPage,
-            PageSize = resolvedPageSize,
+            From = filters.From,
+            To = filters.To,
+            MinDurationMicros = filters.MinDurationMicros,
+            Page = filters.Page,
+            PageSize = filters.PageSize,
             SortBy = sortField,
             SortDirection = sortDirection,
         };
@@ -180,7 +177,7 @@ internal static class DashboardApiEndpoints
         }
 
         var stored = await store.GetAsync(traceId, cancellationToken);
-        return stored is null ? Results.NotFound() : Results.Json(TraceDetailDto.From(stored), DashboardJsonOptions.Rest);
+        return stored is null ? DashboardProblems.TraceNotFound(traceId) : Results.Json(TraceDetailDto.From(stored), DashboardJsonOptions.Rest);
     }
 
     private static async Task<IResult> GetSpanDetail(string traceId, string spanId, FlowRecorder recorder, ITraceStore store, CancellationToken cancellationToken)
@@ -193,7 +190,7 @@ internal static class DashboardApiEndpoints
             var stored = await store.GetAsync(traceId, cancellationToken);
             if (stored is null)
             {
-                return Results.NotFound();
+                return DashboardProblems.TraceNotFound(traceId);
             }
 
             spans = stored.Spans;
@@ -202,7 +199,7 @@ internal static class DashboardApiEndpoints
         var span = spans.FirstOrDefault(s => s.SpanId == spanId);
         if (span is null)
         {
-            return Results.NotFound();
+            return DashboardProblems.SpanNotFound(traceId, spanId);
         }
 
         var ancestors = new List<FlowSpan>();
@@ -251,7 +248,7 @@ internal static class DashboardApiEndpoints
     {
         if (string.IsNullOrWhiteSpace(method) || string.IsNullOrWhiteSpace(route))
         {
-            return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
+            return DashboardProblems.MethodAndRouteRequired();
         }
 
         var routeKey = RouteTemplateNormalizer.NormalizeForComparison(route);
@@ -266,7 +263,7 @@ internal static class DashboardApiEndpoints
         }
         else
         {
-            return Results.Problem(detail: "before must be an ISO 8601 date and time.", statusCode: StatusCodes.Status400BadRequest);
+            return DashboardProblems.BeforeNotADate();
         }
 
         return detail is null ? Results.NoContent() : Results.Json(TraceDetailDto.From(detail), DashboardJsonOptions.Rest);
@@ -297,34 +294,54 @@ internal static class DashboardApiEndpoints
         return Results.Json(descriptors, DashboardJsonOptions.Rest);
     }
 
-    private static async Task<IResult> GetMetrics(DateTime? from, DateTime? to, ITraceStore store, CancellationToken cancellationToken)
+    private static async Task<IResult> GetMetrics(string? from, string? to, ITraceStore store, CancellationToken cancellationToken)
     {
-        var stats = await store.GetTraceStatsAsync(new StatsQuery { From = from, To = to }, cancellationToken);
+        if (!DashboardQuery.TryReadWindow(from, to, out var parsedFrom, out var parsedTo, out var refusal))
+        {
+            return refusal;
+        }
+
+        var stats = await store.GetTraceStatsAsync(new StatsQuery { From = parsedFrom, To = parsedTo }, cancellationToken);
         return Results.Json(MetricsSummary.From(stats), DashboardJsonOptions.Rest);
     }
 
-    private static async Task<IResult> GetComponentMetrics(DateTime? from, DateTime? to, ITraceStore store, CancellationToken cancellationToken)
+    private static async Task<IResult> GetComponentMetrics(string? from, string? to, ITraceStore store, CancellationToken cancellationToken)
     {
-        var stats = await store.GetComponentStatsAsync(new StatsQuery { From = from, To = to }, cancellationToken);
+        if (!DashboardQuery.TryReadWindow(from, to, out var parsedFrom, out var parsedTo, out var refusal))
+        {
+            return refusal;
+        }
+
+        var stats = await store.GetComponentStatsAsync(new StatsQuery { From = parsedFrom, To = parsedTo }, cancellationToken);
         var ordered = stats.OrderByDescending(s => s.ExecutionCount).ToList();
         return Results.Json(ordered, DashboardJsonOptions.Rest);
     }
 
-    private static async Task<IResult> GetRouteMetrics(DateTime? from, DateTime? to, ITraceStore store, CancellationToken cancellationToken)
+    private static async Task<IResult> GetRouteMetrics(string? from, string? to, ITraceStore store, CancellationToken cancellationToken)
     {
-        var stats = await store.GetRouteStatsAsync(new StatsQuery { From = from, To = to }, cancellationToken);
+        if (!DashboardQuery.TryReadWindow(from, to, out var parsedFrom, out var parsedTo, out var refusal))
+        {
+            return refusal;
+        }
+
+        var stats = await store.GetRouteStatsAsync(new StatsQuery { From = parsedFrom, To = parsedTo }, cancellationToken);
         var ordered = stats.OrderByDescending(s => s.ExecutionCount).ToList();
         return Results.Json(ordered, DashboardJsonOptions.Rest);
     }
 
-    private static async Task<IResult> GetArchitecture(string? method, string? route, DateTime? from, DateTime? to, ITraceStore store, CancellationToken cancellationToken)
+    private static async Task<IResult> GetArchitecture(string? method, string? route, string? from, string? to, ITraceStore store, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(method) || string.IsNullOrWhiteSpace(route))
         {
-            return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
+            return DashboardProblems.MethodAndRouteRequired();
         }
 
-        var map = await store.GetArchitectureMapAsync(method, RouteTemplateNormalizer.NormalizeForComparison(route), new StatsQuery { From = from, To = to }, cancellationToken);
+        if (!DashboardQuery.TryReadWindow(from, to, out var parsedFrom, out var parsedTo, out var refusal))
+        {
+            return refusal;
+        }
+
+        var map = await store.GetArchitectureMapAsync(method, RouteTemplateNormalizer.NormalizeForComparison(route), new StatsQuery { From = parsedFrom, To = parsedTo }, cancellationToken);
         return Results.Json(map, DashboardJsonOptions.Rest);
     }
 
@@ -348,13 +365,18 @@ internal static class DashboardApiEndpoints
     {
         if (!httpRequest.HasJsonContentType())
         {
-            return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
+            return DashboardProblems.NotJson();
         }
 
         var request = await ReadDeployRequestAsync(httpRequest, cancellationToken);
-        if (request is null || string.IsNullOrWhiteSpace(request.Label))
+        if (request is null)
         {
-            return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
+            return DashboardProblems.MalformedJson();
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Label))
+        {
+            return DashboardProblems.LabelRequired();
         }
 
         var annotation = new DeployAnnotation
@@ -380,14 +402,19 @@ internal static class DashboardApiEndpoints
         }
     }
 
-    private static async Task<IResult> GetDeploys(DateTime? from, DateTime? to, IDeployAnnotationStore store, CancellationToken cancellationToken)
+    private static async Task<IResult> GetDeploys(string? from, string? to, IDeployAnnotationStore store, CancellationToken cancellationToken)
     {
         if (from is null || to is null)
         {
-            return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
+            return DashboardProblems.FromAndToRequired();
         }
 
-        var annotations = await store.QueryAsync(from.Value, to.Value, cancellationToken);
+        if (!DashboardQuery.TryReadWindow(from, to, out var parsedFrom, out var parsedTo, out var refusal))
+        {
+            return refusal;
+        }
+
+        var annotations = await store.QueryAsync(parsedFrom!.Value, parsedTo!.Value, cancellationToken);
         return Results.Json(annotations, DashboardJsonOptions.Rest);
     }
 
