@@ -32,6 +32,8 @@ internal sealed class SseBroadcaster : IFlowEventListener
 
     public int ClientCount => _clients.Count;
 
+    public int MaxClients => _maxClients;
+
     public ValueTask OnEventAsync(FlowEvent flowEvent, CancellationToken cancellationToken)
     {
         _replayBuffer.Enqueue(flowEvent);
