@@ -422,6 +422,8 @@
   </mat-sidenav>
 
   <mat-sidenav-content id="main-content" class="app-content" tabindex="-1">
-    <router-outlet />
+    @if (!sessionGate.needsToken()) {
+      <router-outlet />
+    }
   </mat-sidenav-content>
 </mat-sidenav-container>
