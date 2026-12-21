@@ -445,9 +445,9 @@ se preenche com o merge da tarefa e a revisão da Planejadora no regime mínimo 
 | 80.1 | 59 | #696 | `0620e85` | D-416 | Entregue. A sonda com pacotes reais em descompasso fica para o fechamento, pela auditoria |
 | 80.2 | 34 | #684 | `b783d9f` | D-411 | Entregue |
 | 80.3 | 36 e 76 | #701 | `92a9d6f` | D-419 | Entregue, com a prova do R-38 |
-| 80.4 | 37 e 38 | | | | Por fazer, depois da 80.2 |
+| 80.4 | 37 e 38 | #703 | `9d14841` | D-420 | Entregue, com quatro guardas novas |
 | 80.5 | 31 e 41 | #699 | `051d2e6` | D-418 | Entregue, sem tela nova (D-417). Afetou o board, sincronizado com `051d2e6` |
-| 80.6 | 23 | | | | Por fazer, a última da fila |
+| 80.6 | 23 | | | | Em execução, a última da fila |
 | 80.7 | 88 | #690 | `fdb4260` | D-415 | Entregue, com a demo regravada pelo gerador corrigido da #686 |
 | 80.8 | 89 | #686 | `4f3f8c8` | D-413 | Entregue |
 | 80.9 | 90 | #661 e #674 | `a94ceb4` e `c2e8b7e` | D-397 e D-401 | Entregue, com o adendo de métricas. A chave do trial foi revogada |
