@@ -446,7 +446,7 @@ se preenche com o merge da tarefa e a revisão da Planejadora no regime mínimo 
 | 80.2 | 34 | #684 | `b783d9f` | D-411 | Entregue |
 | 80.3 | 36 e 76 | | | | Por fazer |
 | 80.4 | 37 e 38 | | | | Por fazer, depois da 80.2 |
-| 80.5 | 31 e 41 | | | | Em execução, a próxima da fila |
+| 80.5 | 31 e 41 | #699 | `051d2e6` | D-418 | Entregue, sem tela nova (D-417). Afetou o board, sincronizado com `051d2e6` |
 | 80.6 | 23 | | | | Por fazer, a última da fila |
 | 80.7 | 88 | #690 | `fdb4260` | D-415 | Entregue, com a demo regravada pelo gerador corrigido da #686 |
 | 80.8 | 89 | #686 | `4f3f8c8` | D-413 | Entregue |
@@ -465,8 +465,7 @@ se preenche com o merge da tarefa e a revisão da Planejadora no regime mínimo 
 **O pacote real do fechamento.** *(Parágrafo da auditoria: o pacote `0.8.0-audit.<N>` do `develop` do fechamento, a sonda de
 cada tarefa num app novo e a comparação com a `0.7.1`.)*
 
-**O board da Miro.** *(A 80.5 e a 80.6 mudam a seção "Components" do `docs/architecture.md`. A Planejadora sincroniza depois de
-cada merge, e aqui entra o commit do subtítulo e a conferência da auditoria por print sem login.)*
+**O board da Miro.** A 80.5 mudou a seção "Components" do `docs/architecture.md`, e a Planejadora sincronizou o board com `051d2e6` (D-418). A 80.6 também deve mudar essa seção. *(Aqui entra o commit da última sincronização e a conferência da auditoria por print sem login.)*
 
 **O portão 4 vem logo depois.** Com a fase fechada, o portão 1 do `release-0.8.0.md` fica completo, e o inventário completo
 (portão 4, "O roteiro do inventário completo", D-409) começa com o pacote do `develop` desse momento, antes do núcleo fixo.
