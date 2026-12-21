@@ -37,6 +37,7 @@ public sealed class LoggerMessageEventIdTests
         new("NetApiFlowMcpStartupCheck.cs", 594443438, "ToolsUnavailable"),
         new("NetApiFlowMcpStartupCheck.cs", 2094517675, "ToolNameTaken"),
         new("NetApiFlowMcpStartupCheck.cs", 1831437267, "CouldNotCheck"),
+        new("CoreVersionCheck.cs", 1432906631, "CoreVersionDiffers"),
         new("PostgreSqlSchemaVerifier.cs", 1104412306, "CheckFailed"),
         new("PostgreSqlSchemaVerifier.cs", 321449974, "SchemaMissing"),
         new("SqlServerSchemaVerifier.cs", 1104412306, "CheckFailed"),

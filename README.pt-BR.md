@@ -46,6 +46,8 @@ dotnet add package NetApiFlow.Dashboard
 > **Atualize todos os pacotes NetApiFlow juntos.** Cada pacote pede o núcleo exatamente na sua própria
 > versão. Se não combinarem, o NuGet avisa na hora do restore: `NU1605` (um erro) quando o núcleo é mais
 > velho do que o pacote precisa, e `NU1608` (um aviso, que vale tratar como erro) quando é mais novo.
+> Se o app subir com versões que não combinam, cada pacote fora de passo também registra um aviso,
+> `CoreVersionDiffers`, que diz as duas versões.
 
 Depois acrescente as linhas do NetApiFlow ao `Program.cs` que o modelo gerou. No .NET 10, `AddOpenApi()`
 e `MapOpenApi()` são do próprio modelo, então mantenha as duas: o Runner do dashboard lista os seus

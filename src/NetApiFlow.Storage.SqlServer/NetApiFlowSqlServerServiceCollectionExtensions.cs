@@ -1,8 +1,10 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using NetApiFlow.Versioning;
 
 namespace NetApiFlow.Storage.SqlServer;
 
@@ -23,6 +25,7 @@ public static class NetApiFlowSqlServerServiceCollectionExtensions
         this IServiceCollection services, string connectionString, Action<SqlServerStorageOptions>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, CoreVersionCheck>());
         ThrowIfMissing(connectionString);
 
         var options = new SqlServerStorageOptions();
