@@ -694,6 +694,16 @@ builder.Services.AddNetApiFlowPostgreSqlStorage(
 `NetApiFlow.Storage.SqlServer` espelha a mesma forma: `AddNetApiFlowSqlServerStorage`, com
 `using NetApiFlow.Storage.SqlServer;`.
 
+O PostgreSQL tem mais duas formas. `AddNetApiFlowPostgreSqlStorage(dataSource)` recebe o `NpgsqlDataSource` do seu
+app, então o storage divide o pool dele e nunca o descarta. `AddNetApiFlowPostgreSqlStorage()` sem cadeia de
+conexão pega o `NpgsqlDataSource` que você registrou no DI, por exemplo com `AddNpgsqlDataSource`, e o primeiro uso
+lança uma mensagem que diz o que registrar se não houver. Um `null` literal como segundo argumento deixa de compilar
+(`CS0121`), porque poderia ser uma cadeia de conexão, um data source ou nenhuma ação de configuração. Nos dois
+storages, as opções (`TablePrefix` e `AutoCreateSchema`) também vêm de `services.Configure<...StorageOptions>` e da
+seção de configuração `NetApiFlow:Storage:PostgreSql` ou `NetApiFlow:Storage:SqlServer`. Chamar o registro duas
+vezes aplica o configure de cada chamada, na ordem, sobre um único conjunto de opções, e um `TablePrefix` que não é
+um nome válido derruba o app na partida, com uma mensagem que diz a opção e o valor.
+
 Esse pacote depende do `Microsoft.Data.SqlClient` 5.2.2. Com essa versão, o
 `ExternalActivitySource.SqlClient` não grava nenhum comando SQL: o driver reporta os eventos num
 formato que o NetApiFlow não consegue ler, e o host registra isso uma vez em `Information`. Para
@@ -803,11 +813,11 @@ builder.Services.AddNetApiFlowPostgreSqlStorage(
 
 Com `AutoCreateSchema = false` nada é criado nem alterado. No primeiro uso o storage só confere se as
 tabelas e a coluna `route_key` existem. Se faltar algo, ele registra um erro que diz o que falta e
-onde está o script, e não derruba a sua requisição. Rode o `schema.sql` você mesmo:
-`src/NetApiFlow.Storage.PostgreSql/schema.sql` ou `src/NetApiFlow.Storage.SqlServer/schema.sql` no
-repositório, na tag da versão que você instalou
-(`https://github.com/Douglasproglima/netapiflow/tree/v<versão>/src`). Se você mudou o `TablePrefix`,
-troque `netapiflow_` no script antes. O script cria o que falta e atualiza tabelas gravadas por uma
+onde está o script, e não derruba a sua requisição. Rode o script do schema você mesmo. Ele vem dentro do pacote:
+`new PostgreSqlStorageOptions { TablePrefix = "..." }.GetSchemaScript()`, ou
+`new SqlServerStorageOptions { TablePrefix = "..." }.GetSchemaScript()`, devolve o script com o seu `TablePrefix` já no
+lugar, e você roda o texto no banco. É o `schema.sql` do repositório, na tag da versão que você instalou
+(`https://github.com/Douglasproglima/netapiflow/tree/v<versão>/src`). O script cria o que falta e atualiza tabelas gravadas por uma
 versão anterior, e pode ser rodado de novo sem problema. O script do SQL Server separa os lotes com
 `GO`, então rode com `sqlcmd`, SSMS ou Azure Data Studio.
 

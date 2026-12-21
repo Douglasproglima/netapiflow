@@ -1,7 +1,7 @@
 # NetApiFlow.Storage.SqlServer
 
 Persists NetApiFlow traces to SQL Server instead of memory, with automatic schema creation, or with
-the schema created by you from `schema.sql` when `AutoCreateSchema` is `false`.
+the schema created by you from the script that `GetSchemaScript()` returns when `AutoCreateSchema` is `false`.
 
 The registration is in the namespace `NetApiFlow.Storage.SqlServer`. Call it after `AddNetApiFlow`:
 
@@ -11,11 +11,16 @@ using NetApiFlow.Storage.SqlServer;
 builder.Services.AddNetApiFlowSqlServerStorage(connectionString);
 ```
 
-`schema.sql` is not inside this package. It is in the repository, at the tag of the version you
-installed: `https://github.com/Douglasproglima/netapiflow/tree/v<version>/src/NetApiFlow.Storage.SqlServer`.
-If you changed `TablePrefix`, replace `netapiflow_` in the script first.
+The schema script is inside this package. `new SqlServerStorageOptions { TablePrefix = "..." }.GetSchemaScript()`
+returns it with your `TablePrefix` already in place, and you run the text it returns against the database.
+It is the `schema.sql` of the repository, at the tag of the version you installed:
+`https://github.com/Douglasproglima/netapiflow/tree/v<version>/src/NetApiFlow.Storage.SqlServer`.
+It creates what is missing, upgrades tables written by an earlier version, and is safe to run again.
+Its batches are separated by `GO`, so run it with `sqlcmd`, SSMS or Azure Data Studio.
+The options also come from `services.Configure<SqlServerStorageOptions>` and from the section
+`NetApiFlow:Storage:SqlServer` of the configuration, and a `TablePrefix` that is not a valid name stops the app when it starts.
 
-Until the tables exist, the dashboard API routes that read the saved traces answer 503 with a message that tells you to turn on `AutoCreateSchema` or to run `schema.sql`, and the dashboard shows an alert.
+Until the tables exist, the dashboard API routes that read the saved traces answer 503 with a message that tells you to turn on `AutoCreateSchema` or to run the schema script (`GetSchemaScript()`), and the dashboard shows an alert.
 
 This package depends on `Microsoft.Data.SqlClient` 5.2.2. With that version,
 `ExternalActivitySource.SqlClient` records no SQL command: the driver reports its events in a form
