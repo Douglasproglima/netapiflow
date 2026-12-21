@@ -9,7 +9,7 @@ namespace NetApiFlow.Storage.PostgreSql;
 
 internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
 {
-    private readonly string _connectionString;
+    private readonly PostgreSqlConnections _connections;
     private readonly string _tracesTable;
     private readonly string _spansTable;
     private readonly bool _autoCreateSchema;
@@ -24,8 +24,17 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
         PostgreSqlStorageOptions options,
         ILogger logger,
         Func<NpgsqlConnection, CancellationToken, Task<bool>>? verifySchema = null)
+        : this(PostgreSqlConnections.FromConnectionString(connectionString), options, logger, verifySchema)
     {
-        _connectionString = connectionString;
+    }
+
+    internal PostgreSqlTraceStore(
+        PostgreSqlConnections connections,
+        PostgreSqlStorageOptions options,
+        ILogger logger,
+        Func<NpgsqlConnection, CancellationToken, Task<bool>>? verifySchema = null)
+    {
+        _connections = connections;
         (_tracesTable, _spansTable) = PostgreSqlTableNames.Resolve(options.TablePrefix);
         _autoCreateSchema = options.AutoCreateSchema;
         _logger = logger;
@@ -481,7 +490,7 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
     private async ValueTask<NpgsqlConnection> OpenConnectionAsync(CancellationToken cancellationToken)
     {
         await EnsureSchemaAsync(cancellationToken);
-        var connection = new NpgsqlConnection(_connectionString);
+        var connection = _connections.Create();
         await connection.OpenAsync(cancellationToken);
         return connection;
     }
@@ -501,7 +510,7 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
                 return;
             }
 
-            await using var connection = new NpgsqlConnection(_connectionString);
+            await using var connection = _connections.Create();
             await connection.OpenAsync(cancellationToken);
             if (_autoCreateSchema)
             {

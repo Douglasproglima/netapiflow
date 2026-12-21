@@ -32,6 +32,39 @@ public sealed class PostgreSqlSchemaScriptTests(PostgreSqlContainerFixture fixtu
     }
 
     [Fact]
+    public async Task GetSchemaScript_WithACustomPrefix_CreatesTheTablesOnAnEmptyDatabase()
+    {
+        var tablePrefix = NewPrefix("m");
+        var options = new PostgreSqlStorageOptions { TablePrefix = tablePrefix };
+
+        await RunAsync(options.GetSchemaScript());
+        var stores = BuildStores(tablePrefix, autoCreateSchema: false);
+        await stores.Traces.SaveAsync(
+            SchemaScriptTestData.Trace("member-built-1", "/api/orders/{id:int}"),
+            [SchemaScriptTestData.Span("member-built-1", "span-1")],
+            CancellationToken.None);
+
+        (await CountTablesAsync(tablePrefix)).ShouldBe(3);
+        (await stores.Traces.GetAsync("member-built-1", CancellationToken.None)).ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task GetSchemaScript_BuildsTheSameCatalogAsTheAutoCreatedSchema()
+    {
+        var scriptPrefix = NewPrefix("m");
+        var autoPrefix = NewPrefix("a");
+        await RunAsync(new PostgreSqlStorageOptions { TablePrefix = scriptPrefix }.GetSchemaScript());
+        var auto = BuildStores(autoPrefix, autoCreateSchema: true);
+        await auto.Traces.GetAsync("warm-up", CancellationToken.None);
+        await auto.Deploys.QueryAsync(DateTime.UtcNow.AddDays(-1), DateTime.UtcNow, CancellationToken.None);
+
+        var scriptCatalog = await ReadCatalogAsync(scriptPrefix);
+
+        scriptCatalog.ShouldNotBeEmpty();
+        scriptCatalog.ShouldBe(await ReadCatalogAsync(autoPrefix));
+    }
+
+    [Fact]
     public async Task SchemaScript_BuildsTheSameCatalogAsTheAutoCreatedSchema()
     {
         var scriptPrefix = NewPrefix("s");
