@@ -3159,5 +3159,16 @@
       "test": "NetApiFlow.IntegrationTests.DashboardErrorDetailTests.InProduction_AWrongQuery_AnswersA400ThatSaysWhatIsWrong"
     },
     "job": "build-test"
+  },
+  {
+    "id": "80-4-dashboard-status-list",
+    "defect": "A list of statuses in the status filter of GET /traces, such as Success,Error, was read as the sum of their numbers, which is Cancelled, and filtered in silence by it",
+    "fixedIn": "#703",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardErrorDetailTests.AListOfStatuses_IsRefusedAndNeverReadAsTheSumOfTheirNumbers"
+    },
+    "job": "build-test"
   }
 ]

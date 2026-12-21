@@ -13,7 +13,8 @@ internal static class DashboardQuery
     private const int DefaultPageSize = 50;
     private const int MaxPageSize = 200;
 
-    private static readonly string StatusNames = string.Join(", ", Enum.GetNames<FlowStatus>());
+    private static readonly string[] AllStatusNames = Enum.GetNames<FlowStatus>();
+    private static readonly string StatusNames = string.Join(", ", AllStatusNames);
 
     public static bool TryReadTraceFilters(
         string? status, string? from, string? to, string? minDurationMicros, string? page, string? pageSize,
@@ -69,9 +70,10 @@ internal static class DashboardQuery
             return true;
         }
 
-        if (Enum.TryParse<FlowStatus>(raw, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed))
+        var name = AllStatusNames.FirstOrDefault(candidate => candidate.Equals(raw, StringComparison.OrdinalIgnoreCase));
+        if (name is not null)
         {
-            value = parsed;
+            value = Enum.Parse<FlowStatus>(name);
             return true;
         }
 

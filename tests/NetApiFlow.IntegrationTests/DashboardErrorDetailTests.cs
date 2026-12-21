@@ -69,6 +69,9 @@ public class DashboardErrorDetailTests
         { "/flow/api/traces?pageSize=201", "pageSize must be between 1 and 200 (was 201)." },
         { "/flow/api/traces?status=banana", "'banana' is not a valid status. status must be one of: Running, Success, Error, Cancelled, Timeout." },
         { "/flow/api/traces?status=99", "'99' is not a valid status. status must be one of: Running, Success, Error, Cancelled, Timeout." },
+        { "/flow/api/traces?status=1", "'1' is not a valid status. status must be one of: Running, Success, Error, Cancelled, Timeout." },
+        { "/flow/api/traces?status=Success,Error", "'Success,Error' is not a valid status. status must be one of: Running, Success, Error, Cancelled, Timeout." },
+        { "/flow/api/traces?status=", "'' is not a valid status. status must be one of: Running, Success, Error, Cancelled, Timeout." },
         { "/flow/api/traces?from=notadate", "'notadate' is not a valid from. from must be an ISO 8601 date and time, for example 2026-12-19T10:00:00Z." },
         { "/flow/api/traces?to=", "'' is not a valid to. to must be an ISO 8601 date and time, for example 2026-12-19T10:00:00Z." },
         { "/flow/api/traces?minDurationMicros=abc", "'abc' is not a valid minDurationMicros. minDurationMicros must be a whole number." },
@@ -103,7 +106,7 @@ public class DashboardErrorDetailTests
 
     [Theory]
     [InlineData("/flow/api/traces?status=success")]
-    [InlineData("/flow/api/traces?status=1")]
+    [InlineData("/flow/api/traces?status=CANCELLED")]
     [InlineData("/flow/api/traces?from=2026-12-19T10:00:00Z&to=2026-12-20T10:00:00Z&minDurationMicros=5&page=2&pageSize=10")]
     [InlineData("/flow/api/metrics?from=2026-12-19T10:00:00Z")]
     [InlineData("/flow/api/deploys?from=2026-12-01T00:00:00Z&to=2026-12-31T00:00:00Z")]
@@ -115,6 +118,36 @@ public class DashboardErrorDetailTests
 
         status.ShouldBe(HttpStatusCode.OK);
     }
+
+    [Fact]
+    public async Task AListOfStatuses_IsRefusedAndNeverReadAsTheSumOfTheirNumbers()
+    {
+        using var host = await StartInProductionAsync();
+        var store = host.Services.GetRequiredService<InMemoryTraceStore>();
+        await store.SaveAsync(TraceWith("cancelled-one", FlowStatus.Cancelled), [], CancellationToken.None);
+        await store.SaveAsync(TraceWith("success-one", FlowStatus.Success), [], CancellationToken.None);
+
+        var (status, _, detail, body) = await SendAsync(host, HttpMethod.Get, "/flow/api/traces?status=Success,Error");
+
+        status.ShouldBe(HttpStatusCode.BadRequest);
+        detail.ShouldNotBeNull().ShouldContain("one of: Running, Success, Error, Cancelled, Timeout");
+        body.ShouldNotContain("cancelled-one");
+    }
+
+    private static FlowTrace TraceWith(string traceId, FlowStatus status) => new()
+    {
+        TraceId = traceId,
+        Method = "GET",
+        RouteTemplate = "/api/orders",
+        HttpStatus = 200,
+        Status = status,
+        StartedAt = DateTime.UtcNow,
+        EndedAt = DateTime.UtcNow,
+        DurationMicros = 1_000,
+        SpanCount = 0,
+        Truncated = false,
+        Tags = new Dictionary<string, string>(),
+    };
 
     [Fact]
     public async Task ATraceThatDoesNotExist_AnswersA404ThatNamesIt()
