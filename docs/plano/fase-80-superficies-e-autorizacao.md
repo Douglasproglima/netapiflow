@@ -440,11 +440,11 @@ se preenche com o merge da tarefa e a revisão da Planejadora no regime mínimo 
 | Tarefa | Item | PR | Squash | Revisão | Situação |
 |---|---|---|---|---|---|
 | 80.0 | 57 | #682 | `116d942` | D-408 | Entregue |
-| 80.1 | 59 | | | | Por fazer, a primeira da fila |
+| 80.1 | 59 | #696 | `0620e85` | D-416 | Entregue. A sonda com pacotes reais em descompasso fica para o fechamento, pela auditoria |
 | 80.2 | 34 | #684 | `b783d9f` | D-411 | Entregue |
 | 80.3 | 36 e 76 | | | | Por fazer |
 | 80.4 | 37 e 38 | | | | Por fazer, depois da 80.2 |
-| 80.5 | 31 e 41 | | | | Por fazer, depois da 80.0 e antes da 80.6 |
+| 80.5 | 31 e 41 | | | | Em execução, a próxima da fila |
 | 80.6 | 23 | | | | Por fazer, a última da fila |
 | 80.7 | 88 | #690 | `fdb4260` | D-415 | Entregue, com a demo regravada pelo gerador corrigido da #686 |
 | 80.8 | 89 | #686 | `4f3f8c8` | D-413 | Entregue |
