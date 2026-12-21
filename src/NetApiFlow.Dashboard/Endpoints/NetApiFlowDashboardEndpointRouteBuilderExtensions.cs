@@ -1,3 +1,4 @@
+using NetApiFlow.Dashboard.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -42,10 +43,14 @@ public static class NetApiFlowDashboardEndpointRouteBuilderExtensions
         staticGroup.AddEndpointFilter(DashboardAccessGate.EnforceAsync);
         staticGroup.ExcludeFromDescription();
         staticGroup.WithoutNetApiFlowTracking();
-        staticGroup.MapGet(
+        var shell = staticGroup.MapGet(
             "/{**path}",
             (HttpContext context, string? path) =>
                 ServeStaticOrFallback(context, path ?? string.Empty, basePath, fileProvider, indexHtmlCache));
+        if (endpoints.ServiceProvider.GetService<DashboardCookieMarker>() is not null)
+        {
+            shell.AllowAnonymous().WithMetadata(new DashboardShellRoute());
+        }
 
         return new CompositeEndpointConventionBuilder(apiGroup, staticGroup);
     }

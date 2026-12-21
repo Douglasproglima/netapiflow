@@ -5,7 +5,11 @@ using Microsoft.Extensions.Hosting;
 
 namespace NetApiFlow.AccessGate;
 
-internal sealed class AccessGate(string subject, Func<IServiceProvider, bool>? cannotTellTheEndpoint = null, Action? onAdmitted = null)
+internal sealed class AccessGate(
+    string subject,
+    Func<IServiceProvider, bool>? cannotTellTheEndpoint = null,
+    Action? onAdmitted = null,
+    Func<HttpContext, bool>? admitsWithoutCredential = null)
 {
     public async ValueTask<object?> EnforceAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
@@ -20,6 +24,11 @@ internal sealed class AccessGate(string subject, Func<IServiceProvider, bool>? c
         if (cannotTellTheEndpoint?.Invoke(httpContext.RequestServices) == true)
         {
             return Results.NotFound();
+        }
+
+        if (admitsWithoutCredential?.Invoke(httpContext) == true)
+        {
+            return await AdmitAsync(context, next);
         }
 
         var customFilter = httpContext.RequestServices.GetService<IFlowAccessFilter>();

@@ -1,3 +1,4 @@
+using NetApiFlow.Dashboard.Authentication;
 using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
@@ -47,6 +48,10 @@ internal static class DashboardApiEndpoints
         group.MapPost("/deploys", CreateDeploy).RequireTheWritePolicy();
         group.MapGet("/deploys", GetDeploys);
         group.MapStream();
+        if (endpoints.ServiceProvider.GetService<DashboardCookieMarker>() is not null)
+        {
+            group.MapTheExchange();
+        }
 
         return group;
     }
