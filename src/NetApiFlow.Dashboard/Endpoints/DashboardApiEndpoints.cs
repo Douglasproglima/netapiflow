@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using NetApiFlow.Dashboard.Authentication;
 using NetApiFlow.Dashboard.Contracts;
 using NetApiFlow.Dashboard.Json;
 using NetApiFlow.Dashboard.Sse;
@@ -47,6 +48,10 @@ internal static class DashboardApiEndpoints
         group.MapPost("/deploys", CreateDeploy).RequireTheWritePolicy();
         group.MapGet("/deploys", GetDeploys);
         group.MapStream();
+        if (endpoints.ServiceProvider.GetService<DashboardCookieMarker>() is not null)
+        {
+            group.MapTheExchange();
+        }
 
         return group;
     }

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
+using NetApiFlow.Dashboard.Authentication;
 using NetApiFlow.Dashboard.StaticFiles;
 
 namespace NetApiFlow.Dashboard.Endpoints;
@@ -42,10 +43,14 @@ public static class NetApiFlowDashboardEndpointRouteBuilderExtensions
         staticGroup.AddEndpointFilter(DashboardAccessGate.EnforceAsync);
         staticGroup.ExcludeFromDescription();
         staticGroup.WithoutNetApiFlowTracking();
-        staticGroup.MapGet(
+        var shell = staticGroup.MapGet(
             "/{**path}",
             (HttpContext context, string? path) =>
                 ServeStaticOrFallback(context, path ?? string.Empty, basePath, fileProvider, indexHtmlCache));
+        if (endpoints.ServiceProvider.GetService<DashboardCookieMarker>() is not null)
+        {
+            shell.AllowAnonymous().WithMetadata(new DashboardShellRoute());
+        }
 
         return new CompositeEndpointConventionBuilder(apiGroup, staticGroup);
     }

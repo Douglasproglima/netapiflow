@@ -881,6 +881,62 @@ inalcançável. A exceção completa é registrada em `Debug`.
 > Encadear `.AllowAnonymous()` junto com `.RequireAuthorization()` não autoriza nada: o
 > `AllowAnonymous` vence a policy, então sem `IFlowAccessFilter` toda rota responde 404.
 >
+> **Num app que só tem JWT, o `.RequireAuthorization("SuaPolicy")` protege a API do dashboard, mas
+> não abre o dashboard no navegador**, porque o navegador não manda o token bearer ao navegar para
+> `/flow` e o stream ao vivo não consegue mandar cabeçalho nenhum. Use a troca por cookie descrita
+> a seguir, ponha na frente um proxy que autentica a pessoa e injeta o cabeçalho, ou use um
+> `IFlowAccessFilter`.
+>
+> #### Abrindo o dashboard num app que só tem JWT
+>
+> Ligue a troca quando registrar a autenticação. Ela vem desligada, e sem ela nada muda, inclusive o
+> 404 fora de Development. Precisa do pacote `Microsoft.AspNetCore.Authentication.JwtBearer`, que o
+> seu app já tem.
+>
+> ```csharp
+> using Microsoft.AspNetCore.Authentication.JwtBearer;
+> using NetApiFlow.Dashboard;
+>
+> builder.Services
+>     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+>     .AddJwtBearer()
+>     .AddNetApiFlowDashboardCookie();
+>
+> builder.Services.AddAuthorization(options =>
+>     options.AddPolicy("DashboardAccess", policy => policy
+>         .AddAuthenticationSchemes(
+>             JwtBearerDefaults.AuthenticationScheme,
+>             NetApiFlowDashboardCookieDefaults.AuthenticationScheme)
+>         .RequireRole("Admin")));
+>
+> app.MapNetApiFlowDashboard().RequireAuthorization("DashboardAccess");
+> ```
+>
+> Ao abrir `/flow`, aparece uma tela que pede um token. A pessoa cola o mesmo token bearer que a sua
+> API aceita. A página o manda uma vez, no cabeçalho `Authorization` de um `POST` para
+> `/flow/api/session`, e nunca o guarda. O seu `JwtBearer` o valida, a sua policy precisa admitir o
+> usuário, e a resposta define um cookie `HttpOnly`, `Secure` e `SameSite=Strict`, limitado ao
+> caminho do dashboard (com o `PathBase`). O cookie dura o menor valor entre `MaxLifetime` (30
+> minutos por padrão, ajuste no callback do `AddNetApiFlowDashboardCookie`; precisa ser maior que
+> zero, ou o app não sobe) e o `exp` desse token. Ele nunca é renovado: quando acaba, a tela pede um
+> token de novo.
+>
+> - **O cookie só abre o dashboard.** Ele não autentica a sua API nem o endpoint do MCP, e o seu
+>   esquema padrão continua sendo o JWT. A policy do dashboard o aceita porque você lista
+>   `NetApiFlowDashboardCookieDefaults.AuthenticationScheme` nela.
+> - **A página do dashboard responde sem credencial** enquanto a troca está ligada, porque a tela
+>   que pede o token precisa carregar. Ela não tem dado nenhum. Os dados, o stream ao vivo e as duas
+>   rotas que escrevem continuam pedindo a sua policy. Em produção, isso quer dizer que qualquer
+>   pessoa vê que o dashboard existe, onde hoje ele responde 404.
+> - **O cookie é `Secure` mesmo quando o seu app vê HTTP puro**, por exemplo atrás de um proxy que
+>   termina o TLS, então o navegador precisa chegar ao app por HTTPS (ou por `localhost`).
+> - **Com mais de uma instância, compartilhe as chaves do Data Protection** (`AddDataProtection()`
+>   com um repositório de chaves compartilhado). Sem isso, o cookie feito por uma instância recebe
+>   401 na outra.
+> - **Com `DashboardWritePolicy`,** as rotas que escrevem leem o usuário do cookie, então a policy
+>   decide para o cookie como para um token bearer. Um `DELETE` ou um `POST` também precisa vir com
+>   a `Origin` do dashboard, como sempre.
+>
 > Quando a aplicação sobe com um `FallbackPolicy` e um dashboard sem `.AllowAnonymous()` nem
 > `.RequireAuthorization()`, o NetApiFlow registra um aviso que nomeia o desafio e o caminho para
 > resolver, para ele não ficar sem explicação.
