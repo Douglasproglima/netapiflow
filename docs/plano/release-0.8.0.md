@@ -1,5 +1,7 @@
 # O release da `0.8.0`: a checklist, passo a passo (D-394)
 
+**Estado em 22/12/2026: a `0.8.0` está publicada (D-426).** A tag `v0.8.0` está no `996deef`, e o passo 15, o back-merge, o site e o passo 20 ainda estão por fazer.
+
 **Estado em 19/12/2026: aprovada pela auditoria, com quatro ajustes (D-395).** Ela leu o rascunho inteiro e decidiu o custo, o
 `visual-quality` na `main`, a regra da tag e o anexo das matrizes.
 A auditoria pediu o rascunho em 19/12/2026, com cinco pontos: o passo do site com o merge da PR da 80.11, o núcleo fixo do
