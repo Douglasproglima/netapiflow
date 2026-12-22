@@ -1,2 +1,1 @@
 #nullable enable
-*REMOVED*static NetApiFlow.Mcp.Endpoints.NetApiFlowMcpEndpointRouteBuilderExtensions.UseNetApiFlowMcp(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! basePath = "/flow/mcp") -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!

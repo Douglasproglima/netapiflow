@@ -1,4 +1,1 @@
 #nullable enable
-NetApiFlow.Storage.PostgreSql.PostgreSqlStorageOptions.GetSchemaScript() -> string!
-static NetApiFlow.Storage.PostgreSql.NetApiFlowPostgreSqlServiceCollectionExtensions.AddNetApiFlowPostgreSqlStorage(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Npgsql.NpgsqlDataSource! dataSource, System.Action<NetApiFlow.Storage.PostgreSql.PostgreSqlStorageOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static NetApiFlow.Storage.PostgreSql.NetApiFlowPostgreSqlServiceCollectionExtensions.AddNetApiFlowPostgreSqlStorage(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<NetApiFlow.Storage.PostgreSql.PostgreSqlStorageOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
