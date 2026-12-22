@@ -48,6 +48,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `NetApiFlow`: the `netapiflow.error.message` tag of the `Activity`, which an OpenTelemetry exporter sends, now follows `Limits.MaxErrorMessageLength` for a step inside a request. It always used 300 characters, so a smaller limit cut the dashboard, the store, the MCP tools and the logs but not the tag. A step outside a request still uses 300.
 - `NetApiFlow.Mcp`: the cookie of the dashboard no longer opens the MCP endpoint. An app that gave the MCP endpoint the same policy as the dashboard, with the scheme of the cookie in it, let the browser reach the tools with the cookie, because its `Path` covers `/flow/mcp`. The endpoint now answers 401 when the only authenticated identity of the request is the one of the cookie. A bearer token keeps working with that policy.
 - `NetApiFlow`, `NetApiFlow.Dashboard`, `NetApiFlow.Mcp`, `NetApiFlow.Storage.PostgreSql`, `NetApiFlow.Storage.SqlServer`: the warning for packages of different versions now says to update every package to the newer of the two versions. It used to name the version of the package that logged it, which told someone who had updated only the core to go back to the old one.
 - `README`: outside Development, `.RequireAuthorization("YourPolicy")` was presented as the way to open the dashboard, but in an app that only has JWT it protects the dashboard API and does not open it in a browser. The text now says so and points to the cookie exchange, a proxy or an `IFlowAccessFilter`.
