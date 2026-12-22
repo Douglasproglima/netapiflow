@@ -281,7 +281,7 @@ Um YARP que só corta o prefixo não manda o `X-Forwarded-Prefix`. Isso é confi
 | A demo estática | `built-demo`. A auditoria também abriu as 6 telas da demo, nos dois temas e nos dois tamanhos |
 | O painel | O gate do front no `build-test` e o `visual-quality` |
 | O MCP | O `NetApiFlow.Mcp.Tests` no `build-test`, com o cliente oficial |
-| O README | O `real-package` cola o quick start e o MCP. O resto é manual: a auditoria compilou os 70 blocos neste inventário |
+| O README | O `real-package` cola o quick start e o MCP. O resto é manual: a auditoria compilou os 71 blocos neste inventário |
 | Os samples | O `build-test` os compila. Rodar é manual: a auditoria rodou os dois |
 | O app do usuário | O teste do OpenAPI sem rota nossa, no `build-test`. O storage de versão anterior é manual |
 | A API pública | O build falha sem o `PublicAPI.Unshipped.txt` (`RS0016` e `RS0017`) |
