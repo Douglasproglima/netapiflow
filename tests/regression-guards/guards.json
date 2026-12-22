@@ -3181,5 +3181,16 @@
       "test": "NetApiFlow.IntegrationTests.DashboardCookieExchangeTests.TheCookie_DoesNotAuthenticateTheMcpEndpointEvenWhenItSharesThePolicyOfTheDashboard"
     },
     "job": "build-test"
+  },
+  {
+    "id": "80-inventory-error-tag-limit",
+    "defect": "The netapiflow.error.message tag of the Activity, which an OpenTelemetry exporter sends, ignored Limits.MaxErrorMessageLength and was always cut at 300 characters",
+    "fixedIn": "#711",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.ErrorMessageTagLimitTests.TheErrorMessageTagOfAStepInARequest_FollowsTheConfiguredLimit"
+    },
+    "job": "build-test"
   }
 ]
