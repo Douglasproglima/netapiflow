@@ -303,6 +303,43 @@ public class FlowActivityListenerTests
         spans[0].Component.ShouldBe("EntityFrameworkCore");
     }
 
+    [Theory]
+    [InlineData("sql", "db.query.text")]
+    [InlineData("db.query.text", "sql")]
+    public void Sample_WithTheStatementUnderBothNames_KeepsOnlyTheSqlTagOnTheSpan(string firstTag, string secondTag)
+    {
+        var (recorder, subject, traceId, root) = Arrange();
+        using var _ = subject;
+        using var __ = root;
+        const string statement = "SELECT Id FROM Orders";
+
+        using (var step = Flow.Step("EntityFrameworkCore", "SELECT Orders", ComponentType.Database))
+        {
+            step.Tag(firstTag, statement);
+            step.Tag(secondTag, statement);
+        }
+
+        var span = recorder.GetActiveTrace(traceId)!.Spans.ShouldHaveSingleItem();
+        span.Tags["sql"].ShouldBe(statement);
+        span.Tags.Keys.ShouldNotContain("db.query.text");
+    }
+
+    [Fact]
+    public void Sample_WithTheQueryTextTagAndNoSqlTag_KeepsTheTagTheUserWrote()
+    {
+        var (recorder, subject, traceId, root) = Arrange();
+        using var _ = subject;
+        using var __ = root;
+
+        using (var step = Flow.Step("Reports", "Build", ComponentType.Service))
+        {
+            step.Tag("db.query.text", "written by the user");
+        }
+
+        var span = recorder.GetActiveTrace(traceId)!.Spans.ShouldHaveSingleItem();
+        span.Tags["db.query.text"].ShouldBe("written by the user");
+    }
+
     [Fact]
     public void Sample_WithNpgsqlActivityWithoutAnOpenStep_RecordsADatabaseSpan()
     {

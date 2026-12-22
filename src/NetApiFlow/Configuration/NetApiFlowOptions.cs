@@ -1,3 +1,5 @@
+using System.ComponentModel;
+
 namespace NetApiFlow;
 
 /// <summary>Configuration for NetApiFlow, bound from the <c>NetApiFlow</c> configuration section.</summary>
@@ -45,6 +47,15 @@ public sealed class NetApiFlowOptions
     public string OpenApiDocumentPath { get; set; } = "/openapi/v1.json";
 
     /// <summary>
+    /// The name of an authorization policy that the routes of the dashboard that write must also satisfy, which are
+    /// <c>DELETE /traces</c> and <c>POST /deploys</c>. A request that fails it gets 403, and <c>GET /config</c>
+    /// answers <c>writeAllowed: false</c> to that user. Leave it <see langword="null"/> and those routes use the same access as
+    /// the reads. When an <see cref="IFlowAccessFilter"/> is registered, the filter decides alone and this is not read.
+    /// Default: <see langword="null"/>.
+    /// </summary>
+    public string? DashboardWritePolicy { get; set; }
+
+    /// <summary>
     /// Writes <c>X-NetApiFlow-TraceId</c> on the response of every traced request, so a caller can
     /// find the trace and <c>NetApiFlow.Testing</c> can read it. Default: <see langword="true"/> in
     /// Development and <see langword="false"/> everywhere else. Set it to <see langword="true"/> to keep
@@ -75,10 +86,20 @@ public sealed class NetApiFlowOptions
     public LogCorrelationOptions LogCorrelation { get; } = new();
 
     /// <summary>Route glob patterns (<c>*</c> for one segment, <c>**</c> for any depth) a request must match to be traced.</summary>
-    public IReadOnlyList<string> IncludePatterns => _includePatterns;
+    public IReadOnlyList<string> IncludedPaths => _includePatterns;
 
-    /// <summary>Route glob patterns excluded from tracing even when they match an include pattern.</summary>
-    public IReadOnlyList<string> ExcludePatterns => _excludePatterns;
+    /// <summary>Route glob patterns excluded from tracing even when they match an included path.</summary>
+    public IReadOnlyList<string> ExcludedPaths => _excludePatterns;
+
+    /// <summary>The former name of <see cref="IncludedPaths"/>, which it returns.</summary>
+    [Obsolete("Use IncludedPaths. It is removed in 0.9.0.")]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public IReadOnlyList<string> IncludePatterns => IncludedPaths;
+
+    /// <summary>The former name of <see cref="ExcludedPaths"/>, which it returns.</summary>
+    [Obsolete("Use ExcludedPaths. It is removed in 0.9.0.")]
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public IReadOnlyList<string> ExcludePatterns => ExcludedPaths;
 
     /// <summary>
     /// Adds route glob patterns that must match for a request to be traced.

@@ -18,7 +18,7 @@ flowchart TD
     DRV["Native sources (ExternalSources)<br/>HttpClient, Npgsql"] -- Activity --> AL["FlowActivityListener<br/>samples each span"]
     SQLDRV["Microsoft.Data.SqlClient 6.0 or later<br/>(ExternalSources)"] -- DiagnosticListener events --> SCL["SqlClientCommandListener<br/>opens one step per command"]
     SCL -- Activity, source NetApiFlow --> AL
-    STEPS["Steps<br/>NetApiFlow.Step, MediatR behavior, EF Core interceptor"] -- Activity --> AL
+    STEPS["Steps<br/>Flow.Step, MediatR behavior, EF Core interceptor"] -- Activity --> AL
     AL -- TryAddSpan, CompleteSpan --> REC
     STEPS -. ActivitySource NetApiFlow .-> OTEL("NetApiFlow.OpenTelemetry<br/>OTLP export")
     REC -. recently completed buffer .-> TEST("NetApiFlow.Testing<br/>assertions in integration tests")
@@ -117,7 +117,7 @@ it was drawn from. When the two disagree, this file is right.
   is corrected to the template of the branch endpoint when it matches, or dropped from the
   recorder, with none of its steps, when that endpoint is excluded.
 - **`FlowActivityListener`**: bridges `System.Diagnostics.Activity` into `FlowRecorder`. Every
-  `NetApiFlow.Step(...)` call becomes an `Activity`; this listener is the only place that decides,
+  `Flow.Step(...)` call becomes an `Activity`; this listener is the only place that decides,
   per span, whether to record it (`ActivityListener.Sample`). It takes no OpenTelemetry SDK
   dependency (see [ADR-0002](adr/0002-activitysource-nativo-sem-otel-sdk.md)). When
   `ExternalSources` is enabled, it also observes `HttpClient`'s own `ActivitySource` and maps
@@ -176,11 +176,19 @@ it was drawn from. When the two disagree, this file is right.
   client served from the same assembly, embedded as a manifest resource (see
   [ADR-0005](adr/0005-dashboard-angular-embutido.md)). Access is gated outside Development unless
   `RequireAuthorization` or `IFlowAccessFilter` is configured (see
-  [ADR-0006](adr/0006-dashboard-restrito-a-development.md)).
+  [ADR-0006](adr/0006-dashboard-restrito-a-development.md)). The two routes that write also
+  evaluate `DashboardWritePolicy` when it is set, and `GET /config` tells the client with
+  `writeAllowed`. In an app that only has JWT, `AddNetApiFlowDashboardCookie` turns on
+  `POST {basePath}/api/session`: it trades a bearer token, validated by the app's own
+  authentication, for a short `HttpOnly` cookie limited to the dashboard path. The cookie
+  authenticates only the dashboard routes, and the page of the dashboard answers without a
+  credential so the screen that asks for the token can load (see
+  [ADR-0031](adr/0031-painel-num-app-so-com-jwt.md)).
 - **`NetApiFlow.Mcp`**: three read-only MCP tools over the same `ITraceStore`, no dependency on
   `NetApiFlow.Dashboard` (see [ADR-0013](adr/0013-servidor-mcp-somente-leitura.md)). It shares the
-  dashboard's access gate via `IFlowAccessFilter` in the core, instead of duplicating it (see
-  [ADR-0015](adr/0015-filtro-de-acesso-unico-no-nucleo.md)).
+  dashboard's access gate as one linked source file, `src/Shared/AccessGate`, compiled into both
+  packages, with a hook for what is specific to the MCP, and the filter is `IFlowAccessFilter` in
+  the core (see [ADR-0015](adr/0015-filtro-de-acesso-unico-no-nucleo.md)).
 
 ## Cross-cutting decisions
 

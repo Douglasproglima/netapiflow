@@ -309,6 +309,27 @@
   color: var(--naf-text-muted);
 }
 
+.flow-details__explanation {
+  margin: 0;
+  padding: 0 1rem 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+
+  p {
+    margin: 0;
+  }
+}
+
+.flow-details__explanation-title {
+  font-weight: 600;
+}
+
+.flow-details__explanation-note {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--naf-text-muted);
+}
+
 .flow-waterfall {
   list-style: none;
   display: flex;
@@ -387,6 +408,18 @@
 
 .flow-waterfall__row[data-state='error'] {
   --flow-waterfall-bar: var(--naf-danger);
+}
+
+.flow-waterfall__row[data-explained] {
+  outline: 2px solid var(--naf-flow-text);
+  outline-offset: -2px;
+}
+
+.flow-waterfall__flag {
+  margin-right: 0.375rem;
+  font-family: var(--naf-font-sans, inherit);
+  font-weight: 600;
+  text-transform: uppercase;
 }
 
 .flow-waterfall__duration {

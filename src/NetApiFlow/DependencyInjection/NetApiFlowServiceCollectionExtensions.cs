@@ -44,6 +44,8 @@ public static class NetApiFlowServiceCollectionExtensions
     {
         services.AddSingleton<NetApiFlowMarkerService>();
         services.AddNetApiFlowOptions();
+        services.AddMetrics();
+        services.TryAddSingleton<FlowMetrics>();
         services.AddSingleton<FlowRecorder>();
         services.AddSingleton<RequestTracingDecider>();
         services.AddSingleton<FlowEventPublisher>();

@@ -1,7 +1,7 @@
 # NetApiFlow.Storage.PostgreSql
 
 Persists NetApiFlow traces to PostgreSQL instead of memory, with automatic schema creation, or with
-the schema created by you from `schema.sql` when `AutoCreateSchema` is `false`.
+the schema created by you from the script that `GetSchemaScript()` returns when `AutoCreateSchema` is `false`.
 
 The registration is in the namespace `NetApiFlow.Storage.PostgreSql`. Call it after `AddNetApiFlow`:
 
@@ -11,11 +11,20 @@ using NetApiFlow.Storage.PostgreSql;
 builder.Services.AddNetApiFlowPostgreSqlStorage(connectionString);
 ```
 
-`schema.sql` is not inside this package. It is in the repository, at the tag of the version you
-installed: `https://github.com/Douglasproglima/netapiflow/tree/v<version>/src/NetApiFlow.Storage.PostgreSql`.
-If you changed `TablePrefix`, replace `netapiflow_` in the script first.
+If your app already has an `NpgsqlDataSource`, pass it instead, or register it in DI and call the overload with no
+connection string. The storage then shares the pool of the app and never disposes the data source. A literal `null` as
+the second argument no longer compiles, because it could mean a connection string, a data source or no configure action.
 
-Until the tables exist, the dashboard API routes that read the saved traces answer 503 with a message that points at `schema.sql`, and the dashboard shows an alert.
+The schema script is inside this package. `new PostgreSqlStorageOptions { TablePrefix = "..." }.GetSchemaScript()`
+returns it with your `TablePrefix` already in place, and you run the text it returns against the database.
+It is the `schema.sql` of the repository, at the tag of the version you installed:
+`https://github.com/Douglasproglima/netapiflow/tree/v<version>/src/NetApiFlow.Storage.PostgreSql`.
+It creates what is missing, upgrades tables written by an earlier version, and is safe to run again.
+
+The options also come from `services.Configure<PostgreSqlStorageOptions>` and from the section
+`NetApiFlow:Storage:PostgreSql` of the configuration, and a `TablePrefix` that is not a valid name stops the app when it starts.
+
+Until the tables exist, the dashboard API routes that read the saved traces answer 503 with a message that tells you to turn on `AutoCreateSchema` or to run the schema script (`GetSchemaScript()`), and the dashboard shows an alert.
 
 The retention (`Retention.MaxAge`) is applied by a background pass that runs every 5 minutes, and the
 first pass comes 5 minutes after the app starts.

@@ -12,7 +12,18 @@ const en = {
   'skip.toContent': 'Skip to the main content',
   'announce.traceCompleted': '{method} {route}: {status}',
   'storage.schemaMissing':
-    'The trace storage has no tables yet. Run the schema.sql of the storage package against the database, or leave AutoCreateSchema on.',
+    'The trace storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README of the storage explains.',
+  'tokenGate.title': 'Sign in to the dashboard',
+  'tokenGate.intro':
+    'This app asks for a token. Paste the same bearer token your API accepts. It is sent once, to open a short session, and is never stored.',
+  'tokenGate.label': 'Bearer token',
+  'tokenGate.submit': 'Open the dashboard',
+  'tokenGate.submitting': 'Opening...',
+  'tokenGate.error.rejected': 'The token was not accepted, or it has expired. Paste a valid one.',
+  'tokenGate.error.forbidden': 'The token is valid, but it is not allowed to open the dashboard.',
+  'tokenGate.error.notEnabled':
+    'This app does not turn on token sign-in for the dashboard. See the README of NetApiFlow.Dashboard.',
+  'tokenGate.error.network': 'The dashboard could not be reached. Try again in a moment.',
   'nav.flow': 'Flow',
   'nav.history': 'History',
   'nav.components': 'Components',
@@ -44,6 +55,8 @@ const en = {
 
   'metrics.traces': 'Traces',
   'metrics.successful': 'Successful',
+  'metrics.successful.hint':
+    'May include cancelled requests: this storage does not report how many were cancelled.',
   'metrics.errors': 'Errors',
   'metrics.avgLatency': 'Avg latency',
   'metrics.maxLatency': 'Max latency',
@@ -217,6 +230,16 @@ const en = {
   'details.summary.aria': 'Request summary',
   'details.unexplainedTime':
     '{percent}% of the time ({unexplained} of {total}) is not covered by any recorded step.',
+  'details.explanation.title': 'Where the time went',
+  'details.explanation.pointed':
+    '{step} took {duration}. Its usual time is {median}. This is where the time went.',
+  'details.explanation.nothingStoodOut':
+    'No step stood out from its usual time. The step with the most time of its own was {step}, {duration}.',
+  'details.explanation.noHistory':
+    'There is not enough history to compare this step yet ({runs} of {minimum} runs).',
+  'details.explanation.sampled':
+    'The usual times come from a sample of the traces, because tail sampling is on.',
+  'details.explanation.here': 'here',
 
   'recent.title': 'Recent executions',
   'recent.viewAll': 'View all',
@@ -384,7 +407,18 @@ const ptBr: Record<keyof typeof en, string> = {
   'skip.toContent': 'Pular para o conteúdo principal',
   'announce.traceCompleted': '{method} {route}: {status}',
   'storage.schemaMissing':
-    'O armazenamento de traces ainda não tem as tabelas. Rode o schema.sql do pacote de storage no banco, ou deixe o AutoCreateSchema ligado.',
+    'O armazenamento de traces ainda não tem as tabelas. Ligue o AutoCreateSchema ou rode o script do schema do storage, como explica o README do storage.',
+  'tokenGate.title': 'Entrar no dashboard',
+  'tokenGate.intro':
+    'Este app pede um token. Cole o mesmo token de acesso (bearer) que a sua API aceita. Ele é enviado uma vez, para abrir uma sessão curta, e nunca é guardado.',
+  'tokenGate.label': 'Token de acesso (bearer)',
+  'tokenGate.submit': 'Abrir o dashboard',
+  'tokenGate.submitting': 'Abrindo...',
+  'tokenGate.error.rejected': 'O token não foi aceito, ou já expirou. Cole um token válido.',
+  'tokenGate.error.forbidden': 'O token é válido, mas não tem permissão para abrir o dashboard.',
+  'tokenGate.error.notEnabled':
+    'Este app não ligou a entrada por token para o dashboard. Veja o README do NetApiFlow.Dashboard.',
+  'tokenGate.error.network': 'Não foi possível falar com o dashboard. Tente de novo em instantes.',
   'nav.flow': 'Fluxo',
   'nav.history': 'Histórico',
   'nav.components': 'Componentes',
@@ -416,6 +450,8 @@ const ptBr: Record<keyof typeof en, string> = {
 
   'metrics.traces': 'Rastreamentos',
   'metrics.successful': 'Bem-sucedidas',
+  'metrics.successful.hint':
+    'Pode incluir requisições canceladas: este storage não informa quantas foram.',
   'metrics.errors': 'Erros',
   'metrics.avgLatency': 'Latência média',
   'metrics.maxLatency': 'Latência máxima',
@@ -590,6 +626,16 @@ const ptBr: Record<keyof typeof en, string> = {
   'details.summary.aria': 'Resumo da requisição',
   'details.unexplainedTime':
     '{percent}% do tempo ({unexplained} de {total}) não está coberto por nenhuma etapa registrada.',
+  'details.explanation.title': 'Onde o tempo foi',
+  'details.explanation.pointed':
+    '{step} levou {duration}. O normal dela é {median}. Foi aqui que o tempo foi.',
+  'details.explanation.nothingStoodOut':
+    'Nenhuma etapa fugiu do tempo de sempre. A de maior tempo próprio foi {step}, {duration}.',
+  'details.explanation.noHistory':
+    'Ainda não há histórico para comparar esta etapa ({runs} de {minimum} execuções).',
+  'details.explanation.sampled':
+    'Os tempos de sempre vêm de uma amostra das traces, porque o tail sampling está ligado.',
+  'details.explanation.here': 'aqui',
 
   'recent.title': 'Execuções recentes',
   'recent.viewAll': 'Ver todas',

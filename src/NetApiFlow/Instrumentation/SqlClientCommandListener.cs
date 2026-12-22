@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NetApiFlow.Middleware;
 using NetApiFlow.Recording;
 
 namespace NetApiFlow.Instrumentation;
@@ -22,7 +23,7 @@ namespace NetApiFlow.Instrumentation;
 internal sealed partial class SqlClientCommandListener
     : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>, IDisposable
 {
-    private readonly ConcurrentDictionary<Guid, FlowStep> _pendingSteps = new();
+    private readonly ConcurrentDictionary<Guid, PendingCommand> _pendingSteps = new();
     private readonly FlowRecorder _recorder;
     private readonly IOptions<NetApiFlowOptions> _options;
     private readonly ILogger<SqlClientCommandListener> _logger;
@@ -147,11 +148,13 @@ internal sealed partial class SqlClientCommandListener
 
         if (_options.Value.CaptureSqlText)
         {
-            step.Tag("sql", command.CommandText);
+            SqlTagNames.TagWithTheStatement(step, command.CommandText);
         }
 
-        _pendingSteps[operationId] = step;
+        _pendingSteps[operationId] = new PendingCommand(step, FlowTraceResolver.ForCurrentActivity());
     }
+
+    private readonly record struct PendingCommand(FlowStep Step, FlowRequestState? Request);
 
     private bool InARequestOfThisHost => FlowTraceResolver.ForCurrentActivity()?.RecordsTo(_recorder) == true;
 
@@ -166,14 +169,19 @@ internal sealed partial class SqlClientCommandListener
     private void OnCommandCompleted(IReadOnlyList<KeyValuePair<string, object>> payload, Exception? exception)
     {
         if (Find(payload, SqlClientDiagnosticNames.OperationIdKey) is not Guid operationId ||
-            !_pendingSteps.TryRemove(operationId, out var step))
+            !_pendingSteps.TryRemove(operationId, out var pending))
         {
             return;
         }
 
+        var step = pending.Step;
         if (exception is not null)
         {
             step.MarkError(exception);
+            if (pending.Request?.ClientAbortedTheRequest == true && DriverCancellation.IsReportedBy(exception))
+            {
+                step.MarkAsCancellation();
+            }
         }
 
         step.Dispose();
@@ -200,10 +208,12 @@ internal sealed partial class SqlClientCommandListener
 
     private static partial class Log
     {
-        [LoggerMessage(Level = LogLevel.Warning, Message = "NetApiFlow: SqlClient event processing failed for {DiagnosticEvent}")]
+        [LoggerMessage(EventId = 1506321729, EventName = "EventProcessingFailed", Level = LogLevel.Warning, Message = "NetApiFlow: SqlClient event processing failed for {DiagnosticEvent}")]
         public static partial void EventProcessingFailed(ILogger logger, string diagnosticEvent, Exception exception);
 
         [LoggerMessage(
+            EventId = 1212360954,
+            EventName = "PayloadNotReadable",
             Level = LogLevel.Information,
             Message = "NetApiFlow: ExternalActivitySource.SqlClient is enabled, but this Microsoft.Data.SqlClient build reports its command events as {PayloadType}, which NetApiFlow cannot read. No Database span will be recorded for SqlClient commands. Upgrade Microsoft.Data.SqlClient to 6.0 or later to enable it.")]
         public static partial void PayloadNotReadable(ILogger logger, string payloadType);

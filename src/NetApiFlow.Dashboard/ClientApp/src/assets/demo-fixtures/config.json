@@ -1,8 +1,9 @@
 {
   "slowThresholdMicros": 250000,
-  "version": "0.7.1",
+  "version": "0.8.0",
   "tailSamplingEnabled": false,
   "successSampleRate": 0.1,
   "openApiDocumentPath": "/openapi/v1.json",
-  "hostPathBase": ""
+  "hostPathBase": "",
+  "writeAllowed": true
 }

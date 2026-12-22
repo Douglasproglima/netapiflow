@@ -31,7 +31,7 @@ public sealed class SqlServerMissingSchemaQueryTests(MsSqlContainerFixture fixtu
         var query = async () => await store.QueryAsync(new TraceQuery(), CancellationToken.None);
 
         var failure = await query.ShouldThrowAsync<TraceStoreSchemaMissingException>();
-        failure.Message.ShouldContain("schema.sql");
+        failure.Message.ShouldBe(TraceStoreSchemaMissingException.MessageForTheUser);
     }
 
     [Fact]

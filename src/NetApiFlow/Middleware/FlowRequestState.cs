@@ -55,6 +55,8 @@ internal sealed class FlowRequestState
 
     public bool HasW3CTraceId => W3CTraceId != default;
 
+    public int MaxErrorMessageLength => _options.Limits.MaxErrorMessageLength;
+
     public bool RecordsTo(FlowRecorder recorder) => ReferenceEquals(_recorder, recorder);
 
     public bool Opened { get; private set; }

@@ -6,7 +6,7 @@ namespace NetApiFlow.Storage.PostgreSql;
 
 internal sealed class PostgreSqlDeployAnnotationStore : IDeployAnnotationStore, IDisposable
 {
-    private readonly string _connectionString;
+    private readonly PostgreSqlConnections _connections;
     private readonly string _deployAnnotationsTable;
     private readonly bool _autoCreateSchema;
     private readonly ILogger _logger;
@@ -20,8 +20,17 @@ internal sealed class PostgreSqlDeployAnnotationStore : IDeployAnnotationStore, 
         PostgreSqlStorageOptions options,
         ILogger logger,
         Func<NpgsqlConnection, CancellationToken, Task<bool>>? verifySchema = null)
+        : this(PostgreSqlConnections.FromConnectionString(connectionString), options, logger, verifySchema)
     {
-        _connectionString = connectionString;
+    }
+
+    internal PostgreSqlDeployAnnotationStore(
+        PostgreSqlConnections connections,
+        PostgreSqlStorageOptions options,
+        ILogger logger,
+        Func<NpgsqlConnection, CancellationToken, Task<bool>>? verifySchema = null)
+    {
+        _connections = connections;
         _deployAnnotationsTable = PostgreSqlTableNames.ResolveDeployAnnotations(options.TablePrefix);
         _autoCreateSchema = options.AutoCreateSchema;
         _logger = logger;
@@ -73,7 +82,7 @@ internal sealed class PostgreSqlDeployAnnotationStore : IDeployAnnotationStore, 
     private async ValueTask<NpgsqlConnection> OpenConnectionAsync(CancellationToken cancellationToken)
     {
         await EnsureSchemaAsync(cancellationToken);
-        var connection = new NpgsqlConnection(_connectionString);
+        var connection = _connections.Create();
         await connection.OpenAsync(cancellationToken);
         return connection;
     }
@@ -93,7 +102,7 @@ internal sealed class PostgreSqlDeployAnnotationStore : IDeployAnnotationStore, 
                 return;
             }
 
-            await using var connection = new NpgsqlConnection(_connectionString);
+            await using var connection = _connections.Create();
             await connection.OpenAsync(cancellationToken);
             if (_autoCreateSchema)
             {

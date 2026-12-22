@@ -2739,7 +2739,7 @@
     "guard": {
       "kind": "vitest",
       "file": "src/app/app.spec.ts",
-      "test": "App when the trace storage has no tables shows an alert that says to run the schema, and takes it away once the storage answers"
+      "test": "App when the trace storage has no tables shows an alert with the sentence of the 503 in both languages, and takes it away once the storage answers"
     },
     "job": "build-test"
   },
@@ -2905,6 +2905,291 @@
       "kind": "vitest",
       "file": "src/app/features/flow/flow-page.component.spec.ts",
       "test": "FlowPageComponent choosing another run to compare the not executed steps with opens the reference run with no choice of its own in the URL"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-7-aborted-trace-behind-exception-page",
+    "defect": "The trace of a request the client aborts ended as Success when an exception page or handler swallowed the cancellation",
+    "fixedIn": "#621",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.CancellationClassificationIntegrationTests.ClientDisconnectingMidRequest_WhenAnExceptionPageOrHandlerRunsFirst_CompletesTraceAsCancelled"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-6-sqlclient-command-aborted-by-the-client",
+    "defect": "A SqlClient command the client aborted ended as Error, because the driver reports the cancellation as a SqlException",
+    "fixedIn": "#622",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.SqlClient.IntegrationTests",
+      "test": "NetApiFlow.SqlClient.IntegrationTests.SqlClientCommandCancelledByTheClientIntegrationTests.RawCommand_WhenTheClientAbortsTheRequestWhileItRuns_EndsAsCancelled"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-0-logger-message-pair-kept",
+    "defect": "The EventId and EventName of a log entry came from the method name, so renaming the method changed the pair users filter and alert on",
+    "fixedIn": "#625",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Logging.LoggerMessageEventIdTests.EveryLoggerMessageInSrc_KeepsTheEventIdAndEventNameAlreadyPublished"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-0-logger-message-born-with-pair",
+    "defect": "A new LoggerMessage could be written without EventId and EventName, which brings back the pair that changes with a rename",
+    "fixedIn": "#625",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Logging.LoggerMessageEventIdTests.EveryLoggerMessageInSrc_DeclaresItsEventIdAndEventNameAsLiterals"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-1-detect-changes-from-the-merge-base",
+    "defect": "A documentation-only pull request that was opened before a code merge reached develop was treated as a code change, because detect-changes compared the tip of develop with the branch and listed the merged code",
+    "fixedIn": "#630",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/detect-changes.test.mjs",
+      "test": "a pull request that changes only a document does not list the code that develop merged after the branch was created"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-4-obsolete-names-replacement-and-version",
+    "defect": "The three Obsolete messages of 0.6.0 said only \"Use ...\", so a user who compiled against them did not learn the version that removes the member, and nothing checked the message of a new deprecation",
+    "fixedIn": "#632",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Deprecation.ObsoleteMessageTests.EveryObsoleteInSrc_NamesItsReplacementAndTheVersionItLeaves"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-3-browser-open-retried-once",
+    "defect": "The open of the headless browser gave up when the debugging port did not open in 30000 ms, and one slow start failed the real-package and the built-demo jobs, and the publication waited for a manual rerun",
+    "fixedIn": "#633",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/browser-session.test.mjs",
+      "test": "a browser that never opens its debugging port is started a second time, and then the open fails"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-3-routes-spec-does-not-load-the-pages",
+    "defect": "The routes spec navigated to the root and so imported the real flow page inside the 5000 ms of the test, and it timed out once in ten runs of the whole suite under CPU load",
+    "fixedIn": "#633",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.routes.spec.ts",
+      "test": "routes falls back to the root route for a URL that matches nothing declared"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-3-browser-second-start-after-exit",
+    "defect": "The retry of the browser open started the second browser while the first one could still be alive, and a browser that finds its profile locked by a live process hands over the command line and exits, so the port never opens",
+    "fixedIn": "#633",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/browser-session.test.mjs",
+      "test": "the second browser is started only after the first one has exited"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-5-visual-quality-blocks-on-contrast-and-small-text",
+    "defect": "The visual-quality job ended green whatever the detector found, because the detector ran with || true on a live sample and never on the built demo in both themes and both sizes, so 9 px text in a screen passed",
+    "fixedIn": "#634",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/design-quality-gate.test.mjs",
+      "test": "a low-contrast finding blocks"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-5-visual-quality-runs-when-the-gate-changes",
+    "defect": "A pull request that broke the design-quality gate, or the workflow that runs it, left the visual-quality job skipped and passed green without the gate running, because the job only ran when the dashboard changed",
+    "fixedIn": "#634",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/detect-changes.test.mjs",
+      "test": "a change in a file that the design-quality gate runs through turns the visual-quality job on"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-8-aborted-trace-records-499-without-a-handler",
+    "defect": "The trace of a request the client aborts recorded HTTP 200 in Production with no exception handler, because nothing sets a status and the middleware recorded the response status, which is still the default",
+    "fixedIn": "#636",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.CancellationClassificationIntegrationTests.ClientDisconnectingMidRequest_WhenAnExceptionPageOrHandlerRunsFirst_CompletesTraceAsCancelled"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-9-request-delegate-endpoint-step",
+    "defect": "A Minimal API endpoint with the signature of a RequestDelegate, such as an async lambda with only an HttpContext parameter, got no Endpoint step, because it carries no MethodInfo and the step was only opened for endpoints that do",
+    "fixedIn": "#639",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.ImplicitEndpointStepTests.RequestDelegateEndpoint_MappedWithGet_RecordsTheSameStepAsAnAnonymousHandler"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-9-aborted-request-delegate-command-keeps-endpoint-step",
+    "defect": "The trace of a request that the client aborts while a SqlClient command of a RequestDelegate endpoint runs had only the SqlClient step, with no Endpoint step",
+    "fixedIn": "#639",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.SqlClient.IntegrationTests",
+      "test": "NetApiFlow.SqlClient.IntegrationTests.EndpointStepWhenTheClientAbortsIntegrationTests.RequestDelegateCommand_WhenTheClientAbortsTheRequestWhileItRuns_KeepsTheEndpointStepAsCancelled"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "77-9-package-minimal-api-client-aborts-a-command",
+    "defect": "The packaged app lost the Endpoint step of a RequestDelegate Minimal API request when the client aborted its SqlClient command",
+    "fixedIn": "#639",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "database:sqlserver:minimal-api-client-aborts-a-command"
+    },
+    "job": "real-package"
+  },
+  {
+    "id": "80-0-schema-missing-sentence-rest",
+    "defect": "The 503 of the dashboard, when the storage has no tables, told the reader to run the schema.sql of the storage package, and the file is not in the package",
+    "fixedIn": "#682",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.StorageSchemaMissingRestTests.EveryQueryOfTheStore_WhenItsTablesAreMissing_AnswersA503ThatPointsAtTheSchema"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "80-0-schema-missing-sentence-mcp",
+    "defect": "The error of the MCP tools, when the storage has no tables, told the reader to run the schema.sql of the storage package, and the file is not in the package",
+    "fixedIn": "#682",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Mcp.Tests",
+      "test": "NetApiFlow.Mcp.Tests.StorageSchemaMissingMcpTests.Tool_WhenTheStorageHasNoTables_ReturnsTheSentenceThatPointsAtTheSchemaAsAnError"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "80-0-schema-missing-banner",
+    "defect": "The alert of the dashboard, when the storage has no tables, told the reader to run the schema.sql of the storage package, in both languages, and the file is not in the package",
+    "fixedIn": "#682",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.spec.ts",
+      "test": "App when the trace storage has no tables shows an alert with the sentence of the 503 in both languages, and takes it away once the storage answers"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "80-7-cancelled-not-successful-card",
+    "defect": "The Successful card counted every cancelled trace as successful, because it computed the total minus the errors and the Cancelled status is not an error",
+    "fixedIn": "#690",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/metric-cards/metric-cards.component.spec.ts",
+      "test": "MetricCardsComponent the successful card and the cancelled traces does not count a cancelled trace as successful"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "80-7-cancelled-count-in-trace-stats",
+    "defect": "The trace statistics did not count the cancelled traces, so nothing downstream could tell them from the successful ones",
+    "fixedIn": "#690",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.InMemoryTraceStoreTests.GetTraceStatsAsync_CountsCancelledTracesApartFromTheErrors"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "80-4-mcp-status-schema",
+    "defect": "The schema of list_recent_traces described the status as three values and gave no enum, so a client that read it never learned that Cancelled and Timeout exist, and a number or a list filtered silently",
+    "fixedIn": "#703",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Mcp.Tests",
+      "test": "NetApiFlow.Mcp.Tests.ListRecentTracesSchemaTests.TheSchemaOfStatus_ListsTheFiveNamesAndTheSchemaOfLimitHasItsRange"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "80-4-dashboard-api-unknown-path-404",
+    "defect": "A path that did not exist under /flow/api/ answered 200 with the index.html of the dashboard, and the JSON parser of the client failed far from the cause",
+    "fixedIn": "#703",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardErrorDetailTests.APathUnderTheApiThatDoesNotExist_AnswersA404InsteadOfTheIndexPage"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "80-4-dashboard-error-detail",
+    "defect": "A wrong query parameter of the dashboard REST API answered an empty body in Production, and most other errors had no detail that said what was wrong",
+    "fixedIn": "#703",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardErrorDetailTests.InProduction_AWrongQuery_AnswersA400ThatSaysWhatIsWrong"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "80-4-dashboard-status-list",
+    "defect": "A list of statuses in the status filter of GET /traces, such as Success,Error, was read as the sum of their numbers, which is Cancelled, and filtered in silence by it",
+    "fixedIn": "#703",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardErrorDetailTests.AListOfStatuses_IsRefusedAndNeverReadAsTheSumOfTheirNumbers"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "80-6-cookie-mcp",
+    "defect": "The cookie of the dashboard authenticated the MCP endpoint when the MCP shared the policy of the dashboard, which lists the scheme of the cookie",
+    "fixedIn": "#708",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardCookieExchangeTests.TheCookie_DoesNotAuthenticateTheMcpEndpointEvenWhenItSharesThePolicyOfTheDashboard"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "80-inventory-error-tag-limit",
+    "defect": "The netapiflow.error.message tag of the Activity, which an OpenTelemetry exporter sends, ignored Limits.MaxErrorMessageLength and was always cut at 300 characters",
+    "fixedIn": "#711",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.ErrorMessageTagLimitTests.TheErrorMessageTagOfAStepInARequest_FollowsTheConfiguredLimit"
     },
     "job": "build-test"
   }

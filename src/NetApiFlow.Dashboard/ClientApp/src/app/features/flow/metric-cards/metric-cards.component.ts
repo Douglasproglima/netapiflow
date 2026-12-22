@@ -24,6 +24,7 @@ interface MetricCard {
   readonly tint: MetricCardTint;
   /** True when the value itself is noteworthy (e.g. errors > 0) and should stand out in color. */
   readonly highlight: boolean;
+  readonly hintKey?: TranslationKey;
 }
 
 /** Splits a formatted duration like `"98.1 ms"` into its number and unit, so the unit can render smaller/muted. */
@@ -66,6 +67,7 @@ export class MetricCardsComponent implements OnDestroy {
 
   private readonly totalTraces = signal(0);
   private readonly errorCount = signal(0);
+  private readonly cancelledCount = signal<number | null>(null);
   private readonly averageDurationMicros = signal(0);
   private readonly maxDurationMicros = signal(0);
   private readonly p95DurationMicros = signal(0);
@@ -108,6 +110,21 @@ export class MetricCardsComponent implements OnDestroy {
       .join(' ');
   });
 
+  private successfulCard(): MetricCard {
+    const cancelled = this.cancelledCount();
+    const withoutErrors = this.totalTraces() - this.errorCount();
+    const base = {
+      labelKey: 'metrics.successful' as const,
+      valueUnit: null,
+      icon: 'success' as const,
+      tint: 'success' as const,
+      highlight: false,
+    };
+    return cancelled === null
+      ? { ...base, value: `~${withoutErrors}`, hintKey: 'metrics.successful.hint' as const }
+      : { ...base, value: String(withoutErrors - cancelled) };
+  }
+
   readonly cards = computed<MetricCard[]>(() => {
     const threshold = this.slowThresholdMicros();
     const avg = splitDuration(formatDurationMicrosCompact(this.averageDurationMicros()));
@@ -123,12 +140,7 @@ export class MetricCardsComponent implements OnDestroy {
         highlight: false,
       },
       {
-        labelKey: 'metrics.successful',
-        value: String(this.totalTraces() - this.errorCount()),
-        valueUnit: null,
-        icon: 'success',
-        tint: 'success',
-        highlight: false,
+        ...this.successfulCard(),
       },
       {
         labelKey: 'metrics.errors',
@@ -184,6 +196,7 @@ export class MetricCardsComponent implements OnDestroy {
           const summary = result.value;
           this.totalTraces.set(summary.totalTraces);
           this.errorCount.set(summary.errorCount);
+          this.cancelledCount.set(summary.cancelledCount ?? null);
           this.averageDurationMicros.set(summary.averageDurationMicros);
           this.maxDurationMicros.set(summary.maxDurationMicros);
           this.p95DurationMicros.set(summary.p95DurationMicros);

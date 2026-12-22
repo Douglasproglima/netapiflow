@@ -23,7 +23,7 @@ builder.Services.AddNetApiFlowDashboard();
 builder.Services.AddNetApiFlowSqlServerStorage(connectionString);
 
 var app = builder.Build();
-app.UseNetApiFlowDashboard();
+app.MapNetApiFlowDashboard();
 app.MapControllers();
 app.MapGet("/mini/plain", async () =>
 {

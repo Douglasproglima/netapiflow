@@ -99,7 +99,7 @@ internal sealed partial class RoutingFailureListener : IDisposable
 
     private static partial class Log
     {
-        [LoggerMessage(Level = LogLevel.Warning, Message = "NetApiFlow: showing a request no endpoint matched failed, so it appears when it ends. The request was not affected. This is logged at most once every 30 seconds.")]
+        [LoggerMessage(EventId = 1358002453, EventName = "PublishingFailed", Level = LogLevel.Warning, Message = "NetApiFlow: showing a request no endpoint matched failed, so it appears when it ends. The request was not affected. This is logged at most once every 30 seconds.")]
         public static partial void PublishingFailed(ILogger logger, Exception exception);
     }
 }

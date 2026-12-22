@@ -46,7 +46,9 @@ agir. Não assuma um papel fixo só porque é o que este arquivo descreveu numa 
 `pr-lint`, `secret-scan`, `detect-changes` e `build-test` (os dois sistemas operacionais)
 obrigatórios, sem force-push, sem apagar a branch. Vale até para quem administra o repositório.
 O `develop` exige também `real-package / real-package`, `real-package / comparison` e `built-demo` (D-261, D-262, D-270). A `main`
-passa a exigi-los depois do merge do `release/0.6.0` (passo 10 da skill `/release`), porque o `ci.yml` dela ainda é o antigo. Um
+passa a exigi-los depois do merge do `release/0.6.0` (passo 10 da skill `/release`), porque o `ci.yml` dela ainda é o antigo.
+Desde 09/12/2026, por decisão do dono, o `develop` exige também o `visual-quality` (D-374). A `main` passa a exigi-lo depois do
+merge do `release/0.8.0`, pelo mesmo motivo. Um
 job que não roda num PR só de documentação aparece como Skipped, e o Skipped satisfaz o check obrigatório. A configuração da
 proteção é da auditoria, com a autorização do dono.
 Push direto numa das duas branches é rejeitado pelo próprio GitHub, não só pela convenção abaixo.
@@ -71,6 +73,11 @@ evidência: o merge, a tag, o Release e o back-merge, incluindo cada uso da exce
 Planejadora e a Executora continuam sem executar nenhuma delas, e abrem a PR e param. Decisão de
 produto (escopo, posicionamento, datas) fica com o dono, e uma decisão explícita dele vale acima da
 auditoria. Os passos de código do `/release` ficam com uma `EXECUTORA-RELEASE`, que abre as PRs e para (D-272).
+
+**Uma PR para a `main` só se mergeia depois de o dono ver o conteúdo e dar o ok (D-363).** Vale para o `release/*`, o
+`hotfix/*` e uma PR de docs do release. A auditoria mostra ao dono o que entra, e uma pergunta de status dele não é o ok. A
+exceção do D-109, abaixo, não vale para a `main`, nem numa PR só de `.md`. A regra nasceu em 03/12/2026, quando a #608
+entrou na `main` antes de o dono ver o que entrava.
 
 ### Exceção: PR só de documentação (D-109, critério ajustado pela D-154)
 

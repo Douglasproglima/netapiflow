@@ -52,7 +52,7 @@ public class FlowRecorderTests
     {
         var subject = CreateSubject();
 
-        for (var i = 0; i < FlowRecorder.MaxActiveTraces; i++)
+        for (var i = 0; i < new LimitsOptions().MaxActiveTraces; i++)
         {
             subject.TryStartTrace($"trace-{i}", "GET", "/api/orders", DateTime.UtcNow).ShouldBeTrue();
         }
@@ -60,7 +60,23 @@ public class FlowRecorderTests
         var overflowed = subject.TryStartTrace("trace-overflow", "GET", "/api/orders", DateTime.UtcNow);
 
         overflowed.ShouldBeFalse();
-        subject.ActiveTraceCount.ShouldBe(FlowRecorder.MaxActiveTraces);
+        subject.ActiveTraceCount.ShouldBe(new LimitsOptions().MaxActiveTraces);
+        subject.DroppedTraceCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public void TryStartTrace_WithAConfiguredMaxActiveTraces_DropsTheTraceAboveIt()
+    {
+        var options = new NetApiFlowOptions();
+        options.Limits.MaxActiveTraces = 2;
+        var subject = new FlowRecorder(Options.Create(options));
+
+        subject.TryStartTrace("trace-1", "GET", "/api/orders", DateTime.UtcNow).ShouldBeTrue();
+        subject.TryStartTrace("trace-2", "GET", "/api/orders", DateTime.UtcNow).ShouldBeTrue();
+        var third = subject.TryStartTrace("trace-3", "GET", "/api/orders", DateTime.UtcNow);
+
+        third.ShouldBeFalse();
+        subject.ActiveTraceCount.ShouldBe(2);
         subject.DroppedTraceCount.ShouldBe(1);
     }
 

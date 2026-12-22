@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -6,6 +5,7 @@ using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
+using NetApiFlow.Dashboard.Authentication;
 using NetApiFlow.Dashboard.StaticFiles;
 
 namespace NetApiFlow.Dashboard.Endpoints;
@@ -43,22 +43,20 @@ public static class NetApiFlowDashboardEndpointRouteBuilderExtensions
         staticGroup.AddEndpointFilter(DashboardAccessGate.EnforceAsync);
         staticGroup.ExcludeFromDescription();
         staticGroup.WithoutNetApiFlowTracking();
-        staticGroup.MapGet(
+        var shell = staticGroup.MapGet(
             "/{**path}",
             (HttpContext context, string? path) =>
                 ServeStaticOrFallback(context, path ?? string.Empty, basePath, fileProvider, indexHtmlCache));
+        if (endpoints.ServiceProvider.GetService<DashboardCookieMarker>() is not null)
+        {
+            shell.AllowAnonymous().WithMetadata(new DashboardShellRoute());
+        }
 
         return new CompositeEndpointConventionBuilder(apiGroup, staticGroup);
     }
 
-    /// <summary>The former name of <see cref="MapNetApiFlowDashboard"/>, which it forwards to.</summary>
-    /// <param name="endpoints">The route builder to add the dashboard to.</param>
-    /// <param name="basePath">The path the dashboard is served at.</param>
-    /// <returns>A builder that applies a convention to every dashboard route.</returns>
-    [Obsolete("Use MapNetApiFlowDashboard.")]
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public static IEndpointConventionBuilder UseNetApiFlowDashboard(this IEndpointRouteBuilder endpoints, string basePath = "/flow") =>
-        endpoints.MapNetApiFlowDashboard(basePath);
+    private static bool IsUnderTheApiPath(string path) =>
+        path.Equals("api", StringComparison.OrdinalIgnoreCase) || path.StartsWith("api/", StringComparison.OrdinalIgnoreCase);
 
     private static IResult ServeStaticOrFallback(
         HttpContext context,
@@ -67,6 +65,11 @@ public static class NetApiFlowDashboardEndpointRouteBuilderExtensions
         IFileProvider fileProvider,
         DashboardIndexHtmlCache indexHtmlCache)
     {
+        if (IsUnderTheApiPath(path))
+        {
+            return DashboardProblems.ApiRouteNotFound();
+        }
+
         var fileInfo = fileProvider.GetFileInfo(path);
         if (fileInfo.Exists && !fileInfo.IsDirectory)
         {
@@ -76,13 +79,13 @@ public static class NetApiFlowDashboardEndpointRouteBuilderExtensions
 
             if (contentType == "text/html")
             {
-                SecurityHeaders.ApplyDocumentPolicy(context.Response);
+                DashboardDocumentPolicy.Apply(context.Response);
             }
 
             return Results.File(fileInfo.CreateReadStream(), contentType);
         }
 
-        SecurityHeaders.ApplyDocumentPolicy(context.Response);
+        DashboardDocumentPolicy.Apply(context.Response);
         var fullBasePath = $"{context.Request.PathBase}{basePath}/";
         return Results.Content(indexHtmlCache.GetHtml(fullBasePath), "text/html");
     }

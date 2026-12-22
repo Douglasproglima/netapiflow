@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using NetApiFlow.Sanitization;
 
 namespace NetApiFlow.Configuration;
 
@@ -54,14 +55,62 @@ internal sealed class NetApiFlowOptionsValidator : IValidateOptions<NetApiFlowOp
                 $"NetApiFlow: Limits.MaxTagValueLength must be greater than zero (was {options.Limits.MaxTagValueLength}).");
         }
 
+        if (options.Limits.MaxActiveTraces <= 0)
+        {
+            return ValidateOptionsResult.Fail(
+                $"NetApiFlow: Limits.MaxActiveTraces must be greater than zero (was {options.Limits.MaxActiveTraces}).");
+        }
+
+        if (options.Limits.MaxRecentlyCompletedTraces <= 0)
+        {
+            return ValidateOptionsResult.Fail(
+                $"NetApiFlow: Limits.MaxRecentlyCompletedTraces must be greater than zero (was {options.Limits.MaxRecentlyCompletedTraces}).");
+        }
+
+        if (options.Limits.PersistenceQueueCapacity <= 0)
+        {
+            return ValidateOptionsResult.Fail(
+                $"NetApiFlow: Limits.PersistenceQueueCapacity must be greater than zero (was {options.Limits.PersistenceQueueCapacity}).");
+        }
+
+        if (options.Limits.EventQueueCapacity <= 0)
+        {
+            return ValidateOptionsResult.Fail(
+                $"NetApiFlow: Limits.EventQueueCapacity must be greater than zero (was {options.Limits.EventQueueCapacity}).");
+        }
+
+        if (options.Limits.MaxSseClients <= 0)
+        {
+            return ValidateOptionsResult.Fail(
+                $"NetApiFlow: Limits.MaxSseClients must be greater than zero (was {options.Limits.MaxSseClients}).");
+        }
+
+        if (options.Limits.SseReplayBufferCapacity <= 0)
+        {
+            return ValidateOptionsResult.Fail(
+                $"NetApiFlow: Limits.SseReplayBufferCapacity must be greater than zero (was {options.Limits.SseReplayBufferCapacity}).");
+        }
+
+        if (options.Limits.SseClientQueueCapacity <= 0)
+        {
+            return ValidateOptionsResult.Fail(
+                $"NetApiFlow: Limits.SseClientQueueCapacity must be greater than zero (was {options.Limits.SseClientQueueCapacity}).");
+        }
+
+        if (options.Limits.MaxErrorMessageLength is <= 0 or > ErrorMessageSanitizer.LongestConfigurableLength)
+        {
+            return ValidateOptionsResult.Fail(
+                $"NetApiFlow: Limits.MaxErrorMessageLength must be between 1 and {ErrorMessageSanitizer.LongestConfigurableLength} (was {options.Limits.MaxErrorMessageLength}).");
+        }
+
         if (string.IsNullOrEmpty(options.OpenApiDocumentPath) || !options.OpenApiDocumentPath.StartsWith('/'))
         {
             return ValidateOptionsResult.Fail(
                 $"NetApiFlow: OpenApiDocumentPath must be root-relative and start with '/' (was '{options.OpenApiDocumentPath}').");
         }
 
-        return FailOnBlankPattern("IncludePaths", options.IncludePatterns)
-            ?? FailOnBlankPattern("ExcludePaths", options.ExcludePatterns)
+        return FailOnBlankPattern("IncludePaths", options.IncludedPaths)
+            ?? FailOnBlankPattern("ExcludePaths", options.ExcludedPaths)
             ?? ValidateOptionsResult.Success;
     }
 

@@ -67,8 +67,14 @@ de versão no `package.json`.
 atualização, não só a versão principal: um patch (`9.0.22` para `9.0.23`) também sobe o piso. A
 lista exata está em `.github/dependabot.yml`. Hoje: `MediatR`, `Microsoft.Data.SqlClient`,
 `Microsoft.EntityFrameworkCore*`, `Microsoft.Extensions.FileProviders.Embedded`,
-`ModelContextProtocol*`, `Npgsql*` e `OpenTelemetry*`. Pacote novo em `src/` que entre no `.nuspec`
+`ModelContextProtocol*`, `Npgsql*`, `OpenTelemetry*` e `System.Text.Json`. Pacote novo em `src/` que entre no `.nuspec`
 entra nessa lista na mesma PR.
+
+**O `System.Text.Json` é piso só no `net8.0` do `NetApiFlow.Mcp` (D-378).** O `ModelContextProtocol.AspNetCore` `2.3.1`, piso
+do pacote, traz o `System.Text.Json` `10.0.13` para um app `net8.0`, e essa versão tem dois alertas de severidade alta
+(GHSA-jhxf-6qff-p2jg e GHSA-mr7c-36pq-2g89). Nenhuma `2.x` do MCP com `net8.0` chega ao `10.0.16`, então o pacote declara o
+`10.0.16` direto, com a `PackageReference` condicionada ao `net8.0`. É a segunda regra do piso: o piso atual tinha
+vulnerabilidade conhecida. No `net10.0`, o `System.Text.Json` vem com o framework, e o pacote não traz cópia dele.
 
 Duas coisas que não são óbvias:
 
@@ -78,7 +84,7 @@ Duas coisas que não são óbvias:
   atualizações de segurança, que sempre usam a branch padrão (GitHub Docs, "Dependabot options
   reference", seção `target-branch`). O `ignore` acima não esconde PR de segurança.
 
-**Projeto de verificação que fixa o próprio NetApiFlow publicado, de propósito (D-313).** `tests/manual-verification/Fase59DesempenhoVerification` compara o `Flow.Step` com o `NetApiFlow` `0.5.3` publicado, e por isso fixa essa versão. O Dependabot pode propor subir essa linha, o que trocaria a linha de base da comparação sem ninguém ver. O `dependabot.yml` só vale a partir da `main`, e a auditoria decidiu que pôr `NetApiFlow*` no `ignore` entra na `0.7.0`. Até lá, uma PR do Dependabot que suba o `NetApiFlow` desse projeto se fecha, e não se mergeia.
+**Projeto de verificação que fixa o próprio NetApiFlow publicado, de propósito (D-313).** `tests/manual-verification/Fase59DesempenhoVerification` compara o `Flow.Step` com o `NetApiFlow` `0.5.3` publicado, e por isso fixa essa versão. O Dependabot pode propor subir essa linha, o que trocaria a linha de base da comparação sem ninguém ver. O `NetApiFlow*` está no `ignore` do `dependabot.yml` desde a `0.7.0`, que chegou à `main` em 03/12/2026 (#608, D-363). Se uma PR do Dependabot ainda subir o `NetApiFlow` desse projeto, ela se fecha, e não se mergeia.
 
 **Pino só de teste para sair de uma vulnerabilidade transitiva (D-323).** `SQLitePCLRaw.bundle_e_sqlite3` `2.1.13`, só no
 `NetApiFlow.EntityFrameworkCore.Ef8Tests`, tira o `SQLitePCLRaw.lib.e_sqlite3` `2.1.6` (GHSA-2m69-gcr7-jv3q) que o
@@ -86,5 +92,15 @@ Duas coisas que não são óbvias:
 de cima o cobre. O patch e o minor seguem o Dependabot, porque uma `2.1.x` nova pode trazer outra correção de segurança. A major
 sobe à mão, junto da família do EF Core, porque os providers foram construídos contra a linha `2.1`. O lugar disso é uma linha
 `SQLitePCLRaw*` com `update-types: ["version-update:semver-major"]` no `dependabot.yml`, o item 73 do roadmap, que o dono pôs na Fase 72
-da `0.7.0` (D-325). A linha só vale quando a `0.7.0` chegar à `main`. Até lá, quem segura a `3.x` é o "@dependabot ignore this major version" da #477,
-guardado no Dependabot e invisível no repositório. Uma PR que suba o `SQLitePCLRaw` para a `3.x` se fecha, e não se mergeia.
+da `0.7.0` (D-325). A linha vale desde 03/12/2026, quando a `0.7.0` chegou à `main` (#608, D-363). Antes disso, quem segurava a `3.x` era o
+"@dependabot ignore this major version" da #477, guardado no Dependabot e invisível no repositório. Uma PR que suba o `SQLitePCLRaw` para a `3.x` se
+fecha, e não se mergeia.
+
+**A major do SourceLink fica de fora até o `net8.0` sair (D-388).** O `Microsoft.SourceLink.GitHub` 11 puxa o `System.IO.Hashing`
+11.0.1, que não suporta `net8.0`. A #642 subia do `10.0.405` para o `11.0.101`: o SourceLink funcionou, mas todo build `net8.0` dos pacotes
+passou a imprimir o aviso, 142 linhas no run 50505334861, contra zero no `develop`. O `TreatWarningsAsErrors` não pega aviso de `.targets`,
+por isso o CI ficou verde, e quem viu foi a auditoria. Ela fechou a #642 com "@dependabot ignore this major version", o mesmo mecanismo
+da #477, guardado no Dependabot e invisível no repositório. O lugar definitivo é uma linha `Microsoft.SourceLink.GitHub` com
+`update-types: ["version-update:semver-major"]` no `dependabot.yml`, o item 95 do roadmap, que o dono pôs na
+Tarefa 79.4 da `0.8.0` (D-389). A linha só vale quando a `0.8.0` chegar à `main`, e até lá quem segura a major é o comando da #642. O patch e o minor da linha `10.x` seguem o
+Dependabot, como a #641 (`10.0.405`). Uma PR que suba o SourceLink para a `11.x` enquanto o `net8.0` for alvo se fecha, e não se mergeia.

@@ -10,16 +10,9 @@ namespace NetApiFlow.Storage;
 
 internal sealed partial class PersistenceWriter : BackgroundService
 {
-    private const int Capacity = 1000;
     private const int FailuresInARowBeforeTheCircuitOpens = 3;
 
-    private readonly Channel<(FlowTrace Trace, IReadOnlyList<FlowSpan> Spans)> _channel =
-        Channel.CreateBounded<(FlowTrace, IReadOnlyList<FlowSpan>)>(new BoundedChannelOptions(Capacity)
-        {
-            FullMode = BoundedChannelFullMode.Wait,
-            SingleReader = true,
-            SingleWriter = false,
-        });
+    private readonly Channel<(FlowTrace Trace, IReadOnlyList<FlowSpan> Spans)> _channel;
 
     private readonly FlowRecorder _recorder;
     private readonly ITraceStore _store;
@@ -28,6 +21,7 @@ internal sealed partial class PersistenceWriter : BackgroundService
     private readonly Action<FlowTrace, IReadOnlyList<FlowSpan>> _onTraceReady;
     private readonly TimeSpan _retryInterval;
     private readonly TimeProvider _clock;
+    private readonly FlowMetrics _metrics;
     private long _droppedCount;
     private long _failureCount;
     private long _notSavedSinceTheFirstFailure;
@@ -40,11 +34,20 @@ internal sealed partial class PersistenceWriter : BackgroundService
         IOptions<NetApiFlowOptions> options,
         ILogger<PersistenceWriter> logger,
         PersistenceRetryInterval? retryInterval = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        FlowMetrics? metrics = null)
     {
+        _metrics = metrics ?? FlowMetrics.CreateWithoutFactory();
         _recorder = recorder;
         _store = store;
         _options = options;
+        _channel = Channel.CreateBounded<(FlowTrace, IReadOnlyList<FlowSpan>)>(
+            new BoundedChannelOptions(options.Value.Limits.PersistenceQueueCapacity)
+            {
+                FullMode = BoundedChannelFullMode.Wait,
+                SingleReader = true,
+                SingleWriter = false,
+            });
         _logger = logger;
         _retryInterval = (retryInterval ?? PersistenceRetryInterval.Default).Value;
         _clock = timeProvider ?? TimeProvider.System;
@@ -63,14 +66,15 @@ internal sealed partial class PersistenceWriter : BackgroundService
         var options = _options.Value;
         if (!TailSampleDecision.ShouldPersist(trace, options.TailSampling, options.SlowThreshold, Random.Shared.NextDouble()))
         {
-            FlowMetrics.SampledOutTraces.Add(1);
+            _metrics.SampledOutTraces.Add(1);
             return;
         }
 
         if (!_channel.Writer.TryWrite((trace, spans)))
         {
             Interlocked.Increment(ref _droppedCount);
-            FlowMetrics.PersistenceFailures.Add(1);
+            _metrics.PersistenceDropped.Add(1);
+            _metrics.PersistenceFailures.Add(1);
         }
     }
 
@@ -103,7 +107,7 @@ internal sealed partial class PersistenceWriter : BackgroundService
     {
         _notSavedSinceTheFirstFailure++;
         Interlocked.Increment(ref _failureCount);
-        FlowMetrics.PersistenceFailures.Add(1);
+        _metrics.PersistenceFailures.Add(1);
     }
 
     private void RecordFailure(string traceId, Exception exception)
@@ -111,7 +115,7 @@ internal sealed partial class PersistenceWriter : BackgroundService
         _notSavedSinceTheFirstFailure++;
         _failuresInARow++;
         Interlocked.Increment(ref _failureCount);
-        FlowMetrics.PersistenceFailures.Add(1);
+        _metrics.PersistenceFailures.Add(1);
 
         if (_failuresInARow < FailuresInARowBeforeTheCircuitOpens)
         {
@@ -149,19 +153,23 @@ internal sealed partial class PersistenceWriter : BackgroundService
     private static partial class Log
     {
         [LoggerMessage(
+            EventId = 1941912773,
+            EventName = "PersistenceFailed",
             Level = LogLevel.Warning,
             Message = "NetApiFlow: the store failed to save trace {TraceId} ({ExceptionType}: {ExceptionMessage}). The next trace is tried normally. After {FailuresInARow} failures in a row, traces are discarded for a while.")]
         public static partial void PersistenceFailed(ILogger logger, string traceId, string exceptionType, string exceptionMessage, int failuresInARow);
 
         [LoggerMessage(
+            EventId = 693025987,
+            EventName = "PersistenceSuspended",
             Level = LogLevel.Warning,
             Message = "NetApiFlow: the store failed to save trace {TraceId} ({ExceptionType}: {ExceptionMessage}). {FailuresInARow} saves failed in a row, so traces are discarded for {RetryAfterSeconds} seconds and then tried again. The count is netapiflow.persistence.failures.")]
         public static partial void PersistenceSuspended(ILogger logger, string traceId, string exceptionType, string exceptionMessage, int failuresInARow, double retryAfterSeconds);
 
-        [LoggerMessage(Level = LogLevel.Debug, Message = "NetApiFlow: failed to persist trace {TraceId}")]
+        [LoggerMessage(EventId = 1471619021, EventName = "PersistenceFailureDetail", Level = LogLevel.Debug, Message = "NetApiFlow: failed to persist trace {TraceId}")]
         public static partial void PersistenceFailureDetail(ILogger logger, string traceId, Exception exception);
 
-        [LoggerMessage(Level = LogLevel.Information, Message = "NetApiFlow: the store saves traces again. {NotSavedTraces} traces were not saved while it was failing.")]
+        [LoggerMessage(EventId = 871829371, EventName = "PersistenceRecovered", Level = LogLevel.Information, Message = "NetApiFlow: the store saves traces again. {NotSavedTraces} traces were not saved while it was failing.")]
         public static partial void PersistenceRecovered(ILogger logger, long notSavedTraces);
     }
 }

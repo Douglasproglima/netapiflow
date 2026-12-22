@@ -17,6 +17,8 @@ updates:
       - dependency-name: "Microsoft.Data.SqlClient"
       - dependency-name: "Microsoft.EntityFrameworkCore*"
       - dependency-name: "Microsoft.Extensions.FileProviders.Embedded"
+      - dependency-name: "Microsoft.SourceLink.GitHub"
+        update-types: ["version-update:semver-major"]
       - dependency-name: "ModelContextProtocol*"
       - dependency-name: "NetApiFlow*"
       - dependency-name: "Npgsql*"

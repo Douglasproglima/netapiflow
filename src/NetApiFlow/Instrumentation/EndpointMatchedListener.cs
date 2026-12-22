@@ -92,7 +92,7 @@ internal sealed partial class EndpointMatchedListener
             || context.Items.ContainsKey(FlowHttpContextItems.ImplicitEndpointStep)
             || context.GetEndpoint() is not RouteEndpoint endpoint
             || endpoint.Metadata.GetMetadata<ActionDescriptor>() is not null
-            || endpoint.Metadata.GetMetadata<MethodInfo>() is null)
+            || (endpoint.Metadata.GetMetadata<MethodInfo>() is null && !UserRequestDelegateEndpoint.IsMappedWithAnHttpMethod(endpoint)))
         {
             return;
         }
@@ -107,7 +107,7 @@ internal sealed partial class EndpointMatchedListener
 
     private static partial class Log
     {
-        [LoggerMessage(Level = LogLevel.Warning, Message = "NetApiFlow: the endpoint step of a Minimal API request could not be opened.")]
+        [LoggerMessage(EventId = 1506321729, EventName = "EventProcessingFailed", Level = LogLevel.Warning, Message = "NetApiFlow: the endpoint step of a Minimal API request could not be opened.")]
         public static partial void EventProcessingFailed(ILogger logger, Exception exception);
     }
 }

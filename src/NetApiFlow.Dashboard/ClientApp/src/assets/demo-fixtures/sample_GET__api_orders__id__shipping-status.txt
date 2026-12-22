@@ -1,1 +1,1 @@
-Favor focus over features.
+Design for failure.

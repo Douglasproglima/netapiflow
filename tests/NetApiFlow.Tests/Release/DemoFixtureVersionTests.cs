@@ -9,7 +9,7 @@ public sealed class DemoFixtureVersionTests
     [Fact]
     public void DemoConfigFixture_ShowsTheVersionDeclaredInDirectoryBuildProps()
     {
-        var repositoryRoot = FindRepositoryRoot();
+        var repositoryRoot = RepositoryFolder.Root();
 
         var declaredVersion = XDocument
             .Load(Path.Combine(repositoryRoot, "Directory.Build.props"))
@@ -23,16 +23,5 @@ public sealed class DemoFixtureVersionTests
         var fixtureVersion = fixture.RootElement.GetProperty("version").GetString();
 
         fixtureVersion.ShouldBe(declaredVersion);
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "NetApiFlow.slnx")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName ?? throw new InvalidOperationException("NetApiFlow.slnx was not found above the test output folder.");
     }
 }

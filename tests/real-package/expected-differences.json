@@ -1,1 +1,76 @@
-[]
+[
+  {
+    "scenario": "steps-of-a-request-the-client-aborts",
+    "aspect": "trace status after",
+    "old": [
+      "/aborted Success"
+    ],
+    "new": [
+      "/aborted Cancelled"
+    ],
+    "reason": "In Development the exception page swallows the cancellation before NetApiFlow sees it, so the trace of a request the client aborts was recorded as Success. It now ends as Cancelled, and the HTTP status stays 499.",
+    "changelog": "now ends as `Cancelled`, not as `Success`"
+  },
+  {
+    "scenario": "steps-of-a-request-the-client-aborts-in-production",
+    "aspect": "traces after",
+    "old": [
+      "GET /aborted 200"
+    ],
+    "new": [
+      "GET /aborted 499"
+    ],
+    "reason": "In Production with no exception handler nothing sets a status when the client aborts, so the trace of the request recorded the default 200. It now records 499, as ASP.NET Core does when an exception page or handler is there. The status that is sent to the client does not change.",
+    "changelog": "now records HTTP 499 when the response had not started"
+  },
+  {
+    "scenario": "steps-of-a-request-the-client-aborts",
+    "aspect": "steps after",
+    "old": [
+      "AbortedWork Cancelled"
+    ],
+    "new": [
+      "AbortedWork Cancelled",
+      "Minimal API Cancelled"
+    ],
+    "reason": "The handler of /aborted is mapped with the signature of a RequestDelegate, so the trace of the request had no Endpoint step. It now has the Minimal API step, Cancelled like the AbortedWork step that it wraps.",
+    "changelog": "now gets its `Endpoint` step"
+  },
+  {
+    "scenario": "steps-of-a-request-the-client-aborts-in-production",
+    "aspect": "steps after",
+    "old": [
+      "AbortedWork Cancelled"
+    ],
+    "new": [
+      "AbortedWork Cancelled",
+      "Minimal API Cancelled"
+    ],
+    "reason": "The handler of /aborted is mapped with the signature of a RequestDelegate, so the trace of the request had no Endpoint step. It now has the Minimal API step, Cancelled like the AbortedWork step that it wraps.",
+    "changelog": "now gets its `Endpoint` step"
+  },
+  {
+    "scenario": "slow-request-in-a-nested-routing",
+    "aspect": "traces during",
+    "old": [
+      "GET /held Running steps=1"
+    ],
+    "new": [
+      "GET /held Running steps=2"
+    ],
+    "reason": "The handler of /held is mapped with the signature of a RequestDelegate, so it had no Endpoint step. The step is now open while the request runs, so the running trace lists two steps, the Endpoint step and the step of the handler, instead of one.",
+    "changelog": "now gets its `Endpoint` step"
+  },
+  {
+    "scenario": "steps-of-a-request-with-silent-logs",
+    "aspect": "traces during",
+    "old": [
+      "GET /held Running steps=1"
+    ],
+    "new": [
+      "GET /held Running steps=2"
+    ],
+    "reason": "The handler of /held is mapped with the signature of a RequestDelegate, so it had no Endpoint step. The step is now open while the request runs, so the running trace lists two steps, the Endpoint step and the step of the handler, instead of one.",
+    "changelog": "now gets its `Endpoint` step"
+  }
+]

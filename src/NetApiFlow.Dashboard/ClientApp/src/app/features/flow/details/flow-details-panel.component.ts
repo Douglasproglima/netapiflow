@@ -10,10 +10,15 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FlowTraceDetail, SpanDetail } from '../../../core/models';
+import { ComponentStat, FlowTraceDetail, SpanDetail } from '../../../core/models';
 import { formatDurationMicros } from '../../../shared/duration-format';
 import { httpMethodTagClass } from '../../../shared/http-method-style';
 import { buildWaterfall, computeUnexplainedTime } from './waterfall';
+import {
+  MINIMUM_RUNS_TO_COMPARE,
+  SlowTraceExplanation,
+  explainSlowTrace,
+} from './slow-trace-explanation';
 import { findNPlusOneGroup } from '../graph/graph-builder';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -38,6 +43,8 @@ export class FlowDetailsPanelComponent {
   readonly trace = input.required<FlowTraceDetail>();
   readonly selectedSpan = input<SpanDetail | null>(null);
   readonly slowThresholdMicros = input.required<number>();
+  readonly componentStats = input<readonly ComponentStat[] | null>(null);
+  readonly tailSamplingEnabled = input(false);
   readonly notExecutedCount = input(0);
   readonly notExecutedReference = input<{
     traceId: string;
@@ -114,6 +121,42 @@ export class FlowDetailsPanelComponent {
   readonly jumpToSpan = output<string>();
 
   readonly waterfall = computed(() => buildWaterfall(this.trace(), this.slowThresholdMicros()));
+
+  readonly slowTraceExplanation = computed<SlowTraceExplanation | null>(() => {
+    const stats = this.componentStats();
+    const trace = this.trace();
+    const isSlow =
+      trace.status !== 'Running' && (trace.durationMicros ?? 0) >= this.slowThresholdMicros();
+    return stats && isSlow ? explainSlowTrace(trace.spans, stats) : null;
+  });
+
+  readonly explanationMessage = computed(() => {
+    const explanation = this.slowTraceExplanation();
+    const message = (key: TranslationKey, params: Record<string, string | number>) => ({
+      key,
+      params,
+    });
+    switch (explanation?.kind) {
+      case 'pointed':
+        return message('details.explanation.pointed', {
+          step: explanation.label,
+          duration: this.formatDuration(explanation.durationMicros),
+          median: this.formatDuration(explanation.medianMicros),
+        });
+      case 'nothingStoodOut':
+        return message('details.explanation.nothingStoodOut', {
+          step: explanation.label,
+          duration: this.formatDuration(explanation.ownTimeMicros),
+        });
+      case 'noHistory':
+        return message('details.explanation.noHistory', {
+          runs: explanation.runs,
+          minimum: MINIMUM_RUNS_TO_COMPARE,
+        });
+      default:
+        return null;
+    }
+  });
 
   readonly w3cTraceId = computed(() => this.trace().tags[W3C_TRACE_ID_TAG] ?? null);
 

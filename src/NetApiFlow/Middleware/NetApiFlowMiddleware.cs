@@ -142,7 +142,7 @@ internal sealed partial class NetApiFlowMiddleware(
             state.ReleaseReservation();
             if (state.Opened)
             {
-                CompleteTrace(context, state.TraceId, caughtException);
+                CompleteTrace(context, state, caughtException);
             }
         }
         finally
@@ -151,26 +151,43 @@ internal sealed partial class NetApiFlowMiddleware(
         }
     }
 
-    private void CompleteTrace(HttpContext context, string traceId, Exception? caughtException)
+    private void CompleteTrace(HttpContext context, FlowRequestState state, Exception? caughtException)
     {
+        var traceId = state.TraceId;
         var stepFailure = caughtException ?? context.Features.Get<IExceptionHandlerFeature>()?.Error;
-        CloseStepsLeftOpen(context, traceId, stepFailure);
+        var clientAbortWasSwallowed = caughtException is null && ClientAbortWasSwallowedByTheFramework(context, state);
+        CloseStepsLeftOpen(context, traceId, stepFailure, clientAbortWasSwallowed);
 
         var status = caughtException switch
         {
             OperationCanceledException when context.RequestAborted.IsCancellationRequested => FlowStatus.Cancelled,
+            not null when context.RequestAborted.IsCancellationRequested && DriverCancellation.IsReportedBy(caughtException) => FlowStatus.Cancelled,
+            null when context.RequestAborted.IsCancellationRequested && FailureSwallowedByAnExceptionPage(context) is { } swallowed && DriverCancellation.IsReportedBy(swallowed) => FlowStatus.Cancelled,
             OperationCanceledException => FlowStatus.Timeout,
             not null => FlowStatus.Error,
             null when context.Response.StatusCode >= 500 => FlowStatus.Error,
+            null when clientAbortWasSwallowed => FlowStatus.Cancelled,
             _ => FlowStatus.Success,
         };
 
         recorder.CompleteTrace(traceId, HttpStatusSentFor(context, status, caughtException), status, caughtException?.Message);
     }
 
+    private static bool ClientAbortWasSwallowedByTheFramework(HttpContext context, FlowRequestState state) =>
+        state.ClientAbortedTheRequest && context.Response.StatusCode == StatusCodes.Status499ClientClosedRequest;
+
+    private static Exception? FailureSwallowedByAnExceptionPage(HttpContext context) =>
+        context.Features.Get<IExceptionHandlerFeature>()?.Error
+        ?? (context.Items.TryGetValue(FlowHttpContextItems.SwallowedException, out var swallowed) ? swallowed as Exception : null);
+
     private static int HttpStatusSentFor(HttpContext context, FlowStatus status, Exception? caughtException)
     {
-        if (caughtException is null || status == FlowStatus.Cancelled || context.Response.HasStarted)
+        if (status == FlowStatus.Cancelled && !context.Response.HasStarted)
+        {
+            return StatusCodes.Status499ClientClosedRequest;
+        }
+
+        if (caughtException is null || context.Response.HasStarted)
         {
             return context.Response.StatusCode;
         }
@@ -180,13 +197,13 @@ internal sealed partial class NetApiFlowMiddleware(
             : StatusCodes.Status500InternalServerError;
     }
 
-    private static void CloseStepsLeftOpen(HttpContext context, string traceId, Exception? failure)
+    private static void CloseStepsLeftOpen(HttpContext context, string traceId, Exception? failure, bool clientAbortWasSwallowed)
     {
         context.RequestServices?.GetService<FlowAuthorizationFilterListener>()?.CloseOrphanedSteps(traceId, failure);
-        CloseImplicitEndpointStep(context, failure);
+        CloseImplicitEndpointStep(context, failure, clientAbortWasSwallowed);
     }
 
-    private static void CloseImplicitEndpointStep(HttpContext context, Exception? failure)
+    private static void CloseImplicitEndpointStep(HttpContext context, Exception? failure, bool clientAbortWasSwallowed)
     {
         if (!context.Items.Remove(FlowHttpContextItems.ImplicitEndpointStep, out var opened) || opened is not FlowStep step)
         {
@@ -199,6 +216,10 @@ internal sealed partial class NetApiFlowMiddleware(
         {
             step.MarkError(failure);
         }
+        else if (clientAbortWasSwallowed)
+        {
+            step.MarkCancelledByTheClient();
+        }
         else if (context.Response.StatusCode >= StatusCodes.Status500InternalServerError)
         {
             step.MarkFailedWithoutException();
@@ -210,6 +231,8 @@ internal sealed partial class NetApiFlowMiddleware(
     private static partial class Log
     {
         [LoggerMessage(
+            EventId = 1607516680,
+            EventName = "TracingFailed",
             Level = LogLevel.Error,
             Message = "NetApiFlow: tracing a request failed, so the request may be missing from history. The request was not affected. This is logged at most once every 30 seconds.")]
         public static partial void TracingFailed(ILogger logger, Exception exception);

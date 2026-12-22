@@ -13,16 +13,27 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Subject, auditTime, catchError, filter, map, merge, of, switchMap } from 'rxjs';
+import {
+  Subject,
+  auditTime,
+  catchError,
+  distinctUntilChanged,
+  filter,
+  map,
+  merge,
+  of,
+  switchMap,
+} from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { ActionDrawerService } from '../../core/action-drawer.service';
 import { ApiService } from '../../core/api.service';
 import { ConfigService } from '../../core/config.service';
 import {
+  ComponentStat,
   FlowTraceDetail,
   FlowTraceSummary,
   SpanDetail,
@@ -49,6 +60,7 @@ import { parseTraceFile, traceExportFileName } from './trace-file';
 import { buildLocalSpanDetail } from './details/local-span-detail';
 import { ownTimeOfEachStep } from './own-time';
 import { ImportedTraceService } from '../../core/imported-trace.service';
+import { catchAsResult } from '../../shared/observable-result';
 
 export const REPLAY_SPEEDS: readonly number[] = [0.25, 0.5, 1, 2, 4];
 
@@ -154,6 +166,8 @@ export class FlowPageComponent {
   readonly selectedNodeId = signal<string | null>(null);
   readonly selectedSpanDetail = signal<SpanDetail | null>(null);
   readonly slowThresholdMicros = signal<number | null>(null);
+  readonly tailSamplingEnabled = signal(false);
+  readonly componentStats = signal<readonly ComponentStat[] | null>(null);
 
   readonly isReplaying = signal(false);
 
@@ -166,6 +180,17 @@ export class FlowPageComponent {
   readonly trace = computed<FlowTraceDetail | null>(
     () => this.importedTrace() ?? this.livePlayer.trace(),
   );
+
+  private readonly finishedSlowTraceId = computed(() => {
+    const trace = this.trace();
+    const threshold = this.slowThresholdMicros();
+    const isFinishedAndSlow =
+      trace !== null &&
+      threshold !== null &&
+      trace.status !== 'Running' &&
+      (trace.durationMicros ?? 0) >= threshold;
+    return isFinishedAndSlow ? trace.traceId : null;
+  });
 
   readonly traceNotFound = computed(
     () => this.traceId() !== null && !this.importedTrace() && this.livePlayer.notFound(),
@@ -218,9 +243,24 @@ export class FlowPageComponent {
   private readonly liveTracesTrigger$ = new Subject<void>();
 
   constructor() {
-    this.config.config$.subscribe((config) =>
-      this.slowThresholdMicros.set(config.slowThresholdMicros),
-    );
+    this.config.config$.subscribe((config) => {
+      this.slowThresholdMicros.set(config.slowThresholdMicros);
+      this.tailSamplingEnabled.set(config.tailSamplingEnabled);
+    });
+
+    toObservable(this.finishedSlowTraceId)
+      .pipe(
+        distinctUntilChanged(),
+        switchMap((traceId) =>
+          traceId === null
+            ? of(null)
+            : catchAsResult(this.api.getComponentMetrics({})).pipe(
+                map((result) => (result.ok ? result.value : null)),
+              ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((stats) => this.componentStats.set(stats));
 
     // `switchMap` (M4) cancels a still-in-flight span lookup for an earlier selection the
     // moment a new one starts, so its response can never arrive after and overwrite it.

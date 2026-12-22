@@ -116,6 +116,7 @@ export interface EndpointDescriptor {
 export interface MetricsSummary {
   totalTraces: number;
   errorCount: number;
+  cancelledCount?: number | null;
   errorRate: number;
   averageDurationMicros: number;
   p95DurationMicros: number;
@@ -130,6 +131,7 @@ export interface DashboardConfig {
   successSampleRate: number;
   openApiDocumentPath: string;
   hostPathBase: string;
+  writeAllowed?: boolean;
 }
 
 /** GET /metrics/components list item. */

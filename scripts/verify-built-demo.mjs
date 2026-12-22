@@ -151,7 +151,7 @@ async function visit(browser, url, ready, followUps = []) {
   return [...watcher.problems, ...watcher.unanswered(), ...outcomes.filter((outcome) => outcome !== true)];
 }
 
-async function startStaticServer(directory) {
+export async function startStaticServer(directory) {
   const server = createServer(async (request, response) => {
     const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
     const requested = join(directory, pathname);

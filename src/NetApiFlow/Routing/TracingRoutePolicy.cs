@@ -12,8 +12,8 @@ internal sealed class TracingRoutePolicy
     {
         _dashboardPattern = RouteGlobMatcher.Compile(options.DashboardBasePath.TrimEnd('/') + "/**");
         _openApiDocumentPath = options.OpenApiDocumentPath;
-        _excludePatterns = [.. options.ExcludePatterns.Select(RouteGlobMatcher.Compile)];
-        _includePatterns = [.. options.IncludePatterns.Select(RouteGlobMatcher.Compile)];
+        _excludePatterns = [.. options.ExcludedPaths.Select(RouteGlobMatcher.Compile)];
+        _includePatterns = [.. options.IncludedPaths.Select(RouteGlobMatcher.Compile)];
     }
 
     public bool ShouldTrace(string routeTemplate)

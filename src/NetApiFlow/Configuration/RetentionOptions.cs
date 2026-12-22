@@ -1,6 +1,6 @@
 namespace NetApiFlow;
 
-/// <summary>Retention policy for persisted traces.</summary>
+/// <summary>How many persisted traces the store keeps, and for how long.</summary>
 public sealed class RetentionOptions
 {
     /// <summary>Maximum number of traces kept in the store. Default: 1000.</summary>

@@ -17,6 +17,7 @@ internal sealed partial class FlowActivityListener : IDisposable
 {
     private readonly FlowRecorder _recorder;
     private readonly IOptions<NetApiFlowOptions> _options;
+    private readonly FlowMetrics _metrics;
     private readonly ActivityListener _listener;
     private readonly bool _registeredAsEnabled;
     private readonly ILogger<FlowActivityListener> _logger;
@@ -26,10 +27,13 @@ internal sealed partial class FlowActivityListener : IDisposable
     private readonly HttpClientActivityTagBackfill _httpClientActivityTagBackfill;
 #endif
 
-    public FlowActivityListener(FlowRecorder recorder, IOptions<NetApiFlowOptions> options, ILoggerFactory loggerFactory)
+    private int MaxErrorMessageLength => _options.Value.Limits.MaxErrorMessageLength;
+
+    public FlowActivityListener(FlowRecorder recorder, IOptions<NetApiFlowOptions> options, ILoggerFactory loggerFactory, FlowMetrics? metrics = null)
     {
         _recorder = recorder;
         _options = options;
+        _metrics = metrics ?? FlowMetrics.CreateWithoutFactory();
         _logger = loggerFactory.CreateLogger<FlowActivityListener>();
         NullStepArgumentLog.Attach(_logger);
         _registeredAsEnabled = options.Value.Enabled;
@@ -307,7 +311,7 @@ internal sealed partial class FlowActivityListener : IDisposable
             DurationMicros = (long)activity.Duration.TotalMicroseconds,
             Status = status,
             ErrorType = activity.GetTagItem(FlowTagNames.ErrorType) as string,
-            ErrorMessage = ErrorMessageSanitizer.Sanitize(activity.GetTagItem(FlowTagNames.ErrorMessage) as string),
+            ErrorMessage = ErrorMessageSanitizer.Sanitize(activity.GetTagItem(FlowTagNames.ErrorMessage) as string, MaxErrorMessageLength),
             IsErrorOrigin = isErrorOrigin,
             Tags = BuildFlowSpanTags(activity, existing.Tags),
         };
@@ -332,7 +336,9 @@ internal sealed partial class FlowActivityListener : IDisposable
 
         foreach (var (key, value) in activity.Tags)
         {
-            if (value is null || key.StartsWith(FlowTagNames.ReservedPrefix, StringComparison.Ordinal))
+            if (value is null
+                || key.StartsWith(FlowTagNames.ReservedPrefix, StringComparison.Ordinal)
+                || RepeatsTheCapturedStatement(activity, key))
             {
                 continue;
             }
@@ -349,11 +355,14 @@ internal sealed partial class FlowActivityListener : IDisposable
 
         if (droppedCount > 0)
         {
-            FlowMetrics.DroppedTags.Add(droppedCount);
+            _metrics.DroppedTags.Add(droppedCount);
         }
 
         return tags ?? existingTags;
     }
+
+    private static bool RepeatsTheCapturedStatement(Activity activity, string key) =>
+        key == SqlTagNames.QueryText && activity.GetTagItem(SqlTagNames.CapturedStatement) is not null;
 
     /// <summary>
     /// Maps the outbound call's method, status code and error onto the span. The URL is reduced
@@ -362,7 +371,7 @@ internal sealed partial class FlowActivityListener : IDisposable
     /// <see cref="FlowStatus.Error"/>; only a network-level failure (no response at all) marks it as
     /// the error's origin, since an HTTP error status is a result the span itself already reports.
     /// </summary>
-    private static (FlowSpan Span, bool IsErrorOrigin) CompleteHttpClientSpan(Activity activity, FlowSpan existing)
+    private (FlowSpan Span, bool IsErrorOrigin) CompleteHttpClientSpan(Activity activity, FlowSpan existing)
     {
         var method = activity.GetTagItem(HttpClientActivityTagNames.Method) as string;
         var sanitizedTarget = OutboundUrlSanitizer.SanitizeHostAndPath(activity.GetTagItem(HttpClientActivityTagNames.UrlFull) as string);
@@ -384,7 +393,7 @@ internal sealed partial class FlowActivityListener : IDisposable
             Status = status,
             ErrorType = isErrorOrigin ? errorType : null,
             ErrorMessage = isErrorOrigin
-                ? ErrorMessageSanitizer.Sanitize($"Outbound HTTP call to {sanitizedTarget} failed.")
+                ? ErrorMessageSanitizer.Sanitize($"Outbound HTTP call to {sanitizedTarget} failed.", MaxErrorMessageLength)
                 : null,
             IsErrorOrigin = isErrorOrigin,
         };
@@ -412,7 +421,7 @@ internal sealed partial class FlowActivityListener : IDisposable
             DurationMicros = (long)activity.Duration.TotalMicroseconds,
             Status = isErrorOrigin ? FlowStatus.Error : cancelled ? FlowStatus.Cancelled : FlowStatus.Success,
             ErrorType = failure?.Type,
-            ErrorMessage = ErrorMessageSanitizer.Sanitize(failure?.Message),
+            ErrorMessage = ErrorMessageSanitizer.Sanitize(failure?.Message, MaxErrorMessageLength),
             IsErrorOrigin = isErrorOrigin,
             Tags = BuildCapturedSqlTags(statement, existing),
         };
@@ -422,7 +431,7 @@ internal sealed partial class FlowActivityListener : IDisposable
 
     private IReadOnlyDictionary<string, string> BuildCapturedSqlTags(string? statement, FlowSpan existing) =>
         _options.Value.CaptureSqlText && statement is not null
-            ? new Dictionary<string, string>(StringComparer.Ordinal) { ["sql"] = statement }
+            ? new Dictionary<string, string>(StringComparer.Ordinal) { [SqlTagNames.CapturedStatement] = statement }
             : existing.Tags;
 
     private static int? TryGetStatusCode(Activity activity) =>
@@ -467,6 +476,8 @@ internal sealed partial class FlowActivityListener : IDisposable
     private static partial class Log
     {
         [LoggerMessage(
+            EventId = 161965631,
+            EventName = "RecordingFailed",
             Level = LogLevel.Error,
             Message = "NetApiFlow: recording a step failed, so the step may be missing from its trace. The request was not affected. This is logged at most once every 30 seconds.")]
         public static partial void RecordingFailed(ILogger logger, Exception exception);

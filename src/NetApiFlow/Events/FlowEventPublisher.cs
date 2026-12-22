@@ -1,6 +1,7 @@
 using System.Threading.Channels;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using NetApiFlow.Domain;
 using NetApiFlow.Instrumentation;
 using NetApiFlow.Recording;
@@ -10,8 +11,6 @@ namespace NetApiFlow.Events;
 
 internal sealed partial class FlowEventPublisher : BackgroundService
 {
-    internal const int QueueCapacity = 5000;
-
     private static long _nextEventId;
 
     private readonly object _publishLock = new();
@@ -19,6 +18,7 @@ internal sealed partial class FlowEventPublisher : BackgroundService
     private readonly PersistenceWriter _persistenceWriter;
     private readonly ListenerQueue[] _queues;
     private readonly ILogger<FlowEventPublisher> _logger;
+    private readonly FlowMetrics _metrics;
 
     private readonly Action<FlowTrace> _onTraceStarted;
     private readonly Action<FlowTrace> _onTraceCompleted;
@@ -31,11 +31,15 @@ internal sealed partial class FlowEventPublisher : BackgroundService
         FlowRecorder recorder,
         PersistenceWriter persistenceWriter,
         IEnumerable<IFlowEventListener> listeners,
-        ILogger<FlowEventPublisher> logger)
+        ILogger<FlowEventPublisher> logger,
+        FlowMetrics? metrics = null,
+        IOptions<NetApiFlowOptions>? options = null)
     {
+        _metrics = metrics ?? FlowMetrics.CreateWithoutFactory();
         _recorder = recorder;
         _persistenceWriter = persistenceWriter;
-        _queues = [.. listeners.Select(listener => new ListenerQueue(listener))];
+        var queueCapacity = (options?.Value ?? new NetApiFlowOptions()).Limits.EventQueueCapacity;
+        _queues = [.. listeners.Select(listener => new ListenerQueue(listener, queueCapacity))];
         _logger = logger;
 
         _onTraceStarted = trace => Publish(FlowEventType.TraceStarted, trace.TraceId, trace: trace);
@@ -77,7 +81,7 @@ internal sealed partial class FlowEventPublisher : BackgroundService
             {
                 if (!queue.TryEnqueue(flowEvent))
                 {
-                    FlowMetrics.DroppedEvents.Add(1);
+                    _metrics.DroppedEvents.Add(1);
                 }
             }
         }
@@ -124,9 +128,9 @@ internal sealed partial class FlowEventPublisher : BackgroundService
         base.Dispose();
     }
 
-    private sealed class ListenerQueue(IFlowEventListener listener)
+    private sealed class ListenerQueue(IFlowEventListener listener, int capacity)
     {
-        private readonly Channel<FlowEvent> _events = Channel.CreateBounded<FlowEvent>(new BoundedChannelOptions(QueueCapacity)
+        private readonly Channel<FlowEvent> _events = Channel.CreateBounded<FlowEvent>(new BoundedChannelOptions(capacity)
         {
             FullMode = BoundedChannelFullMode.Wait,
             SingleReader = true,
@@ -142,7 +146,7 @@ internal sealed partial class FlowEventPublisher : BackgroundService
 
     private static partial class Log
     {
-        [LoggerMessage(Level = LogLevel.Error, Message = "NetApiFlow: listener {Listener} threw while handling {EventType} for trace {TraceId}")]
+        [LoggerMessage(EventId = 585369333, EventName = "ListenerThrew", Level = LogLevel.Error, Message = "NetApiFlow: listener {Listener} threw while handling {EventType} for trace {TraceId}")]
         public static partial void ListenerThrew(ILogger logger, string listener, FlowEventType eventType, string traceId, Exception exception);
     }
 }

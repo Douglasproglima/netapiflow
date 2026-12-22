@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -28,13 +27,4 @@ public static class NetApiFlowMcpEndpointRouteBuilderExtensions
         group.WithoutNetApiFlowTracking();
         return group;
     }
-
-    /// <summary>The former name of <see cref="MapNetApiFlowMcp"/>, which it forwards to.</summary>
-    /// <param name="endpoints">The route builder to add the MCP server to.</param>
-    /// <param name="basePath">The path the MCP server is served at.</param>
-    /// <returns>A builder that applies a convention to the MCP routes.</returns>
-    [Obsolete("Use MapNetApiFlowMcp.")]
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public static IEndpointConventionBuilder UseNetApiFlowMcp(this IEndpointRouteBuilder endpoints, string basePath = "/flow/mcp") =>
-        endpoints.MapNetApiFlowMcp(basePath);
 }

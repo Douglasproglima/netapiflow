@@ -1,8 +1,11 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using NetApiFlow.Versioning;
 
 namespace NetApiFlow.Storage.SqlServer;
 
@@ -17,24 +20,35 @@ public static class NetApiFlowSqlServerServiceCollectionExtensions
     /// <summary>
     /// Replaces the default in-memory <see cref="ITraceStore"/> and <see cref="IDeployAnnotationStore"/>
     /// with ones backed by SQL Server. Call after <c>AddNetApiFlow(...)</c>, since this overrides their
-    /// registration.
+    /// registration. The options also come from <c>services.Configure&lt;SqlServerStorageOptions&gt;</c> and from the
+    /// <c>NetApiFlow:Storage:SqlServer</c> section of the configuration, and calling it twice applies
+    /// the <paramref name="configure"/> of each call, in order, to one set of options.
     /// </summary>
     public static IServiceCollection AddNetApiFlowSqlServerStorage(
         this IServiceCollection services, string connectionString, Action<SqlServerStorageOptions>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, CoreVersionCheck>());
         ThrowIfMissing(connectionString);
 
-        var options = new SqlServerStorageOptions();
-        configure?.Invoke(options);
+        services.AddOptions<SqlServerStorageOptions>().ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IConfigureOptions<SqlServerStorageOptions>, SqlServerStorageOptionsSetup>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<SqlServerStorageOptions>, SqlServerStorageOptionsValidator>());
+        if (configure is not null)
+        {
+            services.Configure(configure);
+        }
 
         services.Replace(ServiceDescriptor.Singleton<ITraceStore>(
-            provider => new SchemaMissingTraceStore(new SqlServerTraceStore(connectionString, options, LoggerFor(provider)), IsMissingTable)));
+            provider => new SchemaMissingTraceStore(new SqlServerTraceStore(connectionString, OptionsOf(provider), LoggerFor(provider)), IsMissingTable)));
         services.Replace(ServiceDescriptor.Singleton<IDeployAnnotationStore>(
-            provider => new SchemaMissingDeployAnnotationStore(new SqlServerDeployAnnotationStore(connectionString, options, LoggerFor(provider)), IsMissingTable)));
+            provider => new SchemaMissingDeployAnnotationStore(new SqlServerDeployAnnotationStore(connectionString, OptionsOf(provider), LoggerFor(provider)), IsMissingTable)));
 
         return services;
     }
+
+    private static SqlServerStorageOptions OptionsOf(IServiceProvider provider) =>
+        provider.GetRequiredService<IOptions<SqlServerStorageOptions>>().Value;
 
     private const int InvalidObjectName = 208;
 

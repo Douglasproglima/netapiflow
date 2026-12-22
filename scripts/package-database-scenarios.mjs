@@ -17,13 +17,11 @@ export const KINDS = {
     component: 'Npgsql',
     tableQualifier: '',
     controller: 'PostgresController',
-    schemaSql: join(repoRoot, 'src/NetApiFlow.Storage.PostgreSql/schema.sql'),
   },
   sqlserver: {
     component: 'SqlClient',
     tableQualifier: 'dbo.',
     controller: 'SqlServerController',
-    schemaSql: join(repoRoot, 'src/NetApiFlow.Storage.SqlServer/schema.sql'),
   },
 };
 
@@ -31,10 +29,20 @@ export const SCENARIOS = [
   { id: 'several-commands', title: 'several commands in one method record one step each, under the controller, with the SQL and without moving the current activity' },
   { id: 'filters', title: 'the list of traces filters by status and by a route written without the constraint the trace was saved with' },
   { id: 'restart', title: 'the traces recorded before a restart of the host are listed again, with their steps' },
-  { id: 'schema-script', title: 'the schema script of the repository is enough for AutoCreateSchema = false', onlyFor: 'new' },
+  { id: 'schema-script', title: 'the script that GetSchemaScript returns is enough for AutoCreateSchema = false', onlyFor: 'new' },
+  { id: 'client-aborts-a-command', title: 'a command the client aborts ends as Cancelled, in its step and in its trace', onlyFor: 'new', onlyKind: 'sqlserver' },
+  { id: 'minimal-api-client-aborts-a-command', title: 'the Endpoint step of a Minimal API request is kept when the client aborts its command', onlyFor: 'new', onlyKind: 'sqlserver' },
 ];
 
-export const CHECK_IDS = Object.keys(KINDS).flatMap((kind) => SCENARIOS.map((scenario) => `database:${kind}:${scenario.id}`));
+function applies(scenario, kind, label) {
+  return (scenario.onlyFor === undefined || scenario.onlyFor === label) && (scenario.onlyKind === undefined || scenario.onlyKind === kind);
+}
+
+function scenarioCount() {
+  return Object.keys(KINDS).flatMap((kind) => ['new', 'old'].flatMap((label) => SCENARIOS.filter((scenario) => applies(scenario, kind, label)))).length;
+}
+
+export const CHECK_IDS = Object.keys(KINDS).flatMap((kind) => SCENARIOS.filter((scenario) => applies(scenario, kind, scenario.onlyFor)).map((scenario) => `database:${kind}:${scenario.id}`));
 
 class ScenarioFailure extends Error {}
 
@@ -143,6 +151,58 @@ export function checkSeveralCommands(detail, kind, body) {
   expect(moved.length === 0, `the current activity of the caller changed after ${moved.map((entry) => entry.label).join(', ')}`);
 }
 
+export function checkMinimalApiClientAbortedCommand(detail, trace, kind) {
+  const endpoint = detail.spans.find((span) => span.type === 'Endpoint');
+  expect(endpoint !== undefined, `the trace has no Endpoint step, its steps are: ${detail.spans.map((span) => `${span.component}/${span.type}/${span.status}`).join(', ')}`);
+  expect(endpoint.status === 'Cancelled', `the Endpoint step is ${endpoint.status}, expected Cancelled`);
+  const commands = commandsOf(detail, kind);
+  expect(commands.length === 1, `the trace has ${commands.length} ${KINDS[kind].component} steps, expected the one command the client aborted`);
+  expect(commands[0].status === 'Cancelled', `the ${KINDS[kind].component} step of the aborted command is ${commands[0].status}, expected Cancelled`);
+  expect(trace.status === 'Cancelled', `the trace is ${trace.status}, expected Cancelled`);
+}
+
+export function checkClientAbortedCommand(detail, trace, kind) {
+  const commands = commandsOf(detail, kind);
+  expect(commands.length === 1, `the trace has ${commands.length} ${KINDS[kind].component} steps, expected the one command the client aborted`);
+  expect(commands[0].status === 'Cancelled', `the ${KINDS[kind].component} step of the aborted command is ${commands[0].status}, expected Cancelled`);
+  const controller = detail.spans.find((span) => span.type === 'Controller');
+  expect(controller?.status === 'Cancelled', `the Controller step is ${controller?.status}, expected Cancelled`);
+  expect(trace.status === 'Cancelled', `the trace is ${trace.status}, expected Cancelled`);
+}
+
+async function untilAbortedTraceStored(app, route) {
+  const deadline = Date.now() + STORED_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const [item] = await listTraces(app, `&route=${encodeURIComponent(route)}`);
+    if (item) {
+      return item;
+    }
+
+    await delay(250);
+  }
+
+  throw new ScenarioFailure(`the aborted request to ${route} was not stored within ${STORED_TIMEOUT_MS} ms`);
+}
+
+async function abortTheCommandOf(app, route, waitRoute) {
+  const sent = app.sendAndAbortLater({ path: route });
+  const sentAnswer = await app.get(waitRoute);
+  expect(sentAnswer.status === 200, `GET ${waitRoute} answered ${sentAnswer.status}`);
+  await delay(500);
+  sent.abort();
+  return untilAbortedTraceStored(app, route);
+}
+
+async function checkClientAbortsACommand(app, kind) {
+  const stored = await abortTheCommandOf(app, `/db/${kind}/waits`, `/db/${kind}/waits-until-the-command-is-sent`);
+  checkClientAbortedCommand(await untilTraceStored(app, stored.traceId, 2), stored, kind);
+}
+
+async function checkMinimalApiClientAbortsACommand(app, kind) {
+  const stored = await abortTheCommandOf(app, `/db/${kind}/minimal-waits`, `/db/${kind}/minimal-waits-until-the-command-is-sent`);
+  checkMinimalApiClientAbortedCommand(await untilTraceStored(app, stored.traceId, 2), stored, kind);
+}
+
 async function runSession(context) {
   const { kind, dll, connection } = context;
   const prefix = `p${randomBytes(4).toString('hex')}_`;
@@ -223,7 +283,7 @@ async function runSession(context) {
 async function runSchemaScript(context) {
   const { kind, dll, connection } = context;
   const variables = variablesFor(kind, connection, `s${randomBytes(4).toString('hex')}_`, {
-    DATABASE_SCHEMA_SQL: KINDS[kind].schemaSql,
+    DATABASE_SCHEMA_FROM_PACKAGE: 'true',
     DATABASE_AUTO_CREATE_SCHEMA: 'false',
   });
 
@@ -231,6 +291,26 @@ async function runSchemaScript(context) {
   try {
     const { traceId } = await callAndGetTraceId(host.app, `/db/${kind}/several-commands`, 200);
     await untilTraceStored(host.app, traceId, SEVERAL_COMMANDS_SPAN_COUNT);
+  } finally {
+    await host.application.stop();
+  }
+}
+
+async function runClientAbort(context) {
+  const { kind, dll, connection } = context;
+  const host = await startHost(dll, variablesFor(kind, connection, `a${randomBytes(4).toString('hex')}_`));
+  try {
+    await checkClientAbortsACommand(host.app, kind);
+  } finally {
+    await host.application.stop();
+  }
+}
+
+async function runMinimalApiClientAbort(context) {
+  const { kind, dll, connection } = context;
+  const host = await startHost(dll, variablesFor(kind, connection, `m${randomBytes(4).toString('hex')}_`));
+  try {
+    await checkMinimalApiClientAbortsACommand(host.app, kind);
   } finally {
     await host.application.stop();
   }
@@ -250,7 +330,25 @@ export async function runBuild(label, dll, connections) {
       }
     }
 
-    for (const scenario of SCENARIOS.filter((candidate) => candidate.onlyFor === undefined || candidate.onlyFor === label)) {
+    if (applies(SCENARIOS.find((scenario) => scenario.id === 'client-aborts-a-command'), kind, label)) {
+      try {
+        await runClientAbort(context);
+        outcomes.set('client-aborts-a-command', undefined);
+      } catch (error) {
+        outcomes.set('client-aborts-a-command', error instanceof ScenarioFailure ? error.message : `${error.message}`);
+      }
+    }
+
+    if (applies(SCENARIOS.find((scenario) => scenario.id === 'minimal-api-client-aborts-a-command'), kind, label)) {
+      try {
+        await runMinimalApiClientAbort(context);
+        outcomes.set('minimal-api-client-aborts-a-command', undefined);
+      } catch (error) {
+        outcomes.set('minimal-api-client-aborts-a-command', error instanceof ScenarioFailure ? error.message : `${error.message}`);
+      }
+    }
+
+    for (const scenario of SCENARIOS.filter((candidate) => applies(candidate, kind, label))) {
       const failure = outcomes.get(scenario.id);
       if (failure === undefined) {
         console.log(`PASS database:${kind}:${scenario.id} [${label}] ${scenario.title}`);
@@ -293,7 +391,7 @@ async function main() {
     ...(await runBuild('old', options['old-dll'], connections)),
   ];
 
-  console.log(`\nSUMMARY scenarios=${CHECK_IDS.length * 2 - Object.keys(KINDS).length} failed=${failures.length}`);
+  console.log(`\nSUMMARY scenarios=${scenarioCount()} failed=${failures.length}`);
   process.exit(failures.length > 0 ? 1 : 0);
 }
 

@@ -27,7 +27,7 @@ function allBlocks(overrides = {}) {
     'quickstart:registrations': 'builder.Services.AddNetApiFlow();',
     'mcp:package': 'dotnet add package NetApiFlow.Mcp',
     'mcp:usings': 'using NetApiFlow.Mcp;\nusing NetApiFlow.Mcp.Endpoints;',
-    'mcp:registration': 'builder.Services.AddNetApiFlowMcp();\n\nvar app = builder.Build();\napp.UseNetApiFlowMcp(); // mounted at /flow/mcp by default',
+    'mcp:registration': 'builder.Services.AddNetApiFlowMcp();\n\nvar app = builder.Build();\napp.MapNetApiFlowMcp(); // mounted at /flow/mcp by default',
     ...overrides,
   };
 }
@@ -94,7 +94,7 @@ test('splitAtBuild_SplitsTheBlockOnTheBuildLine', () => {
   const { before, after } = splitAtBuild(allBlocks()['mcp:registration'], 'The MCP block');
 
   assert.equal(before, 'builder.Services.AddNetApiFlowMcp();');
-  assert.equal(after, 'app.UseNetApiFlowMcp(); // mounted at /flow/mcp by default');
+  assert.equal(after, 'app.MapNetApiFlowMcp(); // mounted at /flow/mcp by default');
 });
 
 test('splitAtBuild_WhenTheBuildLineIsMissing_Throws', () => {
@@ -124,7 +124,7 @@ test('assembleProgram_PutsEachBlockWhereTheTextSaysAndInThatOrder', () => {
     'UserServices.Add(builder.Services);',
     'var app = builder.Build();',
     'UserPipeline.Configure(app);',
-    'app.UseNetApiFlowMcp();',
+    'app.MapNetApiFlowMcp();',
     'UserEndpoints.Map(app);',
     'app.Run();',
   ].map((fragment) => program.indexOf(fragment));

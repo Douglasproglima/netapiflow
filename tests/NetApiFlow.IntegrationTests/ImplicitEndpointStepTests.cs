@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Reflection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -62,6 +64,126 @@ public sealed class ImplicitEndpointStepTests
 
         trace.Spans.Count(span => span.Type == ComponentType.Endpoint).ShouldBe(1);
     }
+
+    [Fact]
+    public async Task RequestDelegateEndpoint_MappedWithGet_RecordsTheSameStepAsAnAnonymousHandler()
+    {
+        await using var app = await TestApp.StartAsync(map: endpoints =>
+        {
+            endpoints.MapGet("/request-delegate", async (HttpContext context) => await context.Response.WriteAsync("hi"));
+            endpoints.MapGet("/anonymous", () => "hi");
+        });
+
+        app.EndpointOf("/request-delegate").Metadata.GetMetadata<MethodInfo>().ShouldBeNull();
+        var requestDelegate = await app.TraceOfAsync("/request-delegate");
+        var anonymous = await app.TraceOfAsync("/anonymous");
+
+        var step = requestDelegate.Spans.ShouldHaveSingleItem();
+        step.Type.ShouldBe(ComponentType.Endpoint);
+        step.Component.ShouldBe("Minimal API");
+        step.Operation.ShouldBe("GET /request-delegate");
+        anonymous.Spans.ShouldHaveSingleItem().Component.ShouldBe(step.Component);
+    }
+
+    [Theory]
+    [InlineData("POST")]
+    [InlineData("PUT")]
+    [InlineData("PATCH")]
+    [InlineData("DELETE")]
+    public async Task RequestDelegateEndpoint_MappedWithAnotherVerb_IsNamedFromItsVerbAndRoute(string verb)
+    {
+        await using var app = await TestApp.StartAsync(map: endpoints =>
+            endpoints.MapMethods("/by-verb", [verb], async (HttpContext context) => await context.Response.WriteAsync("hi")));
+
+        var trace = await app.TraceOfAsync("/by-verb", method: new HttpMethod(verb));
+
+        var step = trace.Spans.ShouldHaveSingleItem();
+        step.Type.ShouldBe(ComponentType.Endpoint);
+        step.Operation.ShouldBe($"{verb} /by-verb");
+    }
+
+    [Fact]
+    public async Task RequestDelegateEndpoint_InARouteGroup_IsNamedFromTheWholeRoute()
+    {
+        await using var app = await TestApp.StartAsync(map: endpoints =>
+            endpoints.MapGroup("/group").MapGet("/request-delegate", async (HttpContext context) => await context.Response.WriteAsync("hi")));
+
+        var trace = await app.TraceOfAsync("/group/request-delegate");
+
+        trace.Spans.ShouldHaveSingleItem().Operation.ShouldBe("GET /group/request-delegate");
+    }
+
+    [Fact]
+    public async Task RequestDelegateEndpoint_WithTheOptionOff_RecordsNoStep()
+    {
+        await using var app = await TestApp.StartAsync(
+            configure: options => options.CaptureMinimalApiEndpoints = false,
+            map: endpoints => endpoints.MapGet("/request-delegate", async (HttpContext context) => await context.Response.WriteAsync("hi")));
+
+        var trace = await app.TraceOfAsync("/request-delegate");
+
+        trace.Spans.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task RequestDelegateEndpoint_OfAnExcludedRoute_IsNotTraced()
+    {
+        await using var app = await TestApp.StartAsync(
+            configure: options => options.ExcludePaths("/skipped"),
+            map: endpoints => endpoints.MapGet("/skipped", async (HttpContext context) => await context.Response.WriteAsync("hi")));
+
+        await app.RequestAndWaitForTheEndAsync("/skipped");
+
+        app.CompletedTraces.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task RequestDelegateEndpoint_OfAFallback_RecordsNoEndpointStep()
+    {
+        await using var app = await TestApp.StartAsync(map: endpoints =>
+            endpoints.MapFallback(async (HttpContext context) => await context.Response.WriteAsync("fallback")));
+
+        var trace = await app.TraceOfAsync("/nothing-matches-this");
+
+        trace.Spans.ShouldNotContain(span => span.Type == ComponentType.Endpoint);
+    }
+
+    [Fact]
+    public async Task EndpointOfTheFramework_MappedWithAnHttpMethod_RecordsNoEndpointStep()
+    {
+        await using var app = await TestApp.StartAsync(map: endpoints => endpoints.MapFallbackToFile("index.html"));
+
+        app.EndpointOf("{*path:nonfile}").Metadata.GetMetadata<IHttpMethodMetadata>()!.HttpMethods.ShouldContain("GET");
+        var trace = (await app.TracesOfAsync(["/nothing-matches-this"])).Single();
+
+        trace.Spans.ShouldNotContain(span => span.Type == ComponentType.Endpoint);
+    }
+
+    [Fact]
+    public async Task HealthChecksEndpoint_RecordsNoEndpointStep()
+    {
+        await using var app = await TestApp.StartAsync(
+            services: serviceCollection => serviceCollection.AddHealthChecks(),
+            map: endpoints => endpoints.MapHealthChecks("/health"));
+
+        var trace = await app.TraceOfAsync("/health");
+
+        trace.Spans.ShouldNotContain(span => span.Type == ComponentType.Endpoint);
+    }
+
+    [Fact]
+    public async Task HubEndpoint_RecordsNoEndpointStep()
+    {
+        await using var app = await TestApp.StartAsync(
+            services: serviceCollection => serviceCollection.AddSignalR(),
+            map: endpoints => endpoints.MapHub<EmptyHub>("/hub"));
+
+        var trace = (await app.TracesOfAsync(["/hub/negotiate"])).Single();
+
+        trace.Spans.ShouldNotContain(span => span.Type == ComponentType.Endpoint);
+    }
+
+    private sealed class EmptyHub : Hub;
 
     [Fact]
     public async Task MvcAction_RecordsTheControllerStepAndNoEndpointStep()
@@ -375,14 +497,17 @@ public sealed class ImplicitEndpointStepTests
             await ended.Task.WaitAsync(TimeSpan.FromSeconds(30));
         }
 
-        public async Task<FlowTraceDetail> TraceOfAsync(string path, bool tolerateAnUnhandledException = false, string? accept = null)
+        public RouteEndpoint EndpointOf(string routePattern) =>
+            _host.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().First(endpoint => endpoint.RoutePattern.RawText == routePattern);
+
+        public async Task<FlowTraceDetail> TraceOfAsync(string path, bool tolerateAnUnhandledException = false, string? accept = null, HttpMethod? method = null)
         {
             var before = _completedTraces.Count;
             var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             _requestEnds[path] = ended;
             try
             {
-                using var request = new HttpRequestMessage(HttpMethod.Get, path);
+                using var request = new HttpRequestMessage(method ?? HttpMethod.Get, path);
                 if (accept is not null)
                 {
                     request.Headers.TryAddWithoutValidation("Accept", accept);

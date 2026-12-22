@@ -44,6 +44,7 @@ export const SCENARIOS = [
   { id: 'slow-request-in-a-terminal-middleware', variant: 'default', hold: '/terminal' },
   { id: 'steps-of-a-request-with-silent-logs', variant: 'silent-logs', hold: '/held' },
   { id: 'steps-of-a-request-the-client-aborts', variant: 'default', abort: '/aborted' },
+  { id: 'steps-of-a-request-the-client-aborts-in-production', variant: 'production-open-dashboard', abort: '/aborted' },
   { id: 'slow-request-in-a-nested-routing', variant: 'default', hold: '/nested/held' },
   { id: 'slow-request-of-an-excluded-endpoint-in-a-nested-routing', variant: 'default', hold: '/nested/excluded-held' },
   {
@@ -191,6 +192,7 @@ async function observeAbortedRequest(site, scenario) {
   sent.abort();
   const stored = await untilTheAbortedTraceIsStored(site);
   observation['traces after'] = stored.map(describeTrace).sort();
+  observation['trace status after'] = stored.map((trace) => `${trace.routeTemplate} ${trace.status}`).sort();
   const details = await Promise.all(stored.map((trace) => site.get(`${DASHBOARD_PREFIX}/api/traces/${trace.traceId}`)));
   observation['steps after'] = details
     .flatMap((detail) => JSON.parse(detail.text).spans.map((span) => `${span.component} ${span.status}`))

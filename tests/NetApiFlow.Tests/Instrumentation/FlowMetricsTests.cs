@@ -44,7 +44,7 @@ public class FlowMetricsTests
         using var listener = CreateListener(totals);
 
         var recorder = new FlowRecorder(Options.Create(new NetApiFlowOptions()));
-        for (var i = 0; i < FlowRecorder.MaxActiveTraces; i++)
+        for (var i = 0; i < new LimitsOptions().MaxActiveTraces; i++)
         {
             recorder.TryStartTrace($"trace-{i}", "GET", "/api/orders", DateTime.UtcNow);
         }
