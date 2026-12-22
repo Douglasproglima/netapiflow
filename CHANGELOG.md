@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-22
+
 ### Added
 
 - `NetApiFlow`: `NetApiFlowOptions.IncludedPaths` and `NetApiFlowOptions.ExcludedPaths`, read-only lists of the route patterns that `IncludePaths(...)` and `ExcludePaths(...)` add. They return the same lists that `IncludePatterns` and `ExcludePatterns` return, and they use the word of the method and of the `NetApiFlow:IncludePaths` and `NetApiFlow:ExcludePaths` configuration keys. No configuration key changes.
