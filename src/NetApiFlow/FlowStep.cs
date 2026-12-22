@@ -81,7 +81,8 @@ public readonly struct FlowStep : IDisposable
         var isOrigin = OriginClaimedExceptions.TryAdd(exception, OriginClaimed);
 
         _activity.SetTag(FlowTagNames.ErrorType, exception.GetType().FullName);
-        _activity.SetTag(FlowTagNames.ErrorMessage, ErrorMessageSanitizer.Sanitize(exception.Message));
+        var maxLength = FlowTraceResolver.ForActivity(_activity)?.MaxErrorMessageLength ?? ErrorMessageSanitizer.DefaultLength;
+        _activity.SetTag(FlowTagNames.ErrorMessage, ErrorMessageSanitizer.Sanitize(exception.Message, maxLength));
         _activity.SetTag(FlowTagNames.ErrorOrigin, isOrigin ? bool.TrueString : bool.FalseString);
         if (exception is OperationCanceledException)
         {
