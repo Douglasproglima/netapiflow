@@ -231,6 +231,9 @@ only registers `FlowDbCommandInterceptor` in DI. You attach it to each `DbContex
 because EF Core has no global interceptor registration:
 
 ```csharp
+using Microsoft.EntityFrameworkCore;
+using NetApiFlow.EntityFrameworkCore;
+
 builder.Services.AddNetApiFlowEntityFrameworkCore();
 
 builder.Services.AddDbContext<AppDbContext>((sp, options) =>
@@ -240,8 +243,8 @@ builder.Services.AddDbContext<AppDbContext>((sp, options) =>
 });
 ```
 
-`FlowDbCommandInterceptor` is in `NetApiFlow.EntityFrameworkCore`, so `Program.cs` also needs
-`using NetApiFlow.EntityFrameworkCore;` at the top.
+`FlowDbCommandInterceptor` is in `NetApiFlow.EntityFrameworkCore`, and `UseNpgsql` and `AddInterceptors` are in
+`Microsoft.EntityFrameworkCore`: keep both `using` lines at the top of `Program.cs`.
 
 The package works with EF Core 8.0.10 or later, on `net8.0` and on `net10.0`. It was tested on
 EF Core 8, 9 and 10.
@@ -282,7 +285,8 @@ display them in this version.
 
 An integration test built on `WebApplicationFactory<TEntryPoint>` already has the response its
 own request just produced. `Flow.GetRecentTrace` reads that trace straight from a buffer in memory
-that holds the last 500 completed traces, whether or not they were already persisted, so there's no
+that holds, by default, the last 500 completed traces (`Limits.MaxRecentlyCompletedTraces`), whether or not
+they were already persisted, so there's no
 `Task.Delay` or retry loop waiting for the asynchronous write to finish:
 
 ```csharp
@@ -321,8 +325,8 @@ public partial class Program { }
 recorded), not an assertion DSL: query `trace.Spans` with whatever LINQ expresses the rule
 ("no more than N database calls", "this route never calls that repository", "no step failed")
 and whatever assertion library the test project already uses, xUnit's own `Assert` included.
-It returns `null` when the trace already aged out of the in-memory buffer (500 traces completed
-between the call and the assertion) or when NetApiFlow was never registered, never when the HTTP
+It returns `null` when the trace already aged out of the in-memory buffer (by default 500 traces,
+`Limits.MaxRecentlyCompletedTraces`, completed between the call and the assertion) or when NetApiFlow was never registered, never when the HTTP
 call itself failed.
 
 ### `NetApiFlow.Testing`
@@ -739,7 +743,7 @@ The length of an outbound URL, 300 characters, has no option.
 
 ### Metrics
 
-NetApiFlow counts what it drops on a `Meter` named `NetApiFlow`, with one counter for each limit. The host
+NetApiFlow counts what it drops, discards or refuses on a `Meter` named `NetApiFlow`, with the counters of the table below. The host
 creates the `Meter` through its `IMeterFactory`, so two hosts in the same process keep their own
 measurements. To read them with OpenTelemetry, add the meter by its name: `metrics.AddMeter("NetApiFlow")`.
 `AddNetApiFlowOtlpExport` exports traces only, not these counters.
@@ -922,8 +926,8 @@ exception is logged at `Debug`.
 > - **With more than one instance, share the Data Protection keys** (`AddDataProtection()` with a
 >   shared key store). Without that, a cookie made by one instance gets a 401 on another.
 > - **With `DashboardWritePolicy`,** the writing routes read the user of the cookie, so the policy
->   decides for the cookie like for a bearer token. A `DELETE` or a `POST` also has to come with the
->   `Origin` of the dashboard, as always.
+>   decides for the cookie like for a bearer token. A `DELETE` or a `POST` whose `Origin` does not match
+>   the dashboard is refused, as always.
 >
 > When the application starts with a `FallbackPolicy` and a dashboard that has neither
 > `.AllowAnonymous()` nor `.RequireAuthorization()`, NetApiFlow logs one warning that names the challenge
@@ -1000,9 +1004,10 @@ exception page does that for you.
 
 ### Security headers
 
-Every response of the dashboard and of the MCP endpoint carries `X-Content-Type-Options: nosniff`,
+Every response that NetApiFlow writes, in the dashboard and in the MCP endpoint, carries `X-Content-Type-Options: nosniff`,
 `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors
-'none'`. That includes the 403 and the 404 of the access check. No other page can show the dashboard
+'none'`. That includes the 403 and the 404 of its access check. The 401 and the 403 that the authorization middleware
+of your app writes come before NetApiFlow, and carry only the headers your app adds. No other page can show the dashboard
 in a frame, so another site cannot frame the dashboard to trick a click.
 
 The page of the dashboard itself carries a full policy:
@@ -1062,7 +1067,7 @@ the case, and `route` ignores a trailing slash but not the case.
 > The three tools exist only on the NetApiFlow endpoint. An app that hosts its own MCP server
 > (`AddMcpServer()` and `MapMcp(...)`) does not serve them on its own endpoint, so they stay behind
 > the rule above, and `/flow/mcp` does not serve the tools of the app. `/flow/mcp` answers only the
-> three tools and the handshake. Prompts, resources, completions and any other method of the app get
+> three tools, the handshake and `logging/setLevel`. Prompts, resources, completions and any other method of the app get
 > `-32601 Method '...' is not available`, even when the `initialize` of the app announces those
 > capabilities. One configuration is the
 > exception. When the MCP server of the app keeps sessions (a `SessionMode` other than `Stateless`)
@@ -1245,6 +1250,8 @@ logger factory and, by default, does not hand log events to the other registered
 the trace shows no logs even though the console still prints them:
 
 ```csharp
+using Serilog;
+
 builder.Host.UseSerilog(
     (context, configuration) => configuration.WriteTo.Console(),
     writeToProviders: true);
@@ -1291,7 +1298,7 @@ NetApiFlow never captures, under any configuration:
 > request can show up as `(unmatched)` for an instant, between the two routings, with none of its
 > steps. It is never recorded: the trace is dropped when the branch routing matches it.
 
-Error messages are sanitized and then truncated to 300 characters, in every output: the dashboard,
+Error messages are sanitized and then truncated to `Limits.MaxErrorMessageLength` characters, 300 by default, in every output: the dashboard,
 the MCP tools, the stored trace, correlated logs and the `netapiflow.error.message` tag on the
 `Activity`, which is what an OpenTelemetry exporter sends. Sanitizing first means a secret cut by
 the limit leaves nothing behind.
