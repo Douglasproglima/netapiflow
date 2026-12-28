@@ -119,6 +119,18 @@ public sealed class ErrorOriginOfADatabaseCommandTests(NpgsqlContainerFixture fi
         OriginsOf(trace).ShouldBe(["Service"]);
     }
 
+    [Fact]
+    public async Task E5_AQueryThatFailsOnTheThousandthRow_HasItsOriginOnlyInTheCommand()
+    {
+        var trace = await TraceOfAsync(database => database.OriginItems
+            .FromSqlRaw("SELECT CAST(CASE WHEN n = 1000 THEN n::text || 'x' ELSE n::text END AS int) AS \"Id\" FROM generate_series(1, 2000) AS n")
+            .AsNoTracking()
+            .ToListAsync());
+
+        OriginsOf(trace).ShouldBe(["EntityFrameworkCore"]);
+        StepOf(trace, "EntityFrameworkCore").ErrorType.ShouldBe(typeof(PostgresException).FullName);
+    }
+
     private static string[] OriginsOf(FlowTraceDetail trace) =>
         [.. trace.Spans.Where(span => span.IsErrorOrigin).Select(span => span.Component).Order(StringComparer.Ordinal)];
 

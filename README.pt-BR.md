@@ -678,6 +678,10 @@ um driver mais antigo, a flag é aceita mas não grava nada, e o NetApiFlow regi
 em nível `Information`, dizendo qual versão é necessária. Melhor que te deixar com a feature
 ligada e o fluxo vazio.
 
+Com o `Microsoft.Data.SqlClient` usado direto, um erro que o banco só manda enquanto o
+`ExecuteReader` lê as linhas não marca o comando. A etapa do comando fica `Success`, e a origem do
+erro aparece na etapa que o chamou. Com o EF Core, o comando é marcado.
+
 Montando o dashboard num caminho diferente do padrão, e protegendo-o:
 
 ```csharp
@@ -1132,6 +1136,10 @@ exporta o texto do comando em `db.query.text`, o nome das convenções semântic
 0.9.0, a exportação não manda mais o texto em `sql`. Se você consulta ou cria alerta pelo `sql` no seu
 backend, troque por `db.query.text`. A API REST, o stream ao vivo, o MCP, os storages e o arquivo de trace
 exportado continuam com a tag `sql`.
+
+Alguns erros do banco só chegam depois que o comando terminou, e o NetApiFlow então marca a etapa que
+já tinha fechado. O envio em lote, que é o padrão, leva esse erro. Um exportador que manda cada span
+assim que ele termina manda o comando sem ele.
 
 **Se a sua aplicação já configura o OpenTelemetry, use `AddNetApiFlowSource()`, e não
 `AddNetApiFlowOtlpExport`.** O `AddNetApiFlowOtlpExport` acrescenta o exportador dele ao tracer

@@ -68,6 +68,20 @@ internal sealed partial class FlowActivityListener : IDisposable
 #endif
     }
 
+    public void CorrectClosedStep(Activity step, Exception exception)
+    {
+        var request = FlowTraceResolver.ForActivity(step);
+        if (request is null
+            || (request.ClientAbortedTheRequest && DriverCancellation.IsReportedBy(exception))
+            || _recorder.GetActiveTrace(request.TraceId)?.FindSpan(step.SpanId.ToString()) is null)
+        {
+            return;
+        }
+
+        new FlowStep(step).MarkError(exception);
+        SafeOnActivityStopped(step);
+    }
+
     private bool SafeShouldListenTo(ActivitySource source)
     {
         try
