@@ -3247,5 +3247,16 @@
       "test": "NetApiFlow.Mcp.Tests.McpGetWithoutAStreamTests.Get_InTheStatelessMode_AnswersThatTheMethodIsNotAllowed"
     },
     "job": "build-test"
+  },
+  {
+    "id": "82-3-per-signal-otlp-variables-ignored",
+    "defect": "AddNetApiFlowOtlpExport ignored the OTEL_EXPORTER_OTLP_TRACES_* variables, so an app that set only those sent nothing and said nothing",
+    "fixedIn": "#PR823",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.OpenTelemetry.Tests",
+      "test": "NetApiFlow.OpenTelemetry.Tests.OtlpTracesVariablesTests.Case2And3_TheVariableOfTheSignal_WinsAndGoesAsWritten"
+    },
+    "job": "build-test"
   }
 ]

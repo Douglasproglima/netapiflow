@@ -53,4 +53,4 @@ internal sealed class FakeOtlpCollector
     }
 }
 
-internal sealed record ReceivedRequest(string Address, IReadOnlyDictionary<string, string> Headers, string? Encoding);
+internal sealed record ReceivedRequest(string Address, IDictionary<string, string> Headers, string? Encoding);

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Trace;
@@ -106,6 +107,38 @@ public class OtlpTracesVariablesTests
         request.Headers["x-general"].ShouldBe("1");
         _warnings.ShouldHaveSingleItem().ShouldContain(variable);
         _warnings.ShouldAllBe(warning => !warning.Contains("SECRET", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(TracesEndpoint, "not an address")]
+    [InlineData(TracesProtocol, "SECRET")]
+    [InlineData(TracesTimeout, "0")]
+    [InlineData(TracesCompression, "SECRET")]
+    [InlineData(TracesHeaders, "SECRET")]
+    [InlineData(TracesHeaders, "x-key=1,x-key=2")]
+    [InlineData(TracesHeaders, "User-Agent=SECRET")]
+    [InlineData(TracesHeaders, "bad key=SECRET")]
+    [InlineData(TracesHeaders, "(x)=SECRET")]
+    [InlineData(TracesHeaders, "content-type=text/plain")]
+    [InlineData(TracesHeaders, "x-key=SECRET%0Ainjected")]
+    [InlineData(TracesHeaders, "x-key=SECRET-ação")]
+    public async Task Case6_AValueThatCannotBeUsed_LetsTheAppStartAndSaysWhichVariable(string variable, string value)
+    {
+        var variables = Variables((GeneralEndpoint, "http://127.0.0.1:9"), (variable, value));
+        using var host = new HostBuilder()
+            .ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(variables))
+            .ConfigureServices(services =>
+            {
+                services.AddLogging(logging => logging.AddProvider(new Warnings(_warnings)));
+                services.AddNetApiFlowOtlpExport();
+            })
+            .Build();
+
+        await host.StartAsync();
+
+        _warnings.ShouldHaveSingleItem().ShouldContain(variable);
+        _warnings.ShouldAllBe(warning => !warning.Contains("SECRET", StringComparison.Ordinal));
+        await host.StopAsync();
     }
 
     [Theory]

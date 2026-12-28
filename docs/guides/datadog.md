@@ -64,10 +64,10 @@ $env:OTEL_EXPORTER_OTLP_HEADERS = "dd-api-key=$($env:DD_API_KEY),compute_stats=t
 - `compute_stats=true` asks Datadog to compute the APM trace metrics (hits, errors, latency). Without it,
   traces sent straight to the intake have no trace metrics.
 
-Use these general variables. Some Datadog pages show `OTEL_EXPORTER_OTLP_TRACES_*` variables instead. In the
-app of this guide, which registers the export with `AddNetApiFlowOtlpExport`, setting only those made the app
-send nothing, and say nothing. That was measured with the OpenTelemetry .NET exporter 1.20.1. The guide does
-not claim more than that.
+Use these general variables. Some Datadog pages show `OTEL_EXPORTER_OTLP_TRACES_*` variables instead. From
+NetApiFlow 0.9.0 the export also reads them, and they win over the general ones. `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`
+is used as written, so it needs the whole address, with `/v1/traces`. Before 0.9.0, setting only those made the app
+send nothing, and say nothing.
 
 ## 3. Run the app and make a request
 
@@ -205,7 +205,7 @@ the trial account of this guide, where no retention filter was set up. This guid
 - The route as a template, such as `/api/orders/{id}`. Never the URL of the request.
 - With the metrics of step 7, the counters of what NetApiFlow drops. They carry the service name and no data of
   your requests.
-- With `CaptureSqlText` on, the text of each SQL command, under the two attributes above. NetApiFlow
+- With `CaptureSqlText` on, the text of each SQL command, in the `db.query.text` attribute. NetApiFlow
   never records the value of a parameter, but a value that EF Core writes into the command text as a
   literal reaches Datadog.
 
@@ -215,8 +215,9 @@ It never sends a request body, a header, a query string or the argument of a met
 
 First rule out the common causes:
 
-- You set the `OTEL_EXPORTER_OTLP_TRACES_*` variables and not the general ones. With
-  `AddNetApiFlowOtlpExport` and exporter 1.20.1, nothing was sent, and the app said nothing.
+- Before NetApiFlow 0.9.0, you set the `OTEL_EXPORTER_OTLP_TRACES_*` variables and not the general ones. Nothing was
+  sent, and the app said nothing.
+- You set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` with the host only. It is used as written, without `/v1/traces`.
 - You did not set `OTEL_EXPORTER_OTLP_PROTOCOL`. The exporter then tries `grpc`, which the intake does not
   accept.
 - You did not set `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE` to `delta`. The app then sends cumulative

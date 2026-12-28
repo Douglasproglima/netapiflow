@@ -1158,13 +1158,15 @@ builder.Services.AddNetApiFlowOtlpExport(options =>
 });
 ```
 
-> **As variáveis por sinal não valem com o `AddNetApiFlowOtlpExport`.** O Datadog manda definir
-> `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` e as irmãs dela, como `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` e
-> `OTEL_EXPORTER_OTLP_TRACES_HEADERS`. A exportação as ignora. A aplicação sobe, não dá erro e não manda nada. O
-> motivo é que o `AddNetApiFlowOtlpExport` usa o `AddOtlpExporter`, e o exportador só lê as variáveis por sinal com o
-> `UseOtlpExporter`. Defina no lugar delas as variáveis gerais: `OTEL_EXPORTER_OTLP_ENDPOINT`,
-> `OTEL_EXPORTER_OTLP_PROTOCOL` e `OTEL_EXPORTER_OTLP_HEADERS`. Você também pode pôr os mesmos valores no
-> `ConfigureOtlpExporter`, como acima.
+A exportação lê as variáveis padrão do OTLP: as gerais, como `OTEL_EXPORTER_OTLP_ENDPOINT`, e as de traces,
+`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `_PROTOCOL`, `_HEADERS`, `_TIMEOUT` e `_COMPRESSION`. Da mais fraca para a
+mais forte: o padrão do exportador, a variável geral, a variável de traces, o seu
+`services.Configure<OtlpExporterOptions>` e o `ConfigureOtlpExporter`. Um valor de traces que não dá para ler é
+ignorado, com um aviso que diz o nome da variável. Um exportador que você mesmo adiciona com `AddOtlpExporter` não muda.
+
+> **O `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` vai como está.** Com `http/protobuf`, ninguém acrescenta `/v1/traces`,
+> então escreva o endereço inteiro. Um endereço base manda os traces para o lugar errado, sem erro. Antes da 0.9.0 a
+> exportação ignorava as variáveis de traces.
 
 > **`IncludeHttpClientSource` exporta a chamada de saída a partir da `Activity` do próprio runtime, e
 > não da que o NetApiFlow sanitiza.** Habilitá-lo também observa a `ActivitySource` nativa
