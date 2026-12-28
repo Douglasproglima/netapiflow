@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- `NetApiFlow`: `netapiflow.persistence.failures` no longer counts the traces dropped because the persistence queue was full, as announced in 0.8.0. It still counts the traces that failed to persist, including the ones discarded while NetApiFlow waits to try a failing storage again. If you alert on the full queue, move the alert to `netapiflow.persistence.dropped`.
+
 ### Removed
 
 - `NetApiFlow`, `NetApiFlow.EntityFrameworkCore`: the OTLP export no longer sends the command text of a SQL step under the `sql` attribute, deprecated in 0.8.0. It is sent under `db.query.text`. Change the searches and alerts of your observability backend that use `sql`. The `sql` tag of the REST API, the SSE stream, the MCP, the storages and the exported trace file does not change.

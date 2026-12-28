@@ -757,12 +757,12 @@ measurements. To read them with OpenTelemetry, add the meter by its name: `metri
 | `netapiflow.traces.sampled_out` | Traces that tail sampling chose not to persist |
 | `netapiflow.events.dropped` | Events a listener missed because its queue of `Limits.EventQueueCapacity` was full |
 | `netapiflow.persistence.dropped` | Traces dropped because the queue of `Limits.PersistenceQueueCapacity` waiting to be persisted was full |
-| `netapiflow.persistence.failures` | Traces that failed to persist, and, in 0.8.0 only, the traces counted by `netapiflow.persistence.dropped` too |
+| `netapiflow.persistence.failures` | Traces that failed to persist |
 | `netapiflow.sse.clients.refused` | Dashboard stream clients refused with 503 because `Limits.MaxSseClients` were already connected |
 | `netapiflow.sse.events.dropped` | Events removed from the queue of a dashboard stream client that fell behind |
 
-In 0.9.0, `netapiflow.persistence.failures` counts only the traces that failed to persist. If you alert on the
-full queue, alert on `netapiflow.persistence.dropped`.
+Since 0.9.0, `netapiflow.persistence.failures` no longer counts the traces dropped by a full queue. If you alert on
+the full queue, alert on `netapiflow.persistence.dropped`.
 
 ### Paths under `UsePathBase`
 
@@ -1395,7 +1395,7 @@ and an enabled `Nested` request about 18 to 20 KB, against about 7 KB for a requ
 
 With more requests in flight, the enabled `Nested` request took about 33 μs per request with 16 on .NET 8 and about 58 μs
 on .NET 10. **With 16 and 64 requests in flight, the persistence queue dropped traces in some rounds**, from a few hundred to
-a few thousand in one run (the `persistence.failures` counter), and up to about 22 000 in 0.7.0 and about 18 000 in 0.6.0, in one round, for requests that no route matches. A
+a few thousand in one run (counted by `persistence.failures` in the version measured, and today by `persistence.dropped`), and up to about 22 000 in 0.7.0 and about 18 000 in 0.6.0, in one round, for requests that no route matches. A
 dropped trace is not written, so those rows leave out the cost of writing it. 0.6.0 drops traces the same way when the queue
 of 1000 traces is full.
 

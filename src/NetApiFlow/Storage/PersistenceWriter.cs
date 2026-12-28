@@ -74,7 +74,6 @@ internal sealed partial class PersistenceWriter : BackgroundService
         {
             Interlocked.Increment(ref _droppedCount);
             _metrics.PersistenceDropped.Add(1);
-            _metrics.PersistenceFailures.Add(1);
         }
     }
 

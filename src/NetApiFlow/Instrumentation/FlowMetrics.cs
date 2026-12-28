@@ -15,7 +15,7 @@ internal sealed class FlowMetrics
     {
         DroppedTraces = meter.CreateCounter<long>("netapiflow.traces.dropped", description: "Traces not tracked because the active-trace limit was reached.");
         DroppedSpans = meter.CreateCounter<long>("netapiflow.spans.dropped", description: "Spans discarded because the per-trace span limit was reached.");
-        PersistenceFailures = meter.CreateCounter<long>("netapiflow.persistence.failures", description: "Traces that failed to persist, or were dropped because the persistence queue was full.");
+        PersistenceFailures = meter.CreateCounter<long>("netapiflow.persistence.failures", description: "Traces that failed to persist.");
         SampledOutTraces = meter.CreateCounter<long>("netapiflow.traces.sampled_out", description: "Traces discarded by tail-based sampling before reaching the persistence queue.");
         DroppedLogs = meter.CreateCounter<long>("netapiflow.logs.dropped", description: "Log entries discarded because the per-span log limit was reached.");
         DroppedTags = meter.CreateCounter<long>("netapiflow.tags.dropped", description: "Tags discarded because the per-span tag limit was reached.");
