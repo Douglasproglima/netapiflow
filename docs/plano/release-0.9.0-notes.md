@@ -11,7 +11,8 @@ a frase é conferida contra o texto do `CHANGELOG.md`. Se a tarefa não entrar, 
 |---|---|
 | O texto do SQL na tela, na abertura e nas duas listas | 84.1 |
 | Os botões de limpar as traces e de marcar um deploy | 84.0 |
-| A origem do erro com o EF Core no SQL Server, na abertura e na lista de novidades. Já vale, menos quando o banco só manda o erro na leitura, como numa tabela com a chave `IDENTITY`. Sem o conserto, a frase ganha essa ressalva | 82.8, que espera o dono |
+| A origem do erro com o EF Core no SQL Server, na abertura e na lista de novidades. Já vale, menos quando o banco só manda o erro na leitura, como numa tabela com a chave `IDENTITY` | 82.8 |
+| A mensagem do banco que passa a ser gravada | 82.8 |
 | As variáveis OTLP só de traces | 82.3 |
 
 ---
@@ -26,7 +27,8 @@ NetApiFlow 0.9.0 is about finding the failure. [pending] The dashboard now point
 - **`netapiflow.persistence.failures` no longer counts a full queue.** It counts only traces that could not be saved. If you alert on the full queue, move the alert to `netapiflow.persistence.dropped`.
 - **`IncludePatterns` and `ExcludePatterns` are gone.** Use `IncludedPaths` and `ExcludedPaths`, which return the same lists. Your code will not compile until you change them. Your configuration keys do not change.
 - [pending] **Your SQL is now on the screen, if you use `CaptureSqlText`.** Anyone who can open the dashboard can read the commands. Parameter values are never captured, but a value written inside the command itself is part of the text. Check who has access.
-- [pending] **The trace-only OTLP variables now work.** `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` and its siblings used to be ignored by `AddNetApiFlowOtlpExport`. If you have them set, they now win over the general ones, so your traces may start going to another address. The endpoint is used exactly as you wrote it, with no `/v1/traces` added, so a base address there sends your traces to the wrong place, and nothing tells you. What you set in code still wins over both.
+- [pending] **A value can appear in a database error, with `CaptureSqlText` off too.** With EF Core, an error that SQL Server sends while the result is read used to be recorded only as the general message of EF Core. Now the message of the database is recorded, and for a duplicate key it has the repeated value: `The duplicate key value is (...)`. E-mail addresses and the other known formats are removed. A name is not.
+- [pending] **The trace-only OTLP variables now work.** `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` and its siblings used to be ignored by `AddNetApiFlowOtlpExport`. If you have them set, they now win over the general ones, so your traces may start going to another address. The endpoint is used exactly as you wrote it. With `http/protobuf`, no `/v1/traces` is added, so a base address there sends your traces to the wrong place, and nothing tells you. What you set in code still wins over both.
 - **Error counts per component can go up.** Some failures left every step green, and now they mark the step that failed. If you read `isErrorOrigin` from the REST API, a wrapped exception now has one origin, not two.
 - **`netapiflow.error.origin` is missing from some requests in your observability backend.** It is `True` only on the step that threw the exception. When an `HttpClient` call gets no response, or a command you send straight through Npgsql fails, no exported span has it. A search or an alert on that tag no longer finds those requests. The dashboard still shows their origin.
 - **Error counts per component can go down, with EF Core on SQL Server.** A request the client abandons is now `Cancelled` in every step, no longer an error in your services.
