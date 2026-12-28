@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CHECK_IDS, checkClientAbortedCommand, checkClientAbortedSave, checkMinimalApiClientAbortedCommand, checkSeveralCommands, checkStoredCommands, KINDS } from './package-database-scenarios.mjs';
+import { CHECK_IDS, checkClientAbortedCommand, checkClientAbortedSave, checkDuplicateKey, checkMinimalApiClientAbortedCommand, checkSeveralCommands, checkStoredCommands, KINDS } from './package-database-scenarios.mjs';
 
 const CONTROLLER_SPAN_ID = 'c0';
 const BEFORE = { label: 'before', id: '00-trace-span-01', isStopped: false };
@@ -90,13 +90,31 @@ test('CHECK_IDS_NameEveryScenarioOfEveryKind_AndOnlyThoseOfTheRegressionGuards',
   assert.ok(CHECK_IDS.includes('database:sqlserver:several-commands'));
   assert.ok(CHECK_IDS.includes('database:postgres:restart'));
   assert.equal(new Set(CHECK_IDS).size, CHECK_IDS.length);
-  assert.equal(CHECK_IDS.length, Object.keys(KINDS).length * 4 + 3);
+  assert.equal(CHECK_IDS.length, Object.keys(KINDS).length * 5 + 3);
+  assert.ok(CHECK_IDS.includes('database:postgres:duplicate-key'));
   assert.ok(CHECK_IDS.includes('database:sqlserver:client-aborts-a-command'));
   assert.ok(!CHECK_IDS.includes('database:postgres:client-aborts-a-command'));
   assert.ok(CHECK_IDS.includes('database:sqlserver:client-aborts-a-save'));
   assert.ok(!CHECK_IDS.includes('database:postgres:client-aborts-a-save'));
   assert.ok(CHECK_IDS.includes('database:sqlserver:minimal-api-client-aborts-a-command'));
   assert.ok(!CHECK_IDS.includes('database:postgres:minimal-api-client-aborts-a-command'));
+});
+
+function duplicateKeyDetail(originsOfSteps) {
+  return {
+    spans: [
+      { component: 'Controller', type: 'Controller', status: 'Error', isErrorOrigin: originsOfSteps.includes('Controller') },
+      { component: 'EntityFrameworkCore', type: 'Database', status: 'Error', isErrorOrigin: originsOfSteps.includes('EntityFrameworkCore') },
+    ],
+  };
+}
+
+test('checkDuplicateKey_WhenTheCommandIsTheOnlyOrigin_Accepts', () => {
+  assert.doesNotThrow(() => checkDuplicateKey(duplicateKeyDetail(['EntityFrameworkCore']), { status: 'Error' }));
+});
+
+test('checkDuplicateKey_WhenTheControllerIsAnOriginToo_Fails', () => {
+  assert.throws(() => checkDuplicateKey(duplicateKeyDetail(['EntityFrameworkCore', 'Controller']), { status: 'Error' }), /the one error origin/);
 });
 
 function abortedDetail(commandStatus, controllerStatus = 'Cancelled') {

@@ -61,6 +61,7 @@ import { buildLocalSpanDetail } from './details/local-span-detail';
 import { ownTimeOfEachStep } from './own-time';
 import { ImportedTraceService } from '../../core/imported-trace.service';
 import { catchAsResult } from '../../shared/observable-result';
+import { originBehindTheFailure } from './error-origin';
 import { FailedSpanLookup, spanFailureOf } from './span-failure';
 
 export const REPLAY_SPEEDS: readonly number[] = [0.25, 0.5, 1, 2, 4];
@@ -508,7 +509,7 @@ export class FlowPageComponent {
   readonly errorOrigin = computed(() => {
     const trace = this.trace();
     return trace?.status === 'Error' || trace?.status === 'Timeout'
-      ? (trace.spans.find((span) => span.isErrorOrigin) ?? null)
+      ? originBehindTheFailure(trace.spans)
       : null;
   });
 

@@ -30,6 +30,7 @@ export const SCENARIOS = [
   { id: 'filters', title: 'the list of traces filters by status and by a route written without the constraint the trace was saved with' },
   { id: 'restart', title: 'the traces recorded before a restart of the host are listed again, with their steps' },
   { id: 'schema-script', title: 'the script that GetSchemaScript returns is enough for AutoCreateSchema = false', onlyFor: 'new' },
+  { id: 'duplicate-key', title: 'a save that breaks a unique key has one error origin, the command', onlyFor: 'new' },
   { id: 'client-aborts-a-command', title: 'a command the client aborts ends as Cancelled, in its step and in its trace', onlyFor: 'new', onlyKind: 'sqlserver' },
   { id: 'client-aborts-a-save', title: 'a SaveChangesAsync the client aborts leaves every step and the trace Cancelled', onlyFor: 'new', onlyKind: 'sqlserver' },
   { id: 'minimal-api-client-aborts-a-command', title: 'the Endpoint step of a Minimal API request is kept when the client aborts its command', onlyFor: 'new', onlyKind: 'sqlserver' },
@@ -189,6 +190,24 @@ export function checkClientAbortedSave(detail, trace) {
   expect(trace.status === 'Cancelled', `the trace is ${trace.status}, expected Cancelled`);
 }
 
+export function checkDuplicateKey(detail, trace) {
+  const steps = () => detail.spans.map((span) => `${span.component}/${span.status}${span.isErrorOrigin ? '/origin' : ''}`).join(', ');
+  const origins = detail.spans.filter((span) => span.isErrorOrigin);
+  expect(origins.length === 1 && origins[0].component === 'EntityFrameworkCore', `the one error origin should be the EntityFrameworkCore step: ${steps()}`);
+  const controller = detail.spans.find((span) => span.type === 'Controller');
+  expect(controller?.status === 'Error', `the Controller step is ${controller?.status}, expected Error: ${steps()}`);
+  expect(trace.status === 'Error', `the trace is ${trace.status}, expected Error`);
+}
+
+async function checkDuplicateKeyHasOneOrigin(app, kind) {
+  const { traceId } = await callAndGetTraceId(app, `/db/${kind}/duplicate-key`, 500);
+  const detail = await untilTraceStored(app, traceId, 2);
+  await untilListed(app, [traceId]);
+  const [stored] = (await listTraces(app, '&status=Error')).filter((item) => item.traceId === traceId);
+  expect(Boolean(stored), `the trace ${traceId} is not listed with status Error`);
+  checkDuplicateKey(detail, stored);
+}
+
 async function untilAbortedTraceStored(app, route) {
   const deadline = Date.now() + STORED_TIMEOUT_MS;
   while (Date.now() < deadline) {
@@ -320,13 +339,14 @@ async function runSchemaScript(context) {
   }
 }
 
-const ABORT_SCENARIOS = [
+const OWN_HOST_SCENARIOS = [
+  { id: 'duplicate-key', prefix: 'd', check: checkDuplicateKeyHasOneOrigin },
   { id: 'client-aborts-a-command', prefix: 'a', check: checkClientAbortsACommand },
   { id: 'client-aborts-a-save', prefix: 'v', check: checkClientAbortsASave },
   { id: 'minimal-api-client-aborts-a-command', prefix: 'm', check: checkMinimalApiClientAbortsACommand },
 ];
 
-async function runAbortScenario(context, { prefix, check }) {
+async function runOnItsOwnHost(context, { prefix, check }) {
   const { kind, dll, connection } = context;
   const host = await startHost(dll, variablesFor(kind, connection, `${prefix}${randomBytes(4).toString('hex')}_`));
   try {
@@ -350,13 +370,13 @@ export async function runBuild(label, dll, connections) {
       }
     }
 
-    for (const abort of ABORT_SCENARIOS) {
-      if (applies(SCENARIOS.find((scenario) => scenario.id === abort.id), kind, label)) {
+    for (const alone of OWN_HOST_SCENARIOS) {
+      if (applies(SCENARIOS.find((scenario) => scenario.id === alone.id), kind, label)) {
         try {
-          await runAbortScenario(context, abort);
-          outcomes.set(abort.id, undefined);
+          await runOnItsOwnHost(context, alone);
+          outcomes.set(alone.id, undefined);
         } catch (error) {
-          outcomes.set(abort.id, error.message);
+          outcomes.set(alone.id, error.message);
         }
       }
     }

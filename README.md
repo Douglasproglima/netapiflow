@@ -402,7 +402,7 @@ black-and-white printout.
 | ▶ Running | Currently executing |
 | ✓ Completed | Finished without error, under the slow threshold |
 | ⚠ Slow | Finished without error, at or above the configured slow threshold |
-| ✕ Error | Finished with an exception, or a descendant step failed |
+| ✕ Error | Finished with an exception or answered a 5xx, or a descendant step failed |
 | ∅ Not executed | The blueprint expected this step, but the request finished without reaching it (e.g. an early return, a short-circuited branch) |
 | ⊘ Cancelled | The client aborted the request and the step stopped with an `OperationCanceledException`, or a step below it was cancelled. It is not counted as an error |
 

@@ -1,6 +1,6 @@
 # Fase 82: o lote dos acertos (D-430, segunda fase da `0.9.0`)
 
-**Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A 82.0 (#734, D-439), a 82.1 (#736, D-441) e a 82.2 (#738, D-443) estão entregues.
+**Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A 82.0 (#734, D-439), a 82.1 (#736, D-441), a 82.2 (#738, D-443) e a 82.4 (#744, D-444) estão entregues.
 
 São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fase 84, para a demo ser regravada uma vez só. A 82.7 entrou depois (D-438).
 
@@ -10,7 +10,7 @@ São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fas
 | 82.1 | 94 | O cliente que desiste não vira falha no passo de cima, com o EF Core | Mecânica. **Entregue** (#736, D-441), sem membro público |
 | 82.2 | 102 e 105 | O passo abre sem o banco, e o painel sobrevive a um erro | Mecânica. **Entregue** (#738, D-443). O ponto de parada foi atingido e virou o limite de 2 segundos (D-440) |
 | 82.3 | 97 | As variáveis `OTEL_EXPORTER_OTLP_TRACES_*` passam a valer | Mecânica, com um ponto de parada |
-| 82.4 | 101 | O `GET` em `/flow/mcp` responde 405 | Mecânica, com um ponto de parada |
+| 82.4 | 101 | O `GET` em `/flow/mcp` responde 405 | Mecânica. **Entregue** (#744, D-444). O ponto de parada não foi atingido |
 | 82.5 | 103 e 99 | Dois textos do README | Mecânica, só texto |
 | 82.6 | 104 | O script que confere a demo aceita a do site | Mecânica |
 | 82.7 | 112, 113, 114 e 115 | A origem do erro é o passo onde a exceção nasceu | Mecânica, com dois pontos de parada. Entrou depois, por decisão do dono (D-438, D-442) |
@@ -175,6 +175,8 @@ com a API pública do exportador, parar e relatar.
 **Os textos:** sai o aviso "The per-signal variables do not work" dos dois READMEs, e entra a ordem. No guia do Datadog, mudam a seção das
 variáveis e o primeiro item de "If nothing shows up", dizendo a partir de que versão vale. No `CHANGELOG.md`, em `### Changed`: quem tem as
 duas definidas passa a mandar para o endereço do sinal.
+O `CHANGELOG.md` e os dois READMEs dizem também que o endereço do sinal vai como está escrito, sem o `/v1/traces`. Quem já tem a variável com o endereço base passa a
+mandar para o lugar errado, e nada avisa.
 
 **Na mesma PR, uma sobra da 81.0 no guia do Datadog.** A lista "What it sends to Datadog" ainda diz "under the two attributes above". Desde a #726 é um atributo só, o
 `db.query.text`.
