@@ -7,8 +7,8 @@ O texto público é a parte em inglês, abaixo. Ela entra na página do GitHub n
 **Como ler as marcas.** Uma frase com `[pending]` fala de código que ainda não está no `develop`, e foi escrita a partir do plano. A marca sai quando a tarefa entra e
 a frase é conferida contra o texto do `CHANGELOG.md`. Se a tarefa não entrar, a frase sai inteira. Nenhuma marca chega à página.
 
-**Uma decisão do dono em aberto:** o que fazer com o valor repetido que a mensagem do banco traz. Sem resposta dele, a versão sai como está, e vale o aviso da lista "check these first". A auditoria mediu que
-a mensagem também vai para o backend de observabilidade, no envio em lote.
+**Decidido pelo dono em 28/12/2026:** a mensagem do banco fica inteira, com o valor repetido, e a página avisa na lista "check these first". A auditoria mediu que a mensagem também vai para o backend de
+observabilidade, no envio em lote, e o aviso diz isso.
 
 | Frase | Espera |
 |---|---|
