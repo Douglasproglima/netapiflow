@@ -3207,7 +3207,7 @@
   {
     "id": "82-2-step-without-storage",
     "defect": "A step of a trace in memory answered 503 when the trace storage could not give its median",
-    "fixedIn": "#737",
+    "fixedIn": "#738",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.IntegrationTests",
@@ -3218,7 +3218,7 @@
   {
     "id": "82-2-panel-survives-a-failed-step",
     "defect": "After one failed step lookup the panel stopped asking for any step until the page was reloaded",
-    "fixedIn": "#737",
+    "fixedIn": "#738",
     "guard": {
       "kind": "vitest",
       "file": "src/app/features/flow/flow-page.component.spec.ts",
