@@ -669,6 +669,10 @@ pins an older driver, the flag is accepted but records nothing, and NetApiFlow l
 `Information` level naming the version requirement, rather than leaving you with an enabled
 feature and an empty flow.
 
+With `Microsoft.Data.SqlClient` used directly, an error that the database only sends while
+`ExecuteReader` reads the rows does not mark the command. The command step stays `Success`, and the
+error origin is on the step that called it. With EF Core, the command is marked.
+
 Mounting the dashboard at a path other than the default, and protecting it:
 
 ```csharp

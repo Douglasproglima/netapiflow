@@ -139,7 +139,10 @@ it was drawn from. When the two disagree, this file is right.
 - **`NetApiFlow.EntityFrameworkCore`**: `FlowDbCommandInterceptor`, a `DbCommandInterceptor` that
   opens a `Database` step with component `EntityFrameworkCore` for each command. EF Core has no
   global interceptor registration, so it is attached to each `DbContext` by the application. The
-  package requires EF Core 8.0.10 or later, on `net8.0` and `net10.0`.
+  package requires EF Core 8.0.10 or later, on `net8.0` and `net10.0`. Some database errors only
+  arrive while the result is read, after the step is closed. The package observes two events of the
+  `"Microsoft.EntityFrameworkCore"` `DiagnosticListener`, `SaveChangesFailed` and
+  `QueryIterationFailed`, and marks that closed step as the one that failed.
 - **`NetApiFlow.MediatR`**: `FlowTrackingBehavior<TRequest, TResponse>`, an `IPipelineBehavior`
   that opens a `UseCase` step named after the request type, with operation `Handle`.
 - **Native SQL sources** (`ExternalSources`): `Npgsql` is read from its own `ActivitySource` by

@@ -3313,5 +3313,49 @@
       "test": "startStaticServer_UnderABasePath_AnswersOnlyBelowIt"
     },
     "job": "build-test"
+  },
+  {
+    "id": "82-8-save-fails-while-reading",
+    "defect": "a save whose error arrives while the result is read left the command as Success and the origin on the service",
+    "fixedIn": "PRNUM",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.SqlClient.IntegrationTests",
+      "test": "NetApiFlow.SqlClient.IntegrationTests.ErrorWhileReadingTests.E1_ASaveThatFailsWhileReading_HasItsOriginInTheCommand"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-8-query-fails-while-reading",
+    "defect": "a query that fails while it is read left the command as Success and the origin on the service",
+    "fixedIn": "PRNUM",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.SqlClient.IntegrationTests",
+      "test": "NetApiFlow.SqlClient.IntegrationTests.ErrorWhileReadingTests.E3_AQueryThatFailsWhileReading_HasItsOriginInTheCommand"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-8-database-error-after-the-client-left",
+    "defect": "a database error that arrived while reading, after the client left, was not recorded on the command",
+    "fixedIn": "PRNUM",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.SqlClient.IntegrationTests",
+      "test": "NetApiFlow.SqlClient.IntegrationTests.ErrorWhileReadingTests.O4_AnErrorOfTheDatabaseAfterTheClientLeft_IsStillAnError"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-8-postgres-thousandth-row",
+    "defect": "a PostgreSQL query that fails on a late row left the command as Success",
+    "fixedIn": "PRNUM",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Npgsql.IntegrationTests",
+      "test": "NetApiFlow.Npgsql.IntegrationTests.ErrorOriginOfADatabaseCommandTests.E5_AQueryThatFailsOnTheThousandthRow_HasItsOriginOnlyInTheCommand"
+    },
+    "job": "build-test"
   }
 ]
