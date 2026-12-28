@@ -35,6 +35,22 @@ public sealed class NpgsqlInteropIntegrationTests(NpgsqlContainerFixture fixture
     }
 
     [Fact]
+    public async Task EfCoreQuery_WithCaptureSqlTextAndTheNpgsqlSource_RecordsOneSpanWithOnlyTheSqlTag()
+    {
+        var options = new NetApiFlowOptions { ExternalSources = ExternalActivitySource.Npgsql, CaptureSqlText = true };
+        var (recorder, listener, traceId, root) = Arrange(options);
+        using var _ = listener;
+        using var __ = root;
+
+        await QueryUserWithEntityFrameworkCoreAsync(options, 0);
+
+        var span = DatabaseSpansOf(recorder, traceId).ShouldHaveSingleItem();
+        span.Component.ShouldBe("EntityFrameworkCore");
+        span.Tags.Keys.ShouldBe(["sql"]);
+        span.Tags["sql"].ShouldContain("FROM \"Users\"");
+    }
+
+    [Fact]
     public async Task RawNpgsqlCommand_WithoutEntityFrameworkCore_RecordsExactlyOneDatabaseSpan()
     {
         var (recorder, listener, traceId, root) = Arrange(new NetApiFlowOptions { ExternalSources = ExternalActivitySource.Npgsql });
