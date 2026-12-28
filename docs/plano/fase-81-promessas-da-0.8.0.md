@@ -1,6 +1,6 @@
 # Fase 81: as promessas da `0.8.0` (D-430, primeira fase da `0.9.0`)
 
-**Estado (28/12/2026):** aberta. A auditoria leu o plano e liberou a 81.0 (D-431).
+**Estado (28/12/2026):** aberta. A auditoria leu o plano e liberou a 81.0 (D-431). A 81.0 está entregue (#726, D-435).
 
 A `0.8.0` anunciou três mudanças para a `0.9.0`, no `CHANGELOG.md` e na página de Release. Esta fase as cumpre. Vem primeiro para a
 versão poder sair mesmo se o resto for cortado (`versao-0.9.0.md`).
