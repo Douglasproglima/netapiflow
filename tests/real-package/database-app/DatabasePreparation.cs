@@ -53,10 +53,10 @@ public static partial class DatabasePreparation
     }
 
     private const string PostgresTables =
-        "CREATE TABLE IF NOT EXISTS users (id int PRIMARY KEY); CREATE TABLE IF NOT EXISTS orders (id int PRIMARY KEY);";
+        "CREATE TABLE IF NOT EXISTS users (id int PRIMARY KEY); CREATE TABLE IF NOT EXISTS orders (id int PRIMARY KEY); CREATE TABLE IF NOT EXISTS duplicate_keys (\"Id\" int PRIMARY KEY); INSERT INTO duplicate_keys VALUES (1) ON CONFLICT DO NOTHING;";
 
     private const string SqlServerTables =
-        "IF OBJECT_ID('dbo.users', 'U') IS NULL CREATE TABLE dbo.users (id int PRIMARY KEY); IF OBJECT_ID('dbo.orders', 'U') IS NULL CREATE TABLE dbo.orders (id int PRIMARY KEY); IF OBJECT_ID('dbo.slow_orders', 'U') IS NULL CREATE TABLE dbo.slow_orders (Id int IDENTITY(1,1) PRIMARY KEY, Total int NOT NULL);";
+        "IF OBJECT_ID('dbo.users', 'U') IS NULL CREATE TABLE dbo.users (id int PRIMARY KEY); IF OBJECT_ID('dbo.orders', 'U') IS NULL CREATE TABLE dbo.orders (id int PRIMARY KEY); IF OBJECT_ID('dbo.slow_orders', 'U') IS NULL CREATE TABLE dbo.slow_orders (Id int IDENTITY(1,1) PRIMARY KEY, Total int NOT NULL); IF OBJECT_ID('dbo.duplicate_keys', 'U') IS NULL BEGIN CREATE TABLE dbo.duplicate_keys (Id int PRIMARY KEY); INSERT INTO dbo.duplicate_keys VALUES (1); END";
 
     private const string SqlServerSlowTrigger =
         "CREATE OR ALTER TRIGGER dbo.slow_orders_wait ON dbo.slow_orders AFTER INSERT AS WAITFOR DELAY '00:00:30';";
