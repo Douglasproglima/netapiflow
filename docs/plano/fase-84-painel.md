@@ -45,8 +45,8 @@ tela as usa. Os dois botões ficam no **Histórico**, que é onde as traces e os
 essa requisição some do painel e não é gravada. Medir também a trace que terminou e ainda está na fila de gravação: ela pode aparecer logo
 depois da limpeza. O que a medição mostrar entra no texto da confirmação.
 
-**A conferir, por causa da 82.2:** uma trace aberta no Fluxo quando alguém limpa. O clique num passo dela dá 404, e a tela passou a dizer que o passo não pôde ser
-aberto e que é só clicar de novo. Depois da limpeza, clicar de novo não adianta. A Executora confere o que a tela diz nesse caso e relata.
+**Uma trace aberta no Fluxo quando alguém limpa:** o clique num passo dela dá 404. A tela mostra a frase que a 82.2 tem para esse caso, a de que o passo não existe
+mais. A Executora confere no navegador, com um banco real.
 
 **Fora:** apagar só o que está filtrado, e avisar as outras abas abertas. Elas mostram a lista antiga até recarregar.
 
@@ -197,9 +197,9 @@ Sem consertar isso, a demo não mostra a mensagem do passo que falhou nem o SQL.
 
 1. **O conserto:** o interceptador responde essa rota a partir da trace gravada, com o `buildLocalSpanDetail`, que o painel já usa no arquivo importado.
    Gravar um arquivo por passo daria centenas de fixtures. A mediana aparece como "—", como no arquivo importado.
-2. **A reserva de `api/traces` deixa de valer para a rota de um passo.** Um passo que não existe responde 404, e o painel mostra a mensagem da 82.2.
+2. **A reserva de `api/traces` deixa de valer para a rota de um passo.** Um passo que não existe responde 404, e o painel mostra a frase que a 82.2 tem para o 404.
 3. **O `verify-built-demo.mjs` clica em um passo de cada rota** e exige o nome do passo nos detalhes e nenhum erro no console. Ele abre todas as traces
-   hoje e não clica em nada, e por isso o defeito passou. A mensagem de que o passo não pôde ser aberto conta como falha.
+   hoje e não clica em nada, e por isso o defeito passou. As duas mensagens da 82.2, a do passo que não pôde ser aberto e a do passo que não existe mais, contam como falha.
 4. **Visto falhando antes,** com a demo de hoje. Ganha a linha no `guards.json`.
 
 ### O SQL na demo

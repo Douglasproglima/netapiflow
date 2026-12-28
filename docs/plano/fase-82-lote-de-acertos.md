@@ -1,13 +1,13 @@
 # Fase 82: o lote dos acertos (D-430, segunda fase da `0.9.0`)
 
-**Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A 82.0 está entregue (#734, D-439).
+**Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A 82.0 (#734, D-439) e a 82.1 (#736, D-441) estão entregues.
 
 São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fase 84, para a demo ser regravada uma vez só. A 82.7 entrou depois (D-438).
 
 | Tarefa | Item | O que faz | Classe (D-142) |
 |---|---|---|---|
 | 82.0 | 96 | O teste do stream para de falhar à toa | Mecânica. **Entregue** (#734, D-439), com a causa confirmada |
-| 82.1 | 94 | O cliente que desiste não vira falha no passo de cima, com o EF Core | Mecânica, com um ponto de parada |
+| 82.1 | 94 | O cliente que desiste não vira falha no passo de cima, com o EF Core | Mecânica. **Entregue** (#736, D-441), sem membro público |
 | 82.2 | 102 e 105 | O passo abre sem o banco, e o painel sobrevive a um erro | Mecânica, com um ponto de parada |
 | 82.3 | 97 | As variáveis `OTEL_EXPORTER_OTLP_TRACES_*` passam a valer | Mecânica, com um ponto de parada |
 | 82.4 | 101 | O `GET` em `/flow/mcp` responde 405 | Mecânica, com um ponto de parada |
@@ -118,6 +118,8 @@ fazem nada.
 1. **O conserto:** o erro é tratado dentro do `switchMap`, com o `catchAsResult` que o resto do painel usa. O clique seguinte volta a pedir.
 2. **O painel avisa.** No lugar dos detalhes, uma mensagem nos dois idiomas (D-406) diz que o passo não pôde ser aberto. Com o 503 do
    schema, o alerta de hoje continua. O detalhe do passo anterior não fica na tela sob o passo novo.
+   - **O 404 tem frase própria** (D-441). Ela diz que o passo não existe mais e não manda clicar de novo, porque nenhum clique resolve. Acontece, pela leitura do
+     código, depois de alguém limpar as traces. Também acontece com uma trace que a amostragem não guardou e que já saiu da memória. Tem teste próprio.
 3. **O teste, igual ao que a auditoria fez no navegador:** um clique num passo dá erro, o storage volta, e o clique seguinte abre o passo sem
    recarregar a página.
 4. **O resto do painel, já lido.** Os outros `switchMap` do `ClientApp` que chamam a API tratam o erro. Falta o tratamento em
@@ -312,7 +314,8 @@ em que está hoje. A outra saída era mostrar a origem mais funda, e ela ficou d
 3. **Uma PR, três commits:** a regra com o objeto da exceção, os casos sem ele, e o painel.
 4. **As guardas.** Uma linha para cada item no `guards.json`: a do 112 é o `SaveChangesAsync` com chave duplicada, em banco real; a do 113 é a mesma exceção em
    duas requisições; a do 114 é o teste do painel com a falha tratada. Todas vistas falhando antes.
-5. **O `real-package`.** Um cenário permanente: a chave duplicada, nos dois bancos, com uma origem só.
+5. **O `real-package`.** Um cenário permanente: a chave duplicada, nos dois bancos, com uma origem só. O `database-app` só tem o provider do EF Core para o SQL
+   Server, que entrou com a 82.1. Falta o `Npgsql.EntityFrameworkCore.PostgreSQL`, e a versão é a que os outros projetos usam (`9.0.4`).
 6. **O `CHANGELOG.md`,** em `### Fixed`. A linha diz o que muda para quem lê o `isErrorOrigin` pela API REST: uma exceção embrulhada passa a ter uma origem
    só, a do passo onde nasceu. Diz também que a contagem de erro de um componente pode subir, por causa dos casos 6 e 7.
 
