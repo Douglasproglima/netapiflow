@@ -379,6 +379,7 @@ faixa, que abre o passo que ela cita.
 | L9 | `Run("Repo")` falha e é tratada, e a mesma exceção sai de um `Run("Fallback")` ao lado, também tratada. A rota responde 200 | Origem: `Repo`. `Fallback` fica `Success` | Nenhuma: a trace é `Success`, e a faixa só existe em `Error` e `Timeout` (pela leitura) | Duas: `Repo` e `Fallback`, com `Error` | Nenhuma, como hoje. Só o gravado muda | 7 |
 | L10 | L5 com o `await Task.WhenAll(...)` puro, com `A` acabando antes de `B`, e depois ao contrário | Origens: `A` e `B`. O `Service` traz a falha de quem terminou primeiro | `A`, nas duas (pela leitura) | Igual: já está certo | O que terminou primeiro: `A` e, ao contrário, `B`. É a falha que derrubou a requisição | 1 e o item 114 |
 | L11 | A rota trata a falha do `Run("Service")` com o `Run("Repo")` dentro e devolve `Results.Problem()`, um 500 sem exceção | Origens: `Repo` e **o passo da rota**, sem tipo nem mensagem | A rota (pela leitura) | Igual | `Repo` | O item 114 |
+| L11b | O mesmo num controller, com `return Problem()` | Origem: `Repo`. O passo do controller fica `Error` por herança | `Repo` (pela leitura) | Igual | `Repo` | Controle |
 | L12 | L9, com a rota devolvendo `Results.Problem()` | Origens: `Repo` e a rota. `Fallback` fica `Success` | A rota (pela leitura) | `Repo`, `Fallback` e a rota | `Fallback`: tem a mesma exceção do `Repo` e terminou por último | 7 e o item 114 |
 
 **Os controles. Nenhum pode mudar:**
@@ -391,16 +392,16 @@ faixa, que abre o passo que ela cita.
 | C4 | Uma rota que só devolve `Results.Problem()`, sem falha nenhuma embaixo | Uma: o passo da rota. Faixa: a rota |
 | C5 | Uma trace de L4 gravada pela `0.8.0` e aberta no painel novo, pelo banco e por um arquivo importado | As duas origens, com a faixa em `Service`, como hoje |
 
-**O que a `0.8.0` faz e ninguém mediu.** A Executora mede as linhas N1 a N4 antes do código. O resultado dela entra aqui:
+**O que faltava medir.** A auditoria mediu N1, N3 e N6 na `0.8.0` publicada, em 28/12/2026. A Executora mede N2 e N4 antes do código:
 
-| # | Como provocar | O esperado | Caso |
-|---|---|---|---|
-| N1 | Um inicializador estático que lança, duas requisições. A segunda recebe a mesma `TypeInitializationException` | O passo da requisição como origem, com `Error`, nas duas | 6 |
-| N2 | Um comando do Npgsql direto que falha, com e sem embrulho | Uma: o comando | 9 |
-| N3 | O `HttpClient` de L6, com embrulho | Uma: o `HttpClient` | 8 |
-| N4 | O EF Core com o token cancelado pelo app, e o cliente conectado | Uma: o comando | 10 |
-| N5 | O cliente aborta, e o código embrulha a exceção do driver numa própria | O comando `Cancelled`, e a origem no serviço. A auditoria já viu o `Error` com o `audit.5`. Falta ler a origem | 5 |
-| N6 | L8 com 20 requisições ao mesmo tempo | Cada trace com o próprio `Settings` em `Error`, e nenhuma com a origem de outra | 6 |
+| # | Como provocar | A `0.8.0` grava | O esperado | Caso |
+|---|---|---|---|---|
+| N1 | Um inicializador estático que lança, duas requisições. A segunda recebe a mesma `TypeInitializationException` | 1ª: certa. 2ª: como a L8, trace `Error`, os passos `Success` e nenhuma origem | O passo da requisição como origem, com `Error`, nas duas | 6 |
+| N2 | Um comando do Npgsql direto que falha, com e sem embrulho | Falta medir | Uma: o comando | 9 |
+| N3 | O `HttpClient` de L6, com embrulho | Duas: `Gateway` e `HttpClient` | Uma: o `HttpClient` | 8 |
+| N4 | O EF Core com o token cancelado pelo app, e o cliente conectado | Falta medir | Uma: o comando | 10 |
+| N5 | O cliente aborta, e o código embrulha a exceção do driver numa própria | Falta medir a origem | O comando `Cancelled`, e a origem no serviço. A auditoria já viu o `Error` com o `audit.5`. Falta ler a origem | 5 |
+| N6 | L8 com 20 requisições ao mesmo tempo | 1 trace certa, e 19 com os passos `Success` e nenhuma origem | Cada trace com o próprio `Settings` em `Error`, e nenhuma com a origem de outra | 6 |
 
 **Fora da tela, na L4 e na L8:**
 
