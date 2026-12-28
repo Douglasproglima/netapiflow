@@ -670,7 +670,7 @@ código, conferido pela auditoria.
 | Os eventos ao vivo | O comando aparece como `SpanCompleted` e depois como `SpanFailed` |
 | A trace relida do SQL Server, depois de reiniciar o app | Igual, com a origem no comando |
 
-**Uma decisão do dono ainda aberta:** o que fazer com o valor repetido que a mensagem do banco traz. Sem resposta, vale o aviso.
+**Decidido pelo dono em 28/12/2026:** a mensagem do banco fica inteira, com o valor repetido, e a página do Release avisa (D-449).
 
 **O critério da fase inteira,** conferido no `git diff` de `ce58689` a `8d6a87d`:
 
