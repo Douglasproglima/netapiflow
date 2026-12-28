@@ -1,6 +1,6 @@
 # Fase 82: o lote dos acertos (D-430, segunda fase da `0.9.0`)
 
-**Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A 82.0 (#734, D-439), a 82.1 (#736, D-441), a 82.2 (#738, D-443) e a 82.4 (#744, D-444) estão entregues.
+**Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A 82.0 (#734, D-439), a 82.1 (#736, D-441), a 82.2 (#738, D-443), a 82.4 (#744, D-444) e a 82.7 (#748, D-445) estão entregues.
 
 São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fase 84, para a demo ser regravada uma vez só. A 82.7 entrou depois (D-438).
 
@@ -13,7 +13,7 @@ São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fas
 | 82.4 | 101 | O `GET` em `/flow/mcp` responde 405 | Mecânica. **Entregue** (#744, D-444). O ponto de parada não foi atingido |
 | 82.5 | 103 e 99 | Dois textos do README | Mecânica, só texto |
 | 82.6 | 104 | O script que confere a demo aceita a do site | Mecânica |
-| 82.7 | 112, 113, 114 e 115 | A origem do erro é o passo onde a exceção nasceu | Mecânica, com dois pontos de parada. Entrou depois, por decisão do dono (D-438, D-442) |
+| 82.7 | 112, 113, 114 e 115 | A origem do erro é o passo onde a exceção nasceu | Mecânica. **Entregue** (#748, D-445). Entrou depois, por decisão do dono (D-438, D-442). Falta o teste do caso 5, que vem na PR da 82.3 |
 
 Uma PR por tarefa. As causas abaixo vêm de leitura do código no `develop` em `0009bd8`, sem rodar nada. **Cada tarefa reproduz antes de
 consertar,** e, se a causa for outra, relata antes de seguir.
@@ -162,9 +162,12 @@ então as ignora em silêncio. Ele passa a lê-las.
 | 3 | As duas | A do sinal |
 | 4 | As duas e o `ConfigureOtlpExporter` | O `ConfigureOtlpExporter` |
 | 5 | A do sinal só para o endpoint, e a geral para os headers | Cada uma no seu campo |
-| 6 | A do sinal com valor inválido, e a geral certa | A geral, com o aviso |
+| 6 | A do sinal com valor que não se lê, e a geral certa | A geral, com o aviso, e o app sobe |
 | 7 | O app com exportador próprio, ao lado do nosso | O do app não muda |
 | 8 | A do sinal e um `services.Configure<OtlpExporterOptions>(...)` do app, sem o `ConfigureOtlpExporter` | O que o app escreveu |
+
+**O caso 6 é mais largo do que parecia.** Medido pela auditoria na versão do DEV, em 28/12/2026: uma chave repetida no `HEADERS` ou um `TIMEOUT` igual a 0 impedia o app de
+subir, e na `0.8.0` ele sobe. Os dois são valor que não se lê, e um nome de cabeçalho inválido também. Cada um tem teste, e o aviso não diz o valor.
 
 **O caso 8 existe hoje:** o README do exportador documenta essa forma, e o `OwnTracingTests` a usa. O código do app já vence a variável geral, e
 continua vencendo a do sinal. Ler a variável dentro do `AddOtlpExporter`, que é o lugar óbvio, passa por cima dele.
@@ -180,6 +183,9 @@ mandar para o lugar errado, e nada avisa.
 
 **Na mesma PR, uma sobra da 81.0 no guia do Datadog.** A lista "What it sends to Datadog" ainda diz "under the two attributes above". Desde a #726 é um atributo só, o
 `db.query.text`.
+
+**Na mesma PR, em commit próprio, o teste que faltou na 82.7 (D-445).** O cliente aborta, o passo de baixo fica `Cancelled`, o código embrulha a exceção dele, e a
+origem é o passo de cima.
 
 **Pronto quando:** os oito casos têm teste com o receptor falso do projeto de teste, e nenhum teste muda o ambiente do processo.
 
@@ -231,6 +237,10 @@ O `verify-built-demo.mjs` serve a pasta na raiz. A demo do site é construída c
 2. O servidor atende só abaixo do caminho base. Fora dele, 404, como no GitHub Pages.
 3. Se o `base href` do `index.html` for diferente do argumento, o script falha na hora e diz os dois valores.
 4. Um teste no `verify-built-demo.test.mjs` para o caminho base, e o uso no `scripts/README.md`.
+5. **O `scripts/README.md` está atrasado, e a mesma PR o acerta.** Ele diz que o script abre três telas, o Histórico, os Componentes e o Runner. O script abre seis: faltam o
+   Insights, a Arquitetura e o diálogo Sobre.
+6. **No Git Bash do Windows, o argumento que começa com `/` é reescrito** e vira `C:/Program Files/Git/...`. O uso no `scripts/README.md` diz para rodar com
+   `MSYS_NO_PATHCONV=1`. Quem esquecer cai no item 3, que mostra os dois valores.
 
 **Pronto quando:** o script passa na demo construída para a raiz e na construída para o site. A skill `/release` é da Planejadora, que troca o
 servidor improvisado por esse comando depois do merge.
@@ -446,7 +456,7 @@ faixa, que abre o passo que ela cita.
 - `dotnet build`, `dotnet test` e `dotnet format` limpos nos dois TFMs, e o gate do front na 82.2.
 - **Nenhuma linha nova ou removida no `PublicAPI`.** Se alguma tarefa pedir, para e relata.
 - Cada PR com a seção "Consumidores do contrato". O board da Miro não deve ser afetado, porque nenhum diagrama muda. A 82.4 confere.
-- Toda linha de log nova nasce com `EventId` e `EventName` fixos. A 82.2 e a 82.3 têm uma cada.
+- Toda linha de log nova nasce com `EventId` e `EventName` fixos. A 82.2, a 82.3 e a 82.7 têm uma cada.
 - Textos públicos sem número de decisão, fase ou item.
 - **O custo.** A 82.1 e a 82.7 mexem no caminho de um passo que falhou, e não no de sucesso. As outras não tocam o caminho da requisição. A auditoria
   decide pelo diff se pede medição (D-396).
