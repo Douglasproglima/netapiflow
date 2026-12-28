@@ -3196,7 +3196,7 @@
   {
     "id": "81-0-user-step-query-text",
     "defect": "A step of the user with both a sql tag and a db.query.text tag lost db.query.text on the FlowSpan, so the REST API, the SSE stream, the MCP and the storages did not show it",
-    "fixedIn": "#000",
+    "fixedIn": "#726",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Tests",
