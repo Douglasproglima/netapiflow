@@ -2,8 +2,10 @@ using Npgsql;
 using NetApiFlow;
 using NetApiFlow.Dashboard;
 using NetApiFlow.Dashboard.Endpoints;
+using NetApiFlow.EntityFrameworkCore;
 using NetApiFlow.Storage.PostgreSql;
 using NetApiFlow.Storage.SqlServer;
+using Microsoft.EntityFrameworkCore;
 
 var settings = DatabaseSettings.FromEnvironment();
 await DatabasePreparation.PrepareAsync(settings);
@@ -34,6 +36,10 @@ if (settings.Kind == "postgres")
 }
 else
 {
+    builder.Services.AddNetApiFlowEntityFrameworkCore();
+    builder.Services.AddDbContext<SlowOrdersDbContext>((services, options) => options
+        .UseSqlServer(settings.ConnectionString)
+        .AddInterceptors(services.GetRequiredService<FlowDbCommandInterceptor>()));
     builder.Services.AddNetApiFlowSqlServerStorage(
         settings.ConnectionString,
         options =>

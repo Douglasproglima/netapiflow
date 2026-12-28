@@ -85,6 +85,16 @@ public sealed class SqlCancelController(
         return Ok();
     }
 
+    [HttpGet("entity-framework-save-with-retry-under-a-step")]
+    public async Task<IActionResult> EntityFrameworkSaveWithRetryUnderAStep(CancellationToken requestAborted)
+    {
+        await using var context = SlowOrders(retryOnFailure: true);
+        context.Orders.Add(new SlowOrder { Total = 1 });
+        insideTheCommand.Reached();
+        await UnderAStepAsync(() => context.SaveChangesAsync(requestAborted));
+        return Ok();
+    }
+
     [HttpGet("entity-framework-timeout")]
     public async Task<IActionResult> EntityFrameworkTimeout()
     {
@@ -161,9 +171,15 @@ public sealed class SqlCancelController(
         await context.Users.FromSqlRaw("WAITFOR DELAY '00:00:20'; SELECT * FROM Users").AsNoTracking().ToListAsync(cancellationToken);
     }
 
-    private SlowOrdersDbContext SlowOrders() =>
+    private SlowOrdersDbContext SlowOrders(bool retryOnFailure = false) =>
         new(new DbContextOptionsBuilder<SlowOrdersDbContext>()
-            .UseSqlServer(connectionString.Value)
+            .UseSqlServer(connectionString.Value, sql =>
+            {
+                if (retryOnFailure)
+                {
+                    sql.EnableRetryOnFailure();
+                }
+            })
             .AddInterceptors(services.GetRequiredService<FlowDbCommandInterceptor>())
             .Options);
 }
@@ -335,6 +351,7 @@ public sealed class SqlClientCommandCancelledByTheClientIntegrationTests(SqlServ
     [InlineData("entity-framework-read-under-a-step", true)]
     [InlineData("entity-framework-save-under-a-step", false)]
     [InlineData("entity-framework-save-under-a-step", true)]
+    [InlineData("entity-framework-save-with-retry-under-a-step", false)]
     public async Task EntityFramework_WhenTheClientAbortsTheRequest_LeavesEveryStepAndTheTraceCancelled(
         string route,
         bool developerExceptionPage)

@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const NUGET_ORG = 'https://api.nuget.org/v3/index.json';
 const ADVISORY_WARNINGS = 'NU1901%3BNU1902%3BNU1903%3BNU1904';
-const PACKAGES = ['NetApiFlow', 'NetApiFlow.Dashboard', 'NetApiFlow.Storage.PostgreSql', 'NetApiFlow.Storage.SqlServer'];
+const PACKAGES = ['NetApiFlow', 'NetApiFlow.Dashboard', 'NetApiFlow.EntityFrameworkCore', 'NetApiFlow.Storage.PostgreSql', 'NetApiFlow.Storage.SqlServer'];
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const appTemplate = join(repoRoot, 'tests/real-package/database-app');
