@@ -831,7 +831,7 @@ traces gravados (a lista do Histórico, um trace terminado que já saiu da memó
 responde 503 com `application/problem+json`, com o type `urn:netapiflow:problem:storage-schema-missing` e a mensagem "The trace
 storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README of the storage explains."
 (em inglês no corpo da resposta). O painel mostra um alerta com essa frase, as ferramentas do servidor MCP a devolvem como
-erro, e `DELETE /flow/api/traces` responde o mesmo 503. A visão ao vivo continua funcionando: um passo de um trace que ainda está em memória abre, sem a mediana dele. Nada fica guardado: quando o schema
+erro, e `DELETE /flow/api/traces` responde o mesmo 503. A visão ao vivo continua funcionando: um passo de um trace que ainda está em memória abre, sem a mediana dele quando o storage falha ou demora mais de 2 segundos para dá-la. Nada fica guardado: quando o schema
 passa a existir, as mesmas rotas voltam a responder 200, sem reiniciar.
 
 Enquanto as tabelas não existem, os traces que a sua aplicação produz não podem ser gravados. Uma
