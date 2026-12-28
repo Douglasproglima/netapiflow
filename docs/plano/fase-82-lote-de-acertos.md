@@ -162,9 +162,12 @@ então as ignora em silêncio. Ele passa a lê-las.
 | 3 | As duas | A do sinal |
 | 4 | As duas e o `ConfigureOtlpExporter` | O `ConfigureOtlpExporter` |
 | 5 | A do sinal só para o endpoint, e a geral para os headers | Cada uma no seu campo |
-| 6 | A do sinal com valor inválido, e a geral certa | A geral, com o aviso |
+| 6 | A do sinal com valor que não se lê, e a geral certa | A geral, com o aviso, e o app sobe |
 | 7 | O app com exportador próprio, ao lado do nosso | O do app não muda |
 | 8 | A do sinal e um `services.Configure<OtlpExporterOptions>(...)` do app, sem o `ConfigureOtlpExporter` | O que o app escreveu |
+
+**O caso 6 é mais largo do que parecia.** Medido pela auditoria na versão do DEV, em 28/12/2026: uma chave repetida no `HEADERS` ou um `TIMEOUT` igual a 0 impedia o app de
+subir, e na `0.8.0` ele sobe. Os dois são valor que não se lê, e um nome de cabeçalho inválido também. Cada um tem teste, e o aviso não diz o valor.
 
 **O caso 8 existe hoje:** o README do exportador documenta essa forma, e o `OwnTracingTests` a usa. O código do app já vence a variável geral, e
 continua vencendo a do sinal. Ler a variável dentro do `AddOtlpExporter`, que é o lugar óbvio, passa por cima dele.
