@@ -1,10 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using NetApiFlow.Dashboard.Endpoints;
 using NetApiFlow.Dashboard.Sse;
 using NetApiFlow.Versioning;
-
-using NetApiFlow.Dashboard.Endpoints;
 
 namespace NetApiFlow.Dashboard;
 
