@@ -455,6 +455,78 @@ faixa, que abre o passo que ela cita.
 - o `get_component_stats` conta o erro da segunda requisição da L8, que hoje não conta;
 - a mensagem do `ShouldHaveNoErrors` cita o `Settings` na segunda.
 
+## Tarefa 82.8 (proposta): o erro que o banco só manda na leitura (item 119)
+
+> **Não está liberada.** Espera a resposta do dono, porque o escopo da versão está congelado. A auditoria pediu o desenho para fazer a pergunta.
+
+### O que foi medido
+
+A Planejadora rodou uma sonda em 28/12/2026, com o SQL Server LocalDB, no EF Core `8.0.10` em `net8.0` e no `10.0.0` em `net10.0`. A ordem dos avisos foi a mesma nos dois.
+
+| O caso | O que o EF Core avisa, na ordem |
+|---|---|
+| `SaveChangesAsync` com o erro na leitura (chave `IDENTITY`, `UNIQUE` em outra coluna) | O comando terminou, o leitor fechou, e **depois** `SaveChangesFailed`, com o contexto e a exceção |
+| Uma consulta com o erro na leitura | O comando terminou, `QueryIterationFailed` com a exceção e **sem** o contexto, e depois o leitor fechou |
+| Erro na execução (chave definida pelo app, tempo esgotado) | O comando falhou. É o caminho que já funciona |
+| O `COMMIT` falha | O comando terminou bem, e `SaveChangesFailed` com a exceção do banco **sem** o `DbUpdateException` em volta |
+| Um `UPDATE` que não acha a linha | O comando terminou bem, e nenhum dos dois avisos sai |
+| O código do app falha enquanto lê | `QueryIterationFailed` com a exceção do app |
+
+Os dois avisos saem pelo `DiagnosticListener` do EF Core, sem nada novo para o usuário ligar. Eles só acontecem na falha.
+
+### O desenho
+
+**O passo continua fechando onde fecha hoje. Se o erro chegar depois, ele é corrigido.**
+
+1. **O interceptador guarda o último comando que abriu um leitor:** por contexto, no `SaveChanges`, e por passo de cima, na consulta. São referências fracas, para um leitor que ninguém
+   fecha não segurar memória.
+2. **O pacote do EF Core assina os dois avisos,** uma vez por host, e só eles.
+3. **No `SaveChangesFailed`,** o culpado é o último comando daquele contexto. Só vale quando a exceção é um `DbUpdateException` com um erro do banco dentro, também sob o
+   `RetryLimitExceededException`. Isso deixa de fora o `COMMIT`, a conexão que não abre e a linha que não existe.
+4. **No `QueryIterationFailed`,** o culpado é o comando em leitura cujo passo de cima é o passo atual. Só vale para um erro do banco, e não para uma exceção do app. **Com dois comandos em leitura
+   ao mesmo tempo no mesmo passo, não se escolhe:** fica como hoje.
+5. **A correção** é um membro interno do núcleo: marca o erro no passo já fechado, e o passo gravado é refeito com `Error`, o tipo, a mensagem e a origem. Como o aviso
+   chega antes de a exceção subir, a regra da 82.7 funciona sem mudança, e o passo de cima deixa de ser origem.
+
+**O que não muda, conferido na sonda:** a duração do passo, porque marcar um passo fechado não mexe nela; o aninhamento, porque o que o app abre durante a leitura continua filho do passo de
+cima; e a API pública. O núcleo ganha uma linha de `InternalsVisibleTo` para o pacote do EF Core, como já tem para o painel.
+
+### O que muda para quem lê
+
+- **No stream SSE e no `IFlowEventListener`,** o mesmo passo sai como `SpanCompleted` e, em seguida, como `SpanFailed`. O `contratos.md` passa a dizer que vale o último. O painel não trata os dois nomes, a
+  não ser pela cor no feed.
+- **No export OTLP,** a marca chega depois de o span fechar. O exportador em lote lê o span mais tarde, então deve levar o erro. Um exportador que manda na hora não leva. Falta medir.
+- **A contagem de erro** do componente `EntityFrameworkCore` sobe.
+
+### O custo
+
+- **Uma requisição sem EF Core:** nada muda.
+- **Um comando com leitor:** guardar uma referência. Na sonda, assinar os dois avisos não aumentou a alocação por consulta (7.728 B sem e 7.639 B com, no `net8.0`; 8.473 e 8.377 no
+  `net10.0`). O custo de guardar a referência não foi medido. A PR mede a alocação, com a regra do D-396.
+- **O tamanho:** uma PR, com três partes: o membro interno do núcleo, o pacote do EF Core e os testes. É menor que a 82.7.
+
+### Os caminhos que não servem
+
+- **Fechar o passo no fim da leitura.** A duração passa a incluir a leitura, e o que o app abre no meio vira filho do SQL.
+- **Fechar no fim da leitura, com a hora de fim guardada.** Resolve a duração e o aninhamento, mas o passo aparece rodando enquanto o app lê. No `SaveChanges` não basta, porque a falha chega
+  depois de o leitor fechar.
+- **Trocar o leitor por um nosso, que vê a exceção.** Quebra quem espera o tipo do driver, como um `SqlDataReader`.
+
+### A prova
+
+- Testes nos dois TFMs, em banco real: cada linha da tabela, com `SaveChanges` síncrono e assíncrono; o segundo comando de um lote; uma nova tentativa automática; duas consultas em paralelo; e o
+  cliente que aborta durante a leitura, que continua `Cancelled`.
+- **No PostgreSQL,** uma conversão que falha só na linha 1000. A primeira linha sai certa hoje, e as seguintes devem ter o mesmo defeito. Falta medir.
+- O cenário `duplicate-key` do `real-package` ganha a tabela com `IDENTITY` no SQL Server, e a linha no `guards.json`.
+- O `CHANGELOG.md`: a linha da 82.7 diz que a origem é onde a exceção nasceu, e hoje isso não vale para este caso.
+
+**Fica de fora:** o `SqlClient` direto (item 120), que não tem aviso nenhum depois que a leitura começa; e a tentativa que falhou e foi repetida pelo EF Core com sucesso, que
+continua `Success`.
+
+**Ponto de parada:** se a correção precisar de membro público, ou se o culpado só puder ser escolhido por palpite, parar e relatar.
+
+**Se o dono disser não:** o `CHANGELOG.md` e a página do Release dizem que, no SQL Server, o erro que chega na leitura aparece no passo de cima. O item 119 fica no roadmap.
+
 ## O critério que vale para a fase inteira
 
 - `dotnet build`, `dotnet test` e `dotnet format` limpos nos dois TFMs, e o gate do front na 82.2.
