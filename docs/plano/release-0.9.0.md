@@ -1,6 +1,6 @@
 # O release da `0.9.0`: a checklist, passo a passo
 
-**Estado em 28/12/2026: rascunho, à espera da leitura da auditoria.** Escrito cedo, com só uma PR de código da versão aberta. As partes que
+**Estado em 28/12/2026: aprovada pela auditoria (D-434).** Escrita cedo, com só uma PR de código da versão aberta. As partes que
 dependem das Fases 81, 82 e 84 dizem isso.
 
 Quem segue é a auditoria, com a `DEV-0.9.0` como `EXECUTORA-RELEASE` nos passos de código (D-272, D-429). Esta página junta a skill `/release` com o
@@ -68,6 +68,22 @@ vizinhos: a 82.1 no EF Core e a 82.3 no exportador.
    84.1, a tela mostra o comando das duas.
 3. **O pacote do EF Core `0.8.0` com o núcleo `0.9.0`,** que o NuGet só avisa (`NU1608`). O passo continua com `sql` na API, e a mistura dá o aviso
    `CoreVersionDiffers` no log.
+
+**O driver da sonda.** O passo do SqlClient só aparece com o `Microsoft.Data.SqlClient` `6.0` ou mais novo, como o README avisa. O pacote do EF Core para SQL
+Server traz um `5.x`, e com ele a sonda não mostra o passo. O app da sonda referencia o driver novo de forma direta.
+
+**O que já foi medido, na PR #726 e não no corte.** A auditoria usou o `0.9.0-audit.1` de `e53b1d1`, em `net10.0`, com o SQL Server LocalDB, o driver `6.1.8` e um
+receptor OTLP HTTP que decodifica o protobuf, contra a `0.8.0` do nuget.org.
+
+| O que | Resultado |
+|---|---|
+| O export do SqlClient e do EF Core | Chega só o `db.query.text`. Na `0.8.0`, chegam os dois |
+| O passo do usuário com `sql`, com `db.query.text` e com os dois | Chega como foi gravado. No `FlowSpan`, o caso dos dois guarda os dois, e a `0.8.0` perdia o `db.query.text` |
+| O banco SQL Server gravado pela `0.8.0` | Os passos continuam com `sql` |
+| O EF Core `0.8.0` com o núcleo novo | O passo continua com `sql`, o export manda os dois, e o log avisa da mistura |
+| O banco PostgreSQL gravado pela `0.8.0` | **Falta.** É do fechamento da Fase 81 |
+
+O corte refaz as três medições, e esta tabela não as substitui.
 
 ## O roteiro do núcleo fixo (portão 3)
 
