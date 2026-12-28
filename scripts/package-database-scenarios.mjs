@@ -123,6 +123,20 @@ function commandsOf(detail, kind) {
   return detail.spans.filter((span) => span.component === KINDS[kind].component).sort((first, second) => first.sequence - second.sequence);
 }
 
+function checkStatements(commands, kind) {
+  const expectedSql = TABLES_IN_ORDER.map((table) => `SELECT count(*) FROM ${KINDS[kind].tableQualifier}${table}`);
+  expect(
+    JSON.stringify(commands.map((command) => command.tags?.sql)) === JSON.stringify(expectedSql),
+    `the SQL of the steps is [${commands.map((command) => command.tags?.sql).join(' | ')}], expected [${expectedSql.join(' | ')}]`,
+  );
+}
+
+export function checkStoredCommands(detail, kind) {
+  const commands = commandsOf(detail, kind);
+  expect(commands.length === EXPECTED_COMMANDS.length, 'the steps of the trace did not come back after the restart');
+  checkStatements(commands, kind);
+}
+
 export function checkSeveralCommands(detail, kind, body) {
   const controller = detail.spans.find((span) => span.type === 'Controller');
   expect(controller !== undefined, `the trace has no Controller step, its steps are: ${detail.spans.map((span) => `${span.component}/${span.type}`).join(', ')}`);
@@ -136,11 +150,7 @@ export function checkSeveralCommands(detail, kind, body) {
     commands.every((command) => command.parentSpanId === controller.spanId && command.status === 'Success'),
     'a command step is not a successful child of the controller step',
   );
-  const expectedSql = TABLES_IN_ORDER.map((table) => `SELECT count(*) FROM ${KINDS[kind].tableQualifier}${table}`);
-  expect(
-    JSON.stringify(commands.map((command) => command.tags?.sql)) === JSON.stringify(expectedSql),
-    `the SQL of the steps is [${commands.map((command) => command.tags?.sql).join(' | ')}], expected [${expectedSql.join(' | ')}]`,
-  );
+  checkStatements(commands, kind);
 
   const service = detail.spans.find((span) => span.component === 'Service');
   expect(service?.parentSpanId === controller.spanId, 'the step opened after the commands is not a child of the controller step');
@@ -271,7 +281,7 @@ async function runSession(context) {
       }
 
       const detail = await untilTraceStored(second.app, recorded.several, SEVERAL_COMMANDS_SPAN_COUNT);
-      expect(commandsOf(detail, kind).length === EXPECTED_COMMANDS.length, 'the steps of the trace did not come back after the restart');
+      checkStoredCommands(detail, kind);
     });
   } finally {
     await second.application.stop();

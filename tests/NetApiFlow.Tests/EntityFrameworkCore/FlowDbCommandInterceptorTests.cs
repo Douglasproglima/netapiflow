@@ -124,7 +124,7 @@ public class FlowDbCommandInterceptorTests
     [Fact]
     public async Task Commands_WithCaptureSqlTextEnabled_RecordsTheCommandTextAsATagWithoutParameterValues()
     {
-        var recorderOptions = Options.Create(new NetApiFlowOptions());
+        var recorderOptions = Options.Create(new NetApiFlowOptions { CaptureSqlText = true });
         var recorder = new FlowRecorder(recorderOptions);
         using var listener = new FlowActivityListener(recorder, recorderOptions, NullLoggerFactory.Instance);
 
@@ -135,7 +135,7 @@ public class FlowDbCommandInterceptorTests
         using var connection = new SqliteConnection("DataSource=:memory:");
         connection.Open();
 
-        var interceptor = new FlowDbCommandInterceptor(Options.Create(new NetApiFlowOptions { CaptureSqlText = true }));
+        var interceptor = new FlowDbCommandInterceptor(recorderOptions);
         var dbOptions = new DbContextOptionsBuilder<TestDbContext>()
             .UseSqlite(connection)
             .AddInterceptors(interceptor)
@@ -160,7 +160,7 @@ public class FlowDbCommandInterceptorTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Commands_OnTheActivityOfTheStep_CarryTheStatementUnderBothNamesOnlyWhenCaptureSqlTextIsOn(bool captureSqlText)
+    public async Task Commands_OnTheActivityOfTheStep_CarryTheStatementOnlyUnderDbQueryTextWhenCaptureSqlTextIsOn(bool captureSqlText)
     {
         var recorderOptions = Options.Create(new NetApiFlowOptions());
         var recorder = new FlowRecorder(recorderOptions);
@@ -199,8 +199,8 @@ public class FlowDbCommandInterceptorTests
         var queryText = insert.GetTagItem("db.query.text") as string;
         if (captureSqlText)
         {
-            sql.ShouldNotBeNull().ShouldContain("INSERT INTO");
-            queryText.ShouldBe(sql);
+            sql.ShouldBeNull();
+            queryText.ShouldNotBeNull().ShouldContain("INSERT INTO");
         }
         else
         {

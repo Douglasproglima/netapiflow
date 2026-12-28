@@ -1122,10 +1122,10 @@ no dashboard lista como "W3C trace". Ele não é o campo "Trace" logo acima, que
 NetApiFlow para a requisição.
 
 Com o `CaptureSqlText` ligado, uma etapa de SQL que o NetApiFlow abre (EF Core e `Microsoft.Data.SqlClient`)
-leva o texto do comando em dois atributos com o mesmo valor: `db.query.text`, o nome das convenções
-semânticas do OpenTelemetry, e `sql`, o nome que o NetApiFlow usava até agora. Consulte e crie alerta pelo
-`db.query.text`. A exportação deixa de mandar o `sql` na 0.9.0. O dashboard, a API REST e o MCP continuam
-mostrando `sql`.
+exporta o texto do comando em `db.query.text`, o nome das convenções semânticas do OpenTelemetry. Desde a
+0.9.0, a exportação não manda mais o texto em `sql`. Se você consulta ou cria alerta pelo `sql` no seu
+backend, troque por `db.query.text`. A API REST, o stream ao vivo, o MCP, os storages e o arquivo de trace
+exportado continuam com a tag `sql`.
 
 **Se a sua aplicação já configura o OpenTelemetry, use `AddNetApiFlowSource()`, e não
 `AddNetApiFlowOtlpExport`.** O `AddNetApiFlowOtlpExport` acrescenta o exportador dele ao tracer
