@@ -14,6 +14,7 @@ using NetApiFlow.Dashboard;
 using NetApiFlow.Dashboard.Endpoints;
 using NetApiFlow.Dashboard.Sse;
 using NetApiFlow.Recording;
+using NetApiFlow.Storage;
 using Shouldly;
 using Xunit;
 
@@ -257,27 +258,28 @@ public class DashboardSseTests
         using var _ = response;
         reader.ShouldNotBeNull();
 
-        // Interleaved on purpose: trace B starts and finishes spans while trace A is still open.
         recorder.TryStartTrace("concurrent-a", "GET", "/api/orders", DateTime.UtcNow);
         recorder.TryStartTrace("concurrent-b", "GET", "/api/customers", DateTime.UtcNow);
+        var firstSave = new TaskCompletionSource();
+        host.Services.GetRequiredService<PersistenceWriter>().TraceSaved += _ => firstSave.TrySetResult();
         recorder.CompleteTrace("concurrent-b", 200, FlowStatus.Success, null);
+        await firstSave.Task.WaitAsync(TimeSpan.FromSeconds(10));
         recorder.CompleteTrace("concurrent-a", 200, FlowStatus.Success, null);
 
         var events = new List<(long? EventId, string EventType, JsonDocument Data)>();
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < 6; i++)
         {
             events.Add(await ReadEventAsync(reader));
         }
 
-        foreach (var flowEvent in events)
-        {
-            var traceId = flowEvent.Data.RootElement.GetProperty("traceId").GetString();
-            traceId.ShouldBeOneOf("concurrent-a", "concurrent-b");
-        }
-
-        events.Count(e => e.Data.RootElement.GetProperty("traceId").GetString() == "concurrent-a").ShouldBe(2);
-        events.Count(e => e.Data.RootElement.GetProperty("traceId").GetString() == "concurrent-b").ShouldBe(2);
+        string[] lifecycle = ["TraceStarted", "TraceCompleted", "TracePersisted"];
+        EventTypesOf(events, "concurrent-a").ShouldBe(lifecycle);
+        EventTypesOf(events, "concurrent-b").ShouldBe(lifecycle);
+        events.Select(e => e.EventId).ShouldBeUnique();
     }
+
+    private static IEnumerable<string> EventTypesOf(IEnumerable<(long? EventId, string EventType, JsonDocument Data)> events, string traceId) =>
+        events.Where(e => e.Data.RootElement.GetProperty("traceId").GetString() == traceId).Select(e => e.EventType);
 
     [Fact]
     public async Task Stream_ReconnectWithLastEventId_ReplaysMissedEventsWithoutGapOrDuplicate()

@@ -61,6 +61,7 @@ import { buildLocalSpanDetail } from './details/local-span-detail';
 import { ownTimeOfEachStep } from './own-time';
 import { ImportedTraceService } from '../../core/imported-trace.service';
 import { catchAsResult } from '../../shared/observable-result';
+import { FailedSpanLookup, spanFailureOf } from './span-failure';
 
 export const REPLAY_SPEEDS: readonly number[] = [0.25, 0.5, 1, 2, 4];
 
@@ -165,10 +166,11 @@ export class FlowPageComponent {
 
   readonly selectedNodeId = signal<string | null>(null);
   readonly selectedSpanDetail = signal<SpanDetail | null>(null);
-  private readonly unavailableSpanId = signal<string | null>(null);
-  readonly spanUnavailable = computed(
-    () => this.unavailableSpanId() !== null && this.unavailableSpanId() === this.selectedNodeId(),
-  );
+  private readonly failedSpanLookup = signal<FailedSpanLookup | null>(null);
+  readonly spanFailure = computed(() => {
+    const failed = this.failedSpanLookup();
+    return failed !== null && failed.nodeId === this.selectedNodeId() ? failed.failure : null;
+  });
   readonly slowThresholdMicros = signal<number | null>(null);
   readonly tailSamplingEnabled = signal(false);
   readonly componentStats = signal<readonly ComponentStat[] | null>(null);
@@ -278,7 +280,9 @@ export class FlowPageComponent {
         takeUntilDestroyed(),
       )
       .subscribe(({ nodeId, result }) => {
-        this.unavailableSpanId.set(result.ok ? null : nodeId);
+        this.failedSpanLookup.set(
+          result.ok ? null : { nodeId, failure: spanFailureOf(result.error) },
+        );
         this.selectedSpanDetail.set(result.ok ? result.value : null);
       });
 
@@ -606,7 +610,7 @@ export class FlowPageComponent {
     }
 
     this.selectedNodeId.set(nodeId);
-    this.unavailableSpanId.set(null);
+    this.failedSpanLookup.set(null);
 
     if (isGhostNodeId(nodeId)) {
       this.selectedSpanDetail.set(null);

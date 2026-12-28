@@ -144,7 +144,7 @@
       }
     </div>
   </section>
-} @else if (spanUnavailable()) {
+} @else if (spanFailure(); as failure) {
   <section class="flow-details" aria-label="Span details">
     <div class="flow-details__block">
       <button type="button" class="flow-details__back" (click)="backToSummary.emit()">
@@ -160,7 +160,9 @@
         </svg>
         {{ 'details.backToSummary' | t }}
       </button>
-      <p class="flow-details__unavailable" role="alert">{{ 'details.span.unavailable' | t }}</p>
+      <p class="flow-details__unavailable" role="alert">
+        {{ (failure === 'gone' ? 'details.span.gone' : 'details.span.unavailable') | t }}
+      </p>
     </div>
   </section>
 } @else {

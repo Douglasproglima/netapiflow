@@ -25,6 +25,7 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { TranslationKey } from '../../../core/i18n/translations';
 import { formatStartedAtShort } from '../../../shared/started-at-format';
 import { statusLabelKey } from '../../../shared/status-label';
+import { SpanFailure } from '../span-failure';
 
 const W3C_TRACE_ID_TAG = 'w3c.trace_id';
 
@@ -42,7 +43,7 @@ const W3C_TRACE_ID_TAG = 'w3c.trace_id';
 export class FlowDetailsPanelComponent {
   readonly trace = input.required<FlowTraceDetail>();
   readonly selectedSpan = input<SpanDetail | null>(null);
-  readonly spanUnavailable = input(false);
+  readonly spanFailure = input<SpanFailure | null>(null);
   readonly slowThresholdMicros = input.required<number>();
   readonly componentStats = input<readonly ComponentStat[] | null>(null);
   readonly tailSamplingEnabled = input(false);
