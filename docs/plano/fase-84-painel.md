@@ -13,6 +13,10 @@ O que este plano diz do código vem de leitura do `develop` em `eaf35b6`, sem ro
 **Relido em 28/12/2026 contra a 82.2 (#738, em `e7094e5`) e contra o plano da 82.7.** Nenhuma das três muda de desenho. O que muda está marcado em cada uma. As
 linhas exatas se conferem de novo quando a Fase 82 fechar.
 
+**Relido de novo em 28/12/2026, contra o `develop` em `e1a0304`, já com a #738 e a #748.** O desenho continua o mesmo. A 84.1 ganhou um limite, três avisos no README, um acerto de
+tradução e a lista de conferência. A 84.0 e a 84.2 não mudam: a frase do passo que não existe mais está no painel, e numa trace com uma origem só a faixa
+aponta para ela, como antes.
+
 ## Tarefa 84.0: os dois botões (item 98)
 
 As rotas existem desde a `0.1.0`: `DELETE /flow/api/traces` e `POST /flow/api/deploys`. O `ApiService` do painel já tem as duas chamadas, e nenhuma
@@ -108,7 +112,9 @@ Com o `CaptureSqlText` ligado, o texto do comando já chega ao painel na tag `sq
 - **A posição:** depois do erro e do aviso de N+1, e antes das listas de passos.
 - **O painel de detalhes tem três estados desde a 82.2:** o passo, o passo que não pôde ser aberto e o resumo da trace. O comando entra só no primeiro.
 - **Com o banco fora do ar, o comando aparece mesmo assim,** se a trace está em memória. O texto vem do passo, e só a mediana depende do storage.
-- **Vale para a trace em andamento, a do Histórico e a de um arquivo importado.** O arquivo exportado pela `0.8.0` já traz a tag `sql`, então também
+- **Vale para a trace em andamento, a do Histórico e a de um arquivo importado.** Na trace em andamento, só para o passo que já terminou: pela leitura do código, as
+  tags entram no passo quando ele acaba. Um comando que ainda roda abre sem o texto, e um clique novo, depois do fim, o mostra. É um limite aceito, porque mudar isso
+  mexeria no núcleo. O arquivo exportado pela `0.8.0` já traz a tag `sql`, então também
   mostra. Um teste usa um arquivo desses, gravado de verdade pela `0.8.0`.
 
 ### Como aparece
@@ -148,9 +154,19 @@ casos comuns: um SQL montado juntando texto, e uma consulta do EF Core que usa u
 Agora que o texto vai para a tela, os dois READMEs dizem isso em dois lugares: ao lado do `CaptureSqlText`, na configuração, e na lista do que nunca é
 capturado. Dizem também que **quem abre o painel lê esses comandos.**
 
+**Mais três avisos, achados na releitura de 28/12/2026.** Os dois primeiros ficam ao lado do `CaptureSqlText`. O terceiro fica no trecho da mensagem de exceção:
+
+- **O texto do comando não passa pelo filtro das mensagens de erro.** O filtro que apaga senha, token e e-mail só vale para mensagem. Um e-mail escrito no comando aparece inteiro.
+- **Desligar a opção não apaga o que já foi gravado.** As traces antigas continuam mostrando o comando, até a retenção as apagar ou alguém limpar.
+- **Um valor pode voltar na mensagem do banco, mesmo com a opção desligada.** Na chave duplicada, a mensagem do SQL Server traz o valor repetido. A mensagem já era gravada
+  na `0.8.0`, mas a faixa levava ao serviço, com a mensagem genérica do EF Core. Desde a 82.7, ela leva ao comando, que é onde a do banco está. **Isto não foi medido
+  aqui:** a D6 da lista confere, nos dois bancos, antes de o README afirmar.
+
 - **A frase da 81.0.** Ela lista onde o `sql` aparece: o REST, o SSE, o MCP e os storages. Esta tarefa acrescenta o painel. Por isso vem depois da 81.0.
 - `CHANGELOG.md`, em `### Added`, com o mesmo aviso.
 - As frases da tela, nos dois idiomas (D-406). O comando não se traduz.
+- **O nome do painel de detalhes para leitor de tela** é "Span details", fixo em inglês, no passo aberto e no passo que não pôde ser aberto. Passa a ser traduzido, como o do resumo já
+  é, porque o bloco do comando ganha nome dentro dele.
 
 ### Os testes e a prova
 
@@ -165,6 +181,59 @@ capturado. Dizem também que **quem abre o painel lê esses comandos.**
 
 **Consumidores:** o painel e a tradução; o README, com os dois idiomas; a demo, na 84.2. O REST, o SSE, o MCP, os storages, a API pública e o board da Miro não
 mudam.
+
+### A lista de conferência da auditoria
+
+Preparada pela Planejadora em 28/12/2026. **O esperado sai do plano e da leitura do código, e não de uma execução.** Serve ao DEV, que cobre com teste o que puder, e à auditoria, com o
+pacote real.
+
+**O app.** `net10.0`, com o painel e o `CaptureSqlText` ligado, salvo onde a linha diz outra coisa. Uma tabela `Customers` com `Id`, `Email` único e `Name`, no SQL Server e no PostgreSQL. **Os
+valores são inventados e únicos,** como `segredo-d1@exemplo.test`, para uma busca pelo texto valer como prova.
+
+**Como ler.** O passo aberto no Fluxo. Para "não aparece", procurar o valor em três lugares: no texto da página inteira, no `GET /flow/api/traces/{id}` e na linha gravada no banco.
+
+**Primeiro, o dado sensível:**
+
+| # | O que se provoca | O que a tela mostra | O que não pode aparecer |
+|---|---|---|---|
+| D1 | Uma busca por e-mail com o valor numa variável: `Where(c => c.Email == email)` no EF Core, e um comando com `@email` no SqlClient e no Npgsql direto | O comando com o marcador do parâmetro | O e-mail, em nenhum dos três lugares |
+| D2 | A D1 no EF Core com o `EnableSensitiveDataLogging()` ligado no app | Igual à D1 | O e-mail |
+| D3 | Um `INSERT` e um `UPDATE` pelo `SaveChangesAsync`, com e-mail e nome | O comando com os marcadores | O e-mail e o nome |
+| D4 | **O valor escrito no comando:** um SQL montado juntando texto, com o e-mail dentro; uma consulta do EF Core com o e-mail numa `const`; e um `TagWith("pedido de segredo-d4@exemplo.test")` | O comando inteiro, **com o valor**. É o que o README avisa, e o filtro de mensagem não o tira | Nada. Se o README não disser que este valor aparece, a tarefa não passa |
+| D5 | O `CaptureSqlText` desligado, com as requisições da D1, da D3 e da D4 | Nenhuma seção de comando, e nenhuma menção à opção | O comando, a tag `sql` na resposta, e os valores |
+| D6 | Um `SaveChangesAsync` com o e-mail repetido, com o `CaptureSqlText` ligado e desligado, nos dois bancos. Repetir com a chave no `Name`, porque o filtro apaga e-mail | A faixa leva ao comando, com a mensagem do banco. **Ler se ela traz o valor.** No SQL Server, a do `Name` deve trazer. No PostgreSQL, não deve | O e-mail, que o filtro apaga. Se o nome aparecer, o README diz |
+| D7 | Uma trace gravada com a opção ligada, e o app reiniciado com ela desligada | A trace antiga mostra o comando. Uma nova, não | O comando na trace nova |
+| D8 | O painel sem acesso: em `Production` sem política, com uma política que o usuário não passa, e antes de trocar o token pelo cookie | A resposta de hoje: 404, a da política, ou a tela do token | Qualquer comando, na tela ou no corpo da resposta |
+| D9 | Um usuário que só lê, com a `DashboardWritePolicy` | O comando. Quem lê o painel lê os comandos, e o README diz | Nada |
+| D10 | Com um comando aberto e depois de copiar, olhar o endereço da página, o título da aba, o console, o `localStorage` e o `sessionStorage` | Nada diferente de hoje | O comando, ou um pedaço dele |
+| D11 | Um passo do próprio usuário, do tipo `Database`, com a tag `sql`, e o `CaptureSqlText` desligado | O texto que o usuário gravou, porque ele é dele | Nada |
+
+**Depois, a tela:**
+
+| # | O que se provoca | O que a tela mostra | O que não pode acontecer |
+|---|---|---|---|
+| T1 | Um comando com `<img src=x onerror=alert(1)>`, `<script>` e `{{ 7 * 7 }}` num comentário SQL | Os três como texto, letra por letra | Um elemento novo na página, um pedido de rede para `x`, um alerta ou o `49` |
+| T2 | Um comando de várias linhas e um com uma palavra de 300 letras, a `1440x900` e a `390x844`, nos dois temas | As quebras de linha, a fonte de largura fixa, e a palavra quebrada | Rolagem horizontal na página ou no bloco |
+| T3 | Um comando de mais de 4000 caracteres pelo EF Core, pelo SqlClient e pelo Npgsql direto | 4000 caracteres nos dois primeiros, e o comando inteiro no Npgsql. A linha do tamanho em todos, com o número certo | O resto do painel empurrado para fora |
+| T4 | O `Limits.MaxTagValueLength` em 100 e um comando maior | 100 caracteres, com a mesma linha embaixo | Uma frase que afirme que o comando está inteiro, ou que está cortado |
+| T5 | Copiar em `localhost`, copiar em HTTP por outro nome ou IP, e copiar com a permissão negada | No primeiro, o aviso de copiado, e o texto colado igual ao guardado, com as quebras. Nos outros, o aviso de que não deu | Silêncio, ou "copiado" sem ter copiado |
+| T6 | Copiar num passo e abrir outro, também com banco | O segundo passo sem o aviso de copiado | O aviso do passo anterior |
+| T7 | Com o banco travado, abrir um passo e clicar em outro, da mesma trace em memória | Por até 2 segundos, o passo anterior inteiro. Depois, o novo com o comando e a mediana em "—" | O título de um passo com o comando do outro |
+| T8 | Um passo que não abriu, com o storage falhando e a trace fora da memória, e um que não existe mais | As duas mensagens da 82.2 | A seção do comando, ou o comando do passo aberto antes |
+| T9 | Um comando que demora 10 segundos, aberto enquanto roda e clicado de novo depois | Sem o comando no começo, e com ele depois | Uma seção vazia, ou um erro no console |
+| T10 | A chave duplicada, aberta pelo clique na faixa "Origem do erro" | O erro e, abaixo dele, o comando | A faixa levando a outro passo |
+| T11 | Uma trace exportada pela `0.8.0` com a opção ligada, importada no painel novo. Depois, uma exportada pelo novo | O comando nas duas | Um pedido ao servidor por causa do clique |
+| T12 | Só pelo teclado e com leitor de tela: chegar ao bloco, rolar, copiar e voltar | O foco visível, o bloco e o painel com nome no idioma da tela, e o aviso de copiado lido | Foco preso no bloco, ou nome em inglês na tela em português |
+
+**Os controles. Nenhum pode mudar:**
+
+| # | O que se provoca | O que continua igual |
+|---|---|---|
+| C1 | Um passo que não é `Database`, com uma tag `sql` do usuário | Nenhuma seção de comando |
+| C2 | Um passo `Database` sem a tag, e um com a tag vazia ou só com espaços | Nenhuma seção de comando |
+| C3 | Os mesmos passos, lidos pela API REST, pelo SSE, pelo MCP e pelo arquivo exportado | As respostas da versão antes da tarefa, com a tag `sql` onde já estava |
+| C4 | O export OTLP da D1 | Só o `db.query.text`, como depois da 81.0 |
+| C5 | A demo antes da 84.2 | Nenhuma seção de comando, porque as fixtures não têm a tag |
 
 **Pronto quando:** o comando aparece nos três casos com banco real, nos dois temas e em 390 px, sem rolagem horizontal; nenhum HTML do comando é
 interpretado; a linha do tamanho está sempre lá; e o README avisa do valor escrito no comando, nos dois idiomas.
