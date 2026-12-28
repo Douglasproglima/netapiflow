@@ -11,7 +11,7 @@ listada em `docs/plano/contratos.md` desde a última release, caso em que é `ma
 `MAJOR` fica em `0` até a `1.0.0`, seção 12 do `netapiflow-prompt.md`, então antes da v1.0.0 uma
 "major" vira incremento de `MINOR`).
 
-**Quem faz o quê (D-272).** Uma `EXECUTORA-RELEASE` faz os passos de código (1 a 9, e o 13 depois da publicação), abre as PRs e
+**Quem faz o quê (D-272).** Uma `EXECUTORA-RELEASE` faz os passos de código (1 a 9, e o 13 e o 14 depois da publicação), abre as PRs e
 para. A `AUDITORIA` faz os merges, a tag, o Release, o back-merge, os advisories e os checks obrigatórios da `main` (passos
 10 a 12). A Planejadora mantém esta skill e registra. Os passos 7 e 13 mexem em `Directory.Build.props`, em `tests/real-package/` e
 em `src/*/PublicAPI.*.txt`, que a Planejadora não escreve.
