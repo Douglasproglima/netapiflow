@@ -101,10 +101,9 @@ Select the SQL span and read its attributes. The text of the command is there.
 
 ![The attributes of the SQL span, with the command text under db, statement, text](../images/datadog/datadog-sql-span-attributes.png)
 
-NetApiFlow sends the command text under two attributes with the same value: `db.query.text`, the name of
-the OpenTelemetry semantic conventions, and `sql`, the name NetApiFlow used before. Datadog shows the
-command text under another name, `db.statement.text`, nested as `db`, `statement`, `text`. The `sql` attribute keeps its
-own name. The `sql` attribute stops being exported in 0.9.0, so build your searches on the Datadog name.
+NetApiFlow sends the command text under `db.query.text`, the name of the OpenTelemetry semantic
+conventions. Datadog shows it under another name, `db.statement.text`, nested as `db`, `statement`, `text`.
+Build your searches on the Datadog name. Up to 0.8.0, NetApiFlow also sent an attribute called `sql`.
 
 ## 6. Go from the dashboard to Datadog
 

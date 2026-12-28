@@ -7,6 +7,14 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Removed
+
+- `NetApiFlow`, `NetApiFlow.EntityFrameworkCore`: the OTLP export no longer sends the command text of a SQL step under the `sql` attribute, deprecated in 0.8.0. It is sent under `db.query.text`. Change the searches and alerts of your observability backend that use `sql`. The `sql` tag of the REST API, the SSE stream, the MCP, the storages and the exported trace file does not change.
+
+### Fixed
+
+- `NetApiFlow`: a step of your own that had both a `sql` tag and a `db.query.text` tag lost `db.query.text` in the dashboard API, the SSE stream, the MCP and the storages. Both tags are now kept as you wrote them.
+
 ## [0.8.0] - 2026-12-22
 
 ### Added
