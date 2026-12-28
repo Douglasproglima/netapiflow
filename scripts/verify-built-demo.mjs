@@ -151,9 +151,23 @@ async function visit(browser, url, ready, followUps = []) {
   return [...watcher.problems, ...watcher.unanswered(), ...outcomes.filter((outcome) => outcome !== true)];
 }
 
-export async function startStaticServer(directory) {
+export function baseHrefProblem(indexHtml, basePath) {
+  const baseHref = /<base href="([^"]*)"/.exec(indexHtml)?.[1];
+  return baseHref === basePath
+    ? undefined
+    : `The demo was built with the base href "${baseHref}", and --base-path is "${basePath}". Pass the same value in both.`;
+}
+
+export async function startStaticServer(directory, basePath = '/') {
   const server = createServer(async (request, response) => {
-    const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    const fullPath = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    if (!fullPath.startsWith(basePath)) {
+      response.writeHead(404, { 'Cache-Control': 'no-store' });
+      response.end();
+      return;
+    }
+
+    const pathname = fullPath.slice(basePath.length - 1);
     const requested = join(directory, pathname);
     const isFile = await stat(requested).then((entry) => entry.isFile(), () => false);
     const isRoute = extname(pathname) === '';
@@ -184,7 +198,13 @@ async function main() {
     throw new Error(`The manifest ${MANIFEST_PATH} lists no trace, so there is nothing to open.`);
   }
 
-  const server = await startStaticServer(options.directory);
+  const problem = baseHrefProblem(await readFile(join(options.directory, 'index.html'), 'utf8'), options.basePath);
+  if (problem !== undefined) {
+    throw new Error(problem);
+  }
+
+  const server = await startStaticServer(options.directory, options.basePath);
+  const demoUrl = `${server.url}${options.basePath.slice(0, -1)}`;
   const browser = await openBrowser({
     executablePath: options.browser ?? (await findBrowser()),
     port: await freePort(),
@@ -204,14 +224,14 @@ async function main() {
     await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
 
     for (const traceId of traceIds) {
-      const problems = await visit(browser, `${server.url}/?trace=${traceId}`, TRACE_READY);
+      const problems = await visit(browser, `${demoUrl}/?trace=${traceId}`, TRACE_READY);
       traces.push({ name: `trace ${traceId}`, problems });
       console.log(`${problems.length === 0 ? 'OK  ' : 'FAIL'} trace ${traceId}${problems.length > 0 ? `\n       ${problems.join('\n       ')}` : ''}`);
     }
 
     for (const screen of SCREENS) {
       const name = screen.name ?? screen.path;
-      const problems = await visit(browser, `${server.url}${screen.path}`, screen.ready, screen.followUps);
+      const problems = await visit(browser, `${demoUrl}${screen.path}`, screen.ready, screen.followUps);
       screens.push({ name, problems });
       console.log(`${problems.length === 0 ? 'OK  ' : 'FAIL'} screen ${name}${problems.length > 0 ? `\n       ${problems.join('\n       ')}` : ''}`);
     }
@@ -231,7 +251,7 @@ async function main() {
 }
 
 function parseArguments(argumentList) {
-  const options = { sandbox: false };
+  const options = { sandbox: false, basePath: '/' };
   for (let index = 0; index < argumentList.length; index++) {
     const name = argumentList[index];
     if (name === '--sandbox') {
@@ -242,12 +262,14 @@ function parseArguments(argumentList) {
     const value = argumentList[++index];
     if (name === '--directory') {
       options.directory = resolve(value);
+    } else if (name === '--base-path') {
+      options.basePath = value.endsWith('/') ? value : `${value}/`;
     } else if (name === '--browser') {
       options.browser = value;
     } else if (name === '--profile-directory') {
       options.profileDirectory = resolve(value);
     } else {
-      throw new Error(`Unknown argument "${name}". Use --directory <dist/demo/browser> [--browser <path>] [--profile-directory <folder>] [--sandbox].`);
+      throw new Error(`Unknown argument "${name}". Use --directory <dist/demo/browser> [--base-path <path>] [--browser <path>] [--profile-directory <folder>] [--sandbox].`);
     }
   }
 

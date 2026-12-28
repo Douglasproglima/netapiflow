@@ -1,6 +1,6 @@
 # Fase 82: o lote dos acertos (D-430, segunda fase da `0.9.0`)
 
-**Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A 82.0 (#734, D-439), a 82.1 (#736, D-441), a 82.2 (#738, D-443), a 82.3 (#751, D-447), a 82.4 (#744, D-444), a 82.5 (#752, D-447) e a 82.7 (#748, D-445) estão entregues. Faltam a 82.6 e a 82.8.
+**Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A 82.0 (#734, D-439), a 82.1 (#736, D-441), a 82.2 (#738, D-443), a 82.3 (#751, D-447), a 82.4 (#744, D-444), a 82.5 (#752, D-447), a 82.6 (#753, D-448) e a 82.7 (#748, D-445) estão entregues. Falta a 82.8.
 
 São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fase 84, para a demo ser regravada uma vez só. A 82.7 entrou depois (D-438).
 
@@ -12,7 +12,7 @@ São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fas
 | 82.3 | 97 | As variáveis `OTEL_EXPORTER_OTLP_TRACES_*` passam a valer | Mecânica. **Entregue** (#751, D-447). O ponto de parada não foi atingido |
 | 82.4 | 101 | O `GET` em `/flow/mcp` responde 405 | Mecânica. **Entregue** (#744, D-444). O ponto de parada não foi atingido |
 | 82.5 | 103 e 99 | Três textos do README | Mecânica, só texto. **Entregue** (#752, D-447) |
-| 82.6 | 104 | O script que confere a demo aceita a do site | Mecânica |
+| 82.6 | 104 | O script que confere a demo aceita a do site | Mecânica. **Entregue** (#753, D-448) |
 | 82.7 | 112, 113, 114 e 115 | A origem do erro é o passo onde a exceção nasceu | Mecânica. **Entregue** (#748, D-445). Entrou depois, por decisão do dono (D-438, D-442). O teste do caso 5 veio na #751 |
 | 82.8 | 119 | O erro que o banco só manda na leitura marca o comando, com o EF Core | Mecânica, com um ponto de parada. Entrou depois, por decisão do dono (D-446) |
 
@@ -247,8 +247,8 @@ O `verify-built-demo.mjs` serve a pasta na raiz. A demo do site é construída c
 6. **No Git Bash do Windows, o argumento que começa com `/` é reescrito** e vira `C:/Program Files/Git/...`. O uso no `scripts/README.md` diz para rodar com
    `MSYS_NO_PATHCONV=1`. Quem esquecer cai no item 3, que mostra os dois valores.
 
-**Pronto quando:** o script passa na demo construída para a raiz e na construída para o site. A skill `/release` é da Planejadora, que troca o
-servidor improvisado por esse comando depois do merge.
+**Pronto quando:** o script passa na demo construída para a raiz e na construída para o site. A skill `/release` é da Planejadora, que põe nela o build e esse comando
+depois do merge.
 
 ## Tarefa 82.7: a origem do erro (itens 112, 113, 114 e 115)
 
@@ -530,6 +530,9 @@ cima; e a API pública. O núcleo ganha uma linha de `InternalsVisibleTo` para o
   cliente que aborta durante a leitura, que continua `Cancelled`.
 - **No PostgreSQL,** uma conversão que falha só na linha 1000. A primeira linha sai certa hoje, e as seguintes devem ter o mesmo defeito. Falta medir.
 - O cenário `duplicate-key` do `real-package` ganha a tabela com `IDENTITY` no SQL Server, e a linha no `guards.json`.
+- **O `docs/architecture.md`, na seção "Components":** o item do `NetApiFlow.EntityFrameworkCore` só descreve o interceptador. Passa a dizer que o pacote também assina os avisos do
+  `DiagnosticListener` do EF Core e corrige um passo já fechado. Os blocos Mermaid não mudam, porque "SpanCompleted or SpanFailed" continua certo para o fim de cada passo. Por isso **o board da Miro
+  fica afetado** na tabela de consumidores, e a Planejadora o sincroniza depois do merge (D-328).
 - O `CHANGELOG.md`, em `### Fixed`, com o que muda na contagem de erro, nos eventos e na mensagem gravada. A linha da 82.7 passa a valer também para este caso.
 
 **Fica de fora:** o `SqlClient` direto (item 120), que não tem aviso nenhum depois que a leitura começa; e a tentativa que falhou e foi repetida pelo EF Core com sucesso, que
@@ -592,7 +595,7 @@ são inventados.
 
 - `dotnet build`, `dotnet test` e `dotnet format` limpos nos dois TFMs, e o gate do front na 82.2.
 - **Nenhuma linha nova ou removida no `PublicAPI`.** Se alguma tarefa pedir, para e relata.
-- Cada PR com a seção "Consumidores do contrato". O board da Miro não deve ser afetado, porque nenhum diagrama muda. A 82.4 confere.
+- Cada PR com a seção "Consumidores do contrato". Nenhum diagrama muda. O board da Miro só é afetado pela 82.8, que muda a seção "Components".
 - Toda linha de log nova nasce com `EventId` e `EventName` fixos. A 82.2, a 82.3, a 82.7 e a 82.8 têm uma cada.
 - Textos públicos sem número de decisão, fase ou item.
 - **O custo.** A 82.1 e a 82.7 mexem no caminho de um passo que falhou, e não no de sucesso. As outras não tocam o caminho da requisição. A auditoria
