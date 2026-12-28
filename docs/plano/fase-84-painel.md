@@ -154,13 +154,13 @@ casos comuns: um SQL montado juntando texto, e uma consulta do EF Core que usa u
 Agora que o texto vai para a tela, os dois READMEs dizem isso em dois lugares: ao lado do `CaptureSqlText`, na configuração, e na lista do que nunca é
 capturado. Dizem também que **quem abre o painel lê esses comandos.**
 
-**Mais três avisos, achados na releitura de 28/12/2026.** Os dois primeiros ficam ao lado do `CaptureSqlText`. O terceiro fica no trecho da mensagem de exceção:
+**Mais três avisos, achados na releitura de 28/12/2026.** Os dois primeiros ficam ao lado do `CaptureSqlText`. O terceiro sai antes, na 82.5:
 
 - **O texto do comando não passa pelo filtro das mensagens de erro.** O filtro que apaga senha, token e e-mail só vale para mensagem. Um e-mail escrito no comando aparece inteiro.
 - **Desligar a opção não apaga o que já foi gravado.** As traces antigas continuam mostrando o comando, até a retenção as apagar ou alguém limpar.
-- **Um valor pode voltar na mensagem do banco, mesmo com a opção desligada.** Na chave duplicada, a mensagem do SQL Server traz o valor repetido. A mensagem já era gravada
-  na `0.8.0`, mas a faixa levava ao serviço, com a mensagem genérica do EF Core. Desde a 82.7, ela leva ao comando, que é onde a do banco está. **Isto não foi medido
-  aqui:** a D6 da lista confere, nos dois bancos, antes de o README afirmar.
+- **Um valor pode voltar na mensagem do banco, mesmo com a opção desligada.** Medido pela auditoria em 28/12/2026, na `0.8.0` publicada e no `develop`. No SQL Server, a chave duplicada
+  grava `The duplicate key value is (Fulano Segredo)`. O filtro apaga um e-mail, e não um nome. No PostgreSQL, a chave duplicada não traz o valor, e a conversão traz:
+  `invalid input syntax for type integer: "Fulano Segredo"`. A frase entra na 82.5, junto do trecho "A value of the request can come back inside an exception message".
 
 - **A frase da 81.0.** Ela lista onde o `sql` aparece: o REST, o SSE, o MCP e os storages. Esta tarefa acrescenta o painel. Por isso vem depois da 81.0.
 - `CHANGELOG.md`, em `### Added`, com o mesmo aviso.
@@ -175,7 +175,7 @@ capturado. Dizem também que **quem abre o painel lê esses comandos.**
 - **Num navegador, com um banco real,** e o `CaptureSqlText` ligado: um passo do EF Core, um do SqlClient direto e um do Npgsql direto.
 - **O detector do `design-quality.md`,** nos dois temas, a `1440x900` e a `390x844`, com um comando curto e um de 4000 caracteres. Na mesma rodada, passa também na
   tela do passo que não pôde ser aberto. Ela não existe na demo, e por isso a 82.2 não a varreu.
-- **Um passo que falhou, com o comando e o erro juntos:** um `SaveChangesAsync` com chave duplicada. Com a 82.7, a faixa "Origem do erro" leva ao comando, e é nele
+- **Um passo que falhou, com o comando e o erro juntos:** um `SaveChangesAsync` com a chave primária duplicada, definida pelo app (o item 119 explica por que não serve qualquer chave). Com a 82.7, a faixa "Origem do erro" leva ao comando, e é nele
   que o texto do SQL mais ajuda.
 - Com o `CaptureSqlText` desligado, a tela fica igual à de hoje.
 
@@ -201,7 +201,7 @@ valores são inventados e únicos,** como `segredo-d1@exemplo.test`, para uma bu
 | D3 | Um `INSERT` e um `UPDATE` pelo `SaveChangesAsync`, com e-mail e nome | O comando com os marcadores | O e-mail e o nome |
 | D4 | **O valor escrito no comando:** um SQL montado juntando texto, com o e-mail dentro; uma consulta do EF Core com o e-mail numa `const`; e um `TagWith("pedido de segredo-d4@exemplo.test")` | O comando inteiro, **com o valor**. É o que o README avisa, e o filtro de mensagem não o tira | Nada. Se o README não disser que este valor aparece, a tarefa não passa |
 | D5 | O `CaptureSqlText` desligado, com as requisições da D1, da D3 e da D4 | Nenhuma seção de comando, e nenhuma menção à opção | O comando, a tag `sql` na resposta, e os valores |
-| D6 | Um `SaveChangesAsync` com o e-mail repetido, com o `CaptureSqlText` ligado e desligado, nos dois bancos. Repetir com a chave no `Name`, porque o filtro apaga e-mail | A faixa leva ao comando, com a mensagem do banco. **Ler se ela traz o valor.** No SQL Server, a do `Name` deve trazer. No PostgreSQL, não deve | O e-mail, que o filtro apaga. Se o nome aparecer, o README diz |
+| D6 | Com o `CaptureSqlText` ligado e desligado, nos dois bancos: uma chave repetida, com a chave primária de texto definida pelo app, primeiro com um e-mail e depois com um nome. E um nome mandado para uma coluna de número | A mensagem do banco no passo. **Medido:** no SQL Server, a chave repetida traz o nome, e o e-mail sai como `[redacted-email]`. No PostgreSQL, só a conversão traz o nome | O e-mail. O nome aparece, e o README avisa (82.5) |
 | D7 | Uma trace gravada com a opção ligada, e o app reiniciado com ela desligada | A trace antiga mostra o comando. Uma nova, não | O comando na trace nova |
 | D8 | O painel sem acesso: em `Production` sem política, com uma política que o usuário não passa, e antes de trocar o token pelo cookie | A resposta de hoje: 404, a da política, ou a tela do token | Qualquer comando, na tela ou no corpo da resposta |
 | D9 | Um usuário que só lê, com a `DashboardWritePolicy` | O comando. Quem lê o painel lê os comandos, e o README diz | Nada |
@@ -221,7 +221,7 @@ valores são inventados e únicos,** como `segredo-d1@exemplo.test`, para uma bu
 | T7 | Com o banco travado, abrir um passo e clicar em outro, da mesma trace em memória | Por até 2 segundos, o passo anterior inteiro. Depois, o novo com o comando e a mediana em "—" | O título de um passo com o comando do outro |
 | T8 | Um passo que não abriu, com o storage falhando e a trace fora da memória, e um que não existe mais | As duas mensagens da 82.2 | A seção do comando, ou o comando do passo aberto antes |
 | T9 | Um comando que demora 10 segundos, aberto enquanto roda e clicado de novo depois | Sem o comando no começo, e com ele depois | Uma seção vazia, ou um erro no console |
-| T10 | A chave duplicada, aberta pelo clique na faixa "Origem do erro" | O erro e, abaixo dele, o comando | A faixa levando a outro passo |
+| T10 | A chave duplicada, aberta pelo clique na faixa "Origem do erro", com a chave primária definida pelo app, nos dois bancos | O erro e, abaixo dele, o comando. **Com a chave `IDENTITY` e o `UNIQUE` em outra coluna, no SQL Server, a faixa ainda leva ao serviço:** é o item 119 do roadmap | A faixa levando a outro passo no primeiro caso |
 | T11 | Uma trace exportada pela `0.8.0` com a opção ligada, importada no painel novo. Depois, uma exportada pelo novo | O comando nas duas | Um pedido ao servidor por causa do clique |
 | T12 | Só pelo teclado e com leitor de tela: chegar ao bloco, rolar, copiar e voltar | O foco visível, o bloco e o painel com nome no idioma da tela, e o aviso de copiado lido | Foco preso no bloco, ou nome em inglês na tela em português |
 

@@ -215,7 +215,7 @@ um método que o endpoint não atende dá 405, também se confere: o `GET` passa
 
 **Pronto quando:** o `GET` dá 405 no quick start, os três modos passam com o cliente oficial, e a matriz de autorização não mudou.
 
-## Tarefa 82.5: dois textos do README (itens 103 e 99)
+## Tarefa 82.5: três textos do README (itens 103 e 99, e o valor na mensagem do banco)
 
 - **O log de recuperação (103).** Ele só sai depois de três falhas seguidas, quando o storage volta. Com uma ou duas falhas, cada uma já saiu
   como aviso, e não há linha de volta. Foi medido pela auditoria na `0.8.0`. O código não muda.
@@ -223,10 +223,14 @@ um método que o endpoint não atende dá 405, também se confere: o `GET` passa
   `X-Forwarded-Prefix`, e o app precisa do `ForwardedHeaders.XForwardedPrefix`, antes do painel. Sem isso, o painel procura os arquivos no
   caminho errado.
 
+- **O valor na mensagem do banco.** Entrou em 28/12/2026, por decisão da auditoria. O trecho "A value of the request can come back inside an exception message" só cita o `int.Parse`. Passa a
+  dizer que o banco faz o mesmo, também com o `CaptureSqlText` desligado: o SQL Server põe o valor repetido na mensagem da chave duplicada, e o PostgreSQL põe o
+  valor na mensagem de uma conversão que falha. O filtro só apaga os formatos que ele lista. Medido pela auditoria nos dois bancos.
+
 Os dois idiomas. Se o texto ganhar um bloco de código, ele é colado num app novo e compilado (D-247). Se der, o caso do prefixo é provado com
 um YARP que só corta o caminho, como na sonda da auditoria.
 
-**Pronto quando:** os dois trechos dizem isso nos dois idiomas, e a PR cita a prova de cada um.
+**Pronto quando:** os três trechos dizem isso nos dois idiomas, e a PR cita a prova de cada um.
 
 ## Tarefa 82.6: o script que confere a demo (item 104)
 
