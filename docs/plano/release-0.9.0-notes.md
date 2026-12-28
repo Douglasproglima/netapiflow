@@ -23,9 +23,17 @@ NetApiFlow 0.9.0 is about finding the failure. The dashboard now points at the s
 
 **If you update from 0.8, check these first:**
 
-- **The OTLP export no longer sends `sql`.** The command text goes only under `db.query.text`. A search or an alert on `sql` in your observability backend stops finding anything, and nothing tells you. The REST API, the live stream, the MCP and your stored traces keep `sql`.
+- **The OTLP export no longer sends `sql`.** The command text goes only under `db.query.text`. A search or an alert on `sql` in your observability backend stops finding anything, and nothing tells you. Change `sql` to `db.query.text`. In Datadog, that attribute appears as `db.statement.text`. The REST API, the live stream, the MCP and your stored traces keep `sql`.
 - **`netapiflow.persistence.failures` no longer counts a full queue.** It counts only traces that could not be saved. If you alert on the full queue, move the alert to `netapiflow.persistence.dropped`.
-- **`IncludePatterns` and `ExcludePatterns` are gone.** Use `IncludedPaths` and `ExcludedPaths`, which return the same lists. Your code will not compile until you change them. Your configuration keys do not change.
+- **`IncludePatterns` and `ExcludePatterns` are gone.** Use `IncludedPaths` and `ExcludedPaths`, which return the same lists. Your code will not compile until you change them. The methods `IncludePaths(...)` and `ExcludePaths(...)`, which set the routes, and your configuration keys do not change.
+
+  ```diff
+  - var traced = options.IncludePatterns;
+  - var skipped = options.ExcludePatterns;
+  + var traced = options.IncludedPaths;
+  + var skipped = options.ExcludedPaths;
+  ```
+
 - [pending] **Your SQL is now on the screen, if you use `CaptureSqlText`.** Anyone who can open the dashboard can read the commands. Parameter values are never captured, but a value written inside the command itself is part of the text. Check who has access.
 - **A value can appear in a database error, with `CaptureSqlText` off too.** With EF Core, an error that the database sends while the result is read, common on SQL Server, used to be recorded only as the general message of EF Core. Now the message of the database is recorded, and for a duplicate key on SQL Server it has the repeated value: `The duplicate key value is (...)`. If you use `AddNetApiFlowOtlpExport`, that message also goes to your observability backend, in the tag `netapiflow.error.message`. E-mail addresses and the other known formats are removed. A name is not.
 - **The trace-only OTLP variables now work.** `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` and its siblings used to be ignored by `AddNetApiFlowOtlpExport`. If you have them set, they now win over the general ones, so your traces may start going to another address. The endpoint is used exactly as you wrote it. With `http/protobuf`, no `/v1/traces` is added, so a base address there sends your traces to the wrong place, and nothing tells you. What you set in code still wins over both.
