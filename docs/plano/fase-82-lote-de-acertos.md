@@ -1,6 +1,6 @@
 # Fase 82: o lote dos acertos (D-430, segunda fase da `0.9.0`)
 
-**Estado (28/12/2026):** rascunho, à espera da leitura da auditoria. Começa depois da Fase 81.
+**Estado (28/12/2026):** planejada. A auditoria leu e aprovou, com dois acréscimos já feitos. Começa depois da Fase 81.
 
 São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fase 84, para a demo ser regravada uma vez só.
 
@@ -9,7 +9,7 @@ São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fas
 | 82.0 | 96 | O teste do stream para de falhar à toa | Mecânica, se a causa abaixo se confirmar |
 | 82.1 | 94 | O cliente que desiste não vira falha no passo de cima, com o EF Core | Mecânica, com um ponto de parada |
 | 82.2 | 102 e 105 | O passo abre sem o banco, e o painel sobrevive a um erro | Mecânica, com um ponto de parada |
-| 82.3 | 97 | As variáveis `OTEL_EXPORTER_OTLP_TRACES_*` passam a valer | Mecânica |
+| 82.3 | 97 | As variáveis `OTEL_EXPORTER_OTLP_TRACES_*` passam a valer | Mecânica, com um ponto de parada |
 | 82.4 | 101 | O `GET` em `/flow/mcp` responde 405 | Mecânica, com um ponto de parada |
 | 82.5 | 103 e 99 | Dois textos do README | Mecânica, só texto |
 | 82.6 | 104 | O script que confere a demo aceita a do site | Mecânica |
@@ -47,21 +47,29 @@ uma `OperationCanceledException` nova, e não com a `SqlException`. Quando a `Sq
 de cima vira a origem do erro. O `FlowStep.MarkError` só reconhece como cancelamento a `OperationCanceledException`.
 
 1. **Medir antes, com SQL Server real,** na `0.8.0` publicada e no `develop`: a requisição abortada com o EF Core, num Minimal API e num
-   controller, em `Development` e em `Production`. Medir também com o PostgreSQL. O `Npgsql` deve sair certo.
+   controller, em `Development` e em `Production`. Medir também com o PostgreSQL. **A medição tem uma leitura e uma escrita,** com o
+   `SaveChangesAsync`, nos dois bancos. Nenhum teste do repositório cobre hoje um `SaveChangesAsync` abortado.
 2. **O conserto:** o passo que recebe uma exceção que o `DriverCancellation.IsReportedBy` reconhece ganha a mesma marca de cancelamento, com a
    mesma condição do SqlClient direto: o cliente abortou a requisição. Vale para qualquer passo por onde a exceção sobe.
+   - **A exceção embrulhada pelo EF Core conta.** O `SaveChangesAsync` deve embrulhar a falha do driver numa `DbUpdateException`, que não é
+     `DbException`, e o `IsReportedBy` de hoje a recusa. A regra olha a causa dentro dela. A medição confirma o tipo.
+   - **A exceção que o usuário embrulha não conta.** Uma `OrderException` com a `SqlException` dentro continua `Error`, porque foi o código
+     dele que a lançou. Por isso a regra reconhece a exceção do EF Core, e não qualquer causa interna.
+   - O núcleo continua sem depender do EF Core. O status da trace, que usa o mesmo `IsReportedBy` no middleware, segue a mesma regra.
 3. **O que não pode mudar,** com teste para cada um:
    - sem abort, a mesma `SqlException` continua `Error`;
    - o `CommandTimeout` continua `Error`;
    - o SqlClient direto continua como na `0.8.0`;
-   - uma exceção do próprio usuário, lançada depois do abort, continua `Error`.
+   - uma exceção do próprio usuário, lançada depois do abort, continua `Error`;
+   - uma exceção do próprio usuário que embrulha a do driver continua `Error`.
 4. **A guarda** no `guards.json`, com o teste em SQL Server real visto falhando, e um cenário permanente no `real-package`, ao lado do
    `client-aborts-a-command`.
 5. **O `CHANGELOG.md`,** em `### Fixed`. A linha diz que a contagem de erro do componente de cima cai nesse caso.
 
 **Ponto de parada:** se o conserto pedir membro público, parar e relatar.
 
-**Pronto quando:** a trace inteira do aborto fica `Cancelled`, sem nenhum passo `Error`, e os quatro casos de controle passam.
+**Pronto quando:** a trace inteira do aborto fica `Cancelled`, sem nenhum passo `Error`, na leitura e no `SaveChangesAsync`, nos dois bancos, e
+os cinco casos de controle passam.
 
 ## Tarefa 82.2: o passo abre sem o banco, e o painel sobrevive ao erro (itens 102 e 105)
 
@@ -112,7 +120,8 @@ então as ignora em silêncio. Ele passa a lê-las.
 
 **As cinco:** `ENDPOINT`, `PROTOCOL`, `HEADERS`, `TIMEOUT` e `COMPRESSION`.
 
-**A ordem, do mais fraco para o mais forte:** o padrão do exportador, a variável geral, a variável do sinal, e o `ConfigureOtlpExporter`.
+**A ordem, do mais fraco para o mais forte:** o padrão do exportador, a variável geral, a variável do sinal, o
+`Configure<OtlpExporterOptions>` do app, e o `ConfigureOtlpExporter`.
 
 1. **A leitura usa a mesma configuração do app** que o exportador usa para as gerais, e não o ambiente direto.
 2. **O endpoint do sinal vai como está,** sem o exportador acrescentar `/v1/traces`. É a regra da especificação, e o teste compara o endereço que
@@ -131,12 +140,19 @@ então as ignora em silêncio. Ele passa a lê-las.
 | 5 | A do sinal só para o endpoint, e a geral para os headers | Cada uma no seu campo |
 | 6 | A do sinal com valor inválido, e a geral certa | A geral, com o aviso |
 | 7 | O app com exportador próprio, ao lado do nosso | O do app não muda |
+| 8 | A do sinal e um `services.Configure<OtlpExporterOptions>(...)` do app, sem o `ConfigureOtlpExporter` | O que o app escreveu |
+
+**O caso 8 existe hoje:** o README do exportador documenta essa forma, e o `OwnTracingTests` a usa. O código do app já vence a variável geral, e
+continua vencendo a do sinal. Ler a variável dentro do `AddOtlpExporter`, que é o lugar óbvio, passa por cima dele.
+
+**Ponto de parada:** os casos 7 e 8 puxam para lados opostos, porque as opções sem nome são compartilhadas. Se os dois não couberem juntos só
+com a API pública do exportador, parar e relatar.
 
 **Os textos:** sai o aviso "The per-signal variables do not work" dos dois READMEs, e entra a ordem. No guia do Datadog, mudam a seção das
 variáveis e o primeiro item de "If nothing shows up", dizendo a partir de que versão vale. No `CHANGELOG.md`, em `### Changed`: quem tem as
 duas definidas passa a mandar para o endereço do sinal.
 
-**Pronto quando:** os sete casos têm teste com o receptor falso do projeto de teste, e nenhum teste muda o ambiente do processo.
+**Pronto quando:** os oito casos têm teste com o receptor falso do projeto de teste, e nenhum teste muda o ambiente do processo.
 
 ## Tarefa 82.4: o `GET` em `/flow/mcp` (item 101)
 
@@ -190,6 +206,7 @@ servidor improvisado por esse comando depois do merge.
 - `dotnet build`, `dotnet test` e `dotnet format` limpos nos dois TFMs, e o gate do front na 82.2.
 - **Nenhuma linha nova ou removida no `PublicAPI`.** Se alguma tarefa pedir, para e relata.
 - Cada PR com a seção "Consumidores do contrato". O board da Miro não deve ser afetado, porque nenhum diagrama muda. A 82.4 confere.
+- Toda linha de log nova nasce com `EventId` e `EventName` fixos. A 82.2 e a 82.3 têm uma cada.
 - Textos públicos sem número de decisão, fase ou item.
 - **O custo.** A 82.1 mexe no caminho de um passo que falhou, e não no de sucesso. As outras não tocam o caminho da requisição. A auditoria
   decide pelo diff se pede medição (D-396).
