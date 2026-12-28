@@ -119,6 +119,7 @@ As sete telas do painel no host vivo e as mesmas na demo construída, nos dois t
 | A requisição que falhou, com a etapa e a mensagem | 84.2 | A demo, na primeira página do Histórico |
 | Um passo de uma trace em memória, com o banco parado e com o banco travado: abre em cerca de 2 segundos, sem a mediana, e ela volta com o banco | 82.2 | O host vivo |
 | Um `SaveChangesAsync` com chave duplicada: a faixa "Origem do erro" aponta o comando SQL, e não o serviço | 82.7 | O host vivo, com o SQL Server e com o PostgreSQL |
+| O mesmo no SQL Server, com a chave `IDENTITY` e o `UNIQUE` em outra coluna: a faixa aponta o comando, com a mensagem do banco | 82.8 | O host vivo |
 | Uma falha tratada e, depois, outra que derruba a requisição: a faixa aponta a segunda | 82.7 | O host vivo |
 | Um controller que devolve `Problem()`, sem exceção: o passo dele em erro, e a faixa nele | 82.7 | O host vivo |
 

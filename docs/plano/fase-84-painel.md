@@ -17,6 +17,10 @@ linhas exatas se conferem de novo quando a Fase 82 fechar.
 tradução e a lista de conferência. A 84.0 e a 84.2 não mudam: a frase do passo que não existe mais está no painel, e numa trace com uma origem só a faixa
 aponta para ela, como antes.
 
+**Conferido em 28/12/2026 contra o `develop` em `87d8824`, para a fase começar sem espera.** Continuam certos: as duas chamadas do `ApiService`, a reserva do `writeAllowed`, a frase do README sobre
+os marcos, o "Span details" e o interceptador só na demo. Mudaram três coisas: a 84.1 conta com a Tarefa 82.8, que
+marca o comando também quando o banco só manda o erro na leitura; o tamanho do painel entrou no "Pronto quando" das três; e cada tarefa diz todos os consumidores.
+
 ## Tarefa 84.0: os dois botões (item 98)
 
 As rotas existem desde a `0.1.0`: `DELETE /flow/api/traces` e `POST /flow/api/deploys`. O `ApiService` do painel já tem as duas chamadas, e nenhuma
@@ -93,12 +97,14 @@ O **401** é diferente: o diálogo fecha, porque a tela de pedir o token toma o 
 - **Com a `DashboardWritePolicy`:** um usuário que passa e um que não passa.
 
 **Consumidores:** o painel e a tradução; o README; a demo, que precisa continuar sem os botões; a matriz de autorização, só para conferir, porque
-as rotas não mudam. A API pública, o MCP e o board da Miro não são afetados.
+as rotas não mudam. A API pública, o MCP, os samples e o board da Miro não são afetados. O app do usuário também não: nenhuma rota nova no documento OpenAPI dele. O site só
+recebe o painel novo com a demo, no release.
 
 **Ponto de parada:** se a tela pedir rota nova ou mudança em alguma das duas rotas, para e relata.
 
 **Pronto quando:** os dois botões funcionam num navegador contra um app vivo, com PostgreSQL ou SQL Server; quem só lê não os vê; nada é apagado sem
-a confirmação; o README está certo nos dois idiomas; e o detector não tem achado bloqueante com os diálogos abertos.
+a confirmação; o README está certo nos dois idiomas; o detector não tem achado bloqueante com os diálogos abertos; e a PR diz o tamanho do pacote inicial, antes e depois, sem passar
+de 650 kB.
 
 ## Tarefa 84.1: o texto do SQL nos detalhes do passo (item 106)
 
@@ -175,12 +181,12 @@ capturado. Dizem também que **quem abre o painel lê esses comandos.**
 - **Num navegador, com um banco real,** e o `CaptureSqlText` ligado: um passo do EF Core, um do SqlClient direto e um do Npgsql direto.
 - **O detector do `design-quality.md`,** nos dois temas, a `1440x900` e a `390x844`, com um comando curto e um de 4000 caracteres. Na mesma rodada, passa também na
   tela do passo que não pôde ser aberto. Ela não existe na demo, e por isso a 82.2 não a varreu.
-- **Um passo que falhou, com o comando e o erro juntos:** um `SaveChangesAsync` com a chave primária duplicada, definida pelo app (o item 119 explica por que não serve qualquer chave). Com a 82.7, a faixa "Origem do erro" leva ao comando, e é nele
+- **Um passo que falhou, com o comando e o erro juntos:** um `SaveChangesAsync` com um valor repetido, com a chave definida pelo app e com a chave `IDENTITY`. Com a 82.7 e a 82.8, a faixa "Origem do erro" leva ao comando, e é nele
   que o texto do SQL mais ajuda.
 - Com o `CaptureSqlText` desligado, a tela fica igual à de hoje.
 
-**Consumidores:** o painel e a tradução; o README, com os dois idiomas; a demo, na 84.2. O REST, o SSE, o MCP, os storages, a API pública e o board da Miro não
-mudam.
+**Consumidores:** o painel e a tradução; o README, com os dois idiomas; a demo, na 84.2. O REST, o SSE, o MCP, os storages, a API pública, os samples, o app do
+usuário e o board da Miro não mudam. O site recebe a mudança com a demo, no release.
 
 ### A lista de conferência da auditoria
 
@@ -201,7 +207,7 @@ valores são inventados e únicos,** como `segredo-d1@exemplo.test`, para uma bu
 | D3 | Um `INSERT` e um `UPDATE` pelo `SaveChangesAsync`, com e-mail e nome | O comando com os marcadores | O e-mail e o nome |
 | D4 | **O valor escrito no comando:** um SQL montado juntando texto, com o e-mail dentro; uma consulta do EF Core com o e-mail numa `const`; e um `TagWith("pedido de segredo-d4@exemplo.test")` | O comando inteiro, **com o valor**. É o que o README avisa, e o filtro de mensagem não o tira | Nada. Se o README não disser que este valor aparece, a tarefa não passa |
 | D5 | O `CaptureSqlText` desligado, com as requisições da D1, da D3 e da D4 | Nenhuma seção de comando, e nenhuma menção à opção | O comando, a tag `sql` na resposta, e os valores |
-| D6 | Com o `CaptureSqlText` ligado e desligado, nos dois bancos: uma chave repetida, com a chave primária de texto definida pelo app, primeiro com um e-mail e depois com um nome. E um nome mandado para uma coluna de número | A mensagem do banco no passo. **Medido:** no SQL Server, a chave repetida traz o nome, e o e-mail sai como `[redacted-email]`. No PostgreSQL, só a conversão traz o nome | O e-mail. O nome aparece, e o README avisa (82.5) |
+| D6 | Com o `CaptureSqlText` ligado e desligado, nos dois bancos: um valor repetido, primeiro um e-mail e depois um nome, com a chave primária de texto definida pelo app e com a chave `IDENTITY` e o `UNIQUE` em outra coluna. E um nome mandado para uma coluna de número | A mensagem do banco no passo. **Medido com a chave definida pelo app:** no SQL Server, a mensagem traz o nome, e o e-mail sai como `[redacted-email]`. No PostgreSQL, só a conversão traz o nome. **Com a `IDENTITY`, no SQL Server, o esperado é o mesmo, depois da 82.8.** Antes dela, só a mensagem genérica do EF Core era gravada | O e-mail. O nome aparece, e o README avisa (82.5) |
 | D7 | Uma trace gravada com a opção ligada, e o app reiniciado com ela desligada | A trace antiga mostra o comando. Uma nova, não | O comando na trace nova |
 | D8 | O painel sem acesso: em `Production` sem política, com uma política que o usuário não passa, e antes de trocar o token pelo cookie | A resposta de hoje: 404, a da política, ou a tela do token | Qualquer comando, na tela ou no corpo da resposta |
 | D9 | Um usuário que só lê, com a `DashboardWritePolicy` | O comando. Quem lê o painel lê os comandos, e o README diz | Nada |
@@ -221,7 +227,7 @@ valores são inventados e únicos,** como `segredo-d1@exemplo.test`, para uma bu
 | T7 | Com o banco travado, abrir um passo e clicar em outro, da mesma trace em memória | Por até 2 segundos, o passo anterior inteiro. Depois, o novo com o comando e a mediana em "—" | O título de um passo com o comando do outro |
 | T8 | Um passo que não abriu, com o storage falhando e a trace fora da memória, e um que não existe mais | As duas mensagens da 82.2 | A seção do comando, ou o comando do passo aberto antes |
 | T9 | Um comando que demora 10 segundos, aberto enquanto roda e clicado de novo depois | Sem o comando no começo, e com ele depois | Uma seção vazia, ou um erro no console |
-| T10 | A chave duplicada, aberta pelo clique na faixa "Origem do erro", com a chave primária definida pelo app, nos dois bancos | O erro e, abaixo dele, o comando. **Com a chave `IDENTITY` e o `UNIQUE` em outra coluna, no SQL Server, a faixa ainda leva ao serviço:** é o item 119 do roadmap | A faixa levando a outro passo no primeiro caso |
+| T10 | A chave duplicada, aberta pelo clique na faixa "Origem do erro", nos dois bancos, com a chave primária definida pelo app e com a chave `IDENTITY` e o `UNIQUE` em outra coluna | O erro e, abaixo dele, o comando, nos quatro casos. O da `IDENTITY` no SQL Server depende da 82.8 | A faixa levando a outro passo |
 | T11 | Uma trace exportada pela `0.8.0` com a opção ligada, importada no painel novo. Depois, uma exportada pelo novo | O comando nas duas | Um pedido ao servidor por causa do clique |
 | T12 | Só pelo teclado e com leitor de tela: chegar ao bloco, rolar, copiar e voltar | O foco visível, o bloco e o painel com nome no idioma da tela, e o aviso de copiado lido | Foco preso no bloco, ou nome em inglês na tela em português |
 
@@ -236,7 +242,8 @@ valores são inventados e únicos,** como `segredo-d1@exemplo.test`, para uma bu
 | C5 | A demo antes da 84.2 | Nenhuma seção de comando, porque as fixtures não têm a tag |
 
 **Pronto quando:** o comando aparece nos três casos com banco real, nos dois temas e em 390 px, sem rolagem horizontal; nenhum HTML do comando é
-interpretado; a linha do tamanho está sempre lá; e o README avisa do valor escrito no comando, nos dois idiomas.
+interpretado; a linha do tamanho está sempre lá; o README avisa do valor escrito no comando, nos dois idiomas; e a PR diz o tamanho do pacote inicial, antes e depois,
+sem passar de 650 kB.
 
 ## Tarefa 84.2: a demo com uma requisição que falhou (itens 100 e 110)
 
@@ -310,11 +317,11 @@ a 82.7 muda é a regra da faixa na tela, e ela aponta o mesmo passo. As 10 trace
 Os textos do site que citam os números da demo mudam com o release, e não aqui.
 
 **Consumidores:** a demo, com o `npm run build:demo` e o `verify-built-demo.mjs`; o site, que recebe as fixtures no release; o `scripts/README.md`,
-que descreve os cenários. O `CHANGELOG.md` não muda, porque nada do pacote muda.
+que descreve os cenários. O `CHANGELOG.md` não muda, porque nada do pacote muda. O painel instalado não muda, porque o interceptador só entra na demo. Os samples também não: a variável
+é da receita do gravador. O README, o MCP, a API pública, o app do usuário e o board da Miro não são afetados.
 
 **Pronto quando:** a demo construída mostra o erro na primeira página do Histórico, o clique num passo abre os detalhes dele, o passo do
-banco mostra o comando, todas as traces dela abrem sem erro de rede, com o número dito, e
-o teste novo está verde.
+banco mostra o comando, todas as traces dela abrem sem erro de rede, com o número dito, o teste novo está verde, e a PR diz o tamanho do pacote inicial do painel e o da demo, antes e depois.
 
 ## O critério que vale para a fase inteira
 
@@ -323,8 +330,9 @@ o teste novo está verde.
 - Cada PR com a seção "Consumidores do contrato" e a contagem de avisos do detector, antes e depois.
 - Textos públicos sem número de decisão, fase ou item.
 - **O custo:** nenhuma das três tarefas toca o caminho da requisição.
-- **O tamanho do painel.** A 84.0 e a 84.1 dizem no corpo da PR o tamanho do pacote inicial (`Initial total` do `npm run build`), antes e depois. Ele já passa do
-  aviso de 600 kB desde a `0.8.0`, e está em 606,57 kB depois da #738. Passar de 650 kB é ponto de parada: a Executora relata, e a auditoria decide.
+- **O tamanho do painel.** As três tarefas dizem no corpo da PR o tamanho do pacote inicial (`Initial total` do `npm run build`), antes e depois. Ele já passa do
+  aviso de 600 kB desde a `0.8.0`. **O ponto de partida é 606,57 kB,** no painel e na demo, lido no CI da #753 (run 52372397060). Passar de 650 kB é ponto de parada: a Executora relata, e a
+  auditoria decide.
 
 ## O fechamento
 
