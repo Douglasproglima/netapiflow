@@ -407,7 +407,7 @@ impressão em preto e branco.
 | ▶ Em execução | Executando agora |
 | ✓ Concluído | Terminou sem erro, abaixo do limiar de lentidão |
 | ⚠ Lento | Terminou sem erro, no limiar configurado de lentidão ou acima dele |
-| ✕ Erro | Terminou com exceção, ou uma etapa descendente falhou |
+| ✕ Erro | Terminou com exceção ou respondeu um 5xx, ou uma etapa descendente falhou |
 | ∅ Não executado | O blueprint esperava esta etapa, mas a requisição terminou sem alcançá-la (ex.: um retorno antecipado, um ramo que nunca foi seguido) |
 | ⊘ Cancelado | O cliente abortou a requisição e a etapa parou com uma `OperationCanceledException`, ou uma etapa abaixo dela foi cancelada. Não conta como erro |
 
