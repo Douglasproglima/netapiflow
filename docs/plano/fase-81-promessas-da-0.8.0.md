@@ -1,6 +1,6 @@
 # Fase 81: as promessas da `0.8.0` (D-430, primeira fase da `0.9.0`)
 
-**Estado (28/12/2026):** rascunho, à espera da leitura da auditoria. A Executora só começa depois dela.
+**Estado (28/12/2026):** aberta. A auditoria leu o plano e liberou a 81.0 (D-431).
 
 A `0.8.0` anunciou três mudanças para a `0.9.0`, no `CHANGELOG.md` e na página de Release. Esta fase as cumpre. Vem primeiro para a
 versão poder sair mesmo se o resto for cortado (`versao-0.9.0.md`).
@@ -55,7 +55,7 @@ não foi aberto. O componente já está no `FlowSpan` e não custa nada. O caso 
 | 4 | EF Core sobre o Npgsql, um comando | Igual ao 2, no passo do EF Core | Um passo só, com `sql` = texto | O export perde o `sql` |
 | 5 | Passo do usuário com `sql` = "meu" | `sql` = "meu" | `sql` = "meu", sem `db.query.text` | Não |
 | 6 | Passo do usuário com `db.query.text` = "meu" | `db.query.text` = "meu" | `db.query.text` = "meu", sem `sql` | Não |
-| 7 | Passo do usuário com as duas, de valores diferentes | As duas, como gravadas | As duas, como gravadas | **Sim, é conserto.** Pela leitura, hoje o `FlowSpan` perde o `db.query.text` do usuário |
+| 7 | Passo do usuário com as duas, de valores diferentes | As duas, como gravadas | As duas, como gravadas | **Sim, é conserto.** Na `0.8.0`, o `FlowSpan` perde o `db.query.text` do usuário |
 | 8 | Passo com as duas tags, tipo `Database` e componente `EntityFrameworkCore`, como o pacote `0.8.0` grava | As duas, como gravadas | Só `sql` | Não |
 | 9 | SqlClient e EF Core com o `CaptureSqlText` desligado | Nenhuma das duas | Nenhuma das duas | Não |
 
@@ -66,7 +66,9 @@ O que cada caso pede:
 - **O caso 1 e o 2 provam o export pelo exportador em memória** do `NetApiFlow.OpenTelemetry.Tests`, e não só pela `Activity`. O 5, o 6 e
   o 7 também. O EF Core entra nesse projeto de teste, que hoje só cobre o SqlClient. É referência só de teste.
 - **O caso 3 e o 4** ficam no `NetApiFlow.Npgsql.IntegrationTests`. O 3 já tem o teste (`span.Tags.Keys.ShouldBe(["sql"])`), que não muda.
-- **O caso 7 se reproduz primeiro.** Se hoje o `FlowSpan` não perder a tag, a PR diz, e a linha de `### Fixed` não entra.
+- **O caso 7 é defeito da `0.8.0`,** reproduzido pela auditoria em 28/12/2026, num app `net10.0` novo com os pacotes publicados. Um passo
+  `Service`, componente `Billing`, com `sql` e `db.query.text` de valores diferentes, aparece no REST só com o `sql`. O teste ainda precisa
+  ser visto falhando antes.
 - **O corte continua igual.** O `sql` do `FlowSpan` respeita o `MaxTagValueLength`, e o texto conta como uma tag só no `MaxTagsPerSpan`,
   sem somar no `netapiflow.tags.dropped`.
 
@@ -93,7 +95,8 @@ Cada linha tem um teste que passa por um comando de verdade, e não por um `Flow
 
 **Uma frase falsa que esta tarefa corrige.** Os dois READMEs dizem que "The dashboard, the REST API and the MCP keep showing `sql`". Pela
 leitura do `ClientApp`, nenhuma tela mostra as tags de um passo, então o texto do SQL não aparece no painel. A frase nova cita o REST, o
-SSE, o MCP, os storages e o arquivo de trace exportado. Mostrar o texto numa tela é outra coisa, e virou o item 106 do roadmap, fora do
+SSE, o MCP, os storages e o arquivo de trace exportado. A auditoria confirmou no navegador:
+no passo do EF Core, a resposta da API traz o `SELECT`, e nem a tela nem o HTML o mostram. Mostrar o texto numa tela é outra coisa, e virou o item 106 do roadmap, fora do
 escopo congelado.
 
 ### Os textos
@@ -101,7 +104,7 @@ escopo congelado.
 - **Os dois READMEs,** na seção do export OTLP: o passo de SQL leva o texto em `db.query.text`, e quem buscava por `sql` troca.
 - **O guia do Datadog,** seção 5: sai a frase dos dois atributos e o "stops being exported in 0.9.0". Se o print mostrar o `sql` como
   atributo próprio, o texto diz de que versão ele é.
-- **O `CHANGELOG.md`:** a mudança em `### Removed`, com o que trocar. O caso 7 em `### Fixed`, se reproduzido.
+- **O `CHANGELOG.md`:** a mudança em `### Removed`, com o que trocar. O caso 7 em `### Fixed`.
 
 ### Pontos de parada
 
@@ -192,7 +195,7 @@ O ponto de partida da seção da PR. Cada PR confirma ou corrige a sua coluna, c
 - A fase não anuncia nenhuma remoção nova (`versao-0.9.0.md`).
 - A diferença que o `comparison` vir contra a `0.8.0` entra no `expected-differences.json`, com a frase no `CHANGELOG.md`.
 - O custo não se mede no harness: as três tarefas só tiram trabalho do caminho da requisição (D-396). A auditoria decide pelo diff.
-- As três mudanças são anunciadas, e não defeitos, então não pedem linha nova no `guards.json`. O caso 7 da 81.0 pede, se for reproduzido.
+- As três mudanças são anunciadas, e não defeitos, então não pedem linha nova no `guards.json`. O caso 7 da 81.0 é defeito e pede a sua linha.
 
 ## O fechamento
 
