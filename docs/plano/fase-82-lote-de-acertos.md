@@ -350,6 +350,58 @@ O `comparison` pode ver diferença, e ela entra no `expected-differences.json`.
 **Pronto quando:** os dez casos têm teste nos dois TFMs, a tela aponta o passo certo em cada linha da tabela do que foi medido, e nenhuma linha do `PublicAPI`
 muda. O teste do painel cobre também uma trace gravada pela `0.8.0`, com as duas origens do embrulho: ela abre como abre hoje, com a faixa no mesmo passo.
 
+### A lista de conferência da auditoria
+
+Preparada pela Planejadora em 28/12/2026. Traz o que a `0.8.0` publicada grava ao lado do que se espera depois da 82.7. **O esperado sai da regra acima, e não de uma
+execução.** "Origem" é um passo com `isErrorOrigin: true`. "Faixa" é a "Origem do erro" do Fluxo.
+
+**O app.** `net10.0`, com o painel, em `Development`, porque o `HttpClient` só vira passo lá. Nas rotas, `Run("X", ...)` abre um passo com o `Flow.Step`, chama o
+`MarkError` no `catch` e relança. `Fail("m")` lança uma `InvalidOperationException` com essa mensagem. Os passos do `AddFlowTracked` passam pelo mesmo
+`MarkError`, então o caso de verdade se repete com eles em L1, L6 e L8.
+
+**Como ler.** `GET /flow/api/traces/{id}`, olhando `component`, `status`, `isErrorOrigin` e `errorType` de cada passo. Depois, a trace aberta no Fluxo e um clique na
+faixa, que abre o passo que ela cita.
+
+| # | Como provocar | A `0.8.0` grava | A `0.8.0` mostra na faixa | O esperado gravado | O esperado na faixa | Caso |
+|---|---|---|---|---|---|---|
+| L1 | `SaveChangesAsync` com chave duplicada, no SQL Server e no PostgreSQL | Origens: o serviço (`DbUpdateException`) e o comando | O serviço (vista na tela) | Uma origem: o comando. O serviço continua `Error` | O comando | 2 |
+| L2 | `CommandTimeout` do EF Core, no PostgreSQL | Origens: o serviço (`InvalidOperationException`) e o comando | O serviço (pela leitura) | Uma: o comando | O comando | 2 |
+| L3 | O mesmo, no SQL Server | Uma: o comando | O comando (pela leitura) | Igual | Igual | Controle |
+| L4 | `Run("Service")` que pega a falha do `Run("Repo")` e lança `new ApplicationException("wrapper", e)` | Origens: `Service` e `Repo` | `Service` (pela leitura) | Uma: `Repo`. `Service` continua `Error` | `Repo` | 2 |
+| L5 | `Run("Service")` com `Task.WhenAll` de `Run("A")` e `Run("B")`, que falham, relançando o `all.Exception` | Origens: `Service`, `A` e `B` | `Service` (pela leitura) | Duas: `A` e `B` | Dos dois, o que terminou por último | 3 |
+| L6 | `Run("Gateway")` com um `GetStringAsync` numa porta fechada, sem embrulho | Origens: `Gateway` (`HttpRequestException`) e `HttpClient` (`connection_error`) | `Gateway` (pela leitura) | Uma: `HttpClient` | `HttpClient` | 8 |
+| L7 | `Run("Service")` que trata a falha do `Run("Cache")` e depois chama o `Run("Repo")`, que falha | Origens: `Cache` e `Repo` | `Cache` (vista na tela, com outros nomes) | Igual: as duas estão certas | `Repo` | 4 e o item 114 |
+| L8 | `Run("Settings")` que lê um `Lazy<string>` que lança, **duas requisições seguidas** | 1ª: `Settings`. 2ª: nenhuma origem, e todos os passos `Success` numa trace `Error` | 1ª: `Settings`. 2ª: nenhuma (vista na tela, com outros nomes) | Nas duas, `Settings` com `Error`, e o passo da rota `Error` | `Settings` nas duas | 6 |
+| L9 | `Run("Repo")` falha e é tratada, e a mesma exceção sai de um `Run("Fallback")` ao lado, também tratada. A rota responde 200 | Origem: `Repo`. `Fallback` fica `Success` | `Repo` (pela leitura) | Duas: `Repo` e `Fallback`, com `Error` | Não é o que se testa aqui: nenhuma exceção derrubou a requisição | 7 |
+
+**Os controles. Nenhum pode mudar:**
+
+| # | Como provocar | A `0.8.0` grava, e a `0.9.0` também |
+|---|---|---|
+| C1 | `Run("Service")` com `Run("Repo")` que falha, sem embrulho | Uma origem: `Repo`. Faixa: `Repo` |
+| C2 | `Run("Service")` que pega a falha do `Run("Repo")` e lança `new ApplicationException("new one")`, sem a antiga dentro | Duas: `Service` e `Repo`. Faixa: `Service`, porque a exceção que derrubou a requisição nasceu nele |
+| C3 | Uma tabela que não existe, com o EF Core, nos dois bancos | Uma: o comando |
+| C4 | Uma trace de L4 gravada pela `0.8.0` e aberta no painel novo, pelo banco e por um arquivo importado | As duas origens, com a faixa em `Service`, como hoje |
+
+**O que a `0.8.0` faz e ninguém mediu.** O plano manda a Executora medir os quatro primeiros antes do código. O resultado dela entra aqui:
+
+| # | Como provocar | O esperado | Caso |
+|---|---|---|---|
+| N1 | Um inicializador estático que lança, duas requisições. A segunda recebe a mesma `TypeInitializationException` | O passo da requisição como origem, com `Error`, nas duas | 6 |
+| N2 | Um comando do Npgsql direto que falha, com e sem embrulho | Uma: o comando | 9 |
+| N3 | O `HttpClient` de L6, com embrulho | Uma: o `HttpClient` | 8 |
+| N4 | O EF Core com o token cancelado pelo app, e o cliente conectado | Uma: o comando | 10 |
+| N5 | O cliente aborta, e o código embrulha a exceção do driver numa própria | O comando `Cancelled`, e a origem no serviço. A auditoria já viu o `Error` com o `audit.5`. Falta ler a origem | 5 |
+| N6 | L8 com 20 requisições ao mesmo tempo | Cada trace com o próprio `Settings` em `Error`, e nenhuma com a origem de outra | 6 |
+| N7 | L5 com o `await` puro, que relança só a primeira falha | Duas: `A` e `B`. Faixa: o passo da falha relançada, mesmo que o outro termine depois | 1 e 3 |
+
+**Fora da tela, na L4 e na L8:**
+
+- o `get_trace` do MCP e a linha gravada no banco têm o mesmo `isErrorOrigin` do REST;
+- no export OTLP, a tag `netapiflow.error.origin` sai só no passo da origem;
+- o `get_component_stats` conta o erro da segunda requisição da L8, que hoje não conta;
+- a mensagem do `ShouldHaveNoErrors` cita o `Settings` na segunda.
+
 ## O critério que vale para a fase inteira
 
 - `dotnet build`, `dotnet test` e `dotnet format` limpos nos dois TFMs, e o gate do front na 82.2.
