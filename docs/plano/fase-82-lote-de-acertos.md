@@ -11,7 +11,7 @@ São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fas
 | 82.2 | 102 e 105 | O passo abre sem o banco, e o painel sobrevive a um erro | Mecânica. **Entregue** (#738, D-443). O ponto de parada foi atingido e virou o limite de 2 segundos (D-440) |
 | 82.3 | 97 | As variáveis `OTEL_EXPORTER_OTLP_TRACES_*` passam a valer | Mecânica, com um ponto de parada |
 | 82.4 | 101 | O `GET` em `/flow/mcp` responde 405 | Mecânica. **Entregue** (#744, D-444). O ponto de parada não foi atingido |
-| 82.5 | 103 e 99 | Dois textos do README | Mecânica, só texto |
+| 82.5 | 103 e 99 | Três textos do README | Mecânica, só texto |
 | 82.6 | 104 | O script que confere a demo aceita a do site | Mecânica |
 | 82.7 | 112, 113, 114 e 115 | A origem do erro é o passo onde a exceção nasceu | Mecânica. **Entregue** (#748, D-445). Entrou depois, por decisão do dono (D-438, D-442). Falta o teste do caso 5, que vem na PR da 82.3 |
 
