@@ -683,6 +683,10 @@ de `span`. Os seis tipos de evento são os da seção 6.5 do prompt: `TraceStart
 `Error`, e o status vem no corpo do span. Um span vira `Cancelled` só quando a exceção dele é um cancelamento e o cliente
 abortou a requisição. Até a `0.6.0`, esse span saía `Error`, como `SpanFailed`.
 
+**O mesmo span pode sair duas vezes, e vale o último** (D-449, a partir da `0.9.0`). Com o EF Core, o banco pode mandar o erro só
+enquanto o resultado é lido, depois de o passo fechar. Nesse caso, o stream e o `IFlowEventListener` recebem o `SpanCompleted` e
+depois o `SpanFailed` do mesmo `spanId`. O storage grava o span uma vez só, já com o erro.
+
 **O `httpStatus` de uma trace `Cancelled`** (D-375, a partir da `0.8.0`). Se a resposta ainda não começou, a trace grava 499. Se
 a resposta já começou, grava o status que foi enviado. O número é só o que a trace guarda: o servidor continua mandando ao cliente
 o que mandaria sem o NetApiFlow. A trace só fica `Cancelled` quando o cliente aborta a requisição (o `RequestAborted`), então um

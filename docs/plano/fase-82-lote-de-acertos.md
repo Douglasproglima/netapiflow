@@ -1,6 +1,6 @@
 # Fase 82: o lote dos acertos (D-430, segunda fase da `0.9.0`)
 
-**Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A 82.0 (#734, D-439), a 82.1 (#736, D-441), a 82.2 (#738, D-443), a 82.3 (#751, D-447), a 82.4 (#744, D-444), a 82.5 (#752, D-447), a 82.6 (#753, D-448) e a 82.7 (#748, D-445) estão entregues. Falta a 82.8.
+**Estado (28/12/2026):** entregue em `develop` e fechada (D-449). Aberta pela D-437. A 82.0 (#734, D-439), a 82.1 (#736, D-441), a 82.2 (#738, D-443), a 82.3 (#751, D-447), a 82.4 (#744, D-444), a 82.5 (#752, D-447), a 82.6 (#753, D-448), a 82.7 (#748, D-445) e a 82.8 (#760, D-449) estão entregues.
 
 São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fase 84, para a demo ser regravada uma vez só. A 82.7 entrou depois (D-438).
 
@@ -14,7 +14,7 @@ São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fas
 | 82.5 | 103 e 99 | Três textos do README | Mecânica, só texto. **Entregue** (#752, D-447) |
 | 82.6 | 104 | O script que confere a demo aceita a do site | Mecânica. **Entregue** (#753, D-448) |
 | 82.7 | 112, 113, 114 e 115 | A origem do erro é o passo onde a exceção nasceu | Mecânica. **Entregue** (#748, D-445). Entrou depois, por decisão do dono (D-438, D-442). O teste do caso 5 veio na #751 |
-| 82.8 | 119 | O erro que o banco só manda na leitura marca o comando, com o EF Core | Mecânica, com um ponto de parada. Entrou depois, por decisão do dono (D-446) |
+| 82.8 | 119 | O erro que o banco só manda na leitura marca o comando, com o EF Core | Mecânica. **Entregue** (#760, D-449). O ponto de parada não foi atingido. Entrou depois, por decisão do dono (D-446) |
 
 Uma PR por tarefa. As causas abaixo vêm de leitura do código no `develop` em `0009bd8`, sem rodar nada. **Cada tarefa reproduz antes de
 consertar,** e, se a causa for outra, relata antes de seguir.
@@ -621,7 +621,7 @@ sai de "falta" com a medição da auditoria.**
 | 82.5 | Os três trechos nos dois idiomas, com a prova na PR | Os três (D-447) | Nada. O roteiro do inventário refaz dois deles, o F18 e o F19 |
 | 82.6 | O script passa na demo da raiz e na do site | A da raiz no CI. A do site pela auditoria: 50 de 50 traces e 6 de 6 telas, e o script reprova com uma fixture a menos (D-448) | Nada |
 | 82.7 | Os dez casos e a tabela do controller nos dois TFMs, a tela certa em cada linha, e a trace da `0.8.0` como hoje | A lista de conferência gravada, e 17 situações na tela (D-445). O teste do caso 5 veio na #751. O export OTLP quando a origem é um comando do Npgsql direto, e o C4 pelo banco, na tela (abaixo) | Nada. O MediatR e o `AddFlowTracked` ficam para o inventário, e não seguram a fase |
-| 82.8 | Cada linha da lista com teste ou medição, sem linha no `PublicAPI`, e a alocação na PR | Nada ainda | **As 21 linhas da lista, a PR e a revisão.** O EF Core 8 e o 10 com o SQL Server não estão em nenhum job do CI: a auditoria os mede com o pacote, e a PR não ganha projeto de teste novo |
+| 82.8 | Cada linha da lista com teste ou medição, sem linha no `PublicAPI`, e a alocação na PR | As 24 linhas da lista: 22 com teste na PR, e a O6 e a O7 com medição. A auditoria mediu o pacote com o EF Core 8, 9 e 10 nos dois bancos (abaixo). Nenhuma linha no `PublicAPI`, e a alocação está na PR | Nada. O EF Core 8 e o 10 com o SQL Server continuam fora do CI, por decisão da auditoria |
 
 **O export OTLP contra um receptor de verdade.** Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.12` de `87d8824`, em `net10.0`, contra o OpenTelemetry Collector oficial `0.167.0`, com as
 variáveis de ambiente do processo:
@@ -672,18 +672,18 @@ código, conferido pela auditoria.
 
 **Uma decisão do dono ainda aberta:** o que fazer com o valor repetido que a mensagem do banco traz. Sem resposta, vale o aviso.
 
-**O critério da fase inteira,** conferido no `git diff` de `ce58689` a `1a1c971`:
+**O critério da fase inteira,** conferido no `git diff` de `ce58689` a `8d6a87d`:
 
 | O critério | O estado |
 |---|---|
-| Nenhuma linha no `PublicAPI` | Nenhuma, e nenhum `CompatibilitySuppressions.xml` mudou. **Refazer depois da 82.8** |
-| Linha de log nova com `EventId` e `EventName` fixos | Três: `SpanMedianUnavailable` (82.2), `UnreadableTracesVariable` (82.3) e `AnsweredStatusUnreadable` (82.7). Falta a da 82.8 |
-| Textos públicos sem número de decisão, fase ou item | Nenhum achado nos READMEs, no `CHANGELOG.md`, no guia e no `scripts/README.md`. **Refazer depois da 82.8** |
-| O custo | A 82.7 medida (D-445). Falta a 82.8, a linha O7 da lista |
-| As guardas | Nove novas: uma na 82.1, duas na 82.2, uma na 82.3, uma na 82.4 e quatro na 82.7. Mais uma na 82.6, que entrou depois de `1a1c971`. A da 82.8 falta |
+| Nenhuma linha no `PublicAPI` | Nenhuma, e nenhum `CompatibilitySuppressions.xml` mudou |
+| Linha de log nova com `EventId` e `EventName` fixos | Quatro: `SpanMedianUnavailable` (82.2), `UnreadableTracesVariable` (82.3), `AnsweredStatusUnreadable` (82.7) e `LateDatabaseErrorNotRecorded` (82.8) |
+| Textos públicos sem número de decisão, fase ou item | Nenhum achado nos READMEs, no `CHANGELOG.md`, no guia, no `docs/architecture.md` e no `scripts/README.md` |
+| O custo | A 82.7 medida (D-445), e a 82.8 na O7, acima |
+| As guardas | Catorze novas: uma na 82.1, duas na 82.2, uma na 82.3, uma na 82.4, uma na 82.6, quatro na 82.7 e quatro na 82.8 |
 
-**O board da Miro.** O `docs/architecture.md` não mudou entre `896ae2a` e `1a1c971`. Os quatro quadros e os dois subtítulos citam o `896ae2a`, lido pela Planejadora na API da Miro em 28/12/2026. **Falta:**
-sincronizar depois do merge da 82.8, que muda a seção "Components", e o print de cada idioma, sem login, pela auditoria.
+**O board da Miro.** Entre `896ae2a` e `8d6a87d`, o `docs/architecture.md` só mudou no item do EF Core da seção "Components". Nenhum bloco Mermaid mudou, e por isso nenhuma forma do board mudou. A Planejadora sincronizou em 28/12/2026:
+os seis textos que citam o commit, nos dois idiomas, com os links, passaram a citar o `8d6a87d`. **Falta:** o print de cada idioma, sem login, pela auditoria.
 
 ## Versionamento e fluxo
 
