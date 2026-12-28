@@ -3,21 +3,21 @@
 **Estado (28/12/2026): proposta, e não plano.** A auditoria a pediu e a leva ao dono. Nenhuma fase é escrita antes do ok
 dele. O molde é o `versao-0.8.0.md`. Este arquivo absorve o levantamento do que a `0.8.0` prometeu, que estava na #695.
 
-**A proposta em uma frase:** cumprir as três mudanças prometidas, fechar um lote de nove acertos pequenos e entregar uma
+**A proposta em uma frase:** cumprir as três mudanças prometidas, fechar um lote de dez acertos e entregar uma
 novidade, a resposta para "o deploy deixou esta rota mais lenta?".
 
 ## As perguntas para o dono
 
 | # | Pergunta | Recomendação da Planejadora |
 |---|---|---|
-| 1 | O lote dos nove acertos pequenos (94, 96, 97, 99, 100, 101, 102, 103 e 104) entra inteiro? | **Sim.** São pequenos e independentes. Dá para tirar qualquer um sem mexer nos outros |
-| 2 | A novidade da versão é a regressão entre deploys (item 10)? | **Sim, com o desenho antes do código.** Sem ela, a `0.9.0` só tira coisas e conserta coisas. O limite: ela só serve a quem guarda as traces num banco |
+| 1 | O lote dos dez acertos (94, 96, 97, 99, 100, 101, 102, 103, 104 e 105) entra inteiro? | **Sim.** Quase todos são pequenos. O 102 e o 105 andam juntos, e dá para tirar qualquer um dos outros sozinho |
+| 2 | A novidade da versão é a regressão entre deploys (item 10)? | **Sim, com o desenho antes do código.** Sem ela, a `0.9.0` só tira coisas e conserta coisas. O limite: ela só serve a quem guarda as traces num banco. Se o desenho mostrar que não compensa, a versão sai sem ela |
 | 3 | O painel ganha os dois botões, limpar as traces e marcar um deploy (item 98)? | **Sim, os dois.** O de marcar deploy é a porta de entrada do item 10. O de limpar apaga dado, então pede confirmação e some para quem só lê |
 | 4 | O painel ao vivo com várias instâncias (item 7) continua de fora? | **Sim, até alguém pedir.** É o item mais caro da lista, e ninguém relatou precisar dele. Se você conhece alguém que precisa, a resposta muda |
 | 5 | A `1.0` continua sem critério (item 22)? | **Sim, por enquanto.** Proponho só que a `0.9.0` não anuncie nenhuma remoção nova. Ela sai sem nada pendente de sair, e a conversa sobre a `1.0` pode voltar depois, se você quiser |
 
 Se a resposta da 2 for não, saem o item 10 e a fase de desenho, e a versão fica com as promessas, o lote e, se você quiser, os
-botões.
+botões. O "sim" também não prende a versão: há um ponto de corte depois do desenho, na seção das fases.
 
 ## O obrigatório: o que a `0.8.0` prometeu
 
@@ -49,6 +49,9 @@ Release.
   A `Activity` passa a ter só o `db.query.text`, e a cópia o grava como `sql`. Ela não pode mexer numa tag `sql` nem numa
   `db.query.text` que o próprio usuário gravou num passo dele. É a parte com mais risco das três, e pede teste dos dois casos, no
   SqlClient e no EF Core.
+- **O `persistence.failures` perde uma parte só.** Hoje ele soma em três lugares: a gravação que falha, a trace descartada nos 30
+  segundos de espera depois de três falhas (`DiscardWhileWaiting`) e a fila cheia (`Enqueue`). **Só a fila cheia sai.** A trace
+  descartada na espera continua contando, porque se perdeu por falha do storage. Um teste afirma isso.
 - **As chaves de configuração não mudam.** O teste `Configure_WithThePatternProjectionInConfiguration_IgnoresIt` prova que
   `NetApiFlow:IncludePatterns` já não chega às opções hoje. Tirar as propriedades não cala nenhuma configuração.
 
@@ -57,7 +60,7 @@ Release.
 O texto curto de cada item está aqui porque a tabela do roadmap é renumerada. "Mecânico" quer dizer que a Executora faz sem
 decisão nova (D-142). O tamanho é relativo, e não é prazo.
 
-### O lote dos nove acertos
+### O lote dos dez acertos
 
 | Item | O que o usuário ganha | Tamanho | Decisão antes? | Recomendação |
 |---|---|---|---|---|
@@ -65,24 +68,38 @@ decisão nova (D-142). O tamanho é relativo, e não é prazo.
 | 100 | **A demo mostra um erro.** Ela é a vitrine e hoje tem zero traces de erro, então não mostra onde a falha nasceu | Pequeno | Mecânico. O sample já tem o caso: `/api/orders/2/confirm` falha, porque o pedido 2 não está pendente. Falta pôr a rota no gerador e regravar | **Entra**, por último, para regravar a demo uma vez só |
 | 94 | **Um cliente que desiste não vira falha.** Com o EF Core, o passo do banco sai `Cancelled`, e o `Endpoint` da mesma requisição sai `Error` | Pequeno a médio | Medir na `0.8.0` publicada antes. Para e relata se o conserto mexer na API | **Entra.** É o mesmo tipo de engano que a `0.8.0` consertou no SqlClient |
 | 96 | **Certeza sobre o painel ao vivo.** Um teste do stream falhou uma vez no CI, com um evento a menos de uma trace e um a mais da outra | Incerto, começa por uma investigação | Mecânico até achar a causa. Se for defeito do stream, o plano se ajusta | **Entra.** Ver a nota abaixo |
-| 101 | **Um cliente do MCP recebe uma resposta que entende.** Um `GET` em `/flow/mcp` devolve o HTML do painel com 200 | Pequeno | Escolher a resposta. Proponho 405, a resposta HTTP para um método que a rota não atende. O 404 de quem não tem acesso não muda | **Entra** |
+| 101 | **Um cliente do MCP recebe uma resposta que entende.** Um `GET` em `/flow/mcp` devolve o HTML do painel com 200, já no quick start | Pequeno | A resposta é 405, que a especificação do MCP pede. O 404 de quem não tem acesso não muda | **Entra.** Reproduzido na `0.8.0` publicada |
 | 99 | **O painel abre atrás de um proxy com prefixo.** O README passa a citar o `X-Forwarded-Prefix`, e não só o `X-Forwarded-Host` | Pequeno, só texto | Mecânico | **Entra** |
-| 103 | **O README diz quando o log de recuperação aparece.** Ele sai só depois de três falhas seguidas, e o texto pode ser lido como "sempre" | Pequeno | Proponho mudar só o texto. Uma linha a cada recuperação encheria o log de quem tem um banco instável | **Entra**, se reproduzido |
-| 102 | **O README diz a verdade sobre o painel sem as tabelas.** A dúvida é se o detalhe de um passo de uma trace ao vivo dá 503 | Pequeno | Reproduzir primeiro | **Entra só a verificação.** Ver a nota abaixo |
+| 103 | **O README diz quando o log de recuperação aparece.** Ele sai só depois de três falhas seguidas, e o texto pode ser lido como "sempre" | Pequeno | Proponho mudar só o texto. Uma linha a cada recuperação encheria o log de quem tem um banco instável | **Entra.** Reproduzido na `0.8.0` publicada |
+| 102 | **O passo de uma trace em memória abre mesmo sem o banco.** Hoje, sem as tabelas, clicar num passo dá 503, até numa trace em andamento. O README diz que a visão ao vivo continua | Pequeno a médio, com código | Regra curta no plano: o passo que está em memória abre sem a mediana quando o storage falha. Medir também o banco fora do ar | **Entra.** Reproduzido na `0.8.0` publicada |
+| 105 | **O painel volta a abrir passos depois de um erro.** Hoje, um erro ao abrir um passo faz os cliques seguintes não fazerem nada, sem aviso, até recarregar a página | Pequeno | Mecânico. A mensagem de erro sai nos dois idiomas (D-406) | **Entra,** junto do 102. Reproduzido na `0.8.0` publicada |
 | 104 | Nada no pacote. O script que confere a demo passa a aceitar a do site, que hoje pede um servidor improvisado no release | Pequeno | Mecânico | **Entra.** Serve já no release da `0.9.0` |
 
-**O 102 e o 103 vieram de leitura de código, e ninguém os reproduziu.** O primeiro passo de cada um é reproduzir.
+**O que a auditoria mediu em 28/12/2026,** num app `net10.0` novo com os pacotes `0.8.0` do nuget.org. O storage era simulado, um
+`ITraceStore` que falha sob comando, e não um banco real:
 
-O que li no código em 28/12/2026, sem rodar nada, e que muda o tamanho de três itens:
+- **O 102 existe, e pede código.** Sem as tabelas, o detalhe da trace dá 200, e o detalhe do passo dá 503, com a trace em andamento
+  e também com ela terminada e ainda em memória. O `GetSpanDetail` acha o passo em memória, mas depois sempre chama o
+  `GetComponentStatsAsync` do storage para a mediana. O banco fora do ar passa pela mesma chamada e não foi medido. O README
+  também muda: "The live view keeps working" é falso para o passo, e "a finished trace" só dá 503 depois de sair da memória.
+- **O 105 é novo, e apareceu no mesmo teste.** Com o storage funcionando, dois cliques abrem dois passos. Sem as tabelas, um clique
+  dá 503 e a tela não avisa. O storage volta, e os cliques seguintes não fazem requisição nenhuma. No
+  `flow-page.component.ts`, o `switchMap` do `api.getSpan` não trata erro, e o primeiro encerra a assinatura. O painel já tem o
+  `catchAsResult` para isso. A tarefa procura o mesmo padrão no resto do painel. Não é hotfix: não é regressão nova, nem
+  severidade alta (D-205).
+- **O 101 acontece sem a troca do cookie.** Em `Development`, com o painel e o MCP do quick start, o `GET` dá 200 `text/html`, também
+  com `Accept: text/event-stream`. O `POST` responde certo. A causa provável é a rota `GET` do painel que pega tudo abaixo de `/flow/`,
+  porque o SDK do MCP não abre o `GET` no modo sem sessão, que é o padrão.
+- **O 103 é como o roadmap dizia.** Com uma e com duas falhas, nenhuma linha de recuperação. Com três, uma linha.
 
-- **O 102 pode não existir.** O detalhe da trace e o do passo procuram primeiro em memória, entre as ativas e as concluídas
-  recentes, que são 500 por padrão. Só vão ao banco se não acharem. Por essa leitura, a trace ao vivo abre sem as tabelas, e o
-  503 fica para a trace que já saiu da memória. O README fala em "a finished trace", o que combina. Se a reprodução confirmar, o item fecha sem código.
-- **O 101 parece ser do roteamento.** O painel tem uma rota `GET` que pega tudo abaixo de `/flow/`. A documentação do SDK do
-  MCP `2.3.1` diz que o `GET` não existe no modo sem sessão, que é o padrão, e então o painel responde no lugar dele. Se for isso, acontece também sem a troca do cookie, com quem tem
-  acesso ao painel.
-- **O 96 perde uma das hipóteses.** O roadmap supunha um evento repetido pelo replay da reconexão. O replay só roda quando o
-  cliente manda o último id recebido, e esse teste não manda.
+**O 405 do item 101 vem da especificação do MCP.** A revisão `2025-11-25`, seção
+[Listening for Messages from the Server](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), obriga o servidor a
+responder ao `GET` com `text/event-stream` ou com 405. A revisão `2026-07-28` tirou o `GET` do transporte e recomenda o 405 ao
+cliente antigo que ainda o mandar
+([Earlier Streamable HTTP Revisions](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)).
+
+**O 96 perde uma das hipóteses, pela leitura do código.** O roadmap supunha um evento repetido pelo replay da reconexão. O replay só
+roda quando o cliente manda o último id recebido, e esse teste não manda.
 
 ### A novidade: a regressão entre deploys (item 10)
 
@@ -121,11 +138,14 @@ O item 32, os nomes inconsistentes da API, não é candidato. A `0.8.0` o entreg
 | Fase | O que faz | Por que nesta ordem |
 |---|---|---|
 | 81 | **As promessas:** as duas propriedades, o `sql` do OTLP e o `persistence.failures` | É o obrigatório. Feito primeiro, a versão pode sair mesmo se o resto for cortado |
-| 82 | **O lote:** 96, 94, 97, 101, 102, 103, 99 e 104 | Começa pelo 96, que pode revelar um defeito maior |
+| 82 | **O lote:** 96, 94, 102, 105, 97, 101, 103, 99 e 104 | Começa pelo 96, que pode revelar um defeito maior |
 | 83 | **O desenho da regressão entre deploys (10),** sem código de produto, lido pela auditoria | O critério de "ficou mais lenta" se decide antes da tela |
 | 84 | **O painel:** os botões (98), a regressão (10) e a demo com erro (100) | Uma fase só mexe nas telas, e a demo se regrava uma vez, no fim |
 
 Cada fase fecha com a auditoria e o pacote real antes de a seguinte abrir.
+
+**O ponto de corte.** Se o desenho da 83 mostrar que o item 10 não compensa, ele sai, e a `0.9.0` pode ser publicada só com a 81 e a
+82. Nesse caso, o dono decide se os botões (98) e a demo com erro (100) entram antes ou ficam para a versão seguinte.
 
 ## O release
 
@@ -146,5 +166,6 @@ dono decidir de forma explícita. Achado novo vai para o roadmap.
 
 - **Conferi no `develop` em `c9696f6`:** os dois `[Obsolete]` são os únicos do `src`; "0.9.0" no `src`, nos READMEs, no `CHANGELOG.md` e em
   `docs/`, fora do `docs/plano/`, só aparece nas promessas desta página; e a página de Release repete as três.
-- **Só li o código, sem rodar:** tudo o que esta página diz sobre os itens 10, 96, 98, 100, 101, 102 e 103.
-- **Não reproduzi nenhum item.** O 94 foi medido pela Executora no `develop`, e nunca numa versão publicada.
+- **Só li o código, sem rodar:** o que esta página diz sobre os itens 10, 96, 98 e 100, e as causas do 101, do 102 e do 105.
+- **Quem mediu os itens 101, 102, 103 e 105 foi a auditoria,** na `0.8.0` publicada. Eu não repeti.
+- **O 94 e o 96 continuam sem reprodução numa versão publicada.** A Executora mediu o 94 no `develop`, e o 96 só falhou no CI.
