@@ -900,7 +900,9 @@ Resposta `200`:
 `ancestors` vem ordenado da raiz para o pai direto (exclui o próprio span). `children` é só um
 nível (filhos diretos, não a árvore inteira: a árvore completa já está em `/traces/{traceId}`).
 `medianDurationMicros` e `deltaFromMedianMicros` vêm `null` se não houver histórico suficiente
-no `ITraceStore` para aquele componente/operação. `404` se o `traceId` ou o `spanId` não
+no `ITraceStore` para aquele componente/operação. Desde a `0.9.0`, vêm `null` também quando o storage
+falha ou passa de 2 segundos para dar a mediana, e o passo que está em memória abre assim mesmo
+(D-440). Nada na resposta diz qual dos motivos foi. `404` se o `traceId` ou o `spanId` não
 existirem.
 
 ### GET `/blueprint`

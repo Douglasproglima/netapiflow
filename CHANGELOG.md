@@ -18,6 +18,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `NetApiFlow.Mcp`: with no MCP session, which is the default, and the dashboard mounted at `/flow`, a `GET` on `/flow/mcp` answered `200` with the HTML of the dashboard. It now answers `405` with `Allow: POST`, as the MCP specification asks. A `GET` from someone without access gets the same answer as the `POST`: `404`, or the answer of your authorization policy.
 - `NetApiFlow`: the error origin now is the step where the exception was thrown. A wrapped exception (your own wrapper, the `DbUpdateException` of `SaveChangesAsync`, an `AggregateException`), an `HttpClient` call that got no response and a failed Npgsql command had two or three origins, and now have one per failure, in `isErrorOrigin` of the REST API, the SSE stream, the MCP and the storages.
 - `NetApiFlow`: an exception instance thrown again, by a cached `Lazy<T>` or a failed static initializer for example, left the trace as `Error` with every step `Success`. Each step that throws it is now `Error` and an origin, so the error count of those components goes up.
 - `NetApiFlow`: a controller action that answered a 5xx without an exception, with `Problem()`, `StatusCode(503)` or `Results.Problem()`, recorded its step as `Success`. The step is now `Error` and the origin, as in Minimal API, so the error count of the controller goes up.

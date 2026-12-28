@@ -1,6 +1,6 @@
 # Fase 82: o lote dos acertos (D-430, segunda fase da `0.9.0`)
 
-**Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A 82.0 (#734, D-439) e a 82.1 (#736, D-441) estão entregues.
+**Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A 82.0 (#734, D-439), a 82.1 (#736, D-441) e a 82.2 (#738, D-443) estão entregues.
 
 São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fase 84, para a demo ser regravada uma vez só. A 82.7 entrou depois (D-438).
 
@@ -8,7 +8,7 @@ São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fas
 |---|---|---|---|
 | 82.0 | 96 | O teste do stream para de falhar à toa | Mecânica. **Entregue** (#734, D-439), com a causa confirmada |
 | 82.1 | 94 | O cliente que desiste não vira falha no passo de cima, com o EF Core | Mecânica. **Entregue** (#736, D-441), sem membro público |
-| 82.2 | 102 e 105 | O passo abre sem o banco, e o painel sobrevive a um erro | Mecânica, com um ponto de parada |
+| 82.2 | 102 e 105 | O passo abre sem o banco, e o painel sobrevive a um erro | Mecânica. **Entregue** (#738, D-443). O ponto de parada foi atingido e virou o limite de 2 segundos (D-440) |
 | 82.3 | 97 | As variáveis `OTEL_EXPORTER_OTLP_TRACES_*` passam a valer | Mecânica, com um ponto de parada |
 | 82.4 | 101 | O `GET` em `/flow/mcp` responde 405 | Mecânica, com um ponto de parada |
 | 82.5 | 103 e 99 | Dois textos do README | Mecânica, só texto |

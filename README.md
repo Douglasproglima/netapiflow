@@ -1060,8 +1060,9 @@ the case, and `route` ignores a trailing slash but not the case.
 > [Dashboard security in production](#dashboard-security-in-production). A method that the endpoint does
 > not serve responds **405**, which tells that the route exists. By default, with no session, the endpoint
 > serves only `POST`, so `GET`, `DELETE` and `PUT` answer 405. If your app keeps MCP sessions, the
-> endpoint serves `GET` and `DELETE` too, and only `PUT` answers 405. When the dashboard is mounted at
-> `/flow`, a `GET` on `/flow/mcp` is answered by the dashboard, and it is a 404 outside `Development`.
+> endpoint serves `GET` and `DELETE` too, and only `PUT` answers 405. With no session, a `GET` from
+> someone without access gets the same answer as the `POST`: 404, or the answer of your authorization
+> policy.
 > An AI agent reading trace data is the same exposure risk as the visual dashboard.
 >
 > The three tools exist only on the NetApiFlow endpoint. An app that hosts its own MCP server
