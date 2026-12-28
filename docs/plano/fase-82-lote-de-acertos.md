@@ -603,6 +603,36 @@ são inventados.
 É da auditoria, com o pacote real e a `0.8.0` publicada lado a lado. O que ele olha além do CI: o clique num passo com o banco fora do ar, num
 navegador; as variáveis do sinal contra um receptor OTLP de verdade; e o `GET` do MCP com um cliente real.
 
+### O que já está provado e o que falta
+
+Esqueleto escrito pela Planejadora em 28/12/2026, com o `develop` em `1a1c971`. Cada prova vem do corpo da PR, do log do CI ou do relato da auditoria, e a decisão citada diz de onde. **Uma linha só
+sai de "falta" com a medição da auditoria.**
+
+| Tarefa | O "Pronto quando" | Já provado | Falta |
+|---|---|---|---|
+| 82.0 | O vermelho na PR, e o teste repetido nos dois TFMs | O vermelho nos dois TFMs, com a causa. As 30 rodadas são relato da PR (D-439) | Nada |
+| 82.1 | O aborto `Cancelled` em tudo, na leitura e no `SaveChangesAsync`, nos dois bancos, com os cinco casos de controle | Testes nos dois TFMs e o pacote real, em `net10.0`, nos dois bancos (D-441) | Nada |
+| 82.2 | O passo abre sem as tabelas e com o banco travado, a mediana volta, e o clique depois de um erro faz a requisição | O tempo com o banco travado, a volta da mediana e as duas mensagens na tela (D-443) | A auditoria confirma se o clique com o banco **fora do ar**, e não só travado, foi feito num navegador |
+| 82.3 | Os oito casos com o receptor falso, sem mudar o ambiente do processo | Os oito testes. O pacote real contra um receptor HTTP, em 34 casos (D-447) | **O gRPC contra um receptor de verdade** |
+| 82.4 | O `GET` dá 405 no quick start, os três modos passam com o cliente oficial, e a matriz de autorização não muda | O 405 no `real-package`. Os três modos medidos na PR, e os testes com o cliente oficial. O `GET` sem acesso recebe a resposta do portão (D-444) | **O `GET` com um cliente real**, no pacote |
+| 82.5 | Os três trechos nos dois idiomas, com a prova na PR | Os três (D-447) | Nada. O roteiro do inventário refaz dois deles, o F18 e o F19 |
+| 82.6 | O script passa na demo da raiz e na do site | A da raiz no CI. A do site pela auditoria: 50 de 50 traces e 6 de 6 telas, e o script reprova com uma fixture a menos | O merge da #753 |
+| 82.7 | Os dez casos e a tabela do controller nos dois TFMs, a tela certa em cada linha, e a trace da `0.8.0` como hoje | A lista de conferência gravada, e 17 situações na tela (D-445). O teste do caso 5 veio na #751 | O C4 pelo banco, na tela. O export OTLP quando a origem é um comando do Npgsql direto. O MediatR e o `AddFlowTracked` ficam para o inventário, e não seguram a fase |
+| 82.8 | Cada linha da lista com teste ou medição, sem linha no `PublicAPI`, e a alocação na PR | Nada ainda | **As 21 linhas da lista, a PR e a revisão** |
+
+**O critério da fase inteira,** conferido no `git diff` de `ce58689` a `1a1c971`:
+
+| O critério | O estado |
+|---|---|
+| Nenhuma linha no `PublicAPI` | Nenhuma, e nenhum `CompatibilitySuppressions.xml` mudou. **Refazer depois da 82.8** |
+| Linha de log nova com `EventId` e `EventName` fixos | Três: `SpanMedianUnavailable` (82.2), `UnreadableTracesVariable` (82.3) e `AnsweredStatusUnreadable` (82.7). Falta a da 82.8 |
+| Textos públicos sem número de decisão, fase ou item | Nenhum achado nos READMEs, no `CHANGELOG.md`, no guia e no `scripts/README.md`. **Refazer depois da 82.8** |
+| O custo | A 82.7 medida (D-445). Falta a 82.8, a linha O7 da lista |
+| As guardas | Nove novas: uma na 82.1, duas na 82.2, uma na 82.3, uma na 82.4 e quatro na 82.7. A da 82.6 vem na #753, e a da 82.8 falta |
+
+**O board da Miro.** O `docs/architecture.md` não mudou entre `896ae2a` e `1a1c971`. Os quatro quadros e os dois subtítulos citam o `896ae2a`, lido pela Planejadora na API da Miro em 28/12/2026. **Falta:**
+sincronizar, se a 82.8 mudar a seção "Components", e o print de cada idioma, sem login, pela auditoria.
+
 ## Versionamento e fluxo
 
 - `0.9.0`. A partir do `develop`, na ordem 82.0 a 82.6. **A 82.8 entra entre a 82.5 e a 82.6.** A 82.7 vem logo depois da 82.1, e as outras não mudam de número nem de ordem. É a única que depende de outra. A 82.2, a 82.3 e a 82.5 mexem no README, então cada uma
