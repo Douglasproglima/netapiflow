@@ -3295,7 +3295,7 @@
   {
     "id": "82-6-demo-check-under-a-base-path",
     "defect": "verify-built-demo served the folder at the root, so the demo built for the site under its own base path answered 404 to everything",
-    "fixedIn": "#PRNUM",
+    "fixedIn": "#753",
     "guard": {
       "kind": "node-test",
       "file": "scripts/verify-built-demo.test.mjs",
