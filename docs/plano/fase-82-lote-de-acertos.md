@@ -302,7 +302,7 @@ Corrigir o servidor não basta: uma trace pode ter duas origens certas, como no 
 **A regra: a tela mostra a origem da exceção que derrubou a requisição.**
 
 1. Pega a exceção do passo mais de cima que falhou **e tem exceção gravada**, pelo tipo e pela mensagem. Se houver mais de um no mesmo nível, o último a
-   terminar. O passo da rota pode estar em `Error` sem exceção nenhuma, quando as falhas de baixo foram tratadas.
+   terminar. O passo da rota pode estar em `Error` sem exceção nenhuma, quando o código trata a falha e devolve um 5xx.
 2. Se há uma origem com essa exceção, é ela. Havendo mais de uma, a última a terminar.
 3. Se não há, a exceção foi embrulhada. Desce até o último passo que a tem e, abaixo dele, fica com a última origem a terminar.
 4. Sem esses dados, a primeira da lista, como hoje.
@@ -319,8 +319,7 @@ em que está hoje. A outra saída era mostrar a origem mais funda, e ela ficou d
 ### A entrega
 
 1. **Depois da 82.1,** porque as duas mexem no `FlowStep`. E antes da 84.2, que regrava a demo com um erro.
-2. **Medir antes,** no `develop` já com a 82.1: os casos 8 a 10, o inicializador estático e o `Task.WhenAll` com o `await` puro, que é a
-   forma mais comum (a linha N7 da lista de conferência).
+2. **Medir antes,** no `develop` já com a 82.1: os casos 8 a 10, e o inicializador estático.
 3. **Uma PR, três commits:** a regra com o objeto da exceção, os casos sem ele, e o painel.
 4. **As guardas.** Uma linha para cada item no `guards.json`: a do 112 é o `SaveChangesAsync` com chave duplicada, em banco real; a do 113 é a mesma exceção em
    duas requisições; a do 114 é o teste do painel com a falha tratada. Todas vistas falhando antes.
@@ -374,7 +373,10 @@ faixa, que abre o passo que ela cita.
 | L6 | `Run("Gateway")` com um `GetStringAsync` numa porta fechada, sem embrulho | Origens: `Gateway` (`HttpRequestException`) e `HttpClient` (`connection_error`) | `Gateway` (pela leitura) | Uma: `HttpClient` | `HttpClient` | 8 |
 | L7 | `Run("Service")` que trata a falha do `Run("Cache")` e depois chama o `Run("Repo")`, que falha | Origens: `Cache` e `Repo` | `Cache` (vista na tela, com outros nomes) | Igual: as duas estão certas | `Repo` | 4 e o item 114 |
 | L8 | `Run("Settings")` que lê um `Lazy<string>` que lança, **duas requisições seguidas** | 1ª: `Settings`. 2ª: nenhuma origem, e todos os passos `Success` numa trace `Error` | 1ª: `Settings`. 2ª: nenhuma (vista na tela, com outros nomes) | Nas duas, `Settings` com `Error`, e o passo da rota `Error` | `Settings` nas duas | 6 |
-| L9 | `Run("Repo")` falha e é tratada, e a mesma exceção sai de um `Run("Fallback")` ao lado, também tratada. A rota responde 200 | Origem: `Repo`. `Fallback` fica `Success` | `Repo` (pela leitura) | Duas: `Repo` e `Fallback`, com `Error` | `Fallback`: as duas origens têm a mesma exceção, e ele terminou por último. A faixa continua a aparecer numa trace que respondeu 200, como hoje | 7 |
+| L9 | `Run("Repo")` falha e é tratada, e a mesma exceção sai de um `Run("Fallback")` ao lado, também tratada. A rota responde 200 | Origem: `Repo`. `Fallback` fica `Success` | Nenhuma: a trace é `Success`, e a faixa só existe em `Error` e `Timeout` (pela leitura) | Duas: `Repo` e `Fallback`, com `Error` | Nenhuma, como hoje. Só o gravado muda | 7 |
+| L10 | L5 com o `await Task.WhenAll(...)` puro, com `A` acabando antes de `B`, e depois ao contrário | Origens: `A` e `B`. O `Service` traz a falha de quem terminou primeiro | `A`, nas duas (pela leitura) | Igual: já está certo | O que terminou primeiro: `A` e, ao contrário, `B`. É a falha que derrubou a requisição | 1 e o item 114 |
+| L11 | A rota trata a falha do `Run("Service")` com o `Run("Repo")` dentro e devolve `Results.Problem()`, um 500 sem exceção | Origens: `Repo` e **o passo da rota**, sem tipo nem mensagem | A rota (pela leitura) | Igual | `Repo` | O item 114 |
+| L12 | L9, com a rota devolvendo `Results.Problem()` | Origens: `Repo` e a rota. `Fallback` fica `Success` | A rota (pela leitura) | `Repo`, `Fallback` e a rota | `Fallback`: tem a mesma exceção do `Repo` e terminou por último | 7 e o item 114 |
 
 **Os controles. Nenhum pode mudar:**
 
@@ -383,9 +385,10 @@ faixa, que abre o passo que ela cita.
 | C1 | `Run("Service")` com `Run("Repo")` que falha, sem embrulho | Uma origem: `Repo`. Faixa: `Repo` |
 | C2 | `Run("Service")` que pega a falha do `Run("Repo")` e lança `new ApplicationException("new one")`, sem a antiga dentro | Duas: `Service` e `Repo`. Faixa: `Service`, porque a exceção que derrubou a requisição nasceu nele |
 | C3 | Uma tabela que não existe, com o EF Core, nos dois bancos | Uma: o comando |
-| C4 | Uma trace de L4 gravada pela `0.8.0` e aberta no painel novo, pelo banco e por um arquivo importado | As duas origens, com a faixa em `Service`, como hoje |
+| C4 | Uma rota que só devolve `Results.Problem()`, sem falha nenhuma embaixo | Uma: o passo da rota. Faixa: a rota |
+| C5 | Uma trace de L4 gravada pela `0.8.0` e aberta no painel novo, pelo banco e por um arquivo importado | As duas origens, com a faixa em `Service`, como hoje |
 
-**O que a `0.8.0` faz e ninguém mediu.** A Executora mede as linhas N1 a N4 e a N7 antes do código. O resultado dela entra aqui:
+**O que a `0.8.0` faz e ninguém mediu.** A Executora mede as linhas N1 a N4 antes do código. O resultado dela entra aqui:
 
 | # | Como provocar | O esperado | Caso |
 |---|---|---|---|
@@ -395,7 +398,6 @@ faixa, que abre o passo que ela cita.
 | N4 | O EF Core com o token cancelado pelo app, e o cliente conectado | Uma: o comando | 10 |
 | N5 | O cliente aborta, e o código embrulha a exceção do driver numa própria | O comando `Cancelled`, e a origem no serviço. A auditoria já viu o `Error` com o `audit.5`. Falta ler a origem | 5 |
 | N6 | L8 com 20 requisições ao mesmo tempo | Cada trace com o próprio `Settings` em `Error`, e nenhuma com a origem de outra | 6 |
-| N7 | L5 com o `await` puro, que relança só a primeira falha | Duas: `A` e `B`. Faixa: o passo da falha relançada, mesmo que o outro termine depois | 1 e 3 |
 
 **Fora da tela, na L4 e na L8:**
 
