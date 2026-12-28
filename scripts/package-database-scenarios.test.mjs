@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CHECK_IDS, checkClientAbortedCommand, checkMinimalApiClientAbortedCommand, checkSeveralCommands, checkStoredCommands, KINDS } from './package-database-scenarios.mjs';
+import { CHECK_IDS, checkClientAbortedCommand, checkClientAbortedSave, checkMinimalApiClientAbortedCommand, checkSeveralCommands, checkStoredCommands, KINDS } from './package-database-scenarios.mjs';
 
 const CONTROLLER_SPAN_ID = 'c0';
 const BEFORE = { label: 'before', id: '00-trace-span-01', isStopped: false };
@@ -90,9 +90,11 @@ test('CHECK_IDS_NameEveryScenarioOfEveryKind_AndOnlyThoseOfTheRegressionGuards',
   assert.ok(CHECK_IDS.includes('database:sqlserver:several-commands'));
   assert.ok(CHECK_IDS.includes('database:postgres:restart'));
   assert.equal(new Set(CHECK_IDS).size, CHECK_IDS.length);
-  assert.equal(CHECK_IDS.length, Object.keys(KINDS).length * 4 + 2);
+  assert.equal(CHECK_IDS.length, Object.keys(KINDS).length * 4 + 3);
   assert.ok(CHECK_IDS.includes('database:sqlserver:client-aborts-a-command'));
   assert.ok(!CHECK_IDS.includes('database:postgres:client-aborts-a-command'));
+  assert.ok(CHECK_IDS.includes('database:sqlserver:client-aborts-a-save'));
+  assert.ok(!CHECK_IDS.includes('database:postgres:client-aborts-a-save'));
   assert.ok(CHECK_IDS.includes('database:sqlserver:minimal-api-client-aborts-a-command'));
   assert.ok(!CHECK_IDS.includes('database:postgres:minimal-api-client-aborts-a-command'));
 });
@@ -116,6 +118,29 @@ test('checkClientAbortedCommand_WhenTheCommandStepEndedAsError_Fails', () => {
 
 test('checkClientAbortedCommand_WhenTheTraceEndedAsError_Fails', () => {
   assert.throws(() => checkClientAbortedCommand(abortedDetail('Cancelled'), { status: 'Error' }, 'sqlserver'), /trace is Error, expected Cancelled/);
+});
+
+function abortedSaveDetail(controllerStatus) {
+  return {
+    spans: [
+      { component: 'Controller', type: 'Controller', status: controllerStatus },
+      { component: 'EntityFrameworkCore', type: 'Database', status: 'Cancelled' },
+    ],
+  };
+}
+
+test('checkClientAbortedSave_WhenEveryStepAndTheTraceAreCancelled_Accepts', () => {
+  assert.doesNotThrow(() => checkClientAbortedSave(abortedSaveDetail('Cancelled'), { status: 'Cancelled' }));
+});
+
+test('checkClientAbortedSave_WhenAStepAboveTheCommandEndedAsError_Fails', () => {
+  assert.throws(() => checkClientAbortedSave(abortedSaveDetail('Error'), { status: 'Error' }), /every step should be Cancelled/);
+});
+
+test('checkClientAbortedSave_WhenTheCommandNeverRan_Fails', () => {
+  const detail = { spans: [{ component: 'Controller', type: 'Controller', status: 'Cancelled' }] };
+
+  assert.throws(() => checkClientAbortedSave(detail, { status: 'Cancelled' }), /0 EntityFrameworkCore steps/);
 });
 
 function minimalApiAbortedDetail({ endpoint = 'Cancelled', command = 'Cancelled' } = {}) {

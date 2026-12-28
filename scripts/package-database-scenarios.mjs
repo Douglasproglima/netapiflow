@@ -31,6 +31,7 @@ export const SCENARIOS = [
   { id: 'restart', title: 'the traces recorded before a restart of the host are listed again, with their steps' },
   { id: 'schema-script', title: 'the script that GetSchemaScript returns is enough for AutoCreateSchema = false', onlyFor: 'new' },
   { id: 'client-aborts-a-command', title: 'a command the client aborts ends as Cancelled, in its step and in its trace', onlyFor: 'new', onlyKind: 'sqlserver' },
+  { id: 'client-aborts-a-save', title: 'a SaveChangesAsync the client aborts leaves every step and the trace Cancelled', onlyFor: 'new', onlyKind: 'sqlserver' },
   { id: 'minimal-api-client-aborts-a-command', title: 'the Endpoint step of a Minimal API request is kept when the client aborts its command', onlyFor: 'new', onlyKind: 'sqlserver' },
 ];
 
@@ -180,6 +181,14 @@ export function checkClientAbortedCommand(detail, trace, kind) {
   expect(trace.status === 'Cancelled', `the trace is ${trace.status}, expected Cancelled`);
 }
 
+export function checkClientAbortedSave(detail, trace) {
+  const steps = () => detail.spans.map((span) => `${span.component}/${span.type}/${span.status}`).join(', ');
+  const commands = detail.spans.filter((span) => span.component === 'EntityFrameworkCore');
+  expect(commands.length === 1, `the trace has ${commands.length} EntityFrameworkCore steps, expected the one command the client aborted: ${steps()}`);
+  expect(detail.spans.every((span) => span.status === 'Cancelled'), `every step should be Cancelled, the steps are: ${steps()}`);
+  expect(trace.status === 'Cancelled', `the trace is ${trace.status}, expected Cancelled`);
+}
+
 async function untilAbortedTraceStored(app, route) {
   const deadline = Date.now() + STORED_TIMEOUT_MS;
   while (Date.now() < deadline) {
@@ -206,6 +215,11 @@ async function abortTheCommandOf(app, route, waitRoute) {
 async function checkClientAbortsACommand(app, kind) {
   const stored = await abortTheCommandOf(app, `/db/${kind}/waits`, `/db/${kind}/waits-until-the-command-is-sent`);
   checkClientAbortedCommand(await untilTraceStored(app, stored.traceId, 2), stored, kind);
+}
+
+async function checkClientAbortsASave(app, kind) {
+  const stored = await abortTheCommandOf(app, `/db/${kind}/saves`, `/db/${kind}/saves-until-the-command-is-sent`);
+  checkClientAbortedSave(await untilTraceStored(app, stored.traceId, 2), stored);
 }
 
 async function checkMinimalApiClientAbortsACommand(app, kind) {
@@ -306,21 +320,17 @@ async function runSchemaScript(context) {
   }
 }
 
-async function runClientAbort(context) {
-  const { kind, dll, connection } = context;
-  const host = await startHost(dll, variablesFor(kind, connection, `a${randomBytes(4).toString('hex')}_`));
-  try {
-    await checkClientAbortsACommand(host.app, kind);
-  } finally {
-    await host.application.stop();
-  }
-}
+const ABORT_SCENARIOS = [
+  { id: 'client-aborts-a-command', prefix: 'a', check: checkClientAbortsACommand },
+  { id: 'client-aborts-a-save', prefix: 'v', check: checkClientAbortsASave },
+  { id: 'minimal-api-client-aborts-a-command', prefix: 'm', check: checkMinimalApiClientAbortsACommand },
+];
 
-async function runMinimalApiClientAbort(context) {
+async function runAbortScenario(context, { prefix, check }) {
   const { kind, dll, connection } = context;
-  const host = await startHost(dll, variablesFor(kind, connection, `m${randomBytes(4).toString('hex')}_`));
+  const host = await startHost(dll, variablesFor(kind, connection, `${prefix}${randomBytes(4).toString('hex')}_`));
   try {
-    await checkMinimalApiClientAbortsACommand(host.app, kind);
+    await check(host.app, kind);
   } finally {
     await host.application.stop();
   }
@@ -340,21 +350,14 @@ export async function runBuild(label, dll, connections) {
       }
     }
 
-    if (applies(SCENARIOS.find((scenario) => scenario.id === 'client-aborts-a-command'), kind, label)) {
-      try {
-        await runClientAbort(context);
-        outcomes.set('client-aborts-a-command', undefined);
-      } catch (error) {
-        outcomes.set('client-aborts-a-command', error instanceof ScenarioFailure ? error.message : `${error.message}`);
-      }
-    }
-
-    if (applies(SCENARIOS.find((scenario) => scenario.id === 'minimal-api-client-aborts-a-command'), kind, label)) {
-      try {
-        await runMinimalApiClientAbort(context);
-        outcomes.set('minimal-api-client-aborts-a-command', undefined);
-      } catch (error) {
-        outcomes.set('minimal-api-client-aborts-a-command', error instanceof ScenarioFailure ? error.message : `${error.message}`);
+    for (const abort of ABORT_SCENARIOS) {
+      if (applies(SCENARIOS.find((scenario) => scenario.id === abort.id), kind, label)) {
+        try {
+          await runAbortScenario(context, abort);
+          outcomes.set(abort.id, undefined);
+        } catch (error) {
+          outcomes.set(abort.id, error.message);
+        }
       }
     }
 

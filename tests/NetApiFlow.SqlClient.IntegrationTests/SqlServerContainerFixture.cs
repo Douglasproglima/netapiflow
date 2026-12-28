@@ -25,6 +25,16 @@ public sealed class SqlServerContainerFixture : IAsyncLifetime
             connection);
         create.Parameters.AddWithValue("email", UserEmail);
         await create.ExecuteNonQueryAsync();
+
+        await using var slowTable = new SqlCommand(
+            "CREATE TABLE SlowOrders (Id int IDENTITY(1,1) PRIMARY KEY, Total int NOT NULL);",
+            connection);
+        await slowTable.ExecuteNonQueryAsync();
+
+        await using var trigger = new SqlCommand(
+            "CREATE TRIGGER SlowOrdersWait ON SlowOrders AFTER INSERT AS WAITFOR DELAY '00:00:20';",
+            connection);
+        await trigger.ExecuteNonQueryAsync();
     }
 
     public Task DisposeAsync() => _container.DisposeAsync().AsTask();

@@ -43,6 +43,33 @@ public sealed class SqlServerController(DatabaseSettings settings, CommandGate c
         return Ok();
     }
 
+    [HttpGet("saves")]
+    public async Task<IActionResult> Saves([FromServices] SlowOrdersDbContext orders, CancellationToken requestAborted)
+    {
+        orders.Orders.Add(new SlowOrder { Total = 1 });
+        return Ok(await orders.SaveChangesAsync(requestAborted));
+    }
+
+    [HttpGet("saves-until-the-command-is-sent")]
+    public async Task<IActionResult> SavesUntilTheCommandIsSent()
+    {
+        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        await using var connection = new SqlConnection(settings.ConnectionString);
+        await connection.OpenAsync(patience.Token);
+        while (true)
+        {
+            await using var command = new SqlCommand(
+                "SELECT count(*) FROM sys.dm_exec_requests AS r JOIN sys.dm_exec_sessions AS s ON s.session_id = r.session_id WHERE s.is_user_process = 1 AND r.wait_type = 'WAITFOR' AND r.database_id = DB_ID()",
+                connection);
+            if ((int)(await command.ExecuteScalarAsync(patience.Token))! > 0)
+            {
+                return Ok();
+            }
+
+            await Task.Delay(50, patience.Token);
+        }
+    }
+
     [HttpGet("fails/{id:int}")]
     public async Task<IActionResult> Fails(int id)
     {
