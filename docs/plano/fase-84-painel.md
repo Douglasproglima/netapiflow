@@ -1,7 +1,6 @@
 # Fase 84: o painel (D-430, quarta fase da `0.9.0`)
 
-**Estado (28/12/2026):** rascunho completo. A auditoria aprovou a 84.0 e a tarefa da demo. A 84.1, do texto do SQL, e o conserto do clique na demo
-são novos e esperam a leitura dela. Começa depois da Fase 82.
+**Estado (28/12/2026):** planejada. A auditoria leu e aprovou as três tarefas (D-433). Começa depois da Fase 82.
 
 | Tarefa | Item | O que faz | Classe (D-142) |
 |---|---|---|---|
@@ -122,12 +121,12 @@ configurável.
 
 **A saída, sem campo novo na API:** uma linha embaixo do bloco, sempre, com o tamanho e o aviso:
 
-> 58 caracteres. Um comando maior que o limite configurado aparece cortado.
+> 58 caracteres. Um comando maior que o limite configurado pode aparecer cortado.
 
-- Ela é verdadeira em todos os casos, porque não afirma que este comando foi cortado nem que está inteiro.
+- O "pode" é de propósito, nos dois idiomas. O EF Core e o SqlClient cortam, e o Npgsql sem o EF Core mostra o comando inteiro.
 - **Por que não avisar só com 4000 caracteres:** quem mudou o limite para 500 teria um comando cortado e nenhum aviso. Um aviso que às vezes falta engana mais
   do que um que está sempre lá.
-- **O texto do Npgsql sem o EF Core não passa pelo corte,** pela leitura do código. É o item 111 do roadmap, e não se conserta aqui. Por isso a tela
+- **Por que o Npgsql direto não corta:** o texto dele não passa pelo limite, pela leitura do código. É o item 111 do roadmap, e não se conserta aqui. Por isso a tela
   aguenta mais de 4000 caracteres.
 
 **Ponto de parada:** se a Executora ou a auditoria achar que a linha não basta e quiser um campo que diga "cortado", para e relata.
