@@ -1,6 +1,7 @@
 # Fase 84: o painel (D-430, quarta fase da `0.9.0`)
 
-**Estado (28/12/2026):** rascunho parcial, à espera da leitura da auditoria. Tem só as duas tarefas que não dependem de uma resposta do dono.
+**Estado (28/12/2026):** rascunho parcial. A auditoria leu e aprovou as duas tarefas, com três acréscimos já feitos. O texto só fecha com
+as respostas do dono que faltam.
 Começa depois da Fase 82.
 
 | Tarefa | Item | O que faz | Classe (D-142) |
@@ -20,13 +21,18 @@ tela as usa. Os dois botões ficam no **Histórico**, que é onde as traces e os
 - **Só quem pode escrever.** Os dois aparecem quando o `GET /config` responde `writeAllowed: true`.
 - **Na dúvida, somem.** O painel tem uma configuração de reserva para quando o `GET /config` falha, e ela diz `writeAllowed: true`. Com botão na
   tela, isso passa a oferecer o que talvez não possa. A reserva passa a dizer `false`, e um campo ausente vale o mesmo.
-- **Na demo, não aparecem.** Não há servidor para apagar nada.
+- **Na demo, não aparecem, e o `writeAllowed` não resolve isso.** As fixtures copiam a resposta de um host real, então o `config.json` da demo diz
+  `writeAllowed: true`, e elas não se editam à mão. A condição inclui o `environment.isDemoMode`.
+- **Por que isso importa:** o interceptador da demo procura a gravação pela rota e não olha o método. Um `DELETE api/traces` voltaria 200 com a lista
+  gravada. O visitante leria que apagou tudo, e nada teria acontecido.
 - **Esconder não é a proteção.** Quem protege é o servidor, com o 403 de hoje. Se a permissão mudar com a tela aberta, o clique mostra a recusa.
 
 ### Limpar as traces
 
 1. O botão abre uma confirmação. Nada é apagado antes dela.
 2. **O texto diz o tamanho do estrago:** apaga todas as traces, para todo mundo que usa este painel, também as do banco, e não dá para desfazer.
+   **Vale para as tabelas inteiras.** Se outra aplicação, ou outra instância desta, grava nas mesmas tabelas, as traces dela também somem. A
+   confirmação e o README dizem isso.
 3. **Diz que os filtros não valem.** O Histórico tem filtros, e quem filtrou uma rota pode achar que vai apagar só ela.
 4. **Diz que os marcos de deploy ficam.** A rota não os apaga.
 5. O foco começa em "Cancelar". O Esc e o clique fora cancelam.
@@ -69,7 +75,8 @@ O **401** é diferente: o diálogo fecha, porque a tela de pedir o token toma o 
 
 ### Os testes e a prova
 
-- Testes do painel para: `writeAllowed` verdadeiro, falso, ausente e com o `GET /config` falhando; a demo sem os botões; cancelar sem nenhum
+- Testes do painel para: `writeAllowed` verdadeiro, falso, ausente e com o `GET /config` falhando; a demo sem os botões, com o
+  `config.json` gravado, que diz `true`; cancelar sem nenhum
   pedido; dois cliques e um pedido só; o nome vazio; e cada um dos erros acima.
 - **Num navegador, com um app vivo.** A demo não mostra os botões, e o `visual-quality` do CI só abre a demo. Então o detector do
   `design-quality.md` roda à mão com cada diálogo aberto, nos dois temas, a `1440x900` e a `390x844`.
@@ -116,11 +123,14 @@ No `demo-fixture-coverage.spec.ts`, em cima das fixtures gravadas:
 ### O que conferir com os olhos, na demo construída
 
 - **O Fluxo:** abrir a trace pelo Histórico. A etapa que falhou, a mensagem e o banner da origem do erro aparecem.
+- **A primeira tela.** Comparar, antes e depois, o que o Fluxo mostra ao abrir a demo sem escolher uma trace. O gravador ainda manda os oito pedidos do
+  Runner depois dos cenários, então o erro não deve ser a trace mais nova. Se mesmo assim ele virar a primeira coisa que o visitante vê, a
+  Executora relata com um print, e a auditoria leva ao dono.
 - **O Insights:** a tabela de rotas com mais erros deixa de estar vazia.
 - **Os cartões e o Runner:** os números batem com a lista, e o Runner continua mandando o pedido 1, com sucesso.
 - **A mensagem não tem nada que não possa ir para o site.** A esperada é "Order 2 is not Pending (current status: Shipped).".
-- **O filtro por status.** Pela leitura, a demo ignora os filtros do Histórico: ela responde sempre a mesma lista gravada. Com um erro na lista, mais
-  gente vai clicar em "Erro" e ver tudo. **Medir e relatar.** Se for assim, não se conserta nesta tarefa: vira item do roadmap.
+- **O filtro por status não funciona na demo,** e não se conserta aqui. É o item 108 do roadmap: filtrar por "Erro" devolve a lista inteira. A
+  Executora confirma rodando e relata.
 
 Os textos do site que citam os números da demo mudam com o release, e não aqui.
 
@@ -153,6 +163,7 @@ o teste novo está verde.
 - Apagar um marco de deploy, ou dar outra hora a ele.
 - Apagar só as traces filtradas.
 - Um marco de deploy na demo.
+- Os filtros do Histórico na demo, o item 108.
 - A atualização do site, que é passo do release.
 
 ## Relatório final
