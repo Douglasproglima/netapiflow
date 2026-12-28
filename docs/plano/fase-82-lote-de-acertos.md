@@ -87,8 +87,27 @@ O `GetSpanDetail` acha o passo em memória e depois pede a mediana ao storage. S
 3. **O que não muda:** a trace que não está em memória continua dando 503 sem as tabelas, e 404 quando não existe.
 4. **Medir com o banco fora do ar,** nos dois bancos: quanto tempo o clique espera. Hoje ninguém sabe.
 
-**Ponto de parada:** se o clique com o banco fora do ar esperar mais de 2 segundos, a Executora relata o número. Limitar essa espera é
-decisão de desenho, e não entra sozinha.
+**O ponto de parada foi atingido, e a auditoria decidiu limitar a espera na mesma PR** (28/12/2026, D-440). Ele dizia: se o clique com o banco fora do ar
+esperar mais de 2 segundos, a Executora relata o número. Ela mediu na #738, com uma trace em memória, no PostgreSQL 17 e no SQL Server 2022:
+
+| Situação | PostgreSQL | SQL Server |
+|---|---|---|
+| Banco no ar | 0,04 s | 0,33 s |
+| Banco travado, primeiro e segundo clique | 45,0 s e 15,0 s | 35,3 s e 35,0 s |
+| Banco parado, primeiro e segundo clique | 0,08 s e 0,01 s | 15,0 s e 0,01 s |
+
+**O limite da espera:**
+
+1. O passo espera a mediana por no máximo 2 segundos. Passou disso, abre sem ela, com a mesma linha de log da falha.
+2. A resposta não depende de o driver obedecer ao cancelamento.
+3. **Uma consulta presa por vez.** Presa é a que passou dos 2 segundos e não terminou. Enquanto ela existir, o clique seguinte abre na hora, sem a mediana, e
+   não começa outra. O storage pode dividir o pool de conexões com o app do usuário, e uma consulta presa por clique tomaria as conexões dele. Dois cliques
+   com o banco no ar não se bloqueiam.
+4. Quando a consulta presa termina, com resultado ou com erro, o clique seguinte volta a pedir a mediana. O erro dela não pode aparecer solto no processo.
+5. Nenhuma opção pública.
+
+**Medir também a mediana com o banco no ar,** com 1.000 e 50.000 traces, nos dois bancos. A consulta lê as estatísticas de todos os componentes. Se ela passar
+de 2 segundos num banco saudável, o limite tira a mediana de quem hoje a tem. Nesse caso, parar e relatar.
 
 ### No painel (105)
 
@@ -112,7 +131,8 @@ fazem nada.
 - **O `CHANGELOG.md`,** em `### Fixed`, com as duas.
 - **O detector** nas telas do Fluxo, nos dois temas e nos dois tamanhos (`design-quality.md`).
 
-**Pronto quando:** sem as tabelas, o passo de uma trace em memória abre; e, depois de um erro, o clique seguinte faz a requisição.
+**Pronto quando:** sem as tabelas, o passo de uma trace em memória abre; com o banco travado, ele abre em cerca de 2 segundos, e o clique seguinte abre na hora,
+sem outra consulta; quando o banco volta, a mediana volta; e, depois de um erro, o clique seguinte faz a requisição.
 
 ## Tarefa 82.3: as variáveis OTLP por sinal (item 97)
 
@@ -343,7 +363,6 @@ navegador; as variáveis do sinal contra um receptor OTLP de verdade; e o `GET` 
 
 - O item 100, a demo com erro, e o 98, os botões: Fase 84.
 - O item 93, a trace que o cliente aborta depois de a resposta começar.
-- Limitar a espera pelo banco no detalhe do passo, se a medição da 82.2 não pedir.
 - Uma linha de log a cada recuperação do storage.
 
 ## Relatório final

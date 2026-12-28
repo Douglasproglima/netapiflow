@@ -117,7 +117,7 @@ As sete telas do painel no host vivo e as mesmas na demo construída, nos dois t
 | Nenhum dos dois botões na demo | 84.0 | A demo |
 | A confirmação de limpar, cancelada e aceita | 84.0 | O host vivo com um banco real |
 | A requisição que falhou, com a etapa e a mensagem | 84.2 | A demo, na primeira página do Histórico |
-| Um passo de uma trace em memória, com o banco fora do ar | 82.2 | O host vivo |
+| Um passo de uma trace em memória, com o banco parado e com o banco travado: abre em cerca de 2 segundos, sem a mediana, e ela volta com o banco | 82.2 | O host vivo |
 | Um `SaveChangesAsync` com chave duplicada: a faixa "Origem do erro" aponta o comando SQL, e não o serviço | 82.7 | O host vivo, com o SQL Server e com o PostgreSQL |
 | Uma falha tratada e, depois, outra que derruba a requisição: a faixa aponta a segunda | 82.7 | O host vivo |
 
