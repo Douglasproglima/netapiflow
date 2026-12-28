@@ -3236,5 +3236,16 @@
       "test": "FlowPageComponent opens a step again on the next click after the lookup of a step failed"
     },
     "job": "build-test"
+  },
+  {
+    "id": "82-4-mcp-get-answered-by-the-dashboard",
+    "defect": "In the stateless mode a GET on the MCP endpoint was answered by the catch-all page of the dashboard with 200 and HTML",
+    "fixedIn": "#744",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Mcp.Tests",
+      "test": "NetApiFlow.Mcp.Tests.McpGetWithoutAStreamTests.Get_InTheStatelessMode_AnswersThatTheMethodIsNotAllowed"
+    },
+    "job": "build-test"
   }
 ]
