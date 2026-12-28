@@ -1072,8 +1072,8 @@ caixa, e a `route` ignora a barra final, mas não a caixa.
 > [Segurança do dashboard em produção](#segurança-do-dashboard-em-produção). Um método que o endpoint
 > não atende responde **405**, o que mostra que a rota existe. Por padrão, sem sessão, o endpoint atende
 > só `POST`, então `GET`, `DELETE` e `PUT` respondem 405. Se a sua aplicação mantém sessões de MCP, o
-> endpoint atende também `GET` e `DELETE`, e só o `PUT` responde 405. Quando o dashboard está montado em
-> `/flow`, um `GET` em `/flow/mcp` é respondido pelo dashboard, e dá 404 fora de `Development`. Um
+> endpoint atende também `GET` e `DELETE`, e só o `PUT` responde 405. Sem sessão, um `GET` de quem não
+> tem acesso responde 404, como o `POST`. Um
 > agente de IA lendo dado de trace tem o mesmo risco de exposição que o dashboard visual.
 >
 > As três tools só existem no endpoint do NetApiFlow. Uma aplicação que hospeda o próprio servidor

@@ -18,6 +18,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `NetApiFlow.Mcp`: with no MCP session, which is the default, and the dashboard mounted at `/flow`, a `GET` on `/flow/mcp` answered `200` with the HTML of the dashboard. It now answers `405` with `Allow: POST`, as the MCP specification asks. A `GET` from someone without access answers `404`, like the `POST`.
 - `NetApiFlow`: a step of your own that had both a `sql` tag and a `db.query.text` tag lost `db.query.text` in the dashboard API, the SSE stream, the MCP and the storages. Both tags are now kept as you wrote them.
 - `NetApiFlow`: with SQL Server and EF Core, a request the client abandoned during a `SaveChangesAsync` ended as `Error`. It now ends as `Cancelled`. In the same case, and when a query is abandoned while it runs, the steps above the command (your services and the endpoint) ended as `Error`. They now end as `Cancelled`, so the error count of those components goes down. A command timeout, a failure with the client still connected and an exception your own code throws still end as `Error`.
 
