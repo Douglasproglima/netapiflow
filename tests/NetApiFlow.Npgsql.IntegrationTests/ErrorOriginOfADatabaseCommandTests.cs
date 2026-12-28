@@ -27,6 +27,8 @@ public sealed class OriginDbContext(DbContextOptions<OriginDbContext> options) :
 [Collection(NpgsqlTestGroup.Name)]
 public sealed class ErrorOriginOfADatabaseCommandTests(NpgsqlContainerFixture fixture)
 {
+    private CancellationToken _requestAborted;
+
     [Fact]
     public async Task L1_ASaveThatBreaksAUniqueKey_HasItsOriginOnlyInTheCommand()
     {
@@ -96,13 +98,34 @@ public sealed class ErrorOriginOfADatabaseCommandTests(NpgsqlContainerFixture fi
         StepOf(trace, "Service").Status.ShouldBe(FlowStatus.Error);
     }
 
+    [Fact]
+    public async Task C5_ACommandTheClientAbortedAndTheCodeWrapped_HasItsOriginOnlyInTheStepThatWrapped()
+    {
+        var trace = await TraceOfAsync(
+            async database =>
+            {
+                try
+                {
+                    await database.Database.ExecuteSqlRawAsync("SELECT pg_sleep(5)", _requestAborted);
+                }
+                catch (OperationCanceledException exception)
+                {
+                    throw new WrapperException("wrapper", exception);
+                }
+            },
+            clientAbortsAfter: TimeSpan.FromSeconds(2));
+
+        StepOf(trace, "EntityFrameworkCore").Status.ShouldBe(FlowStatus.Cancelled);
+        OriginsOf(trace).ShouldBe(["Service"]);
+    }
+
     private static string[] OriginsOf(FlowTraceDetail trace) =>
         [.. trace.Spans.Where(span => span.IsErrorOrigin).Select(span => span.Component).Order(StringComparer.Ordinal)];
 
     private static FlowSpan StepOf(FlowTraceDetail trace, string component) =>
         trace.Spans.Single(span => span.Component == component);
 
-    private async Task<FlowTraceDetail> TraceOfAsync(Func<OriginDbContext, Task> action)
+    private async Task<FlowTraceDetail> TraceOfAsync(Func<OriginDbContext, Task> action, TimeSpan? clientAbortsAfter = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -111,8 +134,9 @@ public sealed class ErrorOriginOfADatabaseCommandTests(NpgsqlContainerFixture fi
         builder.Services.AddDbContext<OriginDbContext>((services, options) =>
             options.UseNpgsql(fixture.ConnectionString).AddInterceptors(services.GetRequiredService<FlowDbCommandInterceptor>()));
         await using var app = builder.Build();
-        app.MapGet("/run", async (OriginDbContext database) =>
+        app.MapGet("/run", async (OriginDbContext database, CancellationToken requestAborted) =>
         {
+            _requestAborted = requestAborted;
             using var step = Flow.Step("Service", "Run");
             try
             {
@@ -132,7 +156,14 @@ public sealed class ErrorOriginOfADatabaseCommandTests(NpgsqlContainerFixture fi
         }
 
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
-        using var response = await client.GetAsync("/run");
+        using var abort = new CancellationTokenSource(clientAbortsAfter ?? Timeout.InfiniteTimeSpan);
+        try
+        {
+            using var response = await client.GetAsync("/run", abort.Token);
+        }
+        catch (OperationCanceledException) when (abort.IsCancellationRequested)
+        {
+        }
 
         var store = app.Services.GetRequiredService<ITraceStore>();
         var deadline = DateTime.UtcNow.AddSeconds(30);

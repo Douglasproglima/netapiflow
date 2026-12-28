@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `NetApiFlow.OpenTelemetry`: `AddNetApiFlowOtlpExport` now reads `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `_PROTOCOL`, `_HEADERS`, `_TIMEOUT` and `_COMPRESSION`, which it ignored. If you have a general variable and the one for traces, the export now sends where the one for traces says. `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is used as written, without appending `/v1/traces`: with `http/protobuf` and a base address there, the traces go to the wrong place with no error. `services.Configure<OtlpExporterOptions>` and `ConfigureOtlpExporter` still win.
 - `NetApiFlow`: `netapiflow.persistence.failures` no longer counts the traces dropped because the persistence queue was full, as announced in 0.8.0. It still counts the traces that failed to persist, including the ones discarded while NetApiFlow waits to try a failing storage again. If you alert on the full queue, move the alert to `netapiflow.persistence.dropped`.
 
 ### Removed

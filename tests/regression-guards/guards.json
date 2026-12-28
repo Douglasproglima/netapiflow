@@ -3293,6 +3293,17 @@
     "job": "build-test"
   },
   {
+    "id": "82-3-per-signal-otlp-variables-ignored",
+    "defect": "AddNetApiFlowOtlpExport ignored the OTEL_EXPORTER_OTLP_TRACES_* variables, so an app that set only those sent nothing and said nothing",
+    "fixedIn": "#751",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.OpenTelemetry.Tests",
+      "test": "NetApiFlow.OpenTelemetry.Tests.OtlpTracesVariablesTests.Case2And3_TheVariableOfTheSignal_WinsAndGoesAsWritten"
+    },
+    "job": "build-test"
+  },
+  {
     "id": "82-6-demo-check-under-a-base-path",
     "defect": "verify-built-demo served the folder at the root, so the demo built for the site under its own base path answered 404 to everything",
     "fixedIn": "#753",

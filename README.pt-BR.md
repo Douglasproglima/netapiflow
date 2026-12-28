@@ -838,8 +838,9 @@ Enquanto as tabelas não existem, os traces que a sua aplicação produz não po
 gravação que falha registra um aviso com o tipo e a mensagem da exceção, e o trace seguinte é
 tentado normalmente. Depois de três falhas seguidas, o storage descarta por 30 segundos os traces
 que chegam e tenta de novo, com um aviso para cada tentativa que falha. Os traces que não foram
-gravados são contados em `netapiflow.persistence.failures`. Quando uma gravação volta a funcionar,
-ele registra uma linha com quantos traces não foram gravados. O mesmo acontece quando o banco está
+gravados são contados em `netapiflow.persistence.failures`. Depois de uma pausa dessas, a primeira
+gravação que funciona registra uma linha com quantos traces não foram gravados. Depois de uma ou duas
+falhas não há essa linha: cada uma já registrou o seu aviso. O mesmo acontece quando o banco está
 inalcançável. A exceção completa é registrada em `Debug`.
 
 ## Segurança do dashboard em produção
@@ -977,7 +978,12 @@ Atrás de um proxy reverso a aplicação precisa enxergar o `Host` original. Sen
 navegador manda não casa com ele e um `DELETE` recebe 403. Mantenha o `Host` no proxy
 (`proxy_set_header Host $http_host;` no nginx), ou chame o `UseForwardedHeaders` com
 `ForwardedHeaders.XForwardedHost` antes do dashboard e deixe o proxy mandar o `X-Forwarded-Host`.
+
 Um proxy que termina o TLS não precisa de nada para o esquema, porque ele não é comparado.
+
+Um proxy que corta um prefixo do caminho, de modo que `/shop/flow` chega à aplicação como `/flow`,
+precisa mandar o `X-Forwarded-Prefix: /shop`, e a aplicação precisa do `ForwardedHeaders.XForwardedPrefix`
+no `UseForwardedHeaders`, antes do painel. Sem isso, o painel procura os arquivos no caminho errado.
 
 ### O cabeçalho com o trace id
 
@@ -1158,13 +1164,15 @@ builder.Services.AddNetApiFlowOtlpExport(options =>
 });
 ```
 
-> **As variáveis por sinal não valem com o `AddNetApiFlowOtlpExport`.** O Datadog manda definir
-> `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` e as irmãs dela, como `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` e
-> `OTEL_EXPORTER_OTLP_TRACES_HEADERS`. A exportação as ignora. A aplicação sobe, não dá erro e não manda nada. O
-> motivo é que o `AddNetApiFlowOtlpExport` usa o `AddOtlpExporter`, e o exportador só lê as variáveis por sinal com o
-> `UseOtlpExporter`. Defina no lugar delas as variáveis gerais: `OTEL_EXPORTER_OTLP_ENDPOINT`,
-> `OTEL_EXPORTER_OTLP_PROTOCOL` e `OTEL_EXPORTER_OTLP_HEADERS`. Você também pode pôr os mesmos valores no
-> `ConfigureOtlpExporter`, como acima.
+A exportação lê as variáveis padrão do OTLP: as gerais, como `OTEL_EXPORTER_OTLP_ENDPOINT`, e as de traces,
+`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `_PROTOCOL`, `_HEADERS`, `_TIMEOUT` e `_COMPRESSION`. Da mais fraca para a
+mais forte: o padrão do exportador, a variável geral, a variável de traces, o seu
+`services.Configure<OtlpExporterOptions>` e o `ConfigureOtlpExporter`. Um valor de traces que não dá para ler é
+ignorado, com um aviso que diz o nome da variável. Um exportador que você mesmo adiciona com `AddOtlpExporter` não muda.
+
+> **O `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` vai como está.** Com `http/protobuf`, ninguém acrescenta `/v1/traces`,
+> então escreva o endereço inteiro. Um endereço base manda os traces para o lugar errado, sem erro. Antes da 0.9.0 a
+> exportação ignorava as variáveis de traces.
 
 > **`IncludeHttpClientSource` exporta a chamada de saída a partir da `Activity` do próprio runtime, e
 > não da que o NetApiFlow sanitiza.** Habilitá-lo também observa a `ActivitySource` nativa
@@ -1327,7 +1335,10 @@ segredo cortado pelo limite não deixa pedaço nenhum.
 **Um valor da requisição pode voltar dentro da mensagem de uma exceção.** O NetApiFlow nunca lê o
 corpo, mas grava a mensagem da exceção que encerra uma etapa. Se o seu código põe um valor do corpo
 nessa mensagem, o valor fica no trace. O `int.Parse` faz isso: com `{"quantity":"my-secret-value-9876"}`,
-a mensagem gravada é `The input string 'my-secret-value-9876' was not in a correct format.` O
+a mensagem gravada é `The input string 'my-secret-value-9876' was not in a correct format.` O banco
+faz o mesmo, também com o `CaptureSqlText` desligado. O SQL Server põe o valor repetido na mensagem da
+chave duplicada, como em `The duplicate key value is (...)`. O PostgreSQL põe o valor na mensagem de
+uma conversão que falha, como em `invalid input syntax for type integer: "..."`. O
 sanitizador abaixo remove as formas que ele lista e nada além. Mantenha dados da requisição fora das
 mensagens de exceção.
 
