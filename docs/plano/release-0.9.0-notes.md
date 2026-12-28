@@ -1,0 +1,44 @@
+# Rascunho da página de Release da `0.9.0`
+
+**Estado (28/12/2026):** rascunho da Planejadora, em DRAFT. A auditoria confere cada frase, e o dono lê e aprova antes de qualquer merge na `main`.
+
+O texto público é a parte em inglês, abaixo. Ela entra na página do GitHub no passo 17 do `release-0.9.0.md`, seguida da seção `[0.9.0]` do `CHANGELOG.md`.
+
+**Como ler as marcas.** Uma frase com `[pending]` fala de código que ainda não está no `develop`, e foi escrita a partir do plano. A marca sai quando a tarefa entra e
+a frase é conferida contra o texto do `CHANGELOG.md`. Se a tarefa não entrar, a frase sai inteira. Nenhuma marca chega à página.
+
+| Frase | Espera |
+|---|---|
+| A origem do erro, na abertura e nas duas listas | 82.7 |
+| O texto do SQL na tela, na abertura e nas duas listas | 84.1 |
+| Os botões de limpar as traces e de marcar um deploy | 84.0 |
+| As variáveis OTLP só de traces | 82.3 |
+| O `GET` no endpoint do MCP | 82.4 |
+
+---
+
+## O texto da página
+
+NetApiFlow 0.9.0 is about finding the failure. [pending] The dashboard now points at the step where the error started, also when your code or EF Core wraps the exception on the way up. [pending] With `CaptureSqlText` on, the details of a SQL step show the command. When the database is the one that is failing, you can still open the steps of the requests that are in memory. This version also removes what 0.8.0 had marked as going away.
+
+**If you update from 0.8, check these first:**
+
+- **The OTLP export no longer sends `sql`.** The command text goes only under `db.query.text`. A search or an alert on `sql` in your observability backend stops finding anything, and nothing tells you. The REST API, the live stream, the MCP and your stored traces keep `sql`.
+- **`netapiflow.persistence.failures` no longer counts a full queue.** It counts only traces that could not be saved. If you alert on the full queue, move the alert to `netapiflow.persistence.dropped`.
+- **`IncludePatterns` and `ExcludePatterns` are gone.** Use `IncludedPaths` and `ExcludedPaths`, which return the same lists. Your code will not compile until you change them. Your configuration keys do not change.
+- [pending] **Your SQL is now on the screen, if you use `CaptureSqlText`.** Anyone who can open the dashboard can read the commands. Parameter values are never captured, but a value written inside the command itself is part of the text. Check who has access.
+- [pending] **The trace-only OTLP variables now work.** `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` and its siblings used to be ignored by `AddNetApiFlowOtlpExport`. If you have them set, they now win over the general ones, so your traces may start going to another address. What you set in code still wins over both.
+- [pending] **Error counts per component can go up.** Some failures left every step green, and now they mark the step that failed. If you read `isErrorOrigin` from the REST API, a wrapped exception now has one origin, not two.
+- **Error counts per component can go down, with EF Core on SQL Server.** A request the client abandons is now `Cancelled` in every step, no longer an error in your services.
+- **Update all the NetApiFlow packages together.** Each package asks for the core at exactly its own version.
+
+**What is new:**
+
+- [pending] **The error origin is the step that failed.** A duplicate key in `SaveChangesAsync` points at the SQL command, not at the service above it. A call that gets no connection points at the HTTP call. If your code handles one failure and then another one ends the request, the dashboard points at the second. An exception that .NET caches and throws again, such as the one of a failed `Lazy<T>`, no longer leaves a failed request with every step green. A controller that returns a 5xx without an exception now shows its step as failed.
+- [pending] **The SQL command in the details of a step,** with a button to copy it. It is off until you turn on `CaptureSqlText`.
+- **A dashboard that keeps working when its database does not.** A step of a request that is still in memory opens without the usual time of that step, and it never waits more than 2 seconds for it. After an error, the next click works again, with no reload.
+- [pending] **Two buttons in the History page:** clear the traces, with a confirmation, and mark a deploy. Only someone who can write sees them.
+- **A client that gives up is not a failure.** With EF Core on SQL Server, an abandoned query or `SaveChangesAsync` now ends as `Cancelled` from the command up to the endpoint. PostgreSQL already did.
+- [pending] **The MCP endpoint answers 405 to a `GET` when it has no session,** as the MCP specification asks. With the dashboard mounted, it used to answer with an HTML page.
+
+The full list of changes follows.

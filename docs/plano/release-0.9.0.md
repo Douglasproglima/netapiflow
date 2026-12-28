@@ -244,7 +244,7 @@ roadmap. Uma correção de código refaz o núcleo fixo com um pacote novo.
 
 ### D. Depois da tag
 
-17. **A página de Release,** com o texto aprovado pelo dono: a abertura, a lista "If you update from 0.8, check these first:" e a seção `[0.9.0]`. A lista
+17. **A página de Release,** com o texto aprovado pelo dono, que está em rascunho no `release-0.9.0-notes.md`: a abertura, a lista "If you update from 0.8, check these first:" e a seção `[0.9.0]`. A lista
     começa pelo que quebra em silêncio:
     1. o `sql` que saiu do export OTLP: uma busca ou um alerta por ele para de achar resultado;
     2. o `persistence.failures`, que não dispara mais com a fila cheia;
