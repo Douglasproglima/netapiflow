@@ -1124,6 +1124,10 @@ the command text under `db.query.text`, the name of the OpenTelemetry semantic c
 export no longer sends it under `sql`. If you search or alert on `sql` in your backend, use `db.query.text`.
 The REST API, the live stream, the MCP, the storages and the exported trace file keep the tag `sql`.
 
+Some database errors only arrive after the command ended, and NetApiFlow then marks the step that was
+already closed. The default batch export carries that error. An exporter that sends each span as soon
+as it ends sends the command without it.
+
 **If your app already configures OpenTelemetry, use `AddNetApiFlowSource()` and not
 `AddNetApiFlowOtlpExport`.** `AddNetApiFlowOtlpExport` adds its exporter to the tracer provider of
 your app. In that app, every source your app traces also goes to the NetApiFlow endpoint, and that

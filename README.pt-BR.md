@@ -1137,6 +1137,10 @@ exporta o texto do comando em `db.query.text`, o nome das convenções semântic
 backend, troque por `db.query.text`. A API REST, o stream ao vivo, o MCP, os storages e o arquivo de trace
 exportado continuam com a tag `sql`.
 
+Alguns erros do banco só chegam depois que o comando terminou, e o NetApiFlow então marca a etapa que
+já tinha fechado. O envio em lote, que é o padrão, leva esse erro. Um exportador que manda cada span
+assim que ele termina manda o comando sem ele.
+
 **Se a sua aplicação já configura o OpenTelemetry, use `AddNetApiFlowSource()`, e não
 `AddNetApiFlowOtlpExport`.** O `AddNetApiFlowOtlpExport` acrescenta o exportador dele ao tracer
 provider da sua aplicação. Nessa aplicação, toda fonte que ela rastreia vai também para o endpoint do
