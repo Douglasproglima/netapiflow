@@ -2970,7 +2970,7 @@
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Tests",
-      "test": "NetApiFlow.Tests.Deprecation.ObsoleteMessageTests.EveryObsoleteInSrc_NamesItsReplacementAndTheVersionItLeaves"
+      "test": "NetApiFlow.Tests.Deprecation.ObsoleteMessageTests.EveryFormOfTheObsoleteAttribute_IsReadAndOnlyACompleteMessageIsAccepted"
     },
     "job": "build-test"
   },

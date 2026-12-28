@@ -1,4 +1,3 @@
-using System.ComponentModel;
 
 namespace NetApiFlow;
 
@@ -90,16 +89,6 @@ public sealed class NetApiFlowOptions
 
     /// <summary>Route glob patterns excluded from tracing even when they match an included path.</summary>
     public IReadOnlyList<string> ExcludedPaths => _excludePatterns;
-
-    /// <summary>The former name of <see cref="IncludedPaths"/>, which it returns.</summary>
-    [Obsolete("Use IncludedPaths. It is removed in 0.9.0.")]
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public IReadOnlyList<string> IncludePatterns => IncludedPaths;
-
-    /// <summary>The former name of <see cref="ExcludedPaths"/>, which it returns.</summary>
-    [Obsolete("Use ExcludedPaths. It is removed in 0.9.0.")]
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public IReadOnlyList<string> ExcludePatterns => ExcludedPaths;
 
     /// <summary>
     /// Adds route glob patterns that must match for a request to be traced.

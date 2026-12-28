@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- `NetApiFlow`: `NetApiFlowOptions.IncludePatterns` and `NetApiFlowOptions.ExcludePatterns`, obsolete since 0.8.0. Use `IncludedPaths` and `ExcludedPaths`, which return the same lists. Code that reads the old names no longer compiles. No configuration key changes.
 - `NetApiFlow`, `NetApiFlow.EntityFrameworkCore`: the OTLP export no longer sends the command text of a SQL step under the `sql` attribute, deprecated in 0.8.0. It is sent under `db.query.text`. Change the searches and alerts of your observability backend that use `sql`. The `sql` tag of the REST API, the SSE stream, the MCP, the storages and the exported trace file does not change.
 
 ### Fixed
