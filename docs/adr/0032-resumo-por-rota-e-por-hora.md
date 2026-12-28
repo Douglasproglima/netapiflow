@@ -126,6 +126,8 @@ O processo ganha no caso comum, que é o deploy gradual, e a janela ganha só qu
   processo novo ter um tempo mínimo de vida, e a hora de partida permite isso. O tempo fica para a fase.
 - **Um processo da versão nova que morreu antes do marco** conta no "antes". É raro, e puxa os dois lados para perto: esconde uma piora, e não inventa uma.
 - **Uma mudança só de configuração junto de um reinício por outro motivo** engana a regra, quando nenhum processo tem mais de uma hora.
+- **A reserva por janela ainda pode misturar.** Ela tira da conta só a hora do marco. Se a troca começa às 09:50 e o marco é às 10:20, o "antes" termina às 10:00 e já tem dez
+  minutos da versão nova. A tela diz quando a comparação foi feita pela janela.
 
 **As três colunas valem mesmo se a regra mudar.** Elas custam pouco, e não dá para preenchê-las depois nas linhas antigas. As janelas são em UTC, e a linha guarda o
 tamanho da dela.
