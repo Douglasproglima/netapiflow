@@ -651,6 +651,22 @@ auditoria repetiu o caso oito vezes, e as oito terminaram.
 | 82.7, o C4: a trace do `Results.Problem()` lida do PostgreSQL depois de reiniciar o app | "Origem do erro: Minimal API · HTTP 500" |
 | O comando do Npgsql direto que falha, também lido do banco, com e sem embrulho | A faixa aponta o passo do Npgsql nas duas |
 
+**A 82.8, antes de a PR abrir.** Medida pela auditoria em 28/12/2026, no código `cd84276`, empacotado como `0.9.0-audit.13`, num app novo, com o SQL Server (LocalDB) e o PostgreSQL 17. O EF Core
+`8.0.10` em `net8.0`, e o `9.0.4` e o `10.0.0` em `net10.0`: os três deram o mesmo. **Falta repetir o que mudar até o head da PR.**
+
+| O que | O resultado |
+|---|---|
+| As linhas da lista | Como o esperado, menos a O1, que só o teste da PR prova, e a faixa na tela, que falta |
+| E5, no PostgreSQL: a conversão que falha na linha 2 ou na 1000 | No `develop`, o comando ficava `Success` e a origem era o serviço. Na linha 1, já saía certo. Com a 82.8, as três marcam o comando |
+| E2, no PostgreSQL: o lote com a segunda linha repetida | Tinha o mesmo defeito, e agora marca o comando |
+| O `EnableRetryOnFailure()` sem mudar nada | O comando marcado no `SaveChanges` e na consulta, nos dois bancos |
+| Uma consulta que esgota as tentativas (`RetryLimitExceededException`) | Os comandos `Success` e a origem no serviço, como no `develop`. **É um limite aceito pela auditoria,** e vai para a PR e para o `CHANGELOG.md`. No `SaveChanges`, o último comando é marcado |
+| O6, o envio em lote, que é o padrão do `AddNetApiFlowOtlpExport` | A mensagem do banco, com o valor repetido, vai para o backend na tag `netapiflow.error.message`. O rascunho da página do Release já avisa (#746) |
+| O6, o envio na hora | O passo vai sem o erro |
+| O7, a alocação por requisição com o PostgreSQL, no `develop` e na 82.8 | Consulta, 86.553 e 86.575 B. Gravação, 84.930 e 84.118 B. Sem banco, 9.419 e 9.411 B. Nenhuma diferença que se veja |
+
+**Uma decisão do dono ainda aberta:** o que fazer com o valor repetido que a mensagem do banco traz. Sem resposta, vale o aviso.
+
 **O critério da fase inteira,** conferido no `git diff` de `ce58689` a `1a1c971`:
 
 | O critério | O estado |
