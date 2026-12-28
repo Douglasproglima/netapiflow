@@ -1,4 +1,3 @@
-
 namespace NetApiFlow;
 
 /// <summary>Configuration for NetApiFlow, bound from the <c>NetApiFlow</c> configuration section.</summary>
