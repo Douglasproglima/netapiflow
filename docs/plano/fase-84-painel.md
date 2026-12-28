@@ -1,11 +1,13 @@
 # Fase 84: o painel (D-430, quarta fase da `0.9.0`)
 
-**Estado (28/12/2026):** planejada. A auditoria leu e aprovou as três tarefas (D-433). Começa depois da Fase 82.
+**Estado (28/12/2026):** aberta (D-449). A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450).
 
 | Tarefa | Item | O que faz | Classe (D-142) |
 |---|---|---|---|
 | 84.0 | 98 | Os botões de limpar as traces e de marcar um deploy | Mecânica, com um ponto de parada |
 | 84.1 | 106 | O texto do SQL nos detalhes do passo | Mecânica, com um ponto de parada |
+| 84.3 | 121 | A legenda do gráfico não cobre mais o primeiro passo | Mecânica, com um ponto de parada |
+| 84.4 | 122 | Um teste da 82.8 deixa de cancelar por tempo fixo | Mecânica, só teste. PR própria, logo depois de abrir a da 84.0 |
 | 84.2 | 100 e 110 | A demo mostra uma requisição que falhou, e o clique num passo funciona nela | Mecânica. É sempre a última da fase |
 
 O que este plano diz do código vem de leitura do `develop` em `eaf35b6`, sem rodar, salvo onde o texto diz outra coisa.
@@ -19,7 +21,7 @@ aponta para ela, como antes.
 
 **Conferido em 28/12/2026 contra o `develop` em `87d8824`, para a fase começar sem espera.** Continuam certos: as duas chamadas do `ApiService`, a reserva do `writeAllowed`, a frase do README sobre
 os marcos, o "Span details" e o interceptador só na demo. Mudaram três coisas: a 84.1 conta com a Tarefa 82.8, que
-marca o comando também quando o banco só manda o erro na leitura; o tamanho do painel entrou no "Pronto quando" das três; e cada tarefa diz todos os consumidores.
+marca o comando também quando o banco só manda o erro na leitura; o tamanho do painel entrou no "Pronto quando" das três, e depois no da 84.3; e cada tarefa diz todos os consumidores.
 
 ## Tarefa 84.0: os dois botões (item 98)
 
@@ -245,6 +247,123 @@ valores são inventados e únicos,** como `segredo-d1@exemplo.test`, para uma bu
 interpretado; a linha do tamanho está sempre lá; o README avisa do valor escrito no comando, nos dois idiomas; e a PR diz o tamanho do pacote inicial, antes e depois,
 sem passar de 650 kB.
 
+## Tarefa 84.3: a legenda do gráfico não cobre mais o primeiro passo (item 121)
+
+**Por decisão do dono,** relatada pela auditoria em 28/12/2026 (D-450). Na ordem, entra antes da 84.2, porque a demo mostra a mesma tela.
+
+### A causa
+
+A legenda é uma coluna de sete linhas, com 182 px de altura, presa no canto de baixo do gráfico. O ajuste automático reserva uma margem para ela, mas nunca mais do que metade da altura do
+gráfico (`MAX_RESERVED_FRACTION`, em `flow-graph-viewbox.ts`). A versão só com ícones, de 29 px, entra abaixo de 280 px de altura (`isLegendCompact`). Entre 280 px e cerca de 390 px, a
+coluna inteira continua na tela e já não cabe na metade. A margem fica curta, e a coluna cobre o primeiro passo.
+
+**O que decide é a altura do gráfico,** e não o painel de detalhes nem o número de passos. A faixa de erro ou de lentidão, a barra de replay e a janela baixa tiram altura dele.
+
+### O que foi medido
+
+Pela Planejadora, em 28/12/2026, na demo publicada da `0.8.0`, num navegador, com a largura lida igual à pedida. O código do gráfico é o mesmo no `develop`. A trace tem três passos: controller,
+serviço e `HttpClient`. A de erro e as de 12 e de 40 passos são a mesma trace, alterada na resposta. A demo tem uma faixa de aviso no alto que tira altura, então o painel instalado cai no
+defeito em outros tamanhos de janela.
+
+| Janela | Altura do gráfico | Hoje, quanto do primeiro passo fica coberto | Com a legenda em linha |
+|---|---|---|---|
+| `1440x900`, três passos | 313 px | 40% em inglês, 43% em português | Nada |
+| `1440x900`, 12 passos em fila | 313 px | Os dois primeiros, 91% e 64% | Nada |
+| `1600x900`, três passos | 313 px | 50% e 54% | Nada |
+| `820x1180`, com a faixa de erro | 386 px | 51% e 56% | Nada |
+| `1440x900`, com a faixa de erro | 261 px | Nada, mas a legenda já é só de ícones | Nada, com os nomes |
+| `1280x800` e `1366x768` | 199 a 237 px | Nada, mas a legenda já é só de ícones | Nada, com os nomes |
+| `1920x1080` | 441 a 492 px | Nada | Nada |
+| `1024x768`, lida como 1025 | 199 a 237 px | Nada, só ícones | Nada, com os nomes em mais de uma linha |
+| `390x844` | 335 a 397 px | Nada. Ali ela já é em linha | Igual a hoje |
+
+Com a legenda em linha, nada ficou coberto também no replay, com o gráfico em 199 px, que é o menor que apareceu. Ela não encostou nos botões de zoom, não criou rolagem horizontal, e os passos das traces de 3 e de
+12 ficaram do mesmo tamanho. Arrastar e dar zoom continuaram funcionando.
+
+**No painel instalado,** medido pela auditoria no mesmo dia, no `0.9.0-audit.14`: `1440x900`, com a largura lida igual, o navegador em 100%, em português, no tema claro, com a trace de três passos, a faixa de
+erro e um passo aberto. O gráfico fica com cerca de 297 px de altura, medidos na captura, e a legenda de 117 por 182 px cobre cerca de 30% do primeiro passo. Na demo, a mesma janela com a faixa
+não cobria nada, porque o gráfico caía abaixo de 280 px.
+
+**O que não foi medido:** a legenda em linha no painel instalado. É a lista de conferência.
+
+### O conserto
+
+**A legenda fica em linha em toda largura,** como já é no celular, sempre com os nomes, no mesmo canto. São 38 px de altura no computador.
+
+1. O estilo da legenda passa a ter um formato só: em linha, quebrando quando falta largura. A partir de 768 px, ela deixa livre o espaço dos botões de zoom, que ficam no mesmo rodapé. Abaixo de
+   768 px, nada muda.
+2. **A versão só com ícones sai:** o `isLegendCompact`, o `legendCompact`, a constante de 280 px, a classe `--compact` e o ramo do `sr-only`. Ela existia porque a coluna não cabia.
+3. O cálculo da margem não muda, nem o limite da metade.
+
+**Os outros três caminhos, e por que não:**
+
+| O caminho | Por que não |
+|---|---|
+| Aumentar os 280 px para uns 400 | É a menor mudança. Mas a legenda perde os nomes nas janelas mais comuns, e sobra um número mágico, que quebra de novo quando entrar outro estado |
+| Reservar a margem do lado esquerdo | Encolhe todos os passos, em toda trace, por causa de um canto |
+| Tirar a legenda de cima do gráfico, para uma faixa própria | Nunca cobriria nada, nem ao arrastar. Mas tira altura do gráfico sempre, também quando sobra espaço |
+
+**O que continua como hoje:** quem arrasta ou aproxima o gráfico pode levar um passo para baixo da legenda. Ela é opaca e não segura o clique do mouse. O botão de ajustar à tela desfaz.
+
+**Muitos passos:** com 40 em paralelo, cada um fica com 12 a 33 px de largura no computador, com a legenda de hoje ou com a nova. Só se lê com zoom. Não é desta tarefa.
+
+### Os testes
+
+- **O que guarda o defeito precisa de um navegador,** porque o ambiente dos testes de unidade não calcula tamanho. Um cenário novo no `verify-built-demo.mjs`, que já roda no `built-demo`: abre uma trace de três
+  passos em `1440x900`, `1600x900` e `390x844`, confere que a largura lida é a pedida, e falha se o retângulo da legenda ou o dos botões de zoom cruzar o de algum passo, ou se os dois se cruzarem.
+- **Visto falhando antes,** no `develop`, em `1440x900`. A linha entra no `guards.json` como `ci-scenario` (D-266).
+- **Quatro testes de hoje mudam ou saem com o código:** os três do `isLegendCompact`, que deixa de existir, e o do componente que confere a classe `--compact`. A PR os cita. Os do
+  `computeGraphViewBox` ficam como estão, e passam sem mudança.
+
+**Ponto de parada:** se a legenda em linha não couber em algum tamanho da lista de conferência sem encolher os passos, para e relata, antes de tentar outro caminho.
+
+### A lista de conferência da auditoria
+
+No painel instalado, num host vivo, com o navegador em 100% de zoom. **A largura lida (`innerWidth`) tem de ser a pedida:** a primeira medição da Planejadora saiu com o navegador em 90%, e estava errada.
+
+| # | O caso | O certo |
+|---|---|---|
+| G1 | Rota, serviço e banco, em `1440x900`, sem falha, com e sem um passo aberto | Nenhum passo coberto. A legenda com os sete nomes |
+| G2 | A mesma, com falha, e com a faixa "Origem do erro" | Igual |
+| G3 | A G1 e a G2 em `390x844` | Igual. Nenhuma rolagem horizontal nova |
+| G4 | A G2 nos dois idiomas e nos dois temas | Igual. O português é o mais largo |
+| G5 | A G2 no replay, em `1440x900` e em `390x844` | Igual, com o gráfico no menor tamanho |
+| G6 | A G1 em `1280x800`, `1600x900` e `820x1180` | Igual |
+| G7 | Uma trace com 12 passos em fila e uma com 40 em paralelo | Nenhum passo coberto ao abrir. A legenda legível |
+| G8 | Arrastar, dar zoom com a roda e com os botões, e ajustar à tela | Funcionam como na `0.8.0`. O ajuste volta à G1 |
+| G9 | A tela de Arquitetura, que usa o mesmo gráfico sem a legenda | Igual à `0.8.0` |
+
+**Consumidores:** o painel e a demo. O README diz que a legenda fica no canto de baixo à esquerda, com os sete estados, e continua certo: conferir nos dois idiomas. O `flow-demo.gif` mostra a legenda
+antiga e não se refaz aqui. A tradução não ganha texto. O `CHANGELOG.md` ganha uma linha em `### Fixed`. O MCP, o REST, o SSE, os storages, a API pública, os samples, o app do usuário e o board da Miro não são afetados.
+
+**Pronto quando:** a G1 à G9 dão o certo; o cenário novo foi visto falhando no `develop` e passa; a versão só com ícones não existe mais no código; o detector do `design-quality.md` roda no Fluxo e na
+Arquitetura, nos dois temas e nos dois tamanhos, antes e depois, sem achado que bloqueia; o gate do front está limpo; e a PR diz o tamanho do pacote inicial do painel, antes e depois.
+
+## Tarefa 84.4: o teste que cancela por tempo fixo (item 122)
+
+Não é do painel. Está aqui porque a Fase 82 fechou, e esta é a fase aberta. Vai numa PR própria, logo depois de abrir a da 84.0, e não segura nenhuma outra tarefa.
+
+**O teste:** o `O4_WhenTheClientAbortsWhileReading_TheCommandKeepsTheStatusItHad`, no `ErrorWhileReadingTests.cs` do `NetApiFlow.SqlClient.IntegrationTests`.
+
+**A causa,** achada pela auditoria: ele avisa que começou antes de chamar o banco, espera 500 ms fixos e cancela. A frio, o EF Core e a conexão levam mais do que isso, e o cancelamento chega antes de o comando
+existir. A mensagem é "should have single item but had 0 items". Com 5 s de espera, passou em duas de duas.
+
+**O conserto:** cancelar por um sinal, e não por um tempo. A proposta da auditoria é o `ReaderExecutedAsync` de um interceptor, que o `StartAsync` do teste já aceita.
+
+**Confirmar antes que o sinal chega na hora certa.** O comando do teste é um `SELECT` curto, um `WAITFOR DELAY` de 10 segundos e outro `SELECT`. O SQL Server pode segurar a primeira linha até o fim da espera, e aí o leitor
+só abre depois dos 10 segundos, quando não há mais leitura para cancelar. Isso é suspeita da Planejadora, sem medir. Se for assim, há duas saídas:
+
+- fazer o servidor mandar a primeira linha na hora, com um `RAISERROR ... WITH NOWAIT` depois do primeiro `SELECT`, e manter o sinal do leitor;
+- esperar até o servidor estar no `WAITFOR`, como o `WaitUntilTheServerRunsTheWaitAsync` já faz no `EndpointStepWhenTheClientAbortsIntegrationTests.cs`. Nesse caso o cancelamento pode cair na execução, e não na
+  leitura, e o nome do teste precisa dizer o que ele prova.
+
+A primeira é a preferida, porque o caso que se quer é o da leitura.
+
+**Consumidores:** nenhum. Só muda um teste. O `CHANGELOG.md` não muda, e o `guards.json` também não, porque o teste não guarda nenhuma linha dele.
+
+**Pronto quando:** não há `Task.Delay` antes do cancelamento; a PR diz se o leitor estava aberto quando o cancelamento chegou, com o tempo medido; o teste passa a frio, sozinho, em cinco rodadas seguidas, nos dois
+TFMs; e o status esperado do comando não mudou.
+
 ## Tarefa 84.2: a demo com uma requisição que falhou (itens 100 e 110)
 
 A demo é a vitrine, e a origem do erro é o recurso principal. Hoje ela tem 108 traces e nenhuma com erro: são 98 com sucesso e 10 canceladas.
@@ -329,19 +448,19 @@ banco mostra o comando, todas as traces dela abrem sem erro de rede, com o núme
 - **Nenhuma linha nova ou removida no `PublicAPI`,** e nenhuma rota nova.
 - Cada PR com a seção "Consumidores do contrato" e a contagem de avisos do detector, antes e depois.
 - Textos públicos sem número de decisão, fase ou item.
-- **O custo:** nenhuma das três tarefas toca o caminho da requisição.
-- **O tamanho do painel.** As três tarefas dizem no corpo da PR o tamanho do pacote inicial (`Initial total` do `npm run build`), antes e depois. Ele já passa do
+- **O custo:** nenhuma das tarefas toca o caminho da requisição.
+- **O tamanho do painel.** As quatro tarefas do painel dizem no corpo da PR o tamanho do pacote inicial (`Initial total` do `npm run build`), antes e depois. Ele já passa do
   aviso de 600 kB desde a `0.8.0`. **O ponto de partida é 606,57 kB,** no painel e na demo, lido no CI da #753 (run 52372397060). Passar de 650 kB é ponto de parada: a Executora relata, e a
   auditoria decide.
 
 ## O fechamento
 
 É da auditoria: os dois botões e o texto do SQL com o pacote real num banco real, com um usuário que escreve e um que só lê, um arquivo
-exportado pela `0.8.0` aberto no painel, e a demo construída num navegador.
+exportado pela `0.8.0` aberto no painel, a legenda do gráfico nos tamanhos da 84.3, e a demo construída num navegador.
 
 ## Versionamento e fluxo
 
-- `0.9.0`, a partir do `develop`. Uma PR por tarefa. **A 84.2 é a última da fase,** depois de tudo que muda a tela ou as respostas gravadas, para a demo
+- `0.9.0`, a partir do `develop`. Uma PR por tarefa, na ordem 84.0, 84.1, 84.3 e 84.2. A 84.4 é só de teste e entra logo depois de abrir a 84.0. **A 84.2 é a última da fase,** depois de tudo que muda a tela ou as respostas gravadas, para a demo
   ser regravada uma vez só.
 - A Executora abre a PR e para. O merge é da auditoria (D-198), e termina com a limpeza do ambiente.
 
@@ -360,5 +479,5 @@ exportado pela `0.8.0` aberto no painel, e a demo construída num navegador.
 
 ## Relatório final
 
-As três PRs com o squash, o que a medição da limpeza mostrou, os números novos da demo, os comandos SQL que vão para o site, as guardas novas com o vermelho, e
+As cinco PRs com o squash, o que a medição da limpeza mostrou, os números novos da demo, os comandos SQL que vão para o site, as guardas novas com o vermelho, e
 o que ficou de fora, e por quê.
