@@ -10,6 +10,9 @@ fazia: limpar as traces, marcar um deploy e mostrar o texto do SQL.
 **Mudou em 28/12/2026, por decisão do dono (D-432), relatada pela auditoria.** Depois do desenho da Fase 83, a regressão entre deploys (item
 10) saiu da versão, e o texto do SQL na tela (item 106) entrou. As seções abaixo sobre o item 10 ficam como registro da proposta.
 
+**Mudou de novo no mesmo dia, por decisão do dono (D-438), relatada pela auditoria.** A origem do erro que aponta o passo errado (itens 112, 113 e
+114) entrou, como Tarefa 82.7.
+
 ## O que o dono decidiu (28/12/2026)
 
 A auditoria levou as cinco perguntas com as recomendações abaixo, e o dono aprovou o escopo inteiro de uma vez. Ele não comentou
@@ -153,7 +156,7 @@ O item 32, os nomes inconsistentes da API, não é candidato. A `0.8.0` o entreg
 | Fase | O que faz | Por que nesta ordem |
 |---|---|---|
 | 81 | **As promessas:** as duas propriedades, o `sql` do OTLP e o `persistence.failures` | É o obrigatório. Feito primeiro, a versão pode sair mesmo se o resto for cortado |
-| 82 | **O lote:** 96, 94, 102, 105, 97, 101, 103, 99 e 104 | Começa pelo 96, que pode revelar um defeito maior |
+| 82 | **O lote:** 96, 94, 102, 105, 97, 101, 103, 99 e 104, mais o 112, o 113 e o 114 (D-438) | Começa pelo 96, que pode revelar um defeito maior |
 | 83 | **O desenho da regressão entre deploys (10),** sem código de produto, lido pela auditoria | O critério de "ficou mais lenta" se decide antes da tela |
 | 84 | **O painel:** os botões (98), o texto do SQL (106) e a demo com erro (100), com o clique num passo que hoje abre vazio nela (110, D-433) | Uma fase só mexe nas telas, e a demo se regrava uma vez, no fim |
 
