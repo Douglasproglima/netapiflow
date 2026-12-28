@@ -19,6 +19,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - `NetApiFlow`: a step of your own that had both a `sql` tag and a `db.query.text` tag lost `db.query.text` in the dashboard API, the SSE stream, the MCP and the storages. Both tags are now kept as you wrote them.
+- `NetApiFlow`: with SQL Server and EF Core, a request the client abandoned during a `SaveChangesAsync` ended as `Error`. It now ends as `Cancelled`. In the same case, and when a query is abandoned while it runs, the steps above the command (your services and the endpoint) ended as `Error`. They now end as `Cancelled`, so the error count of those components goes down. A command timeout, a failure with the client still connected and an exception your own code throws still end as `Error`.
 
 ## [0.8.0] - 2026-12-22
 
