@@ -20,7 +20,7 @@ Este diretório é escrito e mantido só pela IA Planejadora. A IA Executora lê
 | `release-0.7.0.md` | A checklist do release da `0.7.0`, passo a passo, com os portões, o roteiro do núcleo fixo, o registro de cada passo e o anexo das matrizes do D-318 (D-337, D-365) |
 | `versao-0.7.0.md` | Rascunho da `0.7.0`: os itens do roadmap marcados `0.7.0` por tema, a recomendação da Planejadora e as perguntas ao dono e à auditoria. Não é plano até o dono responder (D-317) |
 | `versao-0.8.0.md` | O plano da `0.8.0`, a versão da API: o grupo B inteiro, mais o 75, o 77, o 11, o 76 e o 23, as Fases 77 a 80 em ordem e as respostas do dono (D-353). Aberta em 03/12/2026 (D-365) |
-| `versao-0.9.0.md` | A proposta da `0.9.0`, à espera do dono: o que a `0.8.0` prometeu, os candidatos com a recomendação da Planejadora, as Fases 81 a 84 em uma linha cada e cinco perguntas (D-429) |
+| `versao-0.9.0.md` | O plano da `0.9.0`, aprovado pelo dono em 28/12/2026 (D-430): as três mudanças prometidas, o lote dos dez acertos, os botões do painel e a regressão entre deploys, nas Fases 81 a 84 |
 | `fase-0-fundacao.md` … `fase-19-npgsql-investigacao.md` | Tarefas de cada fase, uma por commit, com critério de pronto |
 
 ## Estado das fases
@@ -33,7 +33,7 @@ Este diretório é escrito e mantido só pela IA Planejadora. A IA Executora lê
 
 O plano dela é o `versao-0.8.0.md`, que o dono decidiu em 02/12/2026 (D-353), nas Fases 77 a 80, com a ordem na seção "Ordem de execução da `0.8.0`". Não há critério da `1.0` por enquanto.
 
-**A `0.9.0` está em preparação desde 28/12/2026 (D-429).** O escopo ainda não foi aprovado: a Planejadora escreve a proposta, a auditoria a leva ao dono, e só depois do ok dele nascem as fases.
+**A `0.9.0` está aberta desde 28/12/2026 (D-430),** com o escopo aprovado pelo dono e congelado. O plano é o `versao-0.9.0.md`. São as Fases 81 a 84, e a 81, a das promessas, é a primeira. A versão pode sair sem a regressão entre deploys, se o desenho dela não convencer.
 
 | Fase | Nome | Status | Observação |
 |---|---|---|---|
@@ -244,6 +244,18 @@ O ADR-0029 (a política de depreciação) não é passo da execução. O dono o 
 | 3 | 79 | Os nomes e as depreciações, e a saída dos três `[Obsolete]` da `0.6.0` |
 | 4 | 80 | As superfícies novas e a autorização |
 | 5 | | A auditoria do D-318, com o item 3, e a `0.8.0` |
+
+## Ordem de execução da `0.9.0` (D-430)
+
+**A `0.9.0` tem fim, e o escopo está congelado desde a abertura** (D-232 e D-236, a mesma regra da `0.8.0`): só entra segurança, regressão de uma PR da própria `0.9.0` e o que o dono decidir de forma explícita. **A `0.9.0` remove API pública,** então o release dela tem o item 3 do D-318, o inventário completo. A auditoria fecha cada fase com o pacote real antes de a seguinte abrir.
+
+| Passo | Fase | O que |
+|---|---|---|
+| 1 | 81 | As três promessas da `0.8.0` |
+| 2 | 82 | O lote dos acertos, a começar pelo item 96, o teste do stream |
+| 3 | 83 | O desenho da regressão entre deploys, sem código de produto. Depois dele, a versão pode ser cortada |
+| 4 | 84 | O painel: os botões, a regressão entre deploys e a demo com erro |
+| 5 | | A auditoria do D-318, com o item 3, e a `0.9.0` |
 
 ## Regra de avanço
 

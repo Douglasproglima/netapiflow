@@ -1,23 +1,26 @@
-# A `0.9.0`: proposta para o dono
+# A `0.9.0`: as promessas, dez acertos e a regressão entre deploys
 
-**Estado (28/12/2026): proposta, e não plano.** A auditoria a pediu e a leva ao dono. Nenhuma fase é escrita antes do ok
-dele. O molde é o `versao-0.8.0.md`. Este arquivo absorve o levantamento do que a `0.8.0` prometeu, que estava na #695.
+**Plano aprovado pelo dono em 28/12/2026 (D-430), relatado pela auditoria.** Nasceu como proposta da Planejadora no mesmo dia, e a
+auditoria a leu e a levou a ele. O escopo está congelado desde então. O molde é o `versao-0.8.0.md`. Este arquivo absorveu o
+levantamento do que a `0.8.0` prometeu.
 
-**A proposta em uma frase:** cumprir as três mudanças prometidas, fechar um lote de dez acertos e entregar uma
+**A versão em uma frase:** cumprir as três mudanças prometidas, fechar um lote de dez acertos e entregar uma
 novidade, a resposta para "o deploy deixou esta rota mais lenta?".
 
-## As perguntas para o dono
+## O que o dono decidiu (28/12/2026)
 
-| # | Pergunta | Recomendação da Planejadora |
+A auditoria levou as cinco perguntas com as recomendações abaixo, e o dono aprovou o escopo inteiro de uma vez. Ele não comentou
+nenhuma pergunta em separado, então cada recomendação vale como está escrita.
+
+| # | Pergunta | Recomendação, aprovada |
 |---|---|---|
 | 1 | O lote dos dez acertos (94, 96, 97, 99, 100, 101, 102, 103, 104 e 105) entra inteiro? | **Sim.** Quase todos são pequenos. O 102 e o 105 andam juntos, e dá para tirar qualquer um dos outros sozinho |
 | 2 | A novidade da versão é a regressão entre deploys (item 10)? | **Sim, com o desenho antes do código.** Sem ela, a `0.9.0` só tira coisas e conserta coisas. O limite: ela só serve a quem guarda as traces num banco. Se o desenho mostrar que não compensa, a versão sai sem ela |
 | 3 | O painel ganha os dois botões, limpar as traces e marcar um deploy (item 98)? | **Sim, os dois.** O de marcar deploy é a porta de entrada do item 10. O de limpar apaga dado, então pede confirmação e some para quem só lê |
-| 4 | O painel ao vivo com várias instâncias (item 7) continua de fora? | **Sim, até alguém pedir.** É o item mais caro da lista, e ninguém relatou precisar dele. Se você conhece alguém que precisa, a resposta muda |
-| 5 | A `1.0` continua sem critério (item 22)? | **Sim, por enquanto.** Proponho só que a `0.9.0` não anuncie nenhuma remoção nova. Ela sai sem nada pendente de sair, e a conversa sobre a `1.0` pode voltar depois, se você quiser |
+| 4 | O painel ao vivo com várias instâncias (item 7) continua de fora? | **Sim, até alguém pedir.** É o item mais caro da lista, e ninguém relatou precisar dele. Volta se aparecer demanda real |
+| 5 | A `1.0` continua sem critério (item 22)? | **Sim, por enquanto.** A `0.9.0` só não anuncia nenhuma remoção nova: ela sai sem nada pendente de sair, e a conversa sobre a `1.0` pode voltar depois |
 
-Se a resposta da 2 for não, saem o item 10 e a fase de desenho, e a versão fica com as promessas, o lote e, se você quiser, os
-botões. O "sim" também não prende a versão: há um ponto de corte depois do desenho, na seção das fases.
+A aprovação do item 10 não prende a versão: há um ponto de corte depois do desenho, na seção das fases.
 
 ## O obrigatório: o que a `0.8.0` prometeu
 
@@ -133,7 +136,7 @@ roda quando o cliente manda o último id recebido, e esse teste não manda.
 
 O item 32, os nomes inconsistentes da API, não é candidato. A `0.8.0` o entregou (D-381), e o que resta dele é a remoção prometida.
 
-## As fases propostas, em ordem
+## As fases, em ordem
 
 | Fase | O que faz | Por que nesta ordem |
 |---|---|---|
@@ -159,7 +162,7 @@ Cada fase fecha com a auditoria e o pacote real antes de a seguinte abrir.
 
 ## O congelamento
 
-Vale a regra da `0.7.0` e da `0.8.0`, desde o ok do dono: só entra segurança, regressão de uma PR da própria `0.9.0` e o que o
+Vale a regra da `0.7.0` e da `0.8.0`, desde o ok do dono em 28/12/2026 (D-430): só entra segurança, regressão de uma PR da própria `0.9.0` e o que o
 dono decidir de forma explícita. Achado novo vai para o roadmap.
 
 ## O que conferi e o que não conferi
