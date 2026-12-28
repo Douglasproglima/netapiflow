@@ -175,6 +175,8 @@ com a API pública do exportador, parar e relatar.
 **Os textos:** sai o aviso "The per-signal variables do not work" dos dois READMEs, e entra a ordem. No guia do Datadog, mudam a seção das
 variáveis e o primeiro item de "If nothing shows up", dizendo a partir de que versão vale. No `CHANGELOG.md`, em `### Changed`: quem tem as
 duas definidas passa a mandar para o endereço do sinal.
+O `CHANGELOG.md` e os dois READMEs dizem também que o endereço do sinal vai como está escrito, sem o `/v1/traces`. Quem já tem a variável com o endereço base passa a
+mandar para o lugar errado, e nada avisa.
 
 **Na mesma PR, uma sobra da 81.0 no guia do Datadog.** A lista "What it sends to Datadog" ainda diz "under the two attributes above". Desde a #726 é um atributo só, o
 `db.query.text`.
