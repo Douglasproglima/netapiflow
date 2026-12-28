@@ -767,12 +767,12 @@ ler os contadores com OpenTelemetry, acrescente o meter pelo nome: `metrics.AddM
 | `netapiflow.traces.sampled_out` | Traces que o tail sampling escolheu não gravar |
 | `netapiflow.events.dropped` | Eventos que um listener perdeu porque a fila de `Limits.EventQueueCapacity` dele estava cheia |
 | `netapiflow.persistence.dropped` | Traces descartadas porque a fila de `Limits.PersistenceQueueCapacity` esperando gravação estava cheia |
-| `netapiflow.persistence.failures` | Traces que falharam ao gravar e, só na 0.8.0, as que o `netapiflow.persistence.dropped` também conta |
+| `netapiflow.persistence.failures` | Traces que falharam ao gravar |
 | `netapiflow.sse.clients.refused` | Clientes do stream do painel recusados com 503 porque já havia `Limits.MaxSseClients` conectados |
 | `netapiflow.sse.events.dropped` | Eventos tirados da fila de um cliente do stream do painel que ficou para trás |
 
-Na 0.9.0, o `netapiflow.persistence.failures` conta só as traces que falharam ao gravar. Se você alerta sobre a
-fila cheia, alerte pelo `netapiflow.persistence.dropped`.
+Desde a 0.9.0, o `netapiflow.persistence.failures` não conta mais as traces descartadas pela fila cheia. Se você
+alerta sobre a fila cheia, alerte pelo `netapiflow.persistence.dropped`.
 
 ### Caminhos sob `UsePathBase`
 
@@ -1419,7 +1419,7 @@ quieta, com a ordem trocada, deu de 8,6 a 9,5 μs para o `Nested` desligado cont
 
 Com mais requisições ao mesmo tempo, a requisição `Nested` ligada levou cerca de 33 μs por requisição com 16 no .NET 8 e
 cerca de 58 μs no .NET 10. **Com 16 e 64 requisições ao mesmo tempo, a fila de persistência descartou traces em algumas
-rodadas**, de algumas centenas a alguns milhares numa execução (o contador `persistence.failures`), e até uns 22 000 na 0.7.0 e uns 18 000 na 0.6.0, numa rodada, nas
+rodadas**, de algumas centenas a alguns milhares numa execução (contados pelo `persistence.failures` na versão medida, e hoje pelo `persistence.dropped`), e até uns 22 000 na 0.7.0 e uns 18 000 na 0.6.0, numa rodada, nas
 requisições que nenhuma rota casa. Uma trace descartada não é gravada, então essas linhas deixam de fora o custo de gravá-la. A
 0.6.0 descarta do mesmo jeito quando a fila de 1000 traces enche.
 

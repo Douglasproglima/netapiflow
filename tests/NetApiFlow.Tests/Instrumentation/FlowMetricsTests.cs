@@ -108,7 +108,7 @@ public class FlowMetricsTests
     }
 
     [Fact]
-    public void PersistenceFailures_IncrementsWhenQueueIsFull()
+    public void PersistenceFailures_DoesNotIncrementWhenTheQueueIsFull()
     {
         var totals = new ConcurrentDictionary<string, long>();
         using var listener = CreateListener(totals);
@@ -124,7 +124,8 @@ public class FlowMetricsTests
             recorder.CompleteTrace($"trace-{i}", 200, FlowStatus.Success, null);
         }
 
-        totals.GetValueOrDefault("netapiflow.persistence.failures").ShouldBe(1);
+        totals.GetValueOrDefault("netapiflow.persistence.dropped").ShouldBe(1);
+        totals.GetValueOrDefault("netapiflow.persistence.failures").ShouldBe(0);
     }
 
     [Fact]

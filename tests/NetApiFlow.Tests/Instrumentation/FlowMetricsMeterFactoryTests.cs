@@ -102,7 +102,7 @@ public class FlowMetricsMeterFactoryTests
     }
 
     [Fact]
-    public void Enqueue_WhenTheQueueIsFull_CountsTheTraceAsDroppedAndStillAsAPersistenceFailure()
+    public void Enqueue_WhenTheQueueIsFull_CountsTheTraceAsDroppedAndNotAsAPersistenceFailure()
     {
         var factory = MeterProbe.NewFactory();
         using var probe = new MeterProbe(factory);
@@ -123,7 +123,7 @@ public class FlowMetricsMeterFactoryTests
         }
 
         probe.Sum("netapiflow.persistence.dropped").ShouldBe(2);
-        probe.Sum("netapiflow.persistence.failures").ShouldBe(2);
+        probe.Sum("netapiflow.persistence.failures").ShouldBe(0);
     }
 
     [Fact]
