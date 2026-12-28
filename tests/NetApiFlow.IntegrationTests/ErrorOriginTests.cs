@@ -76,6 +76,49 @@ public sealed class ErrorOriginTests
     }
 
     [Fact]
+    public async Task AFailedResponseAfterAHandledConnectionFailure_KeepsTheStepThatThrewAsAnOrigin()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        await using var server = builder.Build();
+        server.MapGet("/unavailable", () => Results.StatusCode(StatusCodes.Status500InternalServerError));
+        await server.StartAsync();
+        using var client = new HttpClient();
+
+        var trace = await TraceOfAsync(() => RunAsync("Gateway", async () =>
+        {
+            try
+            {
+                await client.GetStringAsync(new Uri("http://127.0.0.1:1/closed"));
+            }
+            catch (HttpRequestException)
+            {
+            }
+
+            using var response = await client.GetAsync(new Uri(server.Urls.First() + "/unavailable"));
+            response.EnsureSuccessStatusCode();
+        }));
+
+        OriginsOf(trace).ShouldBe(["Gateway", "HttpClient"]);
+    }
+
+    [Fact]
+    public async Task TheLastOfMoreHandledFailuresThanAreRemembered_StillHasItsOriginWhereItWasThrown()
+    {
+        var trace = await TraceOfAsync(() => Run("Service", () =>
+        {
+            for (var attempt = 0; attempt < 65; attempt++)
+            {
+                Handled(() => Run("Cache", () => Fail("cache")));
+            }
+
+            Run("Repo", () => Fail("repo"));
+        }));
+
+        StepOf(trace, "Service").IsErrorOrigin.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task L7_AHandledFailureAndThenAnother_HasBothAsOrigins()
     {
         var trace = await TraceOfAsync(() => Run("Service", () =>

@@ -1,3 +1,5 @@
+#pragma warning disable CA1822
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -43,11 +45,38 @@ public sealed class ErrorOriginController : ControllerBase
         }
     }
 
+    [HttpGet("hidden-result-property")]
+    public IActionResult ReturnsAResultThatHidesAResultProperty() => new ResultThatHidesAProperty();
+
+    [HttpGet("throwing-result-property")]
+    public IActionResult ReturnsAResultWhoseResultPropertyThrows() => new ResultWithAThrowingProperty();
+
     [HttpGet("not-found")]
     public IActionResult ReturnsNotFound() => NotFound();
 
     [HttpGet("bad-request")]
     public IActionResult ReturnsBadRequest() => BadRequest();
+}
+
+public class ResultWithAResultProperty : IActionResult
+{
+    public const string Body = "the answer of the user";
+
+    public object? Result => Body;
+
+    public Task ExecuteResultAsync(ActionContext context) => context.HttpContext.Response.WriteAsync(Body);
+}
+
+public sealed class ResultThatHidesAProperty : ResultWithAResultProperty
+{
+    public new string Result => Body;
+}
+
+public sealed class ResultWithAThrowingProperty : IActionResult
+{
+    public object Result => throw new InvalidOperationException("the getter of the user");
+
+    public Task ExecuteResultAsync(ActionContext context) => context.HttpContext.Response.WriteAsync(ResultWithAResultProperty.Body);
 }
 
 public sealed class ErrorOriginOfAControllerTests
@@ -70,6 +99,16 @@ public sealed class ErrorOriginOfAControllerTests
         step.ErrorMessage.ShouldBeNull();
     }
 
+    [Theory]
+    [InlineData("hidden-result-property")]
+    [InlineData("throwing-result-property")]
+    public async Task AResultOfTheUserWithAResultProperty_IsAnsweredUntouched(string route)
+    {
+        var trace = await TraceOfAsync(route, ResultWithAResultProperty.Body);
+
+        trace.Trace.Status.ShouldBe(FlowStatus.Success);
+    }
+
     [Fact]
     public async Task L11b_AnActionThatHandlesAFailureAndAnswersProblem_HasTheFailureAndTheControllerAsOrigins()
     {
@@ -89,7 +128,7 @@ public sealed class ErrorOriginOfAControllerTests
         trace.Spans.ShouldAllBe(span => span.Status == FlowStatus.Success && !span.IsErrorOrigin);
     }
 
-    private static async Task<FlowTraceDetail> TraceOfAsync(string route)
+    private static async Task<FlowTraceDetail> TraceOfAsync(string route, string? expectedBody = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
@@ -100,6 +139,10 @@ public sealed class ErrorOriginOfAControllerTests
         await app.StartAsync();
         using var client = app.GetTestClient();
         using var response = await client.GetAsync($"/api/error-origin/{route}");
+        if (expectedBody is not null)
+        {
+            (await response.Content.ReadAsStringAsync()).ShouldBe(expectedBody);
+        }
 
         var store = app.Services.GetRequiredService<ITraceStore>();
         var deadline = DateTime.UtcNow.AddSeconds(30);

@@ -27,10 +27,12 @@ internal sealed class FailuresBelow
     {
         lock (_failures)
         {
-            if (_failures.Count < MaxRememberedPerStep)
+            if (_failures.Count == MaxRememberedPerStep)
             {
-                _failures.Add(isThatFailure);
+                _failures.RemoveAt(0);
             }
+
+            _failures.Add(isThatFailure);
         }
     }
 

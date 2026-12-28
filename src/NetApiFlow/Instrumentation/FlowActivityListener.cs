@@ -389,7 +389,7 @@ internal sealed partial class FlowActivityListener : IDisposable
             : cancelled ? FlowStatus.Cancelled : FlowStatus.Success;
         if (isErrorOrigin)
         {
-            FailuresBelow.Report(activity, candidate => candidate is HttpRequestException or OperationCanceledException);
+            FailuresBelow.Report(activity, candidate => candidate is HttpRequestException { StatusCode: null } or OperationCanceledException);
         }
 
         var updated = existing with
