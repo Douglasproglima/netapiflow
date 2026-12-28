@@ -99,7 +99,8 @@ esperar mais de 2 segundos, a Executora relata o número. Ela mediu na #738, com
 **O limite da espera:**
 
 1. O passo espera a mediana por no máximo 2 segundos. Passou disso, abre sem ela, com a mesma linha de log da falha.
-2. A resposta não depende de o driver obedecer ao cancelamento.
+2. A resposta não depende de o driver obedecer ao cancelamento, nem de ele devolver a tarefa logo. Um storage que bloqueia a thread antes de devolver a
+   tarefa também tem de respeitar os 2 segundos. Se o limite não pegar esse caso, a consulta sai da thread da requisição. Tem teste próprio.
 3. **Uma consulta presa por vez.** Presa é a que passou dos 2 segundos e não terminou. Enquanto ela existir, o clique seguinte abre na hora, sem a mediana, e
    não começa outra. O storage pode dividir o pool de conexões com o app do usuário, e uma consulta presa por clique tomaria as conexões dele. Dois cliques
    com o banco no ar não se bloqueiam.
