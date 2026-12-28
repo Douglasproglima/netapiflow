@@ -30,7 +30,9 @@ Este diretório é escrito e mantido só pela IA Planejadora. A IA Executora lê
 
 **A `0.8.0` foi publicada em 22/12/2026** (a tag `v0.8.0` no `996deef`, o `release.yml` no run `50959265445` e o Release), e o registro está no D-426. O inventário completo, que era o portão 4, está no D-424, e a conferência final com o pacote do release foi da auditoria. As linhas das Fases 77 a 80 dizem agora também "publicada em `v0.8.0`". O release está completo, do passo 1 ao 20 (D-427): o back-merge é a #716, o site saiu no `netapiflow-site#6`, e a base do `comparison` passou à `0.8.0` na #717. O dono vai divulgar a `0.8.0` no LinkedIn.
 
-**A `0.8.0` está aberta (D-365, 03/12/2026).** O plano é o `versao-0.8.0.md`, que o dono decidiu em 02/12/2026 (D-353): o grupo B inteiro, com a migração de uma vez, a saída dos três `[Obsolete]` da `0.6.0`, e os itens 75, 77, 11, 76, 23, 82, 83, 80, 88, 89 e 90. Não há critério da `1.0` por enquanto. São as Fases 77 a 80, na ordem da seção "Ordem de execução da `0.8.0`". O arquivo da Fase 77 está pronto, lido pela auditoria (D-366). Os das Fases 78 a 80 vêm depois, a começar pela 78.
+O plano dela é o `versao-0.8.0.md`, que o dono decidiu em 02/12/2026 (D-353), nas Fases 77 a 80, com a ordem na seção "Ordem de execução da `0.8.0`". Não há critério da `1.0` por enquanto.
+
+**A `0.9.0` está em preparação desde 28/12/2026 (D-429).** O escopo ainda não foi aprovado: a Planejadora escreve a proposta, a auditoria a leva ao dono, e só depois do ok dele nascem as fases.
 
 | Fase | Nome | Status | Observação |
 |---|---|---|---|
