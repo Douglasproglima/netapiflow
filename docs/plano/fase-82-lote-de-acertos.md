@@ -237,6 +237,10 @@ O `verify-built-demo.mjs` serve a pasta na raiz. A demo do site é construída c
 2. O servidor atende só abaixo do caminho base. Fora dele, 404, como no GitHub Pages.
 3. Se o `base href` do `index.html` for diferente do argumento, o script falha na hora e diz os dois valores.
 4. Um teste no `verify-built-demo.test.mjs` para o caminho base, e o uso no `scripts/README.md`.
+5. **O `scripts/README.md` está atrasado, e a mesma PR o acerta.** Ele diz que o script abre três telas, o Histórico, os Componentes e o Runner. O script abre seis: faltam o
+   Insights, a Arquitetura e o diálogo Sobre.
+6. **No Git Bash do Windows, o argumento que começa com `/` é reescrito** e vira `C:/Program Files/Git/...`. O uso no `scripts/README.md` diz para rodar com
+   `MSYS_NO_PATHCONV=1`. Quem esquecer cai no item 3, que mostra os dois valores.
 
 **Pronto quando:** o script passa na demo construída para a raiz e na construída para o site. A skill `/release` é da Planejadora, que troca o
 servidor improvisado por esse comando depois do merge.
