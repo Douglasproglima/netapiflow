@@ -214,7 +214,7 @@ O painel promete mostrar onde a requisição falhou. Em casos comuns, ele aponta
 
 A auditoria mediu os dois primeiros casos com o EF Core, no SQL Server e no PostgreSQL. A Planejadora mediu os outros num app `net10.0`, com passos do
 `Flow.Step` e o storage em memória, lendo pelo `ITraceStore`. O `HttpClient` só vira passo em `Development`,
-e foi medido lá. Nesses casos, o que a tela mostra vem da leitura do código.
+e foi medido lá. A auditoria viu na tela da `0.8.0` publicada a falha tratada e a exceção guardada, com o `TrackFlowByConvention`.
 
 | O que acontece | O que é gravado hoje |
 |---|---|
@@ -227,7 +227,7 @@ e foi medido lá. Nesses casos, o que a tela mostra vem da leitura do código.
 | **A mesma exceção relançada em outra requisição** | **Nenhuma origem, e todos os passos `Success`, numa trace `Error`** |
 
 **O último caso é o pior.** O .NET guarda a exceção de um `Lazy<T>` que falhou e lança a mesma de novo. A primeira requisição sai certa. Todas as
-seguintes saem sem nenhum passo vermelho. O inicializador estático deve fazer o mesmo, e isso falta medir.
+seguintes saem sem nenhum passo vermelho e sem a faixa da origem. O inicializador estático deve fazer o mesmo, e isso falta medir.
 
 ### A causa, pela leitura do código
 
@@ -277,11 +277,12 @@ Corrigir o servidor não basta: uma trace pode ter duas origens certas, como no 
 
 O clique na faixa continua abrindo esse passo. Nenhum texto novo.
 
-**As traces já gravadas: ponto para a auditoria decidir.** O pedido dela era mostrar a origem mais funda. A Planejadora recomenda não fazer isso:
+**As traces já gravadas passam pela mesma regra, sem tratamento próprio** (decidido com a auditoria, D-438). Numa exceção embrulhada, a faixa continua no passo
+em que está hoje. A outra saída era mostrar a origem mais funda, e ela ficou de fora por três motivos:
 
 - a mais funda erra quando o passo de baixo falhou e foi tratado, e a requisição caiu por outro motivo. Esse erro valeria também para as traces novas;
 - a trace não diz que versão a gravou, então a tela não separa as antigas das novas;
-- a retenção padrão guarda no máximo 24 horas. As antigas ficam como estão hoje e saem sozinhas. Quem guarda por mais tempo continua vendo nelas o que vê hoje.
+- a retenção padrão guarda no máximo 24 horas, então as antigas saem sozinhas.
 
 ### A entrega
 
@@ -315,7 +316,7 @@ O `comparison` pode ver diferença, e ela entra no `expected-differences.json`.
 - se a regra pedir que um passo guarde a exceção depois de fechar, parar e relatar.
 
 **Pronto quando:** os dez casos têm teste nos dois TFMs, a tela aponta o passo certo em cada linha da tabela do que foi medido, e nenhuma linha do `PublicAPI`
-muda.
+muda. O teste do painel cobre também uma trace gravada pela `0.8.0`, com as duas origens do embrulho: ela abre como abre hoje, com a faixa no mesmo passo.
 
 ## O critério que vale para a fase inteira
 
