@@ -66,6 +66,121 @@ public sealed class SqlCancelController(
         insideTheCommand.Reached();
         return Ok(await context.Database.ExecuteSqlRawAsync("WAITFOR DELAY '00:00:20'", requestAborted));
     }
+
+    [HttpGet("entity-framework-read-under-a-step")]
+    public async Task<IActionResult> EntityFrameworkReadUnderAStep(CancellationToken requestAborted)
+    {
+        insideTheCommand.Reached();
+        await UnderAStepAsync(() => ReadAfterAWaitAsync(requestAborted));
+        return Ok();
+    }
+
+    [HttpGet("entity-framework-save-under-a-step")]
+    public async Task<IActionResult> EntityFrameworkSaveUnderAStep(CancellationToken requestAborted)
+    {
+        await using var context = SlowOrders();
+        context.Orders.Add(new SlowOrder { Total = 1 });
+        insideTheCommand.Reached();
+        await UnderAStepAsync(() => context.SaveChangesAsync(requestAborted));
+        return Ok();
+    }
+
+    [HttpGet("entity-framework-timeout")]
+    public async Task<IActionResult> EntityFrameworkTimeout()
+    {
+        await using var context = SlowOrders();
+        context.Database.SetCommandTimeout(2);
+        context.Orders.Add(new SlowOrder { Total = 1 });
+        insideTheCommand.Reached();
+        await UnderAStepAsync(() => context.SaveChangesAsync());
+        return Ok();
+    }
+
+    [HttpGet("entity-framework-cancelled-by-the-application")]
+    public async Task<IActionResult> EntityFrameworkCancelledByTheApplication()
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        insideTheCommand.Reached();
+        await UnderAStepAsync(() => ReadAfterAWaitAsync(deadline.Token));
+        return Ok();
+    }
+
+    [HttpGet("own-exception-after-the-abort")]
+    public async Task<IActionResult> OwnExceptionAfterTheAbort(CancellationToken requestAborted)
+    {
+        insideTheCommand.Reached();
+        await UnderAStepAsync(async () =>
+        {
+            try
+            {
+                await ReadAfterAWaitAsync(requestAborted);
+            }
+            catch (SqlException)
+            {
+                throw new InvalidOperationException("the order was not placed");
+            }
+        });
+        return Ok();
+    }
+
+    [HttpGet("own-exception-around-the-driver-exception")]
+    public async Task<IActionResult> OwnExceptionAroundTheDriverException(CancellationToken requestAborted)
+    {
+        insideTheCommand.Reached();
+        await UnderAStepAsync(async () =>
+        {
+            try
+            {
+                await ReadAfterAWaitAsync(requestAborted);
+            }
+            catch (SqlException exception)
+            {
+                throw new InvalidOperationException("the order was not placed", exception);
+            }
+        });
+        return Ok();
+    }
+
+    private static async Task UnderAStepAsync(Func<Task> work)
+    {
+        using var step = Flow.Step("Orders", "Place", ComponentType.Service);
+        try
+        {
+            await work();
+        }
+        catch (Exception exception)
+        {
+            step.MarkError(exception);
+            throw;
+        }
+    }
+
+    private async Task ReadAfterAWaitAsync(CancellationToken cancellationToken)
+    {
+        await using var context = services.GetRequiredService<SqlServerTestDbContext>();
+        await context.Users.FromSqlRaw("WAITFOR DELAY '00:00:20'; SELECT * FROM Users").AsNoTracking().ToListAsync(cancellationToken);
+    }
+
+    private SlowOrdersDbContext SlowOrders() =>
+        new(new DbContextOptionsBuilder<SlowOrdersDbContext>()
+            .UseSqlServer(connectionString.Value)
+            .AddInterceptors(services.GetRequiredService<FlowDbCommandInterceptor>())
+            .Options);
+}
+
+public sealed class SlowOrder
+{
+    public int Id { get; set; }
+
+    public int Total { get; set; }
+}
+
+public sealed class SlowOrdersDbContext(DbContextOptions<SlowOrdersDbContext> options) : DbContext(options)
+{
+    public DbSet<SlowOrder> Orders => Set<SlowOrder>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+        modelBuilder.Entity<SlowOrder>().ToTable("SlowOrders", table => table.HasTrigger("SlowOrdersWait"));
 }
 
 [Collection(SqlServerTestGroup.Name)]
@@ -213,5 +328,36 @@ public sealed class SqlClientCommandCancelledByTheClientIntegrationTests(SqlServ
         var trace = await RunAsync("/api/sql-cancel/entity-framework-wait", clientLeavesWhileTheCommandRuns: true);
 
         trace.Spans.Single(span => span.Type == ComponentType.Database).Status.ShouldBe(FlowStatus.Cancelled);
+    }
+
+    [Theory]
+    [InlineData("entity-framework-read-under-a-step", false)]
+    [InlineData("entity-framework-read-under-a-step", true)]
+    [InlineData("entity-framework-save-under-a-step", false)]
+    [InlineData("entity-framework-save-under-a-step", true)]
+    public async Task EntityFramework_WhenTheClientAbortsTheRequest_LeavesEveryStepAndTheTraceCancelled(
+        string route,
+        bool developerExceptionPage)
+    {
+        var trace = await RunAsync($"/api/sql-cancel/{route}", clientLeavesWhileTheCommandRuns: true, developerExceptionPage);
+
+        trace.Spans.ShouldContain(span => span.Type == ComponentType.Database);
+        trace.Spans.ShouldAllBe(span => span.Status == FlowStatus.Cancelled);
+        trace.Trace.Status.ShouldBe(FlowStatus.Cancelled);
+    }
+
+    [Theory]
+    [InlineData("entity-framework-timeout", true)]
+    [InlineData("entity-framework-cancelled-by-the-application", false)]
+    [InlineData("own-exception-after-the-abort", true)]
+    [InlineData("own-exception-around-the-driver-exception", true)]
+    public async Task EntityFramework_WhenTheFailureIsNotTheClientCancellingTheCommand_KeepsTheStepsAboveAsErrors(
+        string route,
+        bool clientLeaves)
+    {
+        var trace = await RunAsync($"/api/sql-cancel/{route}", clientLeaves);
+
+        trace.Spans.Single(span => span.Component == "Orders").Status.ShouldBe(FlowStatus.Error);
+        trace.Trace.Status.ShouldBe(FlowStatus.Error);
     }
 }
