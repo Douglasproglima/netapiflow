@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { createPageWatcher, describeEvent, summarize, tracesOfManifest } from './verify-built-demo.mjs';
+import { baseHrefProblem, createPageWatcher, describeEvent, startStaticServer, summarize, tracesOfManifest } from './verify-built-demo.mjs';
 
 const TRACE_ID = '4bf92f3577b34da6a3ce929d0e0e4736';
 
@@ -89,4 +92,34 @@ test('summarize_WhenAPageHasAProblem_DoesNotSayZero', () => {
 
 test('summarize_WhenFewerPagesWereVisitedThanTheManifestLists_DoesNotSayZero', () => {
   assert.equal(summarize([{ problems: [] }], 2), 'errors found: only 1 of 2 are clean');
+});
+
+async function demoServedUnder(basePath, work) {
+  const directory = await mkdtemp(join(tmpdir(), 'netapiflow-demo-'));
+  await writeFile(join(directory, 'index.html'), `<html><head><base href="${basePath}"></head></html>`);
+  await writeFile(join(directory, 'main.js'), '');
+  const server = await startStaticServer(directory, basePath);
+  try {
+    await work(async (path) => (await fetch(`${server.url}${path}`)).status);
+  } finally {
+    await server.close();
+    await rm(directory, { recursive: true });
+  }
+}
+
+test('startStaticServer_UnderABasePath_AnswersOnlyBelowIt', async () => {
+  await demoServedUnder('/netapiflow-site/demo/', async (statusOf) => {
+    assert.equal(await statusOf('/netapiflow-site/demo/main.js'), 200);
+    assert.equal(await statusOf('/netapiflow-site/demo/history'), 200);
+    assert.equal(await statusOf('/main.js'), 404);
+    assert.equal(await statusOf('/history'), 404);
+  });
+});
+
+test('baseHrefProblem_WhenTheBuildAndTheArgumentDiffer_NamesBothValues', () => {
+  const problem = baseHrefProblem('<base href="/netapiflow-site/demo/">', '/');
+
+  assert.match(problem, /"\/netapiflow-site\/demo\/"/);
+  assert.match(problem, /"\/"/);
+  assert.equal(baseHrefProblem('<base href="/">', '/'), undefined);
 });
