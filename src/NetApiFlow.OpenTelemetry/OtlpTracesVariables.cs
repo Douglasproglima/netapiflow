@@ -129,7 +129,7 @@ internal sealed partial class OtlpTracesVariables
 
     [LoggerMessage(
         EventId = 873214906,
-        EventName = nameof(UnreadableTracesVariable),
+        EventName = "UnreadableTracesVariable",
         Level = LogLevel.Warning,
         Message = "NetApiFlow ignored {Variable}: its value cannot be read. The general OTLP variable, if set, applies.")]
     private static partial void UnreadableTracesVariable(ILogger logger, string variable);
