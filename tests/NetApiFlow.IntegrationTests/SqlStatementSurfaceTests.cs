@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using NetApiFlow.Dashboard;
 using NetApiFlow.Dashboard.Endpoints;
 using NetApiFlow.EntityFrameworkCore;
 using NetApiFlow.Mcp;
@@ -36,7 +37,7 @@ public class SqlStatementSurfaceTests
         var detail = await app.Client.GetFromJsonAsync<JsonElement>($"/flow/api/traces/{traceId}/spans/{spanId}");
 
         AssertOnlyTheSqlTag(databaseSpan);
-        AssertOnlyTheSqlTag(detail);
+        AssertOnlyTheSqlTag(detail.GetProperty("span"));
     }
 
     [Fact]
@@ -167,7 +168,7 @@ public class SqlStatementSurfaceTests
             return new SqlApp(host, connection, new HttpClient { BaseAddress = new Uri(address) });
         }
 
-        public Task WaitForStoredTraceAsync(string traceId) =>
+        public Task<FlowTraceDetail> WaitForStoredTraceAsync(string traceId) =>
             _host.Services.GetRequiredService<ITraceStore>().WaitForPersistedTraceAsync(traceId);
 
         public async Task<string> RunOneQueryAsync()
