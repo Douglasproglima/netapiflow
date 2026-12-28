@@ -1,12 +1,12 @@
 # Fase 82: o lote dos acertos (D-430, segunda fase da `0.9.0`)
 
-**Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A Fase 81 fechou, e a primeira tarefa é a 82.0.
+**Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A 82.0 está entregue (#734, D-439).
 
 São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fase 84, para a demo ser regravada uma vez só. A 82.7 entrou depois (D-438).
 
 | Tarefa | Item | O que faz | Classe (D-142) |
 |---|---|---|---|
-| 82.0 | 96 | O teste do stream para de falhar à toa | Mecânica, se a causa abaixo se confirmar |
+| 82.0 | 96 | O teste do stream para de falhar à toa | Mecânica. **Entregue** (#734, D-439), com a causa confirmada |
 | 82.1 | 94 | O cliente que desiste não vira falha no passo de cima, com o EF Core | Mecânica, com um ponto de parada |
 | 82.2 | 102 e 105 | O passo abre sem o banco, e o painel sobrevive a um erro | Mecânica, com um ponto de parada |
 | 82.3 | 97 | As variáveis `OTEL_EXPORTER_OTLP_TRACES_*` passam a valer | Mecânica, com um ponto de parada |

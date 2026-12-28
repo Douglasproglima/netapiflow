@@ -55,7 +55,7 @@ O texto é da Executora, na PR de cada tarefa. Esta lista serve ao portão 8.
 | `### Changed` | O `persistence.failures`: o que deixa de contar, o que continua e para onde mover o alerta (81.1). As variáveis `OTEL_EXPORTER_OTLP_TRACES_*`, que passam a valer (82.3) |
 | `### Added` | Os dois botões do painel (84.0). O texto do SQL nos detalhes do passo, com o aviso do valor escrito no comando (84.1) |
 | `### Fixed` | O `db.query.text` do usuário que sumia do passo (81.0, caso 7). O cliente que desiste com o EF Core (82.1). A origem do erro de uma exceção embrulhada, com o que muda para quem lê o `isErrorOrigin` pela API (82.7). O passo que abre sem o banco e o painel que continua depois de um erro (82.2). O `GET` em `/flow/mcp` (82.4) |
-| Sem linha | O teste do stream (82.0), se a causa for do teste. Os textos do README (82.5), o script da demo (82.6) e a demo (84.2) |
+| Sem linha | O teste do stream (82.0): a causa era do teste, e o pacote não mudou. Os textos do README (82.5), o script da demo (82.6) e a demo (84.2) |
 
 ## As três medições da Fase 81 (portão 5)
 
@@ -236,3 +236,4 @@ confere com sonda onde precisar. **A lista cresce a cada merge.** PR só de docu
 | #726 | `1e73727` | Nada | O export OTLP do SqlClient e do EF Core manda o texto do comando só em `db.query.text`. O REST, o SSE, o MCP e os storages continuam com `sql`. Um passo do usuário com as duas tags guarda as duas | Nada | O cenário `restart` compara o SQL relido do banco, no PostgreSQL e no SQL Server. Testes novos do export pelo exportador em memória, e do REST, do SSE e do MCP com um comando do EF Core. Guarda nova: `81-0-user-step-query-text` |
 | #730 | `a512df0` | Nada | O `netapiflow.persistence.failures` conta só a gravação que falhou e o que se descarta na espera para tentar o storage de novo. A fila cheia soma só no `netapiflow.persistence.dropped`. Quem alerta na fila cheia pelo `failures` troca de contador | Nada | Testes novos: a fila cheia não soma no `failures`, e soma no `dropped` |
 | #731 | `f92b305` | Nada | Nada nos exportadores. Saem `IncludePatterns` e `ExcludePatterns`, com duas linhas `*REMOVED*` no núcleo. Nenhuma chave de configuração muda | Nada | O `CompatibilitySuppressions.xml` do núcleo volta com quatro entradas `CP0002`, que saem no passo de depois da publicação. A guarda da mensagem do `[Obsolete]` cita outro teste, porque não há mais nome obsoleto em `src/` |
+| #734 | `6960990` | Nada | Nada | Nada | O teste do stream com duas traces ao mesmo tempo lê os seis eventos, na ordem e sem repetição. Só teste, sem mudança no pacote |
