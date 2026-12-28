@@ -3214,5 +3214,27 @@
       "test": "NetApiFlow.SqlClient.IntegrationTests.SqlClientCommandCancelledByTheClientIntegrationTests.EntityFramework_WhenTheClientAbortsTheRequest_LeavesEveryStepAndTheTraceCancelled"
     },
     "job": "build-test"
+  },
+  {
+    "id": "82-2-step-without-storage",
+    "defect": "A step of a trace in memory answered 503 when the trace storage could not give its median",
+    "fixedIn": "#738",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.StorageSchemaMissingRestTests.AStepOfATraceStillInMemory_WhenTheTablesAreMissing_OpensWithoutTheMedianAndWarnsOnce"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-2-panel-survives-a-failed-step",
+    "defect": "After one failed step lookup the panel stopped asking for any step until the page was reloaded",
+    "fixedIn": "#738",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent opens a step again on the next click after the lookup of a step failed"
+    },
+    "job": "build-test"
   }
 ]
