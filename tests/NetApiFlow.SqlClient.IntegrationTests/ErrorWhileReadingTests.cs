@@ -7,11 +7,11 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
-using NetApiFlow.Abstractions;
-using NetApiFlow.Contracts;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using NetApiFlow;
 using NetApiFlow.Domain;
 using NetApiFlow.EntityFrameworkCore;
-using NetApiFlow.Events;
 using NetApiFlow.Storage;
 using Shouldly;
 using Xunit;
@@ -25,9 +25,19 @@ public sealed class ReadItem
     public string Name { get; set; } = "";
 }
 
+public sealed class ReadKey
+{
+    public int Id { get; set; }
+}
+
 public sealed class ReadDbContext(DbContextOptions<ReadDbContext> options) : DbContext(options)
 {
     public DbSet<ReadItem> ReadItems => Set<ReadItem>();
+
+    public DbSet<ReadKey> ReadKeys => Set<ReadKey>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+        modelBuilder.Entity<ReadKey>().Property(key => key.Id).ValueGeneratedNever();
 }
 
 [Collection(SqlServerTestGroup.Name)]
@@ -83,10 +93,13 @@ public sealed class ErrorWhileReadingTests(SqlServerContainerFixture fixture)
     }
 
     [Theory]
-    [InlineData("ToList")]
-    [InlineData("ToListAsync")]
-    [InlineData("FirstAsync")]
-    public async Task E3_AQueryThatFailsWhileReading_HasItsOriginInTheCommand(string reading)
+    [InlineData("ToList", false)]
+    [InlineData("ToListAsync", false)]
+    [InlineData("FirstAsync", false)]
+    [InlineData("ToList", true)]
+    [InlineData("ToListAsync", true)]
+    [InlineData("FirstAsync", true)]
+    public async Task E3_AQueryThatFailsWhileReading_HasItsOriginInTheCommand(string reading, bool retryOnFailure)
     {
         var trace = await TraceOfAsync(async database =>
         {
@@ -103,7 +116,14 @@ public sealed class ErrorWhileReadingTests(SqlServerContainerFixture fixture)
                     await query.FirstAsync();
                     break;
             }
-        });
+        },
+            sqlServer: options =>
+            {
+                if (retryOnFailure)
+                {
+                    options.EnableRetryOnFailure();
+                }
+            });
 
         OriginsOf(trace).ShouldBe([Ef]);
         CommandsOf(trace).ShouldHaveSingleItem().ErrorMessage.ShouldNotBeNull().ShouldContain("Conversion failed");
@@ -116,7 +136,7 @@ public sealed class ErrorWhileReadingTests(SqlServerContainerFixture fixture)
             async database =>
             {
                 database.ReadItems.Add(new ReadItem { Name = TakenName });
-                await database.Database.CreateExecutionStrategy().ExecuteAsync(() => database.SaveChangesAsync());
+                await database.SaveChangesAsync();
             },
             sqlServer: options => options.EnableRetryOnFailure(2, TimeSpan.FromMilliseconds(1), [2627]));
 
@@ -141,7 +161,7 @@ public sealed class ErrorWhileReadingTests(SqlServerContainerFixture fixture)
             }
         });
 
-        trace.Status.ShouldBe(FlowStatus.Success);
+        trace.Trace.Status.ShouldBe(FlowStatus.Success);
         OriginsOf(trace).ShouldBe([Ef]);
     }
 
@@ -185,15 +205,15 @@ public sealed class ErrorWhileReadingTests(SqlServerContainerFixture fixture)
             async database =>
             {
                 database.ReadItems.Add(new ReadItem { Name = Guid.NewGuid().ToString() });
-                database.ReadItems.Add(new ReadItem { Name = new string('x', 300) });
+                database.ReadKeys.Add(new ReadKey { Id = 1 });
                 await database.SaveChangesAsync();
             },
             sqlServer: options => options.MaxBatchSize(1));
 
         var commands = CommandsOf(trace);
         commands.Length.ShouldBe(2);
-        commands.Count(command => command.Status == FlowStatus.Error).ShouldBe(1);
-        commands.Single(command => command.Status == FlowStatus.Error).Sequence.ShouldBe(commands[^1].Sequence);
+        commands.Select(command => (command.Operation, command.Status))
+            .ShouldBe([("SQL ReadItems", FlowStatus.Success), ("SQL ReadKeys", FlowStatus.Error)]);
     }
 
     [Fact]
@@ -303,9 +323,36 @@ public sealed class ErrorWhileReadingTests(SqlServerContainerFixture fixture)
         bystander.Failed.ShouldBeEmpty();
 
         await other.DisposeAsync();
-        var afterwards = await CallAsync(app, after: trace.TraceId);
+        var afterwards = await CallAsync(app, after: trace.Trace.TraceId);
 
         OriginsOf(afterwards).ShouldBe([Ef]);
+    }
+
+    [Fact]
+    public async Task O1_WhenOurObserverFails_TheSaveStillThrowsItsOwnExceptionAndAWarningIsLogged()
+    {
+        var warnings = new Warnings();
+        Exception? thrown = null;
+        await using var app = await StartAsync(
+            async database =>
+            {
+                database.ReadItems.Add(new ReadItem { Name = TakenName });
+                thrown = await Record.ExceptionAsync(() => database.SaveChangesAsync());
+            },
+            configureServices: services =>
+            {
+                services.Remove(services.Single(service => service.ImplementationType == typeof(LateDatabaseErrors)));
+                services.AddSingleton<IHostedService>(provider => new LateDatabaseErrors(
+                    provider.GetRequiredService<FlowDbCommandInterceptor>().BeingRead,
+                    (_, _) => throw new NotSupportedException("ours"),
+                    warnings));
+            });
+
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
+        using var response = await client.GetAsync("/run");
+
+        thrown.ShouldBeOfType<DbUpdateException>();
+        warnings.Messages.ShouldHaveSingleItem().ShouldContain("was not recorded");
     }
 
     [Fact]
@@ -333,7 +380,7 @@ public sealed class ErrorWhileReadingTests(SqlServerContainerFixture fixture)
         await events.UntilATraceCompletesAsync();
         events.Failed.ShouldBeEmpty();
         events.CompletedTraces.ShouldBe(1);
-        trace.Status.ShouldBe(FlowStatus.Success);
+        trace.Trace.Status.ShouldBe(FlowStatus.Success);
     }
 
     [Fact]
@@ -377,6 +424,41 @@ public sealed class ErrorWhileReadingTests(SqlServerContainerFixture fixture)
         var trace = await StoredAsync(app, null);
 
         CommandsOf(trace).ShouldHaveSingleItem().Status.ShouldNotBe(FlowStatus.Error);
+    }
+
+    [Fact]
+    public async Task O4_AnErrorOfTheDatabaseAfterTheClientLeft_IsStillAnError()
+    {
+        var running = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var saved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken aborted = default;
+        await using var app = await StartAsync(
+            async database =>
+            {
+                running.SetResult();
+                await Task.Delay(Timeout.Infinite, aborted).ContinueWith(_ => { }, TaskScheduler.Default);
+                database.ReadItems.Add(new ReadItem { Name = TakenName });
+                try
+                {
+                    await database.SaveChangesAsync();
+                }
+                finally
+                {
+                    saved.SetResult();
+                }
+            },
+            onRequest: token => aborted = token);
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
+        using var abort = new CancellationTokenSource();
+
+        var request = client.GetAsync("/run", abort.Token);
+        await running.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        await abort.CancelAsync();
+        await Should.ThrowAsync<OperationCanceledException>(request);
+        await saved.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        var trace = await StoredAsync(app, null);
+
+        CommandsOf(trace).ShouldHaveSingleItem().Status.ShouldBe(FlowStatus.Error);
     }
 
     [Fact]
@@ -433,7 +515,8 @@ public sealed class ErrorWhileReadingTests(SqlServerContainerFixture fixture)
         IInterceptor? interceptor = null,
         IFlowEventListener? listener = null,
         Action<CancellationToken>? onRequest = null,
-        bool pooled = false)
+        bool pooled = false,
+        Action<IServiceCollection>? configureServices = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -469,6 +552,7 @@ public sealed class ErrorWhileReadingTests(SqlServerContainerFixture fixture)
             builder.Services.AddDbContext<ReadDbContext>(configure);
         }
 
+        configureServices?.Invoke(builder.Services);
         var app = builder.Build();
         _services = app.Services;
         app.MapGet("/run", async (ReadDbContext database, CancellationToken requestAborted) =>
@@ -499,6 +583,10 @@ public sealed class ErrorWhileReadingTests(SqlServerContainerFixture fixture)
             IF OBJECT_ID('ReadItems') IS NULL BEGIN
                 CREATE TABLE ReadItems (Id int IDENTITY(1,1) PRIMARY KEY, Name nvarchar(200) NOT NULL UNIQUE);
                 INSERT INTO ReadItems (Name) VALUES (N'{TakenName}'), (N'{TakenEmail}');
+            END
+            IF OBJECT_ID('ReadKeys') IS NULL BEGIN
+                CREATE TABLE ReadKeys (Id int PRIMARY KEY);
+                INSERT INTO ReadKeys (Id) VALUES (1);
             END
             """,
             connection);
@@ -540,6 +628,19 @@ public sealed class ErrorWhileReadingTests(SqlServerContainerFixture fixture)
             await command.ExecuteNonQueryAsync(cancellationToken);
             return result;
         }
+    }
+
+    private sealed class Warnings : ILogger
+    {
+        public ConcurrentQueue<string> Messages { get; } = new();
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Messages.Enqueue(formatter(state, exception));
     }
 
     private sealed class FailedSteps : IFlowEventListener
