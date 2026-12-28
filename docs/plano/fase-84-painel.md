@@ -254,6 +254,8 @@ o teste novo está verde.
 - Cada PR com a seção "Consumidores do contrato" e a contagem de avisos do detector, antes e depois.
 - Textos públicos sem número de decisão, fase ou item.
 - **O custo:** nenhuma das três tarefas toca o caminho da requisição.
+- **O tamanho do painel.** A 84.0 e a 84.1 dizem no corpo da PR o tamanho do pacote inicial (`Initial total` do `npm run build`), antes e depois. Ele já passa do
+  aviso de 600 kB desde a `0.8.0`, e está em 606,57 kB depois da #738. Passar de 650 kB é ponto de parada: a Executora relata, e a auditoria decide.
 
 ## O fechamento
 
