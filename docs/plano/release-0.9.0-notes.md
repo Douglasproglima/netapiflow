@@ -13,7 +13,6 @@ a frase é conferida contra o texto do `CHANGELOG.md`. Se a tarefa não entrar, 
 | O texto do SQL na tela, na abertura e nas duas listas | 84.1 |
 | Os botões de limpar as traces e de marcar um deploy | 84.0 |
 | As variáveis OTLP só de traces | 82.3 |
-| O `GET` no endpoint do MCP | 82.4 |
 
 ---
 
@@ -39,6 +38,6 @@ NetApiFlow 0.9.0 is about finding the failure. [pending] The dashboard now point
 - **A dashboard that keeps working when its database does not.** When the database fails or hangs, a step of a request that is still in memory still opens. You only lose the comparison with its usual time, after a wait of at most 2 seconds. After an error, the next click works again, with no reload.
 - [pending] **Two buttons in the History page:** clear the traces, with a confirmation, and mark a deploy. Only someone who can write sees them.
 - **A client that gives up is not a failure.** With EF Core on SQL Server, an abandoned query or `SaveChangesAsync` now ends as `Cancelled` from the command up to the endpoint. PostgreSQL already did.
-- [pending] **The MCP endpoint answers 405 to a `GET` when it has no session,** as the MCP specification asks. With the dashboard mounted, it used to answer with an HTML page.
+- **The MCP endpoint answers 405 to a `GET` when it has no session,** as the MCP specification asks. With the dashboard mounted, it used to answer with an HTML page.
 
 The full list of changes follows.
