@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CHECK_IDS, checkClientAbortedCommand, checkMinimalApiClientAbortedCommand, checkSeveralCommands, KINDS } from './package-database-scenarios.mjs';
+import { CHECK_IDS, checkClientAbortedCommand, checkMinimalApiClientAbortedCommand, checkSeveralCommands, checkStoredCommands, KINDS } from './package-database-scenarios.mjs';
 
 const CONTROLLER_SPAN_ID = 'c0';
 const BEFORE = { label: 'before', id: '00-trace-span-01', isStopped: false };
@@ -52,6 +52,17 @@ for (const kind of Object.keys(KINDS)) {
     detail.spans[3].parentSpanId = 's2';
 
     assert.throws(() => checkSeveralCommands(detail, kind, bodyOf()), /not a successful child of the controller/);
+  });
+
+  test(`checkStoredCommands_WhenTheStepsKeptTheirSql_Accepts_${kind}`, () => {
+    assert.doesNotThrow(() => checkStoredCommands(detailFor(kind), kind));
+  });
+
+  test(`checkStoredCommands_WhenAStoredStepLostItsSql_Fails_${kind}`, () => {
+    const detail = detailFor(kind);
+    detail.spans[1].tags = {};
+
+    assert.throws(() => checkStoredCommands(detail, kind), /the SQL of the steps is/);
   });
 
   test(`checkSeveralCommands_WhenTheSqlWasNotCaptured_Fails_${kind}`, () => {
