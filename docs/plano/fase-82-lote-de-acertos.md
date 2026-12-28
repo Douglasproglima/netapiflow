@@ -2,7 +2,7 @@
 
 **Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A Fase 81 fechou, e a primeira tarefa é a 82.0.
 
-São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fase 84, para a demo ser regravada uma vez só.
+São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fase 84, para a demo ser regravada uma vez só. A 82.7 entrou depois (D-438).
 
 | Tarefa | Item | O que faz | Classe (D-142) |
 |---|---|---|---|
@@ -13,7 +13,7 @@ São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fas
 | 82.4 | 101 | O `GET` em `/flow/mcp` responde 405 | Mecânica, com um ponto de parada |
 | 82.5 | 103 e 99 | Dois textos do README | Mecânica, só texto |
 | 82.6 | 104 | O script que confere a demo aceita a do site | Mecânica |
-| 82.7 | 112, 113 e 114 | A origem do erro é o passo onde a exceção nasceu | **Proposta, espera o dono.** Mecânica, com dois pontos de parada |
+| 82.7 | 112, 113 e 114 | A origem do erro é o passo onde a exceção nasceu | Mecânica, com dois pontos de parada. Entrou depois, por decisão do dono (D-438) |
 
 Uma PR por tarefa. As causas abaixo vêm de leitura do código no `develop` em `0009bd8`, sem rodar nada. **Cada tarefa reproduz antes de
 consertar,** e, se a causa for outra, relata antes de seguir.
@@ -204,14 +204,17 @@ servidor improvisado por esse comando depois do merge.
 
 ## Tarefa 82.7: a origem do erro (itens 112, 113 e 114)
 
-> **Proposta.** O escopo da `0.9.0` está congelado (D-430). Esta tarefa só entra com o sim do dono. É defeito antigo, então não é hotfix (D-205).
+> **Entrou com o escopo congelado, por decisão do dono em 28/12/2026 (D-438),** relatada pela auditoria. O sim dele foi para o item 112. Os itens 113 e 114
+> apareceram depois, no desenho desta tarefa. Têm a mesma causa e mexem no mesmo código, e a auditoria confirma com ele se vão juntos. Sem eles, saem o caso
+> 6, o caso 7 e a parte do painel. É defeito antigo, então não é hotfix (D-205).
 
 O painel promete mostrar onde a requisição falhou. Em casos comuns, ele aponta o passo errado ou nenhum.
 
 ### O que foi medido na `0.8.0` publicada
 
 A auditoria mediu os dois primeiros casos com o EF Core, no SQL Server e no PostgreSQL. A Planejadora mediu os outros num app `net10.0`, com passos do
-`Flow.Step` e o storage em memória, lendo pelo `ITraceStore`.
+`Flow.Step` e o storage em memória, lendo pelo `ITraceStore`. O `HttpClient` só vira passo em `Development`,
+e foi medido lá. Nesses casos, o que a tela mostra vem da leitura do código.
 
 | O que acontece | O que é gravado hoje |
 |---|---|
@@ -288,10 +291,23 @@ O clique na faixa continua abrindo esse passo. Nenhum texto novo.
 4. **As guardas.** Uma linha para cada item no `guards.json`: a do 112 é o `SaveChangesAsync` com chave duplicada, em banco real; a do 113 é a mesma exceção em
    duas requisições; a do 114 é o teste do painel com a falha tratada. Todas vistas falhando antes.
 5. **O `real-package`.** Um cenário permanente: a chave duplicada, nos dois bancos, com uma origem só.
-6. **O `CHANGELOG.md`,** em `### Fixed`. A linha diz que a contagem de erro de um componente pode subir, por causa dos casos 6 e 7.
+6. **O `CHANGELOG.md`,** em `### Fixed`. A linha diz o que muda para quem lê o `isErrorOrigin` pela API REST: uma exceção embrulhada passa a ter uma origem
+   só, a do passo onde nasceu. Diz também que a contagem de erro de um componente pode subir, por causa dos casos 6 e 7.
 
-**Os consumidores.** O painel e a demo leem o campo. O REST, o SSE, o MCP e os storages só o repassam, e o formato não muda. A demo de hoje não tem nenhuma
-trace com erro. O `comparison` pode ver diferença, e ela entra no `expected-differences.json`.
+**Quem lê a origem,** conferido no código do `develop`. O formato não muda em nenhum.
+
+| Consumidor | O que faz com ela | Muda? |
+|---|---|---|
+| O painel | A faixa "Origem do erro" do Fluxo é o único lugar que usa o valor | Sim, a regra de cima |
+| O arquivo da trace | O painel exporta o campo e, ao importar, exige que ele exista e seja booleano. Um arquivo antigo abre com as origens que tem | O valor, nas traces novas |
+| O REST e o SSE | Repassam o campo no passo | O valor |
+| O MCP | O `get_trace` devolve o passo inteiro, com o campo. As outras duas ferramentas não o têm | O valor |
+| O export OTLP | Não lê o campo, mas a tag `netapiflow.error.origin` do passo sai com as outras. Nada no pacote a filtra | O valor. A PR confere com o exportador em memória |
+| O `NetApiFlow.Testing` | Nenhuma asserção de origem. O `ShouldHaveNoErrors` lê o status dos passos | Nos casos 6 e 7, a mensagem passa a citar os passos que falharam |
+| Os dois storages | Gravam e leem a coluna. A estatística por componente conta pelo status | Só a contagem, nos casos 6 e 7 |
+| A demo | Nenhuma trace dela tem erro hoje. A 84.2 grava uma, já com a regra nova | Depois, na 84.2 |
+
+O `comparison` pode ver diferença, e ela entra no `expected-differences.json`.
 
 **Pontos de parada:**
 
@@ -318,7 +334,7 @@ navegador; as variáveis do sinal contra um receptor OTLP de verdade; e o `GET` 
 
 ## Versionamento e fluxo
 
-- `0.9.0`. A partir do `develop`, na ordem 82.0 a 82.6. A 82.7, se entrar, vem logo depois da 82.1. É a única que depende de outra. A 82.2, a 82.3 e a 82.5 mexem no README, então cada uma
+- `0.9.0`. A partir do `develop`, na ordem 82.0 a 82.6. A 82.7 vem logo depois da 82.1, e as outras não mudam de número nem de ordem. É a única que depende de outra. A 82.2, a 82.3 e a 82.5 mexem no README, então cada uma
   parte do `develop` já com a anterior.
 - A Executora abre a PR e para. O merge é da auditoria (D-198), e termina com a limpeza do ambiente.
 

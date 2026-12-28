@@ -54,7 +54,7 @@ O texto é da Executora, na PR de cada tarefa. Esta lista serve ao portão 8.
 | `### Removed` | O `IncludePatterns` e o `ExcludePatterns`, com o substituto de cada um (81.2). O atributo `sql` do export OTLP, com o que trocar (81.0) |
 | `### Changed` | O `persistence.failures`: o que deixa de contar, o que continua e para onde mover o alerta (81.1). As variáveis `OTEL_EXPORTER_OTLP_TRACES_*`, que passam a valer (82.3) |
 | `### Added` | Os dois botões do painel (84.0). O texto do SQL nos detalhes do passo, com o aviso do valor escrito no comando (84.1) |
-| `### Fixed` | O `db.query.text` do usuário que sumia do passo (81.0, caso 7). O cliente que desiste com o EF Core (82.1). O passo que abre sem o banco e o painel que continua depois de um erro (82.2). O `GET` em `/flow/mcp` (82.4) |
+| `### Fixed` | O `db.query.text` do usuário que sumia do passo (81.0, caso 7). O cliente que desiste com o EF Core (82.1). A origem do erro de uma exceção embrulhada, com o que muda para quem lê o `isErrorOrigin` pela API (82.7). O passo que abre sem o banco e o painel que continua depois de um erro (82.2). O `GET` em `/flow/mcp` (82.4) |
 | Sem linha | O teste do stream (82.0), se a causa for do teste. Os textos do README (82.5), o script da demo (82.6) e a demo (84.2) |
 
 ## As três medições da Fase 81 (portão 5)
@@ -118,6 +118,8 @@ As sete telas do painel no host vivo e as mesmas na demo construída, nos dois t
 | A confirmação de limpar, cancelada e aceita | 84.0 | O host vivo com um banco real |
 | A requisição que falhou, com a etapa e a mensagem | 84.2 | A demo, na primeira página do Histórico |
 | Um passo de uma trace em memória, com o banco fora do ar | 82.2 | O host vivo |
+| Um `SaveChangesAsync` com chave duplicada: a faixa "Origem do erro" aponta o comando SQL, e não o serviço | 82.7 | O host vivo, com o SQL Server e com o PostgreSQL |
+| Uma falha tratada e, depois, outra que derruba a requisição: a faixa aponta a segunda | 82.7 | O host vivo |
 
 ### 5. A comparação com a `0.8.0`
 
