@@ -143,9 +143,7 @@ clicando tudo e as superfícies fora da tela. Ele é feito pelo sistema inteiro,
 4. **O mapa do CI.** O `verify-built-demo` passa a clicar num passo (84.2) e a aceitar o caminho base (82.6).
 5. **A API pública.** Duas linhas `*REMOVED*` no núcleo, e nenhuma outra linha em nenhum dos nove pacotes. O `CompatibilitySuppressions.xml` do núcleo nomeia
    só essas duas propriedades (D-402).
-6. **O README.** As frases que a versão toca vêm primeiro: o `sql` no export e onde ele continua, o `persistence.failures`, as variáveis do sinal, o que
-   funciona sem o banco, o log de recuperação, o prefixo do proxy, os botões, o texto do SQL na tela e **o valor escrito dentro do comando**, que agora
-   aparece.
+6. **O README.** As frases que a versão toca vêm primeiro, uma a uma, na tabela "As frases que a versão cria ou muda", abaixo.
 7. **As telas.** O clique num passo, como no núcleo fixo, mas em todas as traces da lista, e não numa por rota.
 
 **O que a `0.8.0` deixou sem cobrir, e esta versão cobre** (D-424):
@@ -154,6 +152,57 @@ clicando tudo e as superfícies fora da tela. Ele é feito pelo sistema inteiro,
 - o `SampleApi.Controllers` rodando, com um PostgreSQL. A 84.2 já o sobe para gravar a demo;
 - um storage de terceiro compilado contra uma versão anterior;
 - o comportamento do SDK do OpenTelemetry com as variáveis por sinal, que a 82.3 mede.
+
+### As frases que a versão cria ou muda
+
+Preparado pela Planejadora em 28/12/2026, contra o `develop` em `b322e21` e a #738 em `e7094e5`. A auditoria executa e fecha cada linha. O app é novo, do `dotnet
+new webapi`, com o pacote `0.9.0-audit.<N>`. Cada frase se confere nos dois idiomas, e o português tem de dizer a mesma coisa.
+
+**Já no `develop` ou na #738:**
+
+| # | Onde | O que a frase afirma | Como se prova | Certo quando |
+|---|---|---|---|---|
+| F1 | "Metrics", a tabela e o "Since 0.9.0" | A fila cheia não soma mais no `netapiflow.persistence.failures` | `Limits.PersistenceQueueCapacity` igual a 1, um `ITraceStore` que demora a gravar, muitas requisições ao mesmo tempo e um `MeterListener` | O `persistence.dropped` sobe, e o `failures` fica em zero |
+| F2 | "The traces that were not saved are counted in `netapiflow.persistence.failures`" | O que falha e o que se descarta na espera de 30 segundos somam nele | O storage sem tabelas, três requisições, e mais duas dentro dos 30 segundos | O `failures` conta as cinco |
+| F3 | OTLP, "exports the command text under `db.query.text`" e "no longer sends it under `sql`" | O export manda um atributo só | Um receptor OTLP/HTTP, `CaptureSqlText` ligado, um comando do EF Core e um do SqlClient direto | Os dois passos têm `db.query.text`, e nenhum tem `sql` |
+| F4 | OTLP, "keep the tag `sql`" | O REST, o SSE, o MCP, os storages e o arquivo exportado continuam com `sql` | `GET /flow/api/traces/{id}`, `curl -N /flow/api/stream`, o `get_trace` com o cliente oficial, a linha gravada no banco e o botão de exportar | Os cinco têm `sql`, e nenhum mostra `db.query.text` |
+| F5 | O guia do Datadog, o passo 5 | O texto sai em `db.query.text`, e o Datadog o mostra com outro nome | A primeira metade é a F3. A segunda pede uma conta: a de teste vai até 02/01/2027, e a chave foi revogada | A F3 passa. Sem conta, a segunda metade vale pela medição da 80.9, e o registro diz isso |
+| F6 | O guia do Datadog, "What it sends to Datadog" | **Hoje está errado:** diz "under the two attributes above", e é um só | Leitura, depois da 82.3 | A frase fala de um atributo |
+| F7 | "Performance and overhead", o contador das traces descartadas | O contador é o `failures` na versão medida, e o `dropped` hoje | Leitura do código da versão medida, e a F1 | Os dois nomes batem |
+| F8 | "While the tables are missing", "a finished trace that has already left memory" | A trace em memória abre sem as tabelas, e a que saiu da memória dá 503 | PostgreSQL sem `AutoCreateSchema`, `Limits.MaxRecentlyCompletedTraces` igual a 1, e duas requisições | A segunda trace dá 200, e a primeira, 503 com o `type` do schema |
+| F9 | "The live view keeps working: a step of a trace that is still in memory opens" | O passo abre sem a mediana | No mesmo app, `GET /flow/api/traces/{id}/spans/{spanId}`, e um clique na tela | 200, com `medianDurationMicros` nulo, e o detalhe na tela com "—" |
+| F10 | "or takes more than 2 seconds to give it" | Com o banco travado, o passo abre em cerca de 2 segundos | `docker pause` no banco e dois cliques. Depois, `docker unpause` e outro clique | Cerca de 2 segundos, na hora, e a mediana de volta. Um aviso só no log |
+| F11 | "Nothing is remembered: once the schema exists, the same routes answer 200 with no restart" | Não muda, mas a 82.2 mexeu nesse caminho | Criar o schema pelo `GetSchemaScript()` com o app no ar | O Histórico e o passo respondem 200, com a mediana |
+
+**Frases cujo texto não muda, e que só agora são verdade em todo caso.** Nenhuma PR as toca, então nenhuma revisão as lê:
+
+| # | Onde | O que a frase afirma | Como se prova | Certo quando |
+|---|---|---|---|---|
+| F12 | "A step is only drawn as Cancelled when...", com "the EF Core command" e "The steps above a cancelled step become Cancelled too" | Vale também para o EF Core no SQL Server (82.1) | `curl --max-time 1` numa rota com uma consulta lenta e noutra com um `SaveChangesAsync` lento, nos dois bancos | Todos os passos e a trace `Cancelled`. O `CommandTimeout` continua `Error` |
+| F13 | A primeira frase do README, "where it failed" | O painel aponta onde a requisição falhou (82.7) | A tabela "O que foi medido" da Tarefa 82.7, linha a linha, no host vivo | A faixa aponta o passo certo em cada uma, e a exceção guardada deixa um passo em erro |
+| F14 | "A manual step does not see the exception of the block it wraps" | O passo sem `MarkError` fica `Success`, e só o de cima falha | Um `Flow.Step` cujo bloco lança, sem o `MarkError` | Igual a hoje, e a origem é o passo de cima |
+| F15 | "Export and import a trace", o passo de um trace importado "has no median duration" | O arquivo não traz a mediana | Importar um arquivo da `0.8.0` e um da `0.9.0`, e clicar num passo | O passo abre com "—", e a faixa da origem aparece nos dois |
+
+**Que ainda vão entrar.** A Planejadora confere o texto no merge de cada uma e acerta a linha:
+
+| # | Tarefa | Onde | O que a frase vai afirmar | Como se prova | Certo quando |
+|---|---|---|---|---|---|
+| F16 | 82.3 | OTLP, no lugar de "The per-signal variables do not work", e o guia do Datadog em dois lugares | As cinco variáveis do sinal valem, e a ordem entre elas, as gerais e o código | Os oito casos da tabela da 82.3, num app novo, contra um receptor. O valor inválido olha o log | Cada caso chega ao endereço que a tabela diz, e o aviso cita o nome da variável, nunca o valor |
+| F17 | 82.4 | O MCP, nos dois READMEs e no `src/NetApiFlow.Mcp/README.md` | O `GET` em `/flow/mcp` dá 405, e o painel não responde mais por ele | `curl -i` com `GET`, `HEAD`, `DELETE` e `PUT`, em `Development` e em `Production`, com e sem política, nos três modos de sessão | Nenhum HTML. O `Allow` traz os métodos que existem, e quem não tem acesso vê a resposta do portão |
+| F18 | 82.5 | "When a save works again it logs one line" | A linha só sai depois de três falhas seguidas | O banco parado para uma requisição e depois para três, e a volta em cada caso | Nenhuma linha na primeira vez, e uma na segunda, com o número certo |
+| F19 | 82.5 | O trecho do proxy reverso | O proxy que corta um prefixo manda o `X-Forwarded-Prefix`, e o app usa o `XForwardedPrefix` | Um YARP que só corta o caminho, sem e com a receita | Sem ela, o painel não acha os arquivos. Com ela, abre e grava |
+| F20 | 84.0 | "Deploy annotations", no lugar de "There's no UI to create one", e "The same rule covers the two routes that write" | A tela marca um deploy e limpa as traces, e quem não pode escrever não vê os botões | Os dois botões, com um usuário que passa na `DashboardWritePolicy` e um que não passa | O que a frase diz da limpeza bate com o banco, com duas instâncias nas mesmas tabelas |
+| F21 | 84.1 | O `CaptureSqlText` na configuração, e "NetApiFlow never captures" | O comando aparece na tela, e um valor escrito dentro dele também | Uma consulta com parâmetro, um SQL montado juntando texto e uma consulta do EF Core com uma `const` | O parâmetro nunca aparece. Os outros dois valores aparecem, como a frase avisa |
+
+### As linhas das matrizes que mudam
+
+O inventário refaz as matrizes inteiras. Estas são as linhas em que o resultado esperado não é o da `0.8.0`.
+
+| Tarefa | Autorização | Integrações | `PathBase` e proxy | Mapa do CI |
+|---|---|---|---|---|
+| 82.1 | Nada | O EF Core no SQL Server ganha a leitura e a escrita abortadas, com tudo `Cancelled`. O EF Core no PostgreSQL, o SqlClient direto e o Npgsql direto são os controles e não mudam. No export OTLP, conferir o status do passo de cima. O `NetApiFlow.Testing` deixa de ver erro nesse caso | Nada | O `client-aborts-a-save` roda só no SQL Server. No PostgreSQL, a prova é manual |
+| 82.2 | A rota do passo dá as mesmas respostas a quem não tem acesso. Conferir que o portão responde antes de a mediana ser pedida | Os dois storages ganham quatro linhas na rota do passo: sem tabelas, travado, parado e de volta. Um storage de terceiro que bloqueia a thread também respeita os 2 segundos | Nada muda. Conferir a rota do passo sob `UsePathBase`, porque o clique é linha nova do núcleo fixo | Nenhum job trava o banco com o painel aberto. A espera de 2 segundos é manual. As duas mensagens novas não aparecem na demo |
+| 82.7 | Nada | A coluna "a origem do erro" entra para o EF Core, o SqlClient, o Npgsql direto, o `HttpClient`, o MediatR e o `AddFlowTracked`, com e sem embrulho. No export OTLP, a tag `netapiflow.error.origin` sai num passo só quando a exceção é embrulhada. No MCP, o `get_trace` devolve o mesmo valor. O `get_component_stats` pode contar mais erros, nos casos 6 e 7 | Nada | Um cenário novo no `real-package`: a chave duplicada, nos dois bancos. O `comparison` pode ganhar diferença esperada |
 
 **A ordem.** Depois de a Fase 84 fechar e antes do núcleo fixo. O que ele achar, a auditoria decide entre corrigir antes do corte, com a guarda (D-266), e o
 roadmap. Uma correção de código refaz o núcleo fixo com um pacote novo.

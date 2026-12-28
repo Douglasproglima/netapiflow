@@ -176,6 +176,9 @@ com a API pública do exportador, parar e relatar.
 variáveis e o primeiro item de "If nothing shows up", dizendo a partir de que versão vale. No `CHANGELOG.md`, em `### Changed`: quem tem as
 duas definidas passa a mandar para o endereço do sinal.
 
+**Na mesma PR, uma sobra da 81.0 no guia do Datadog.** A lista "What it sends to Datadog" ainda diz "under the two attributes above". Desde a #726 é um atributo só, o
+`db.query.text`.
+
 **Pronto quando:** os oito casos têm teste com o receptor falso do projeto de teste, e nenhum teste muda o ambiente do processo.
 
 ## Tarefa 82.4: o `GET` em `/flow/mcp` (item 101)
@@ -194,6 +197,11 @@ especificação do MCP pede `text/event-stream` ou 405 (`versao-0.9.0.md`).
 **Os consumidores:** o MCP, com o cliente oficial nos três modos; o painel, cujas outras páginas abaixo de `/flow` continuam abrindo; e a
 matriz de autorização. O achado se reproduz de fora, então vira cenário do `real-package`. A linha no `guards.json` e o `CHANGELOG.md`, em
 `### Fixed`.
+
+**Os textos.** Três arquivos dizem hoje o que esta tarefa muda: o `README.md`, o `README.pt-BR.md` e o `src/NetApiFlow.Mcp/README.md`. A frase é "When the
+dashboard is mounted at `/flow`, a `GET` on `/flow/mcp` is answered by the dashboard, and it is a 404 outside `Development`". Ela sai. A frase de antes, a de que
+um método que o endpoint não atende dá 405, também se confere: o `GET` passa a ter rota própria, atrás do portão. Então, fora de `Development` e sem política, ele dá
+404 e não 405. O `DELETE` e o `PUT` ficam como a medição do passo 1 mostrar.
 
 **Ponto de parada:** se não der para saber o modo só com a API pública do SDK, parar e relatar.
 
