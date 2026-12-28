@@ -307,6 +307,9 @@ Corrigir o servidor não basta: uma trace pode ter duas origens certas, como no 
 3. Se não há, a exceção foi embrulhada. Desce até o último passo que a tem e, abaixo dele, fica com a última origem a terminar.
 4. Sem esses dados, a primeira da lista, como hoje.
 
+**O limite, aceito pela auditoria (D-442):** se o código trata uma falha e depois devolve um 5xx por outro motivo, sem exceção, a faixa aponta o passo que falhou
+assim mesmo. A trace não permite separar os dois casos.
+
 O clique na faixa continua abrindo esse passo. Nenhum texto novo.
 
 **As traces já gravadas passam pela mesma regra, sem tratamento próprio** (decidido com a auditoria, D-438). Numa exceção embrulhada, a faixa continua no passo
