@@ -874,7 +874,8 @@ Resposta `200`:
 `exceptionMessage` passam pelo mesmo `ErrorMessageSanitizer` já usado em `errorMessage`.
 
 `isErrorOrigin` é `true` no passo onde a exceção nasceu, e também no passo do endpoint ou do controller que respondeu
-um 5xx sem exceção. Desde a `0.9.0`, um passo que embrulha a exceção de um passo de baixo não é origem (D-445). Uma trace
+um 5xx sem exceção. Desde a `0.9.0`, um passo que embrulha a exceção de um passo de baixo não é origem (D-445).
+Se o passo de baixo terminou `Cancelled`, porque o cliente desistiu, a origem é o passo que lançou a exceção nova. Uma trace
 pode ter mais de uma origem: uma falha tratada seguida de outra, ou duas em paralelo. A faixa "Origem do erro" do painel
 mostra só a da falha que derrubou a requisição.
 
