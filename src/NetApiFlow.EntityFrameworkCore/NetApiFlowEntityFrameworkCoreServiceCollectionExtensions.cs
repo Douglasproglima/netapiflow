@@ -17,6 +17,7 @@ public static class NetApiFlowEntityFrameworkCoreServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, CoreVersionCheck>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, LateDatabaseErrors>());
         services.AddSingleton<FlowDbCommandInterceptor>();
         return services;
     }

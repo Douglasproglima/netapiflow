@@ -25,6 +25,7 @@ public sealed class LoggerMessageEventIdTests
         new("FlowConventionWarningHostedService.cs", 1638117938, "RegisteredByFactory"),
         new("FlowConventionWarningHostedService.cs", 1528224035, "ScanFailed"),
         new("FlowControllerActionFilter.cs", 873214905, "AnsweredStatusUnreadable"),
+        new("LateDatabaseErrors.cs", 873214907, "LateDatabaseErrorNotRecorded"),
         new("OtlpTracesVariables.cs", 873214906, "UnreadableTracesVariable"),
         new("NetApiFlowMiddleware.cs", 1607516680, "TracingFailed"),
         new("RequestTracingDecider.cs", 508543358, "DecisionFailed"),

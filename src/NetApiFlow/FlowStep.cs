@@ -19,6 +19,8 @@ public readonly struct FlowStep : IDisposable
     /// being tracked when it was opened. Every member is then a no-op.</summary>
     internal bool IsNoOp => _activity is null;
 
+    internal Activity? Activity => _activity;
+
     /// <summary>Attaches an explicit tag to the step. A null key or value is ignored, and a warning is logged.</summary>
     public void Tag(string key, string value)
     {

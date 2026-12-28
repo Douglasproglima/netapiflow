@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 public sealed class DuplicateKey
 {
     public int Id { get; set; }
+
+    public required string Name { get; set; }
 }
 
 public sealed class DuplicateKeysDbContext(DbContextOptions<DuplicateKeysDbContext> options) : DbContext(options)
@@ -12,8 +14,7 @@ public sealed class DuplicateKeysDbContext(DbContextOptions<DuplicateKeysDbConte
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        var key = modelBuilder.Entity<DuplicateKey>().ToTable("duplicate_keys");
-        key.Property(row => row.Id).ValueGeneratedNever();
+        modelBuilder.Entity<DuplicateKey>().ToTable("duplicate_names");
     }
 }
 
@@ -24,7 +25,7 @@ public sealed class DuplicateKeyController(DuplicateKeysDbContext database) : Co
     [HttpGet("db/sqlserver/duplicate-key")]
     public async Task<IActionResult> Save()
     {
-        database.Keys.Add(new DuplicateKey { Id = 1 });
+        database.Keys.Add(new DuplicateKey { Name = "taken" });
         return Ok(await database.SaveChangesAsync());
     }
 }
