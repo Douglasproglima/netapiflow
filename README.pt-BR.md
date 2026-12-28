@@ -838,8 +838,9 @@ Enquanto as tabelas não existem, os traces que a sua aplicação produz não po
 gravação que falha registra um aviso com o tipo e a mensagem da exceção, e o trace seguinte é
 tentado normalmente. Depois de três falhas seguidas, o storage descarta por 30 segundos os traces
 que chegam e tenta de novo, com um aviso para cada tentativa que falha. Os traces que não foram
-gravados são contados em `netapiflow.persistence.failures`. Quando uma gravação volta a funcionar,
-ele registra uma linha com quantos traces não foram gravados. O mesmo acontece quando o banco está
+gravados são contados em `netapiflow.persistence.failures`. Depois de uma pausa dessas, a primeira
+gravação que funciona registra uma linha com quantos traces não foram gravados. Depois de uma ou duas
+falhas não há essa linha: cada uma já registrou o seu aviso. O mesmo acontece quando o banco está
 inalcançável. A exceção completa é registrada em `Debug`.
 
 ## Segurança do dashboard em produção
@@ -977,7 +978,12 @@ Atrás de um proxy reverso a aplicação precisa enxergar o `Host` original. Sen
 navegador manda não casa com ele e um `DELETE` recebe 403. Mantenha o `Host` no proxy
 (`proxy_set_header Host $http_host;` no nginx), ou chame o `UseForwardedHeaders` com
 `ForwardedHeaders.XForwardedHost` antes do dashboard e deixe o proxy mandar o `X-Forwarded-Host`.
+
 Um proxy que termina o TLS não precisa de nada para o esquema, porque ele não é comparado.
+
+Um proxy que corta um prefixo do caminho, de modo que `/shop/flow` chega à aplicação como `/flow`,
+precisa mandar o `X-Forwarded-Prefix: /shop`, e a aplicação precisa do `ForwardedHeaders.XForwardedPrefix`
+no `UseForwardedHeaders`, antes do painel. Sem isso, o painel procura os arquivos no caminho errado.
 
 ### O cabeçalho com o trace id
 
@@ -1329,7 +1335,10 @@ segredo cortado pelo limite não deixa pedaço nenhum.
 **Um valor da requisição pode voltar dentro da mensagem de uma exceção.** O NetApiFlow nunca lê o
 corpo, mas grava a mensagem da exceção que encerra uma etapa. Se o seu código põe um valor do corpo
 nessa mensagem, o valor fica no trace. O `int.Parse` faz isso: com `{"quantity":"my-secret-value-9876"}`,
-a mensagem gravada é `The input string 'my-secret-value-9876' was not in a correct format.` O
+a mensagem gravada é `The input string 'my-secret-value-9876' was not in a correct format.` O banco
+faz o mesmo, também com o `CaptureSqlText` desligado. O SQL Server põe o valor repetido na mensagem da
+chave duplicada, como em `The duplicate key value is (...)`. O PostgreSQL põe o valor na mensagem de
+uma conversão que falha, como em `invalid input syntax for type integer: "..."`. O
 sanitizador abaixo remove as formas que ele lista e nada além. Mantenha dados da requisição fora das
 mensagens de exceção.
 
