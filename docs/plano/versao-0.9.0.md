@@ -1,11 +1,14 @@
-# A `0.9.0`: as promessas, dez acertos e a regressão entre deploys
+# A `0.9.0`: as promessas, dez acertos e o painel
 
 **Plano aprovado pelo dono em 28/12/2026 (D-430), relatado pela auditoria.** Nasceu como proposta da Planejadora no mesmo dia, e a
 auditoria a leu e a levou a ele. O escopo está congelado desde então. O molde é o `versao-0.8.0.md`. Este arquivo absorveu o
 levantamento do que a `0.8.0` prometeu.
 
-**A versão em uma frase:** cumprir as três mudanças prometidas, fechar um lote de dez acertos e entregar uma
-novidade, a resposta para "o deploy deixou esta rota mais lenta?".
+**A versão em uma frase:** cumprir as três mudanças prometidas, fechar um lote de dez acertos e pôr no painel o que a API já
+fazia: limpar as traces, marcar um deploy e mostrar o texto do SQL.
+
+**Mudou em 28/12/2026, por decisão do dono (D-432), relatada pela auditoria.** Depois do desenho da Fase 83, a regressão entre deploys (item
+10) saiu da versão, e o texto do SQL na tela (item 106) entrou. As seções abaixo sobre o item 10 ficam como registro da proposta.
 
 ## O que o dono decidiu (28/12/2026)
 
@@ -104,7 +107,10 @@ cliente antigo que ainda o mandar
 **O 96 perde uma das hipóteses, pela leitura do código.** O roadmap supunha um evento repetido pelo replay da reconexão. O replay só
 roda quando o cliente manda o último id recebido, e esse teste não manda.
 
-### A novidade: a regressão entre deploys (item 10)
+### A novidade: a regressão entre deploys (item 10). Saiu da versão (D-432)
+
+**O desenho mostrou que não compensa agora.** A retenção padrão apaga o "antes", e a amostragem distorce a conta. O caminho é o item 109, um resumo por
+rota e por hora. O texto a seguir é o da proposta.
 
 - **O que o usuário ganha.** Ele marca o deploy, e o painel responde "a rota `GET /orders/{id}` ficou 40% mais lenta depois do `v1.4.2`".
   Hoje ele vê o marco no Histórico e compara os números na mão.
@@ -121,7 +127,13 @@ roda quando o cliente manda o último id recebido, e esse teste não manda.
 - **O tamanho.** Pequeno a médio. O `writeAllowed` da `0.8.0` já diz quem pode escrever, e o painel já tem as duas chamadas no
   código. Faltam a tela, a confirmação e as frases nos dois idiomas. Na demo, que não tem servidor, os botões não aparecem.
 - **A decisão antes.** Só a do dono, porque é tela nova e uma delas apaga dado. Sem ADR.
-- **Recomendação: entram os dois**, na mesma fase do item 10.
+- **Recomendação: entram os dois**, na Fase 84.
+
+### O texto do SQL na tela (item 106). Entrou depois (D-432)
+
+- **O que o usuário ganha.** Quem liga o `CaptureSqlText` vê o comando nos detalhes do passo. Hoje o texto só chega pela API.
+- **O tamanho.** Pequeno a médio, só no painel. Sem campo novo na API.
+- **Por que entra com o escopo congelado.** É decisão explícita do dono.
 
 ### O que fica de fora
 
@@ -143,11 +155,11 @@ O item 32, os nomes inconsistentes da API, não é candidato. A `0.8.0` o entreg
 | 81 | **As promessas:** as duas propriedades, o `sql` do OTLP e o `persistence.failures` | É o obrigatório. Feito primeiro, a versão pode sair mesmo se o resto for cortado |
 | 82 | **O lote:** 96, 94, 102, 105, 97, 101, 103, 99 e 104 | Começa pelo 96, que pode revelar um defeito maior |
 | 83 | **O desenho da regressão entre deploys (10),** sem código de produto, lido pela auditoria | O critério de "ficou mais lenta" se decide antes da tela |
-| 84 | **O painel:** os botões (98), a regressão (10) e a demo com erro (100) | Uma fase só mexe nas telas, e a demo se regrava uma vez, no fim |
+| 84 | **O painel:** os botões (98), o texto do SQL (106) e a demo com erro (100) | Uma fase só mexe nas telas, e a demo se regrava uma vez, no fim |
 
 Cada fase fecha com a auditoria e o pacote real antes de a seguinte abrir.
 
-**O ponto de corte.** Se o desenho da 83 mostrar que o item 10 não compensa, ele sai, e a `0.9.0` pode ser publicada só com a 81 e a
+**O ponto de corte, já usado (D-432).** O item 10 saiu, e o 98 e o 100 ficaram na Fase 84. O texto era: se o desenho da 83 mostrar que o item 10 não compensa, ele sai, e a `0.9.0` pode ser publicada só com a 81 e a
 82. Nesse caso, o dono decide se os botões (98) e a demo com erro (100) entram antes ou ficam para a versão seguinte.
 
 ## O release
