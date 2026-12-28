@@ -1,6 +1,6 @@
 # Fase 83: o desenho da regressão entre deploys (item 10, D-430, terceira fase da `0.9.0`)
 
-**Estado (28/12/2026):** rascunho, à espera da leitura da auditoria e da decisão do dono. É só desenho. Nenhum código de produto.
+**Estado (28/12/2026):** a auditoria leu, aprovou o desenho e concorda com a recomendação. Espera a escolha do dono. É só desenho. Nenhum código de produto.
 
 A pergunta que a novidade responderia: **"a rota `GET /orders/{id}` ficou mais lenta depois do `v1.4.2`?"**
 
@@ -141,6 +141,10 @@ memória, ou a retenção já as apagou. O painel não precisa saber qual storag
 
 **A retenção é o caso comum, e não a exceção.** Com os padrões, `MaxTraces` de 1000 e `MaxAge` de 24 horas:
 
+**A auditoria mediu num banco real,** em 28/12/2026: um app `net10.0` novo, os pacotes `0.8.0` do nuget.org, o SQL Server LocalDB e a configuração
+padrão. Com 200 traces antes do marco e 1000 depois, a limpeza com os valores padrão apagou as 200. A hora anterior ao marco foi de 200
+execuções para 0.
+
 A limpeza passa a cada 5 minutos, então o tempo real é um pouco maior que o da tabela.
 
 | Tráfego | Quanto tempo cabe em 1000 traces | O que o usuário vê |
@@ -152,8 +156,7 @@ A limpeza passa a cada 5 minutos, então o tempo real é um pouco maior que o da
 Para comparar uma hora de cada lado, olhando até um dia depois, com 1 requisição por segundo, o usuário precisa de um `MaxTraces` perto de 100 mil e de um `MaxAge`
 maior que 25 horas. O README teria de dizer isso logo no começo da seção.
 
-Este problema já existe na tela Insights de hoje, que oferece 7 e 30 dias com uma retenção de 24 horas. A auditoria decide se vira item do
-roadmap.
+A tela Insights de hoje tem o mesmo problema: abre em 7 dias, com uma retenção de 24 horas e 1000 traces. Virou o item 107 do roadmap.
 
 ## Se o dono escolher a A: o que seria construído
 
@@ -191,6 +194,8 @@ Não desenhei além disso. Se o dono escolher a B, o ADR vem antes de qualquer f
 ## De onde vêm os números
 
 - **Lido no código,** em `eaf35b6`: os membros do storage, a leitura das linhas para a memória, a retenção e a regra da amostragem.
+- **Medido pela auditoria:** a retenção apagando o antes, no SQL Server. Ela chamou a limpeza do storage direto. A passada automática de 5
+  minutos e o PostgreSQL foram só lidos no código. Ela também refez a conta da oscilação em duas linhas da tabela e chegou aos mesmos números.
 - **Simulado** num script descartável em 28/12/2026, com durações lognormais, uma semente fixa e de duas a três mil repetições por caso. As
   durações são inventadas, e não de um app real.
 - **Não medido:** o tempo da consulta num banco, o alarme falso com tráfego real e quantos usuários mudam a retenção.
