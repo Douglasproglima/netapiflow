@@ -163,6 +163,34 @@ describe('FlowPageComponent', () => {
     return button;
   }
 
+  it('points the error origin past a failure that was handled, at the one that brought the request down', async () => {
+    configure('t1');
+    const fixture = TestBed.createComponent(FlowPageComponent);
+    await fixture.whenStable();
+
+    flushAllConfigRequests();
+    const trace = makeTrace('t1');
+    const step = (spanId: string, parentSpanId: string | null, errorMessage: string) => ({
+      ...trace.spans[0],
+      spanId,
+      parentSpanId,
+      status: 'Error' as const,
+      errorType: 'System.InvalidOperationException',
+      errorMessage,
+      isErrorOrigin: parentSpanId !== null,
+    });
+    httpMock.expectOne('api/traces/t1').flush({
+      ...trace,
+      status: 'Error',
+      spans: [step('s1', null, 'repo'), step('cache', 's1', 'cache'), step('repo', 's1', 'repo')],
+    });
+    flushWorkspaceChildRequests();
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.errorOrigin()?.spanId).toBe('repo');
+    await flushLiveBlueprint(fixture);
+  });
+
   it('loads the trace from the ?trace= query param on mount', async () => {
     configure('t1');
     const fixture = TestBed.createComponent(FlowPageComponent);
