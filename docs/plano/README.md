@@ -20,6 +20,7 @@ Este diretório é escrito e mantido só pela IA Planejadora. A IA Executora lê
 | `release-0.7.0.md` | A checklist do release da `0.7.0`, passo a passo, com os portões, o roteiro do núcleo fixo, o registro de cada passo e o anexo das matrizes do D-318 (D-337, D-365) |
 | `versao-0.7.0.md` | Rascunho da `0.7.0`: os itens do roadmap marcados `0.7.0` por tema, a recomendação da Planejadora e as perguntas ao dono e à auditoria. Não é plano até o dono responder (D-317) |
 | `versao-0.8.0.md` | O plano da `0.8.0`, a versão da API: o grupo B inteiro, mais o 75, o 77, o 11, o 76 e o 23, as Fases 77 a 80 em ordem e as respostas do dono (D-353). Aberta em 03/12/2026 (D-365) |
+| `versao-0.9.0.md` | A proposta da `0.9.0`, à espera do dono: o que a `0.8.0` prometeu, os candidatos com a recomendação da Planejadora, as Fases 81 a 84 em uma linha cada e cinco perguntas (D-429) |
 | `fase-0-fundacao.md` … `fase-19-npgsql-investigacao.md` | Tarefas de cada fase, uma por commit, com critério de pronto |
 
 ## Estado das fases
