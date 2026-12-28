@@ -204,9 +204,9 @@ servidor improvisado por esse comando depois do merge.
 
 ## Tarefa 82.7: a origem do erro (itens 112, 113 e 114)
 
-> **Entrou com o escopo congelado, por decisão do dono em 28/12/2026 (D-438),** relatada pela auditoria. O sim dele foi para o item 112. Os itens 113 e 114
-> apareceram depois, no desenho desta tarefa. Têm a mesma causa e mexem no mesmo código, e a auditoria confirma com ele se vão juntos. Sem eles, saem o caso
-> 6, o caso 7 e a parte do painel. É defeito antigo, então não é hotfix (D-205).
+> **Entrou com o escopo congelado, por decisão do dono em 28/12/2026 (D-438),** relatada pela auditoria. O primeiro sim dele foi para o item 112. Os
+> itens 113 e 114 apareceram no desenho desta tarefa, têm a mesma causa e mexem no mesmo código. O dono os aprovou em seguida, no mesmo dia. É defeito
+> antigo, então não é hotfix (D-205).
 
 O painel promete mostrar onde a requisição falhou. Em casos comuns, ele aponta o passo errado ou nenhum.
 
