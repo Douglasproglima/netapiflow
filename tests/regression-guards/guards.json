@@ -3295,7 +3295,7 @@
   {
     "id": "82-3-per-signal-otlp-variables-ignored",
     "defect": "AddNetApiFlowOtlpExport ignored the OTEL_EXPORTER_OTLP_TRACES_* variables, so an app that set only those sent nothing and said nothing",
-    "fixedIn": "#PR823",
+    "fixedIn": "#751",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.OpenTelemetry.Tests",
