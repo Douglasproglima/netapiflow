@@ -1,5 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 
 namespace NetApiFlow.Middleware;
 
@@ -22,6 +26,10 @@ internal sealed class FlowControllerActionFilter : IAsyncActionFilter
             {
                 step.MarkError(executed.Exception);
             }
+            else if (StatusAnsweredBy(executed) >= StatusCodes.Status500InternalServerError)
+            {
+                step.MarkFailedWithoutException();
+            }
         }
         catch (Exception ex)
         {
@@ -29,4 +37,13 @@ internal sealed class FlowControllerActionFilter : IAsyncActionFilter
             throw;
         }
     }
+
+    private static int StatusAnsweredBy(ActionExecutedContext executed) =>
+        (executed.Result as IStatusCodeActionResult)?.StatusCode
+        ?? (HttpResultInside(executed.Result) as IStatusCodeHttpResult)?.StatusCode
+        ?? executed.HttpContext.Response.StatusCode;
+
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "A trimmed wrapper gives no HTTP result, and the status of the response is read instead.")]
+    private static object? HttpResultInside(IActionResult? result) =>
+        result?.GetType().GetProperty("Result")?.GetValue(result);
 }
