@@ -3247,5 +3247,49 @@
       "test": "NetApiFlow.Mcp.Tests.McpGetWithoutAStreamTests.Get_InTheStatelessMode_AnswersThatTheMethodIsNotAllowed"
     },
     "job": "build-test"
+  },
+  {
+    "id": "82-7-duplicate-key-two-origins",
+    "defect": "A SaveChangesAsync that broke a unique key had two error origins, the service and the command",
+    "fixedIn": "#748",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.SqlClient.IntegrationTests",
+      "test": "NetApiFlow.SqlClient.IntegrationTests.ErrorOriginOfADatabaseCommandTests.L1_ASaveThatBreaksAUniqueKey_HasItsOriginOnlyInTheCommand"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-7-rethrown-instance-without-origin",
+    "defect": "The same exception instance thrown in a second request left the trace as Error with every step Success and no origin",
+    "fixedIn": "#748",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.ErrorOriginTests.L8_TheSameCachedExceptionInASecondRequest_HasItsStepAsTheOriginAgain"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-7-banner-on-a-handled-failure",
+    "defect": "The error origin banner pointed at a failure that had been handled, not at the one that brought the request down",
+    "fixedIn": "#748",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent points the error origin past a failure that was handled, at the one that brought the request down"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-7-controller-5xx-without-a-failed-step",
+    "defect": "A controller action that answered a 5xx without an exception left every step Success, with no origin",
+    "fixedIn": "#748",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.ErrorOriginOfAControllerTests.L13_AnActionThatAnswersAServerErrorWithoutAnException_HasTheControllerAsItsOrigin"
+    },
+    "job": "build-test"
   }
 ]
