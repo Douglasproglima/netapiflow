@@ -873,6 +873,11 @@ Resposta `200`:
 (padrão `false`); com a feature desligada, vem sempre `[]`, nunca ausente. `message` e
 `exceptionMessage` passam pelo mesmo `ErrorMessageSanitizer` já usado em `errorMessage`.
 
+`isErrorOrigin` é `true` no passo onde a exceção nasceu, e também no passo do endpoint ou do controller que respondeu
+um 5xx sem exceção. Desde a `0.9.0`, um passo que embrulha a exceção de um passo de baixo não é origem (D-445). Uma trace
+pode ter mais de uma origem: uma falha tratada seguida de outra, ou duas em paralelo. A faixa "Origem do erro" do painel
+mostra só a da falha que derrubou a requisição.
+
 Campos de nível superior = `FlowTrace` (seção 1), mais `spans: FlowSpan[]` na ordem de
 `Sequence`. `404` se o `traceId` não existir em nenhum dos dois.
 
