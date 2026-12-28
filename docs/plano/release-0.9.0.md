@@ -72,7 +72,7 @@ vizinhos: a 82.1 no EF Core e a 82.3 no exportador.
 **O driver da sonda.** O passo do SqlClient só aparece com o `Microsoft.Data.SqlClient` `6.0` ou mais novo, como o README avisa. O pacote do EF Core para SQL
 Server traz um `5.x`, e com ele a sonda não mostra o passo. O app da sonda referencia o driver novo de forma direta.
 
-**O que já foi medido, na PR #726 e não no corte.** A auditoria usou o `0.9.0-audit.1` de `e53b1d1`, em `net10.0`, com o SQL Server LocalDB, o driver `6.1.8` e um
+**O que já foi medido, no fechamento da Fase 81 e não no corte.** Para tudo menos a linha do PostgreSQL, a auditoria usou o `0.9.0-audit.1` de `e53b1d1`, em `net10.0`, com o SQL Server LocalDB, o driver `6.1.8` e um
 receptor OTLP HTTP que decodifica o protobuf, contra a `0.8.0` do nuget.org.
 
 | O que | Resultado |
@@ -81,7 +81,10 @@ receptor OTLP HTTP que decodifica o protobuf, contra a `0.8.0` do nuget.org.
 | O passo do usuário com `sql`, com `db.query.text` e com os dois | Chega como foi gravado. No `FlowSpan`, o caso dos dois guarda os dois, e a `0.8.0` perdia o `db.query.text` |
 | O banco SQL Server gravado pela `0.8.0` | Os passos continuam com `sql` |
 | O EF Core `0.8.0` com o núcleo novo | O passo continua com `sql`, o export manda os dois, e o log avisa da mistura |
-| O banco PostgreSQL gravado pela `0.8.0` | **Falta.** É do fechamento da Fase 81 |
+| O banco PostgreSQL gravado pela `0.8.0` | As 20 traces antigas abrem com `sql` nos 20 passos do EF Core. Com mais 20 gravadas pelo pacote novo, são 40, todas com `sql`. A `0.8.0` abre o mesmo banco de volta e lê as 40 |
+
+**A linha do PostgreSQL** é do `0.9.0-audit.4`, de `f92b305`, em `net10.0`, com o `postgres:17-alpine`, o provider `9.0.4` e o `CaptureSqlText` ligado. A leitura
+foi pelo `ITraceStore`, sem a API REST e sem o painel. A lista, o filtro por rota e status, a estatística da rota e os marcos de deploy também bateram.
 
 O corte refaz as três medições, e esta tabela não as substitui.
 

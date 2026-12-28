@@ -1,6 +1,6 @@
 # Fase 81: as promessas da `0.8.0` (D-430, primeira fase da `0.9.0`)
 
-**Estado (28/12/2026):** aberta. A auditoria leu o plano e liberou a 81.0 (D-431). As três tarefas estão entregues: 81.0 (#726, D-435), 81.1 (#730, D-436) e 81.2 (#731, D-436). O fechamento espera a medição da auditoria com um banco PostgreSQL gravado pela `0.8.0`.
+**Estado (28/12/2026):** entregue e fechada (D-437). As três tarefas: 81.0 (#726, D-435), 81.1 (#730, D-436) e 81.2 (#731, D-436). A auditoria mediu com o pacote real contra a `0.8.0` publicada, e refaz as medições com o pacote do corte (`release-0.9.0.md`).
 
 A `0.8.0` anunciou três mudanças para a `0.9.0`, no `CHANGELOG.md` e na página de Release. Esta fase as cumpre. Vem primeiro para a
 versão poder sair mesmo se o resto for cortado (`versao-0.9.0.md`).
