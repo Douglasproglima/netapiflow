@@ -165,6 +165,10 @@ export class FlowPageComponent {
 
   readonly selectedNodeId = signal<string | null>(null);
   readonly selectedSpanDetail = signal<SpanDetail | null>(null);
+  private readonly unavailableSpanId = signal<string | null>(null);
+  readonly spanUnavailable = computed(
+    () => this.unavailableSpanId() !== null && this.unavailableSpanId() === this.selectedNodeId(),
+  );
   readonly slowThresholdMicros = signal<number | null>(null);
   readonly tailSamplingEnabled = signal(false);
   readonly componentStats = signal<readonly ComponentStat[] | null>(null);
@@ -266,10 +270,17 @@ export class FlowPageComponent {
     // moment a new one starts, so its response can never arrive after and overwrite it.
     this.spanSelection$
       .pipe(
-        switchMap(({ traceId, nodeId }) => this.api.getSpan(traceId, nodeId)),
+        switchMap(({ traceId, nodeId }) =>
+          catchAsResult(this.api.getSpan(traceId, nodeId)).pipe(
+            map((result) => ({ nodeId, result })),
+          ),
+        ),
         takeUntilDestroyed(),
       )
-      .subscribe((detail) => this.selectedSpanDetail.set(detail));
+      .subscribe(({ nodeId, result }) => {
+        this.unavailableSpanId.set(result.ok ? null : nodeId);
+        this.selectedSpanDetail.set(result.ok ? result.value : null);
+      });
 
     // Same `auditTime` coalescing as the topbar's in-progress count (M6): a burst of
     // TraceStarted/TraceCompleted events refreshes the list at most once per window, only while
@@ -595,6 +606,7 @@ export class FlowPageComponent {
     }
 
     this.selectedNodeId.set(nodeId);
+    this.unavailableSpanId.set(null);
 
     if (isGhostNodeId(nodeId)) {
       this.selectedSpanDetail.set(null);

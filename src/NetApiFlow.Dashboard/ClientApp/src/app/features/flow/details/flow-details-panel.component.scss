@@ -204,6 +204,10 @@
   cursor: pointer;
 }
 
+.flow-details__unavailable {
+  margin-top: 0.875rem;
+}
+
 .flow-details__meta-dl {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
