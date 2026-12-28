@@ -158,7 +158,7 @@ O item 32, os nomes inconsistentes da API, não é candidato. A `0.8.0` o entreg
 | 81 | **As promessas:** as duas propriedades, o `sql` do OTLP e o `persistence.failures` | É o obrigatório. Feito primeiro, a versão pode sair mesmo se o resto for cortado |
 | 82 | **O lote:** 96, 94, 102, 105, 97, 101, 103, 99 e 104, mais o 112, o 113 e o 114 (D-438) e o 115 (D-442) | Começa pelo 96, que pode revelar um defeito maior |
 | 83 | **O desenho da regressão entre deploys (10),** sem código de produto, lido pela auditoria | O critério de "ficou mais lenta" se decide antes da tela |
-| 84 | **O painel:** os botões (98), o texto do SQL (106) e a demo com erro (100), com o clique num passo que hoje abre vazio nela (110, D-433) | Uma fase só mexe nas telas, e a demo se regrava uma vez, no fim |
+| 84 | **O painel:** os botões (98), o texto do SQL (106), a legenda do gráfico que cobre o primeiro passo (121, D-450) e a demo com erro (100), com o clique num passo que hoje abre vazio nela (110, D-433) | Uma fase só mexe nas telas, e a demo se regrava uma vez, no fim |
 
 Cada fase fecha com a auditoria e o pacote real antes de a seguinte abrir.
 

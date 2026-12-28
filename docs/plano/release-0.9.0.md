@@ -54,7 +54,7 @@ O texto é da Executora, na PR de cada tarefa. Esta lista serve ao portão 8.
 | `### Removed` | O `IncludePatterns` e o `ExcludePatterns`, com o substituto de cada um (81.2). O atributo `sql` do export OTLP, com o que trocar (81.0) |
 | `### Changed` | O `persistence.failures`: o que deixa de contar, o que continua e para onde mover o alerta (81.1). As variáveis `OTEL_EXPORTER_OTLP_TRACES_*`, que passam a valer (82.3) |
 | `### Added` | Os dois botões do painel (84.0). O texto do SQL nos detalhes do passo, com o aviso do valor escrito no comando (84.1) |
-| `### Fixed` | O `db.query.text` do usuário que sumia do passo (81.0, caso 7). O cliente que desiste com o EF Core (82.1). A origem do erro de uma exceção embrulhada, com o que muda para quem lê o `isErrorOrigin` pela API, e o controller que devolve um 5xx sem exceção (82.7). O erro que o banco só manda na leitura, com o EF Core, dizendo que a mensagem do banco passa a ser gravada (82.8). O passo que abre sem o banco e o painel que continua depois de um erro (82.2). O `GET` em `/flow/mcp` (82.4) |
+| `### Fixed` | O `db.query.text` do usuário que sumia do passo (81.0, caso 7). O cliente que desiste com o EF Core (82.1). A origem do erro de uma exceção embrulhada, com o que muda para quem lê o `isErrorOrigin` pela API, e o controller que devolve um 5xx sem exceção (82.7). O erro que o banco só manda na leitura, com o EF Core, dizendo que a mensagem do banco passa a ser gravada (82.8). O passo que abre sem o banco e o painel que continua depois de um erro (82.2). O `GET` em `/flow/mcp` (82.4). A legenda do gráfico, que cobria o primeiro passo (84.3) |
 | Sem linha | O teste do stream (82.0): a causa era do teste, e o pacote não mudou. Os textos do README (82.5), o script da demo (82.6) e a demo (84.2) |
 
 ## As três medições da Fase 81 (portão 5)
@@ -116,6 +116,7 @@ As sete telas do painel no host vivo e as mesmas na demo construída, nos dois t
 | Os dois botões para quem escreve, e nenhum para quem só lê | 84.0 | O host vivo com a `DashboardWritePolicy` |
 | Nenhum dos dois botões na demo | 84.0 | A demo |
 | A confirmação de limpar, cancelada e aceita | 84.0 | O host vivo com um banco real |
+| A legenda do gráfico em linha, sem cobrir nenhum passo, com e sem a faixa de erro, e no replay | 84.3 | O host vivo, na lista de conferência da tarefa. A demo, em `1440x900` e em `390x844` |
 | A requisição que falhou, com a etapa e a mensagem | 84.2 | A demo, na primeira página do Histórico |
 | Um passo de uma trace em memória, com o banco parado e com o banco travado: abre em cerca de 2 segundos, sem a mediana, e ela volta com o banco | 82.2 | O host vivo |
 | Um passo que não abriu: a mensagem "This step could not be opened", nos dois idiomas, e o clique seguinte que pede o passo de novo | 82.2 | O host vivo, com o storage falhando e a trace fora da memória |
