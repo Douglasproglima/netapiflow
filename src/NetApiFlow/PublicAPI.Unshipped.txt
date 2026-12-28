@@ -1,1 +1,3 @@
 #nullable enable
+*REMOVED*NetApiFlow.NetApiFlowOptions.ExcludePatterns.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*NetApiFlow.NetApiFlowOptions.IncludePatterns.get -> System.Collections.Generic.IReadOnlyList<string!>!

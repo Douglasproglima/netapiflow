@@ -1,5 +1,3 @@
-#pragma warning disable CS0618
-
 using System.Reflection;
 using Shouldly;
 using Xunit;
@@ -25,35 +23,11 @@ public class PathOptionNamesTests
     }
 
     [Fact]
-    public void IncludePatterns_AfterIncludePaths_ReturnsTheSameListAsIncludedPaths()
-    {
-        _subject.IncludePatterns.ShouldBeSameAs(_subject.IncludedPaths);
-    }
-
-    [Fact]
-    public void ExcludePatterns_AfterExcludePaths_ReturnsTheSameListAsExcludedPaths()
-    {
-        _subject.ExcludePatterns.ShouldBeSameAs(_subject.ExcludedPaths);
-    }
-
-    [Fact]
-    public void IncludedPaths_AfterAnotherIncludePaths_SeesThePatternThroughBothNames()
+    public void IncludedPaths_AfterAnotherIncludePaths_SeesTheLaterPattern()
     {
         _subject.IncludePaths("/late");
 
         _subject.IncludedPaths.ShouldContain("/late");
-        _subject.IncludePatterns.ShouldContain("/late");
-    }
-
-    [Theory]
-    [InlineData(nameof(NetApiFlowOptions.IncludePatterns), "Use IncludedPaths. It is removed in 0.9.0.")]
-    [InlineData(nameof(NetApiFlowOptions.ExcludePatterns), "Use ExcludedPaths. It is removed in 0.9.0.")]
-    public void FormerName_IsObsoleteWithTheMessageThatNamesTheReplacement(string propertyName, string expectedMessage)
-    {
-        var obsolete = typeof(NetApiFlowOptions).GetProperty(propertyName)!.GetCustomAttribute<ObsoleteAttribute>().ShouldNotBeNull();
-
-        obsolete.Message.ShouldBe(expectedMessage);
-        obsolete.IsError.ShouldBeFalse();
     }
 
     [Theory]
