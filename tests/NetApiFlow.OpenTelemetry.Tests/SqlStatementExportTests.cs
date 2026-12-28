@@ -5,9 +5,13 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using NetApiFlow.EntityFrameworkCore;
 using NetApiFlow.OpenTelemetry;
 using OpenTelemetry;
 using OpenTelemetry.Trace;
@@ -28,11 +32,11 @@ public class SqlStatementExportTests
     private const string CommandAfter = "Microsoft.Data.SqlClient.WriteCommandAfter";
 
     [Fact]
-    public async Task Export_OfASqlClientCommandWithCaptureSqlTextOn_CarriesTheStatementUnderSqlAndUnderDbQueryText()
+    public async Task Export_OfASqlClientCommandWithCaptureSqlTextOn_CarriesTheStatementOnlyUnderDbQueryText()
     {
         var command = await ExportTheDatabaseSpanOfOneCommandAsync(captureSqlText: true);
 
-        command.GetTagItem(StatementTag).ShouldBe(Statement);
+        command.GetTagItem(StatementTag).ShouldBeNull();
         command.GetTagItem(QueryTextTag).ShouldBe(Statement);
     }
 
@@ -45,22 +49,112 @@ public class SqlStatementExportTests
         command.GetTagItem(QueryTextTag).ShouldBeNull();
     }
 
+    [Fact]
+    public async Task Export_OfAnEfCoreCommandWithCaptureSqlTextOn_CarriesTheStatementOnlyUnderDbQueryText()
+    {
+        var command = await ExportTheDatabaseSpanOfOneEfCoreQueryAsync();
+
+        command.GetTagItem(StatementTag).ShouldBeNull();
+        command.GetTagItem(QueryTextTag).ShouldBeOfType<string>().ShouldContain("FROM \"Orders\"");
+    }
+
+    [Theory]
+    [InlineData(ComponentType.Service, "mine-sql", null)]
+    [InlineData(ComponentType.Database, "mine-sql", null)]
+    [InlineData(ComponentType.Service, null, "mine-query")]
+    [InlineData(ComponentType.Database, null, "mine-query")]
+    [InlineData(ComponentType.Service, "mine-sql", "mine-query")]
+    [InlineData(ComponentType.Database, "mine-sql", "mine-query")]
+    public async Task Export_OfAStepOfTheUser_CarriesTheTagsAsTheUserWroteThem(ComponentType type, string? sql, string? queryText)
+    {
+        var step = await ExportTheSpanOfTheOperationAsync("Build", captureSqlText: true, () => RunOneUserStep(type, sql, queryText));
+
+        (step.GetTagItem(StatementTag) as string).ShouldBe(sql);
+        (step.GetTagItem(QueryTextTag) as string).ShouldBe(queryText);
+    }
+
+    private static string RunOneUserStep(ComponentType type, string? sql, string? queryText)
+    {
+        using var step = Flow.Step("Billing", "Build", type);
+        if (sql is not null)
+        {
+            step.Tag(StatementTag, sql);
+        }
+
+        if (queryText is not null)
+        {
+            step.Tag(QueryTextTag, queryText);
+        }
+
+        return "ok";
+    }
+
+    private static async Task<Activity> ExportTheDatabaseSpanOfOneEfCoreQueryAsync()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        var exported = new List<Activity>();
+        using var host = await StartHostAsync(
+            exported,
+            captureSqlText: true,
+            endpoints => endpoints.MapGet("/orders", async (OrdersContext context) => await context.Orders.CountAsync()).WithNetApiFlowTracking(),
+            services =>
+            {
+                services.AddNetApiFlowEntityFrameworkCore();
+                services.AddDbContext<OrdersContext>((provider, options) =>
+                    options.UseSqlite(connection).AddInterceptors(provider.GetRequiredService<FlowDbCommandInterceptor>()));
+            });
+        using (var scope = host.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<OrdersContext>().Database.EnsureCreatedAsync();
+        }
+
+        return await ExportTheSpanOfTheRequestAsync(host, exported, "SELECT Orders");
+    }
+
+    private sealed class OrdersContext(DbContextOptions<OrdersContext> options) : DbContext(options)
+    {
+        public DbSet<Order> Orders => Set<Order>();
+    }
+
+    private sealed class Order
+    {
+        public int Id { get; set; }
+    }
+
     private static async Task<Activity> ExportTheDatabaseSpanOfOneCommandAsync(bool captureSqlText)
     {
-        var exported = new List<Activity>();
         using var sqlClientSource = new DiagnosticListener(SqlClientListenerName);
-        using var host = await StartHostAsync(exported, sqlClientSource, captureSqlText);
+        return await ExportTheSpanOfTheOperationAsync("SELECT Orders", captureSqlText, () => RunOneCommand(sqlClientSource));
+    }
 
+    private static async Task<Activity> ExportTheSpanOfTheOperationAsync(string operation, bool captureSqlText, Func<string> handler)
+    {
+        var exported = new List<Activity>();
+        using var host = await StartHostAsync(
+            exported,
+            captureSqlText,
+            endpoints => endpoints.MapGet("/orders", handler).WithNetApiFlowTracking());
+
+        return await ExportTheSpanOfTheRequestAsync(host, exported, operation);
+    }
+
+    private static async Task<Activity> ExportTheSpanOfTheRequestAsync(IHost host, List<Activity> exported, string operation)
+    {
         var response = await host.GetTestServer().CreateClient().GetAsync("/orders");
         var traceId = response.Headers.GetValues(TraceIdHeader).Single();
         host.Services.GetRequiredService<TracerProvider>().ForceFlush();
 
         return exported.Single(activity =>
             activity.GetTagItem(TraceIdTag) as string == traceId
-            && activity.GetTagItem(OperationTag) as string == "SELECT Orders");
+            && activity.GetTagItem(OperationTag) as string == operation);
     }
 
-    private static async Task<IHost> StartHostAsync(List<Activity> exported, DiagnosticListener sqlClientSource, bool captureSqlText) =>
+    private static async Task<IHost> StartHostAsync(
+        List<Activity> exported,
+        bool captureSqlText,
+        Action<IEndpointRouteBuilder> mapEndpoints,
+        Action<IServiceCollection>? configureServices = null) =>
         await Host.CreateDefaultBuilder()
             .ConfigureWebHost(webBuilder =>
             {
@@ -76,14 +170,12 @@ public class SqlStatementExportTests
                     });
                     services.AddNetApiFlowOtlpExport();
                     services.ConfigureOpenTelemetryTracerProvider(builder => builder.AddInMemoryExporter(exported));
+                    configureServices?.Invoke(services);
                 });
                 webBuilder.Configure(app =>
                 {
                     app.UseRouting();
-                    app.UseEndpoints(endpoints =>
-                    {
-                        endpoints.MapGet("/orders", () => RunOneCommand(sqlClientSource)).WithNetApiFlowTracking();
-                    });
+                    app.UseEndpoints(mapEndpoints);
                 });
             })
             .StartAsync();
