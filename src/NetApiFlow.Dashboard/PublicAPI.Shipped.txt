@@ -2,5 +2,12 @@
 NetApiFlow.Dashboard.Endpoints.NetApiFlowDashboardEndpointRouteBuilderExtensions
 NetApiFlow.Dashboard.NetApiFlowDashboardServiceCollectionExtensions
 static NetApiFlow.Dashboard.Endpoints.NetApiFlowDashboardEndpointRouteBuilderExtensions.MapNetApiFlowDashboard(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! basePath = "/flow") -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
-static NetApiFlow.Dashboard.Endpoints.NetApiFlowDashboardEndpointRouteBuilderExtensions.UseNetApiFlowDashboard(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! basePath = "/flow") -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 static NetApiFlow.Dashboard.NetApiFlowDashboardServiceCollectionExtensions.AddNetApiFlowDashboard(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+NetApiFlow.Dashboard.NetApiFlowDashboardAuthenticationBuilderExtensions
+NetApiFlow.Dashboard.NetApiFlowDashboardCookieDefaults
+NetApiFlow.Dashboard.NetApiFlowDashboardCookieOptions
+NetApiFlow.Dashboard.NetApiFlowDashboardCookieOptions.MaxLifetime.get -> System.TimeSpan
+NetApiFlow.Dashboard.NetApiFlowDashboardCookieOptions.MaxLifetime.set -> void
+NetApiFlow.Dashboard.NetApiFlowDashboardCookieOptions.NetApiFlowDashboardCookieOptions() -> void
+const NetApiFlow.Dashboard.NetApiFlowDashboardCookieDefaults.AuthenticationScheme = "NetApiFlow.Dashboard" -> string!
+static NetApiFlow.Dashboard.NetApiFlowDashboardAuthenticationBuilderExtensions.AddNetApiFlowDashboardCookie(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, System.Action<NetApiFlow.Dashboard.NetApiFlowDashboardCookieOptions!>? configure = null) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!

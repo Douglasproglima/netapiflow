@@ -1,4 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using NetApiFlow.Versioning;
 using OpenTelemetry.Trace;
 
 namespace NetApiFlow.OpenTelemetry;
@@ -22,6 +25,7 @@ public static class NetApiFlowOpenTelemetryServiceCollectionExtensions
         Action<NetApiFlowOtlpExportOptions>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, CoreVersionCheck>());
         var registration = services
             .Select(descriptor => descriptor.ImplementationInstance)
             .OfType<NetApiFlowOtlpExportRegistration>()

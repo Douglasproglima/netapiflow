@@ -19,4 +19,8 @@
     <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\Versioning\CoreVersionCheck.cs" Link="Shared\Versioning\CoreVersionCheck.cs" />
+  </ItemGroup>
+
 </Project>

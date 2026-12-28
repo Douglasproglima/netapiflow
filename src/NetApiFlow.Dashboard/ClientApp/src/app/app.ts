@@ -23,11 +23,13 @@ import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { auditTime, catchError, filter, map, merge, of, startWith, switchMap } from 'rxjs';
 import { AboutDialogComponent } from './features/about/about-dialog.component';
+import { TokenGateComponent } from './features/session/token-gate.component';
 import { ActionDrawerService } from './core/action-drawer.service';
 import { ApiService } from './core/api.service';
 import { ConfigService } from './core/config.service';
 import { ImportedTraceService } from './core/imported-trace.service';
 import { SSE_REFRESH_AUDIT_MS, SseService } from './core/sse.service';
+import { SessionGateService } from './core/session-gate.service';
 import { StorageStatusService } from './core/storage-status.service';
 import { formatDurationMicros } from './shared/duration-format';
 import { statusLabelKey } from './shared/status-label';
@@ -57,6 +59,7 @@ export const ANNOUNCEMENT_WINDOW_MS = 3000;
     MatButtonModule,
     MatMenuModule,
     TranslatePipe,
+    TokenGateComponent,
   ],
   selector: 'app-root',
   styleUrl: './app.scss',
@@ -73,6 +76,7 @@ export class App implements OnInit, OnDestroy {
   private readonly theme = inject(ThemeService);
   readonly actionDrawer = inject(ActionDrawerService);
   readonly storageStatus = inject(StorageStatusService);
+  readonly sessionGate = inject(SessionGateService);
   private readonly importedTrace = inject(ImportedTraceService);
   private readonly announcer = inject(LiveAnnouncer);
 

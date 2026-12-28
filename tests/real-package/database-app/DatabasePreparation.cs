@@ -4,13 +4,11 @@ using Npgsql;
 
 public static partial class DatabasePreparation
 {
-    private const string DefaultTablePrefix = "netapiflow_";
-
     public static async Task PrepareAsync(DatabaseSettings settings)
     {
-        if (settings.SchemaScriptPath is not null)
+        if (settings.SchemaFromPackage)
         {
-            var script = (await File.ReadAllTextAsync(settings.SchemaScriptPath)).Replace(DefaultTablePrefix, settings.TablePrefix, StringComparison.Ordinal);
+            var script = SchemaScriptOfThePackage(settings);
             foreach (var batch in BatchSeparator().Split(script).Where(batch => !string.IsNullOrWhiteSpace(batch)))
             {
                 await ExecuteAsync(settings, batch);
@@ -18,6 +16,17 @@ public static partial class DatabasePreparation
         }
 
         await ExecuteAsync(settings, settings.Kind == "postgres" ? PostgresTables : SqlServerTables);
+    }
+
+    private static string SchemaScriptOfThePackage(DatabaseSettings settings)
+    {
+        var (typeName, assemblyName) = settings.Kind == "postgres"
+            ? ("NetApiFlow.Storage.PostgreSql.PostgreSqlStorageOptions", "NetApiFlow.Storage.PostgreSql")
+            : ("NetApiFlow.Storage.SqlServer.SqlServerStorageOptions", "NetApiFlow.Storage.SqlServer");
+        var optionsType = Type.GetType($"{typeName}, {assemblyName}", throwOnError: true)!;
+        var options = Activator.CreateInstance(optionsType)!;
+        optionsType.GetProperty("TablePrefix")!.SetValue(options, settings.TablePrefix);
+        return (string)optionsType.GetMethod("GetSchemaScript")!.Invoke(options, null)!;
     }
 
     private static async Task ExecuteAsync(DatabaseSettings settings, string commandText)

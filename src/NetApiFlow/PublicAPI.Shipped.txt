@@ -266,7 +266,6 @@ NetApiFlow.Marking.FlowConventionOptions.FlowConventionOptions() -> void
 NetApiFlow.Marking.FlowConventionOptions.IncludeAssembly(System.Reflection.Assembly! assembly) -> NetApiFlow.Marking.FlowConventionOptions!
 NetApiFlow.Marking.FlowConventionOptions.IncludeNamespacePrefix(string! prefix) -> NetApiFlow.Marking.FlowConventionOptions!
 NetApiFlow.Marking.FlowTrackedServiceCollectionExtensions
-NetApiFlow.NetApiFlow
 NetApiFlow.NetApiFlowEndpointConventionExtensions
 NetApiFlow.NetApiFlowEndpointFilterExtensions
 NetApiFlow.NetApiFlowOptions
@@ -480,9 +479,6 @@ static NetApiFlow.LogEntry.operator ==(NetApiFlow.LogEntry? left, NetApiFlow.Log
 static NetApiFlow.Marking.FlowTrackedServiceCollectionExtensions.AddFlowTracked<TInterface, TImplementation>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, NetApiFlow.ComponentType componentType, Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime = Microsoft.Extensions.DependencyInjection.ServiceLifetime.Scoped) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static NetApiFlow.Marking.FlowTrackedServiceCollectionExtensions.DecorateFlowTracked(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Func<System.Type!, bool>! predicate, NetApiFlow.ComponentType componentType = NetApiFlow.ComponentType.Service) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static NetApiFlow.Marking.FlowTrackedServiceCollectionExtensions.TrackFlowByConvention(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<NetApiFlow.Marking.FlowConventionOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static NetApiFlow.NetApiFlow.CurrentTraceId.get -> string?
-static NetApiFlow.NetApiFlow.GetRecentTrace(System.IServiceProvider! services, string! traceId) -> NetApiFlow.FlowTraceDetail?
-static NetApiFlow.NetApiFlow.Step(string! component, string! operation, NetApiFlow.ComponentType type = NetApiFlow.ComponentType.Custom) -> NetApiFlow.FlowStep
 static NetApiFlow.NetApiFlowEndpointConventionExtensions.WithoutNetApiFlowTracking<TBuilder>(this TBuilder builder) -> TBuilder
 static NetApiFlow.NetApiFlowEndpointFilterExtensions.WithNetApiFlowTracking(this Microsoft.AspNetCore.Builder.RouteHandlerBuilder! builder) -> Microsoft.AspNetCore.Builder.RouteHandlerBuilder!
 static NetApiFlow.NetApiFlowEndpointFilterExtensions.WithNetApiFlowTracking(this Microsoft.AspNetCore.Routing.RouteGroupBuilder! builder) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
@@ -500,3 +496,30 @@ static NetApiFlow.TraceQuery.operator !=(NetApiFlow.TraceQuery? left, NetApiFlow
 static NetApiFlow.TraceQuery.operator ==(NetApiFlow.TraceQuery? left, NetApiFlow.TraceQuery? right) -> bool
 static NetApiFlow.TraceStats.operator !=(NetApiFlow.TraceStats? left, NetApiFlow.TraceStats? right) -> bool
 static NetApiFlow.TraceStats.operator ==(NetApiFlow.TraceStats? left, NetApiFlow.TraceStats? right) -> bool
+NetApiFlow.NetApiFlowOptions.ExcludedPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+NetApiFlow.NetApiFlowOptions.IncludedPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+const NetApiFlow.TraceStoreSchemaMissingException.DataKey = "netapiflow.schema-missing" -> string!
+const NetApiFlow.TraceStoreSchemaMissingException.MessageForTheUser = "The trace storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README of the storage explains." -> string!
+const NetApiFlow.TraceStoreSchemaMissingException.ProblemType = "urn:netapiflow:problem:storage-schema-missing" -> string!
+NetApiFlow.TraceStoreSchemaMissingException
+NetApiFlow.TraceStoreSchemaMissingException.TraceStoreSchemaMissingException(System.Exception! inner) -> void
+NetApiFlow.TraceStats.CancelledCount.get -> int?
+NetApiFlow.TraceStats.CancelledCount.init -> void
+NetApiFlow.LimitsOptions.EventQueueCapacity.get -> int
+NetApiFlow.LimitsOptions.EventQueueCapacity.set -> void
+NetApiFlow.LimitsOptions.MaxActiveTraces.get -> int
+NetApiFlow.LimitsOptions.MaxActiveTraces.set -> void
+NetApiFlow.LimitsOptions.MaxErrorMessageLength.get -> int
+NetApiFlow.LimitsOptions.MaxErrorMessageLength.set -> void
+NetApiFlow.LimitsOptions.MaxRecentlyCompletedTraces.get -> int
+NetApiFlow.LimitsOptions.MaxRecentlyCompletedTraces.set -> void
+NetApiFlow.LimitsOptions.MaxSseClients.get -> int
+NetApiFlow.LimitsOptions.MaxSseClients.set -> void
+NetApiFlow.LimitsOptions.PersistenceQueueCapacity.get -> int
+NetApiFlow.LimitsOptions.PersistenceQueueCapacity.set -> void
+NetApiFlow.LimitsOptions.SseClientQueueCapacity.get -> int
+NetApiFlow.LimitsOptions.SseClientQueueCapacity.set -> void
+NetApiFlow.LimitsOptions.SseReplayBufferCapacity.get -> int
+NetApiFlow.LimitsOptions.SseReplayBufferCapacity.set -> void
+NetApiFlow.NetApiFlowOptions.DashboardWritePolicy.get -> string?
+NetApiFlow.NetApiFlowOptions.DashboardWritePolicy.set -> void

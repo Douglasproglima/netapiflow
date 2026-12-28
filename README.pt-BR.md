@@ -46,6 +46,8 @@ dotnet add package NetApiFlow.Dashboard
 > **Atualize todos os pacotes NetApiFlow juntos.** Cada pacote pede o núcleo exatamente na sua própria
 > versão. Se não combinarem, o NuGet avisa na hora do restore: `NU1605` (um erro) quando o núcleo é mais
 > velho do que o pacote precisa, e `NU1608` (um aviso, que vale tratar como erro) quando é mais novo.
+> Se o app subir com versões que não combinam, cada pacote fora de passo também registra um aviso,
+> `CoreVersionDiffers`, que diz as duas versões.
 
 Depois acrescente as linhas do NetApiFlow ao `Program.cs` que o modelo gerou. No .NET 10, `AddOpenApi()`
 e `MapOpenApi()` são do próprio modelo, então mantenha as duas: o Runner do dashboard lista os seus
@@ -232,6 +234,9 @@ só registra o `FlowDbCommandInterceptor` no DI. Anexar o interceptor a cada `Db
 você, porque o EF Core não tem registro global de interceptor:
 
 ```csharp
+using Microsoft.EntityFrameworkCore;
+using NetApiFlow.EntityFrameworkCore;
+
 builder.Services.AddNetApiFlowEntityFrameworkCore();
 
 builder.Services.AddDbContext<AppDbContext>((sp, options) =>
@@ -241,8 +246,8 @@ builder.Services.AddDbContext<AppDbContext>((sp, options) =>
 });
 ```
 
-O `FlowDbCommandInterceptor` fica em `NetApiFlow.EntityFrameworkCore`, então o `Program.cs` também
-precisa de `using NetApiFlow.EntityFrameworkCore;` no topo.
+O `FlowDbCommandInterceptor` fica em `NetApiFlow.EntityFrameworkCore`, e o `UseNpgsql` e o `AddInterceptors` ficam em
+`Microsoft.EntityFrameworkCore`: mantenha as duas linhas de `using` no topo do `Program.cs`.
 
 O pacote funciona com EF Core 8.0.10 ou superior, no `net8.0` e no `net10.0`. Foi testado no
 EF Core 8, 9 e 10.
@@ -284,7 +289,8 @@ dashboard não mostra tag nesta versão.
 
 Um teste de integração construído sobre `WebApplicationFactory<TEntryPoint>` já tem a resposta
 que a própria requisição acabou de produzir. `Flow.GetRecentTrace` lê esse trace direto de um
-buffer em memória que guarda os últimos 500 traces concluídos, estejam ou não já persistidos. Não
+buffer em memória que guarda, por padrão, os últimos 500 traces concluídos (`Limits.MaxRecentlyCompletedTraces`),
+estejam ou não já persistidos. Não
 precisa de `Task.Delay` nem de laço de retentativa esperando a escrita assíncrona terminar:
 
 ```csharp
@@ -324,8 +330,8 @@ public partial class Program { }
 registrou), não uma DSL de asserção. A consulta sobre `trace.Spans` é LINQ comum, para expressar
 qualquer regra ("no máximo N consultas de banco", "esta rota nunca chama aquele repositório",
 "nenhuma etapa falhou"). A biblioteca de asserção é a que o projeto de teste já usa, incluindo o
-`Assert` do próprio xUnit. Devolve `null` quando o trace já saiu do buffer em memória (500 traces
-concluídos entre a chamada e a asserção) ou quando o NetApiFlow nunca foi registrado. Nunca
+`Assert` do próprio xUnit. Devolve `null` quando o trace já saiu do buffer em memória (por padrão 500 traces,
+`Limits.MaxRecentlyCompletedTraces`, concluídos entre a chamada e a asserção) ou quando o NetApiFlow nunca foi registrado. Nunca
 devolve `null` só porque a chamada HTTP falhou.
 
 ### `NetApiFlow.Testing`
@@ -430,6 +436,7 @@ Uma etapa só é desenhada como Cancelado quando algo avisa o NetApiFlow de que 
 
 - a etapa `Endpoint`;
 - a chamada HTTP de saída;
+- o comando do Npgsql;
 - o comando do SqlClient, enviado direto pelo driver, com Dapper ou ADO.NET puro;
 - o comando do EF Core;
 - as etapas que o NetApiFlow abre em volta do seu código, que fecham com a exceção: a action do controller, o handler do
@@ -692,6 +699,16 @@ builder.Services.AddNetApiFlowPostgreSqlStorage(
 `NetApiFlow.Storage.SqlServer` espelha a mesma forma: `AddNetApiFlowSqlServerStorage`, com
 `using NetApiFlow.Storage.SqlServer;`.
 
+O PostgreSQL tem mais duas formas. `AddNetApiFlowPostgreSqlStorage(dataSource)` recebe o `NpgsqlDataSource` do seu
+app, então o storage divide o pool dele e nunca o descarta. `AddNetApiFlowPostgreSqlStorage()` sem cadeia de
+conexão pega o `NpgsqlDataSource` que você registrou no DI, por exemplo com `AddNpgsqlDataSource`, e o primeiro uso
+lança uma mensagem que diz o que registrar se não houver. Um `null` literal como segundo argumento deixa de compilar
+(`CS0121`), porque poderia ser uma cadeia de conexão, um data source ou nenhuma ação de configuração. Nos dois
+storages, as opções (`TablePrefix` e `AutoCreateSchema`) também vêm de `services.Configure<...StorageOptions>` e da
+seção de configuração `NetApiFlow:Storage:PostgreSql` ou `NetApiFlow:Storage:SqlServer`. Chamar o registro duas
+vezes aplica o configure de cada chamada, na ordem, sobre um único conjunto de opções, e um `TablePrefix` que não é
+um nome válido derruba o app na partida, com uma mensagem que diz a opção e o valor.
+
 Esse pacote depende do `Microsoft.Data.SqlClient` 5.2.2. Com essa versão, o
 `ExternalActivitySource.SqlClient` não grava nenhum comando SQL: o driver reporta os eventos num
 formato que o NetApiFlow não consegue ler, e o host registra isso uma vez em `Information`. Para
@@ -736,7 +753,7 @@ O tamanho de uma URL de saída, 300 caracteres, não tem opção.
 
 ### Métricas
 
-O NetApiFlow conta o que descarta num `Meter` chamado `NetApiFlow`, com um contador para cada limite. O host
+O NetApiFlow conta o que descarta, ignora ou recusa num `Meter` chamado `NetApiFlow`, com os contadores da tabela abaixo. O host
 cria o `Meter` pelo `IMeterFactory` dele, então dois hosts no mesmo processo mantêm medições separadas. Para
 ler os contadores com OpenTelemetry, acrescente o meter pelo nome: `metrics.AddMeter("NetApiFlow")`. O
 `AddNetApiFlowOtlpExport` exporta só traces, não estes contadores.
@@ -801,11 +818,11 @@ builder.Services.AddNetApiFlowPostgreSqlStorage(
 
 Com `AutoCreateSchema = false` nada é criado nem alterado. No primeiro uso o storage só confere se as
 tabelas e a coluna `route_key` existem. Se faltar algo, ele registra um erro que diz o que falta e
-onde está o script, e não derruba a sua requisição. Rode o `schema.sql` você mesmo:
-`src/NetApiFlow.Storage.PostgreSql/schema.sql` ou `src/NetApiFlow.Storage.SqlServer/schema.sql` no
-repositório, na tag da versão que você instalou
-(`https://github.com/Douglasproglima/netapiflow/tree/v<versão>/src`). Se você mudou o `TablePrefix`,
-troque `netapiflow_` no script antes. O script cria o que falta e atualiza tabelas gravadas por uma
+onde está o script, e não derruba a sua requisição. Rode o script do schema você mesmo. Ele vem dentro do pacote:
+`new PostgreSqlStorageOptions { TablePrefix = "..." }.GetSchemaScript()`, ou
+`new SqlServerStorageOptions { TablePrefix = "..." }.GetSchemaScript()`, devolve o script com o seu `TablePrefix` já no
+lugar, e você roda o texto no banco. É o `schema.sql` do repositório, na tag da versão que você instalou
+(`https://github.com/Douglasproglima/netapiflow/tree/v<versão>/src`). O script cria o que falta e atualiza tabelas gravadas por uma
 versão anterior, e pode ser rodado de novo sem problema. O script do SQL Server separa os lotes com
 `GO`, então rode com `sqlcmd`, SSMS ou Azure Data Studio.
 
@@ -814,7 +831,7 @@ traces gravados (a lista do Histórico, um trace terminado, as métricas, o mapa
 responde 503 com `application/problem+json`, com o type `urn:netapiflow:problem:storage-schema-missing` e a mensagem "The trace
 storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README of the storage explains."
 (em inglês no corpo da resposta). O painel mostra um alerta com essa frase, as ferramentas do servidor MCP a devolvem como
-erro, e o botão que limpa os traces (`DELETE /flow/api/traces`) responde o mesmo 503. A visão ao vivo continua funcionando. Nada fica guardado: quando o schema
+erro, e `DELETE /flow/api/traces` responde o mesmo 503. A visão ao vivo continua funcionando. Nada fica guardado: quando o schema
 passa a existir, as mesmas rotas voltam a responder 200, sem reiniciar.
 
 Enquanto as tabelas não existem, os traces que a sua aplicação produz não podem ser gravados. Uma
@@ -841,10 +858,14 @@ inalcançável. A exceção completa é registrada em `Debug`.
 > Não existe padrão "parcialmente aberto". Sem nenhum dos dois configurados, produção sempre
 > devolve 404.
 >
-> **A mesma regra vale para as duas rotas que escrevem, e não existe papel somente leitura.** `DELETE
-> /flow/api/traces` apaga todos os traces guardados, e `POST /flow/api/deploys` acrescenta uma marca de
-> deploy. Quem consegue abrir o dashboard consegue chamar as duas. Se alguns usuários só devem ler,
-> ponha essa decisão no seu `IFlowAccessFilter`, que enxerga o método de toda requisição.
+> **A mesma regra vale para as duas rotas que escrevem.** `DELETE /flow/api/traces` apaga todos os
+> traces guardados, e `POST /flow/api/deploys` acrescenta uma marca de deploy. Quem consegue abrir o
+> dashboard consegue chamar as duas, a não ser que você ponha o nome de uma política de autorização em
+> `options.DashboardWritePolicy` (ou na chave `NetApiFlow:DashboardWritePolicy`). Aí as duas rotas também
+> avaliam essa política, quem falha nela recebe 403 com um `problem+json`, e o `GET /flow/api/config`
+> responde `writeAllowed: false` para esse usuário. A leitura continua tão aberta quanto antes. Um
+> `IFlowAccessFilter` registrado continua decidindo sozinho e a política não é lida, então nesse caso ponha
+> a mesma decisão no filtro, que enxerga o método de toda requisição.
 >
 > **Uma aplicação com `FallbackPolicy` que exige usuário autenticado** (comum em API com JWT)
 > recebe no dashboard o desafio do esquema de autenticação dela, em qualquer ambiente: **401** com
@@ -864,6 +885,62 @@ inalcançável. A exceção completa é registrada em `Debug`.
 > `.AllowAnonymous()` e registre um `IFlowAccessFilter`, que passa a decidir toda requisição.
 > Encadear `.AllowAnonymous()` junto com `.RequireAuthorization()` não autoriza nada: o
 > `AllowAnonymous` vence a policy, então sem `IFlowAccessFilter` toda rota responde 404.
+>
+> **Num app que só tem JWT, o `.RequireAuthorization("SuaPolicy")` protege a API do dashboard, mas
+> não abre o dashboard no navegador**, porque o navegador não manda o token bearer ao navegar para
+> `/flow` e o stream ao vivo não consegue mandar cabeçalho nenhum. Use a troca por cookie descrita
+> a seguir, ponha na frente um proxy que autentica a pessoa e injeta o cabeçalho, ou use um
+> `IFlowAccessFilter`.
+>
+> #### Abrindo o dashboard num app que só tem JWT
+>
+> Ligue a troca quando registrar a autenticação. Ela vem desligada, e sem ela nada muda, inclusive o
+> 404 fora de Development. Precisa do pacote `Microsoft.AspNetCore.Authentication.JwtBearer`, que o
+> seu app já tem.
+>
+> ```csharp
+> using Microsoft.AspNetCore.Authentication.JwtBearer;
+> using NetApiFlow.Dashboard;
+>
+> builder.Services
+>     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+>     .AddJwtBearer()
+>     .AddNetApiFlowDashboardCookie();
+>
+> builder.Services.AddAuthorization(options =>
+>     options.AddPolicy("DashboardAccess", policy => policy
+>         .AddAuthenticationSchemes(
+>             JwtBearerDefaults.AuthenticationScheme,
+>             NetApiFlowDashboardCookieDefaults.AuthenticationScheme)
+>         .RequireRole("Admin")));
+>
+> app.MapNetApiFlowDashboard().RequireAuthorization("DashboardAccess");
+> ```
+>
+> Ao abrir `/flow`, aparece uma tela que pede um token. A pessoa cola o mesmo token bearer que a sua
+> API aceita. A página o manda uma vez, no cabeçalho `Authorization` de um `POST` para
+> `/flow/api/session`, e nunca o guarda. O seu `JwtBearer` o valida, a sua policy precisa admitir o
+> usuário, e a resposta define um cookie `HttpOnly`, `Secure` e `SameSite=Strict`, limitado ao
+> caminho do dashboard (com o `PathBase`). O cookie dura o menor valor entre `MaxLifetime` (30
+> minutos por padrão, ajuste no callback do `AddNetApiFlowDashboardCookie`; precisa ser maior que
+> zero, ou o app não sobe) e o `exp` desse token. Ele nunca é renovado: quando acaba, a tela pede um
+> token de novo.
+>
+> - **O cookie só abre o dashboard.** Ele não autentica a sua API nem o endpoint do MCP, e o seu
+>   esquema padrão continua sendo o JWT. A policy do dashboard o aceita porque você lista
+>   `NetApiFlowDashboardCookieDefaults.AuthenticationScheme` nela.
+> - **A página do dashboard responde sem credencial** enquanto a troca está ligada, porque a tela
+>   que pede o token precisa carregar. Ela não tem dado nenhum. Os dados, o stream ao vivo e as duas
+>   rotas que escrevem continuam pedindo a sua policy. Em produção, isso quer dizer que qualquer
+>   pessoa vê que o dashboard existe, onde hoje ele responde 404.
+> - **O cookie é `Secure` mesmo quando o seu app vê HTTP puro**, por exemplo atrás de um proxy que
+>   termina o TLS, então o navegador precisa chegar ao app por HTTPS (ou por `localhost`).
+> - **Com mais de uma instância, compartilhe as chaves do Data Protection** (`AddDataProtection()`
+>   com um repositório de chaves compartilhado). Sem isso, o cookie feito por uma instância recebe
+>   401 na outra.
+> - **Com `DashboardWritePolicy`,** as rotas que escrevem leem o usuário do cookie, então a policy
+>   decide para o cookie como para um token bearer. Um `DELETE` ou um `POST` cuja `Origin` não bate com
+>   a do dashboard é recusado, como sempre.
 >
 > Quando a aplicação sobe com um `FallbackPolicy` e um dashboard sem `.AllowAnonymous()` nem
 > `.RequireAuthorization()`, o NetApiFlow registra um aviso que nomeia o desafio e o caminho para
@@ -939,10 +1016,11 @@ desenvolvedor faz isso por você.
 
 ### Cabeçalhos de segurança
 
-Toda resposta do dashboard e do endpoint do MCP carrega `X-Content-Type-Options: nosniff`,
+Toda resposta que o NetApiFlow escreve, no dashboard e no endpoint do MCP, carrega `X-Content-Type-Options: nosniff`,
 `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY` e `Content-Security-Policy: frame-ancestors
-'none'`. Isso inclui o 403 e o 404 da conferência de acesso. Nenhuma outra página consegue mostrar o
-dashboard num frame, então nada esconde o botão de apagar embaixo de um clique.
+'none'`. Isso inclui o 403 e o 404 da conferência de acesso dele. O 401 e o 403 que o middleware de autorização
+da sua aplicação escreve vêm antes do NetApiFlow e levam só os cabeçalhos que a aplicação põe. Nenhuma outra página consegue mostrar o
+dashboard num frame, então outro site não consegue emoldurar o dashboard para enganar um clique.
 
 A página do dashboard em si carrega uma política completa:
 
@@ -983,6 +1061,11 @@ Três tools só leitura, sobre o mesmo `ITraceStore` que o dashboard lê: `list_
 `get_trace` e `get_component_stats`. Nenhuma tool de escrita existe nesta versão. Nada apaga um
 trace nem dispara um replay via MCP.
 
+O `status` do `list_recent_traces` é `Running`, `Success`, `Error`, `Cancelled` ou `Timeout`, e o schema da tool
+lista os cinco. A caixa é ignorada, então `success` funciona. Um número, como `1`, ou uma lista, como
+`Success,Error`, responde um erro que diz os valores aceitos. O `limit` vai de 1 a 200. O `method` ignora a
+caixa, e a `route` ignora a barra final, mas não a caixa.
+
 > **Mesma regra de segurança do dashboard.** Fora de `IHostEnvironment.IsDevelopment()`, toda
 > requisição que o endpoint do MCP atende responde **404**, a menos que você configure explicitamente
 > `.RequireAuthorization(...)` ou um `IFlowAccessFilter` próprio, igual a
@@ -995,8 +1078,8 @@ trace nem dispara um replay via MCP.
 >
 > As três tools só existem no endpoint do NetApiFlow. Uma aplicação que hospeda o próprio servidor
 > MCP (`AddMcpServer()` e `MapMcp(...)`) não as serve no endpoint dela, então elas continuam atrás da
-> regra acima, e o `/flow/mcp` não serve as tools da aplicação. O `/flow/mcp` só responde às três tools
-> e ao handshake. Prompts, resources, completions e qualquer outro método da aplicação recebem
+> regra acima, e o `/flow/mcp` não serve as tools da aplicação. O `/flow/mcp` só responde às três tools,
+> ao handshake e ao `logging/setLevel`. Prompts, resources, completions e qualquer outro método da aplicação recebem
 > `-32601 Method '...' is not available`, mesmo quando o `initialize` da aplicação anuncia essas
 > capabilities. Uma configuração é a exceção. Quando o
 > servidor MCP da aplicação guarda sessões (um `SessionMode` diferente de `Stateless`) e liga
@@ -1186,6 +1269,8 @@ de logs e, por padrão, não repassa os eventos aos outros provedores registrado
 fica sem logs mesmo com o console ainda imprimindo:
 
 ```csharp
+using Serilog;
+
 builder.Host.UseSerilog(
     (context, configuration) => configuration.WriteTo.Console(),
     writeToProviders: true);
@@ -1234,7 +1319,7 @@ O NetApiFlow nunca captura, em nenhuma configuração:
 > a requisição pode aparecer como `(unmatched)` por um instante, entre os dois roteamentos, sem
 > nenhuma etapa dela. Ela nunca é gravada: a trace é descartada quando o roteamento do branch a casa.
 
-Mensagem de erro é sanitizada e depois truncada em 300 caracteres, em toda saída: o dashboard, as
+Mensagem de erro é sanitizada e depois truncada em `Limits.MaxErrorMessageLength` caracteres, 300 por padrão, em toda saída: o dashboard, as
 ferramentas do MCP, o trace gravado, o log correlacionado e a tag `netapiflow.error.message` da
 `Activity`, que é o que um exportador do OpenTelemetry envia. Sanitizar primeiro quer dizer que um
 segredo cortado pelo limite não deixa pedaço nenhum.

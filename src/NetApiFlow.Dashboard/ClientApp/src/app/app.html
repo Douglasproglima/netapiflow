@@ -6,6 +6,10 @@
   <p class="app-demo-banner" role="status">{{ 'demo.banner' | t }}</p>
 }
 
+@if (sessionGate.needsToken()) {
+  <app-token-gate />
+}
+
 @if (storageStatus.schemaMissing()) {
   <p class="app-storage-banner" role="alert">{{ 'storage.schemaMissing' | t }}</p>
 }
@@ -418,6 +422,8 @@
   </mat-sidenav>
 
   <mat-sidenav-content id="main-content" class="app-content" tabindex="-1">
-    <router-outlet />
+    @if (!sessionGate.needsToken()) {
+      <router-outlet />
+    }
   </mat-sidenav-content>
 </mat-sidenav-container>

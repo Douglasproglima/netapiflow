@@ -131,6 +131,7 @@ export interface DashboardConfig {
   successSampleRate: number;
   openApiDocumentPath: string;
   hostPathBase: string;
+  writeAllowed?: boolean;
 }
 
 /** GET /metrics/components list item. */

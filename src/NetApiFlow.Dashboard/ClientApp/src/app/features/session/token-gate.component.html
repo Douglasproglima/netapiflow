@@ -1,0 +1,23 @@
+<section class="token-gate" role="dialog" aria-modal="true" aria-labelledby="token-gate-title">
+  <form class="token-gate__card" (submit)="submit($event)">
+    <h2 id="token-gate-title" class="token-gate__title">{{ 'tokenGate.title' | t }}</h2>
+    <p class="token-gate__intro">{{ 'tokenGate.intro' | t }}</p>
+    <label class="token-gate__label" for="token-gate-input">{{ 'tokenGate.label' | t }}</label>
+    <input
+      #tokenInput
+      id="token-gate-input"
+      class="token-gate__input naf-mono"
+      type="password"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      required
+    />
+    @if (errorKey(); as key) {
+      <p class="token-gate__error" role="alert">{{ key | t }}</p>
+    }
+    <button class="token-gate__submit" type="submit" [disabled]="submitting()">
+      {{ (submitting() ? 'tokenGate.submitting' : 'tokenGate.submit') | t }}
+    </button>
+  </form>
+</section>

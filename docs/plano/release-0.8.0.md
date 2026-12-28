@@ -1,5 +1,7 @@
 # O release da `0.8.0`: a checklist, passo a passo (D-394)
 
+**Estado em 22/12/2026: o release está fechado, do passo 1 ao 20 (D-426 e D-427).** A tag `v0.8.0` está no `996deef`. O back-merge é a #716, o site saiu no `netapiflow-site#6`, e o passo 20 é a #717.
+
 **Estado em 19/12/2026: aprovada pela auditoria, com quatro ajustes (D-395).** Ela leu o rascunho inteiro e decidiu o custo, o
 `visual-quality` na `main`, a regra da tag e o anexo das matrizes.
 A auditoria pediu o rascunho em 19/12/2026, com cinco pontos: o passo do site com o merge da PR da 80.11, o núcleo fixo do
@@ -29,10 +31,10 @@ o plano conhece é o fim do trial do Datadog, por volta de 02/01/2027 (D-390).
 
 | # | Portão | Quem confere |
 |---|---|---|
-| 1 | A fila de fases fechada: 77 (fechada, D-377), 78 (fechada, D-388), 79 (fechada, D-405) e 80. Cada uma com a revisão da Planejadora no regime mínimo (D-272), o fechamento da auditoria com o pacote real, a linha em `decisoes.md` e a linha no `README.md` do plano. A 80.11 é a exceção: a PR dela fica aberta até o passo 18 (D-393) | A auditoria fecha, e a Planejadora registra |
+| 1 | A fila de fases fechada: 77 (fechada, D-377), 78 (fechada, D-388), 79 (fechada, D-405) e 80 (fechada, D-414). Cada uma com a revisão da Planejadora no regime mínimo (D-272), o fechamento da auditoria com o pacote real, a linha em `decisoes.md` e a linha no `README.md` do plano. A 80.11 é a exceção: a PR dela fica aberta até o passo 18 (D-393) | A auditoria fecha, e a Planejadora registra |
 | 2 | **D-318, item 1.** As matrizes de autorização, de integrações e de `PathBase` e proxy, e o mapa de cobertura do CI, pelo que entrou na `0.8.0`. A de autorização é a nova, da 80.6. A matriz de `PathBase` e proxy inclui o cookie da 80.6 com `CookieSecurePolicy.Always` e o `Path` sob `PathBase` (nota da auditoria na D-388) | A auditoria |
 | 3 | **D-318, item 2, o núcleo fixo,** refeito inteiro com o pacote real do `develop` do corte. O roteiro está na seção "O roteiro do núcleo fixo", abaixo | A auditoria |
-| 4 | **D-318, item 3, que é portão nesta versão.** O inventário completo, o README frase a frase e o mapa inteiro do CI. Cada linha do `PublicAPI.Unshipped.txt` no corte está prevista na folha da API (`contratos.md`, seção 4) ou numa decisão posterior, e a lista vai para o registro do portão, por pacote. Os três `CompatibilitySuppressions.xml` da 79.3 (o do núcleo, o do `NetApiFlow.Dashboard` e o do `NetApiFlow.Mcp`) nomeiam só o que a 79.3 removeu, e nada além disso (D-402). O roteiro está na seção "O roteiro do inventário completo", abaixo (D-409) | A auditoria |
+| 4 | **D-318, item 3, que é portão nesta versão.** O inventário completo, o README frase a frase e o mapa inteiro do CI. Cada linha do `PublicAPI.Unshipped.txt` no corte está prevista na folha da API (`contratos.md`, seção 4) ou numa decisão posterior, e a lista vai para o registro do portão, por pacote. Os três `CompatibilitySuppressions.xml` da 79.3 (o do núcleo, o do `NetApiFlow.Dashboard` e o do `NetApiFlow.Mcp`) nomeiam só o que a 79.3 removeu, e nada além disso (D-402). O roteiro está na seção "O roteiro do inventário completo", abaixo (D-409). O registro fica na seção "O registro do inventário completo", abaixo. **O portão passou (D-424)** | A auditoria |
 | 5 | A política de Trusted Publishing do nuget.org continua apontando para este repositório e para o `release.yml` (tarefa 7.7) | O dono, pelo relato da auditoria |
 | 6 | O `develop` com todos os checks obrigatórios verdes no head, e `git status` limpo. Desde a D-374, o `visual-quality` também é obrigatório no `develop` | A `EXECUTORA-RELEASE` |
 | 7 | O `[Unreleased]` do `CHANGELOG.md` lido contra o que entrou, fase a fase. Ver "O que o `CHANGELOG.md` tem de ter", abaixo. Cada linha do `expected-differences.json` tem a frase dela no `CHANGELOG` (D-310 e D-315) | A auditoria |
@@ -207,6 +209,180 @@ D-318, e a auditoria decidiu fazer o inventário. Ele é feito pelo sistema inte
 6. **O registro** é da auditoria, como na `0.6.0`. A Planejadora registra numa D o resumo, o que ficou para o roadmap e o que não
    foi coberto.
 
+## O registro do inventário completo (portão 4)
+
+Feito pela auditoria entre 21 e 22/12/2026. O roteiro está na seção anterior. A Planejadora registra o resumo na D-424.
+
+**O pacote e o app.** A primeira passada usou os nove pacotes do `develop` `8833cb3`, empacotados como `0.8.0-audit.8`. Os achados
+viraram a #711 (`3dd030d`), e a matriz de integrações rodou depois dela, com o `0.8.0-audit.10`. Os apps são novos (`dotnet new
+webapi`), em `net10.0`, com o `nuget.config` isolado e o cache de pacotes fora do global. O ambiente é `Development` para as telas e
+`Production` para a autorização. O quick start também foi compilado e rodado em `net8.0`.
+
+### 1. As quatro matrizes
+
+**Autorização.** Medida com o pacote real num app só de JWT, em `Production`, além dos dois testes de host que o CI roda. As colunas
+de `Development` e de `Production` sem política vêm dos testes de host e do núcleo fixo do `real-package`. As outras vêm das sondas
+do fechamento da Fase 80 (`audit.8`, 22 casos) e do inventário.
+
+| Superfície | `Development`, sem política | `Production`, sem política | Com a política | Com o `IFlowAccessFilter` | Com o `DashboardWritePolicy` | Com o cookie curto |
+|---|---|---|---|---|---|---|
+| As rotas REST de leitura | 200 | 404 | 401 sem credencial, 200 com ela | o filtro decide (testes de host) | 200 para quem lê | 200 com o cookie |
+| O `DELETE /flow/api/traces` e o `POST /flow/api/deploys` | 204 | 404 | 204 | o filtro decide | 403 com `detail` para quem só lê, 204 para quem escreve | 204 com o `Origin` certo, 403 com o de fora |
+| O stream SSE | 200 | 404 | 401 sem credencial | o filtro decide | 200 | 200 com o cookie |
+| A casca e os arquivos do painel | 200 | 404 | 401 | o filtro decide | 200 | 200 sem credencial e sem dados |
+| A troca do bearer (`POST {painel}/api/session`) | não existe sem a troca | não existe sem a troca | 401 sem token, 403 com papel errado, 204 com o certo | não medido | não se aplica | 403 com o `Origin` de fora |
+| A API do app, com o cookie | não se aplica | não se aplica | 401 | não se aplica | não se aplica | 401 |
+| O MCP (`tools/list` e `tools/call`) | 200 | 404 | 401 sem credencial, 200 com o bearer | o filtro decide | não se aplica | 401 só com o cookie, 200 com o bearer, mesmo com a política do painel (#708) |
+
+O que os dois testes de host não cobrem, e foi feito à mão: o JwtBearer real, a troca pelo navegador num contexto limpo (o cookie
+nunca aparece no `document.cookie` nem no storage) e o cookie do painel no MCP com a política compartilhada, que era o defeito da
+#708. A troca com o `IFlowAccessFilter` não foi medida.
+
+**Integrações.** Cada pacote num app novo, com o pacote real.
+
+| Pacote | O que se mediu | Resultado |
+|---|---|---|
+| `NetApiFlow.EntityFrameworkCore` | SQLite em memória, com o interceptador no `DbContext`, e `CaptureSqlText` ligado | O passo `Database` sai com o `sql` |
+| `NetApiFlow.MediatR` | MediatR 12.5.0, com um handler chamado pelo endpoint | O passo `UseCase` sai |
+| O `SqlClient` | O job `real-package`, no SQL Server real, contra o build e contra a `0.7.1` | Verde em `3dd030d` |
+| O `Npgsql` | O job `real-package`, no PostgreSQL real, contra os dois | Verde em `3dd030d` |
+| `NetApiFlow.Storage.PostgreSql` | O `real-package`, com o filtro, o reinício e o script do `GetSchemaScript`. Na máquina, o script com o prefixo `acme_` | Verde. Localmente, 21 trocas, nenhum `netapiflow_` fora dos comentários e um prefixo inválido dá `ArgumentException` |
+| `NetApiFlow.Storage.SqlServer` | O `real-package`, como o de cima | Verde em `3dd030d` |
+| `NetApiFlow.Mcp` | O `tools/list` com o bearer e com o cookie, e o cliente oficial nas três revisões (CI) | 200 com o bearer, 401 só com o cookie |
+| `NetApiFlow.OpenTelemetry`, com o export OTLP, o `db.query.text` (79.2) e o aviso das variáveis por sinal (80.10) | Um receptor OTLP/HTTP no próprio app | O POST chega com o `db.query.text` e o `sql`. O aviso das variáveis por sinal é frase do README, sem código, e confere com o código (`AddOtlpExporter`) |
+| `NetApiFlow.Testing` | O bloco do README compilado num teste xUnit, e a suíte do pacote no CI | Compila e passa |
+| Os contadores do `Meter` `NetApiFlow` (79.1) | Um `MeterListener`, com `MaxSseClients` igual a 1 e um segundo cliente | O segundo cliente toma 503, e o `netapiflow.sse.clients.refused` conta 1 |
+
+**`PathBase` e proxy.** Um YARP 2.3.0 real, na frente do app só de JWT.
+
+| Montagem | Painel | MCP | Resultado |
+|---|---|---|---|
+| Sob `UsePathBase` | `base href="/tools/flow/"`. O painel e o Histórico abrem no navegador | Só o cookie dá 401, e o bearer dá 200 | Passa, com o proxy mandando `X-Forwarded-Prefix` e o app com `XForwardedPrefix` |
+| Atrás de um proxy que termina o TLS | Sem `UseForwardedHeaders`, a troca dá 403, com a recusa do `Origin`. Com `XForwardedHost`, dá 204 | Igual ao painel | Passa, como diz o README |
+| O `Secure` do cookie, com o app vendo HTTP (80.6) | O cookie sai `Secure` com o app em HTTP | Não se aplica | Passa |
+| O caminho do cookie com o `PathBase` (80.6) | `Path=/tools/flow` | Não se aplica | Passa |
+
+Um YARP que só corta o prefixo não manda o `X-Forwarded-Prefix`. Isso é configuração do proxy e virou o item 99 do roadmap.
+
+**O mapa de cobertura do CI.**
+
+| Job | O que prova | Resultado |
+|---|---|---|
+| `build-test` (ubuntu) | O build, o formato, as citações, as suítes nos dois TFMs e no runtime 11, os scripts, o registro de guardas, o AOT e o gate do front quando o `ClientApp` muda | Verde em `baf3c3e` |
+| `build-test` (windows) | O build e as suítes nos dois TFMs | Verde |
+| O registro de guardas | Cada teste do `guards.json` existe e passa | 293 de 293 |
+| `real-package` | O app novo com os blocos do quick start e do MCP do README, o roteiro HTTP em `Development` e em `Production`, o navegador e os dois bancos, contra o build e contra a `0.7.1` | Verde |
+| `real-package / comparison` | O mesmo roteiro contra o build e contra a versão publicada | 23, 6 e 6, o esperado |
+| `built-demo` | A demo construída abre e carrega as traces | Verde |
+| `visual-quality` | O detector nas telas, quando o painel muda | Verde na última PR que tocou o painel (#706) |
+| `secret-scan` | Segredos no diff | Verde |
+| `pr-lint` e `detect-changes` | O título da PR, e o que roda em cada PR | Verdes |
+
+| Consumidor | O passo, ou manual e quem faz |
+|---|---|
+| A demo estática | `built-demo`. A auditoria também abriu as 6 telas da demo, nos dois temas e nos dois tamanhos |
+| O painel | O gate do front no `build-test` e o `visual-quality` |
+| O MCP | O `NetApiFlow.Mcp.Tests` no `build-test`, com o cliente oficial |
+| O README | O `real-package` cola o quick start e o MCP. O resto é manual: a auditoria compilou os 71 blocos neste inventário |
+| Os samples | O `build-test` os compila. Rodar é manual: a auditoria rodou os dois |
+| O app do usuário | O teste do OpenAPI sem rota nossa, no `build-test`. O storage de versão anterior é manual |
+| A API pública | O build falha sem o `PublicAPI.Unshipped.txt` (`RS0016` e `RS0017`) |
+| O site | Manual. A regeneração do release, no passo do site |
+| O board da Miro | Manual. A Planejadora sincroniza, e a auditoria confere sem login |
+
+### 2. A API pública
+
+| Pacote | Linhas no `PublicAPI.Unshipped.txt` | Previstas na folha ou numa decisão posterior | Fora das duas |
+|---|---|---|---|
+| `NetApiFlow` | 31: 27 novas e 4 `*REMOVED*` | `IncludedPaths` e `ExcludedPaths` (78.0, item 32), a `TraceStoreSchemaMissingException` com 5 linhas (78.1, item 57), o `CancelledCount` (78.5, item 88), as 16 do `LimitsOptions` (78.3, item 34), o `DashboardWritePolicy` (78.2, item 41) e as 4 remoções (79.3) | 0 |
+| `NetApiFlow.Dashboard` | 9: 8 novas e 1 `*REMOVED*` | As 8 do cookie (78.2, item 23, "cerca de oito") e o `UseNetApiFlowDashboard` (79.3) | 0 |
+| `NetApiFlow.EntityFrameworkCore` | 0 | | 0 |
+| `NetApiFlow.MediatR` | 0 | | 0 |
+| `NetApiFlow.Mcp` | 1 `*REMOVED*` | O `UseNetApiFlowMcp` (79.3) | 0 |
+| `NetApiFlow.OpenTelemetry` | 0 | | 0 |
+| `NetApiFlow.Storage.PostgreSql` | 3 | O `GetSchemaScript` (78.4, item 76) e as duas sobrecargas novas (78.3, item 36) | 0 |
+| `NetApiFlow.Storage.SqlServer` | 1 | O `GetSchemaScript` (78.4, item 76) | 0 |
+| `NetApiFlow.Testing` | 0 | | 0 |
+
+As seis linhas `*REMOVED*` aparecem nas três entradas do `### Removed` do `CHANGELOG.md`. As três supressões citam só o que a
+79.3 removeu: o tipo `NetApiFlow.NetApiFlow`, o `UseNetApiFlowDashboard` e o `UseNetApiFlowMcp`, cada um duas vezes, uma por TFM
+(D-402).
+
+### 3. O README frase a frase
+
+| Documento | Frases conferidas | Blocos colados e compilados | Divergências |
+|---|---|---|---|
+| `README.md` | 424 afirmações contra o código de `8833cb3`, com 377 verdadeiras, 2 falsas e 45 não verificáveis ou duvidosas (números medidos, comportamento de terceiro) | 31 de 31. Dois precisavam de um `using` que o texto não dizia | As 2 falsas e 4 duvidosas viraram a #711 (A2, A4 a A8). As outras viraram os itens 102 e 103 do roadmap |
+| `README.pt-BR.md` | As 41 seções comparadas com o inglês, título a título | 31 blocos: 22 iguais ao inglês e 9 que só diferem em comentário, todos compilados | 1: faltava o Npgsql na lista do Cancelado (A3, #711) |
+| Os READMEs dos nove pacotes | Lidos junto do README principal | Os 6 blocos compilam | Nenhuma |
+| O guia do Datadog | Lido | Os 3 blocos compilam | Nenhuma |
+
+| Frase | Inglês | Português | Resultado |
+|---|---|---|---|
+| Os nomes que saíram (79.3) | Confere | Confere | Passa |
+| O `IncludedPaths` e o `ExcludedPaths` (79.0) | Confere | Confere | Passa |
+| Os contadores (79.1) | "One counter for each limit" estava errado | Igual | Corrigido na #711 (A5) |
+| O `db.query.text` (79.2) | Confere, e o OTLP real mostra os dois atributos | Confere | Passa |
+| Os limites e o `MaxErrorMessageLength` de 1 a 300 (80.2, D-407) | "Truncated to 300 characters" estava fixo, e a tag da `Activity` ignorava a opção | Igual | Corrigido na #711 (A1 e A4) |
+| O script do schema (80.3) | Confere | Confere | Passa |
+| O `writeAllowed` (80.5) | Confere | Confere | Passa |
+| O painel num app só de JWT e o Data Protection (80.6) | "Has to come with the `Origin`" era falso | Igual | Corrigido na #711 (A2) |
+| As variáveis OTLP por sinal (80.10) | Confere com o código | Confere | Passa. O comportamento do SDK não foi medido |
+| A frase do 503 que o painel mostra (80.0, D-406) | Confere com o `translations.ts` | Confere | Passa |
+
+### 4. As telas, clicando tudo
+
+O host vivo é um app com rotas de sucesso, de erro, lenta e cancelada (51 traces). A demo foi construída de `8833cb3`, com 108 traces.
+
+| Tela | Host vivo, claro e escuro, `1440x900` e `390x844` | Demo construída | Controles usados | Achados |
+|---|---|---|---|---|
+| Fluxo | 4 de 4, com uma trace de erro | 4 de 4 | O grafo, o zoom e os cartões | Nenhum |
+| Histórico | 4 de 4 | 4 de 4 | Os filtros e a paginação | Nenhum |
+| Diff | 4 de 4, com duas traces da mesma rota | Não se aplica | A comparação | Nenhum |
+| Componentes | 4 de 4 | 4 de 4 | A tabela | Nenhum |
+| Insights | 4 de 4 | 4 de 4 | A janela | Nenhum. O `/openapi/{documentName}.json` aparece como rota morta, como diz o README |
+| Arquitetura | 4 de 4 | 4 de 4 | O mapa | Nenhum |
+| Runner | 4 de 4 | 4 de 4 | A lista do OpenAPI | Nenhum |
+
+Em cada combinação, a sonda conferiu a página montada, nenhum erro de console, nenhuma requisição falha e nenhuma rolagem lateral.
+Os cartões da demo mostram 108 traces e 98 bem-sucedidas (80.7). Os textos novos da 0.8.0 aparecem nos dois idiomas, e a tela do
+token tem os dois.
+
+### 5. As superfícies de contrato fora da tela
+
+| Superfície | O que se mediu | Resultado |
+|---|---|---|
+| As rotas REST do `contratos.md`, com o `detail` da 80.4 | O 404 sob `/flow/api`, o `status=Success,Error`, o `page=abc` e o 403 da escrita | Todos com `problem+json` e `detail` |
+| As tools do MCP com o cliente oficial, nas três revisões e nos dois TFMs (D-282) | O `ListRecentTracesSchemaTests` no CI, com `2025-06-18`, `2025-11-25` e a padrão | Verde |
+| O stream SSE, com o `Limits.MaxSseClients` (80.2) | `MaxSseClients` igual a 2, e um terceiro cliente | 503 com `detail` que cita a opção |
+| O `schema.sql` e o script do `GetSchemaScript()` (80.3) | O script com prefixo, e o banco real no CI | Passa |
+| Os samples compilam e rodam | `SampleApi.MinimalMediatR` e `SampleApi.Controllers` | O MinimalMediatR roda, e o painel responde. O Controllers compila e pede um PostgreSQL, que não rodou porque o Docker da máquina ficou parado |
+
+### O que o inventário achou
+
+| Achado | Reproduzido | Decisão: o `develop`, com a guarda (D-266), ou o roadmap, com o motivo | PR ou item |
+|---|---|---|---|
+| A1. A tag `netapiflow.error.message` da `Activity`, que o OTLP exporta, ignorava o `Limits.MaxErrorMessageLength` | Sim. Com o limite em 20, a tag saiu com 120 | O `develop`, com a guarda `80-inventory-error-tag-limit` | #711 |
+| A2. "Has to come with the `Origin`" era falso | Sim, pelo código e pela linha 944 | O `develop` | #711 |
+| A3. Faltava o Npgsql na lista do Cancelado no português | Sim | O `develop` | #711 |
+| A4. Os 500 e os 300 apareciam como valores fixos | Sim | O `develop` | #711 |
+| A5. "One counter for each limit" | Sim | O `develop` | #711 |
+| A6. O 401 do middleware de autorização sai sem os cabeçalhos de segurança | Sim, com o 401 medido | O `develop`, só a frase | #711 |
+| A7. O MCP também atende o `logging/setLevel` | Sim, pelo código | O `develop` | #711 |
+| A8. Dois blocos precisavam de um `using` que o texto não dizia | Sim, compilando | O `develop` | #711 |
+| A demo não tem nenhuma trace de erro desde a 0.6.0 | Sim, `errorCount` 0 | O roadmap. Não é da 0.8.0 | Item 100 |
+| Com a troca ligada, um GET anônimo em `/flow/mcp` devolve a casca | Sim. É a mesma página estática da tela do token, sem dados | O roadmap | Item 101 |
+| O detalhe de um passo dá 503 sem o schema | Não. Veio da leitura do código | O roadmap | Item 102 |
+| O log de recuperação só sai depois de 3 falhas | Não. Veio da leitura do código | O roadmap | Item 103 |
+
+### O resultado
+
+O portão 4 passa. O inventário achou um defeito de código, numa opção nova desta versão, e sete frases do README, e todos entraram
+no `develop` pela #711, com a guarda do defeito. Ficaram quatro itens no roadmap, do 100 ao 103, nenhum da 0.8.0. O que não foi
+coberto: a troca do cookie com o `IFlowAccessFilter`, o sample `SampleApi.Controllers` rodando, o comportamento do SDK do OpenTelemetry
+com as variáveis por sinal, e um storage escrito para uma versão anterior. Os bancos reais ficaram com o job `real-package`. O
+núcleo fixo do D-318 é refeito antes da tag, com o pacote do release.
+
 ## Os passos
 
 ### A. A `EXECUTORA-RELEASE`, na branch `release/0.8.0`
@@ -337,8 +513,15 @@ merge:** a Planejadora acrescenta a linha da PR quando recebe o recado.
 | #684 | `b783d9f` | Nada | O app do usuário: oito opções novas em `LimitsOptions`, lidas de `NetApiFlow:Limits:<Nome>`, com os padrões da `0.7.1`. Um valor fora do intervalo para o app na partida. O `MaxErrorMessageLength` vai de 1 a 300 e só encurta, e vale igual para o erro do trace, os logs, os spans de fora e os passos (D-407). O painel recebe o `MaxSseClients` e os dois tamanhos do stream pelo `SseBroadcaster` | Nada | Os testes dos padrões, do binder e da validação (17 casos e o 300 aceito), e os de comportamento do recorder, do sanitizador e do broadcaster. Dezesseis linhas no `PublicAPI` do núcleo. Nenhuma guarda nova, porque não corrige defeito: 285 guardas. O `comparison` deu 23, 6 e 6, sem linha nova em `expected-differences.json` |
 | #686 | `4f3f8c8` | Nada | O painel: os detalhes de uma trace concluída e lenta pedem o `GET /metrics/components`, uma vez por trace, e explicam onde foi o tempo, com a ressalva do tail sampling lida do `GET /config`. Nenhuma rota, campo ou opção nova. A demo foi regravada com 10 execuções por cenário, e o gerador passa a pedir o `api/deploys` com `from` e `to` | Nada | O `slow-trace-explanation.spec.ts` (11 casos) e 8 casos novos no `flow-details-panel.component.spec.ts`. O `built-demo` deu 50 de 50 traces e 6 de 6 telas, e o `visual-quality` passou. Nenhuma guarda nova, e o conserto do gerador diz por que não tem: 285 guardas |
 | #690 | `fdb4260` | Nada | O storage de terceiro: o `TraceStats` ganha o `CancelledCount`, um `int?` sem `required`, e um storage compilado contra a `0.7.1` carrega e responde `null`. Os três storages o preenchem sem consulta nova. O `GET /flow/api/metrics` ganha o `cancelledCount`, `null` quando o storage não informa, e o `errorRate` não muda. O cartão "Bem-sucedidas" deixa de contar as canceladas, e com `null` mostra o número antigo com "~" e a dica nos dois idiomas | Nada | Duas guardas novas (`80-7-cancelled-not-successful-card` e `80-7-cancelled-count-in-trace-stats`): 287 guardas. O `Storage.Tests` foi a 232 e o `IntegrationTests` a 613. Duas linhas no `PublicAPI` do núcleo. A demo foi regravada pelo gerador corrigido da #686, com 106 fixtures, e o `built-demo` deu 50 de 50 e 6 de 6. O `comparison` deu 23, 6 e 6 |
+| #696 | `0620e85` | Nada | O app do usuário: cada um dos sete satélites registra, no próprio `Add*`, um `IHostedService` que compara a versão do núcleo carregado com a dele e dá um aviso, `CoreVersionDiffers`, uma vez na partida, quando diferem. Nunca lança. O `AddNetApiFlowSource` e o `NetApiFlow.Testing` ficam de fora | Nada | O `CoreVersionCheck` em `src/Shared/Versioning/`, ligado nos sete. Testes de registro e de versão diferente e igual, com o `Storage.Tests` pelos aliases `pg::` e `sql::`, e um teste de custo com 1 aviso em 5 requisições. Uma linha na lista de pares do `LoggerMessageEventIdTests`. Nenhuma linha pública e nenhuma guarda nova: 287 guardas. O `comparison` deu 23, 6 e 6 |
+| #699 | `051d2e6` | O papel só leitura: o `NetApiFlowOptions.DashboardWritePolicy`, com a chave `NetApiFlow:DashboardWritePolicy`. O `DELETE /flow/api/traces` e o `POST /flow/api/deploys` avaliam a política depois do portão e respondem 403 com `problem+json` e `detail`. Fechado por padrão: uma política não declarada, ou sem `AddAuthorization`, dá 403, com o aviso `WritePolicyNotDeclared`. Com o `IFlowAccessFilter`, o filtro decide sozinho. O portão do painel e o do MCP são um arquivo só, `src/Shared/AccessGate/`, sem mudar a ordem nem os textos de recusa | O `GET /flow/api/config` ganha o `writeAllowed`, sem tela nova (D-417). O MCP não muda | Nada | O `DashboardWritePolicyTests` (9 testes) e o teste que acha as rotas de escrita sozinho (R-39), visto falhando antes. O `IntegrationTests` foi a 636. Duas linhas no `PublicAPI` do núcleo e uma na lista de pares da 77.0. Nenhuma guarda nova: 287. A demo ganhou o campo no `config.json`, e o `built-demo` deu 50 de 50 e 6 de 6. O `comparison` deu 23, 6 e 6 |
+| #701 | `92a9d6f` | Nada | Os dois storages: as opções vêm do `IOptions<T>`, por `services.Configure<T>`, pelo `configure` da chamada e pela seção `NetApiFlow:Storage:PostgreSql` (e `:SqlServer`), e duas chamadas valem sobre um objeto só. O prefixo é validado na partida. O PostgreSQL ganha duas sobrecargas com o `NpgsqlDataSource`, que dividem o pool do app e nunca o descartam. O `GetSchemaScript()` de cada classe de opções devolve o `schema.sql` embutido com o prefixo. Um `null` literal no segundo argumento do `AddNetApiFlowPostgreSqlStorage` passa a dar `CS0121` | Nada | O `Storage.Tests` foi a 260, com os testes das sobrecargas, do script com prefixo próprio num banco vazio e da equivalência com o schema criado sozinho (R-38). O cenário `schema-script` do `real-package` roda o script do membro, nos dois bancos. Quatro linhas no `PublicAPI` dos storages. Nenhuma guarda nova: 287. O `comparison` deu 23, 6 e 6 |
+| #703 | `9d14841` | Nada | A API REST: todo erro tem `detail` no `problem+json`, com o valor recebido e como corrigir. Um caminho inexistente sob `/flow/api/` dá 404 com `problem+json`, e não mais o `index.html`. O `status` do `GET /traces` aceita só os cinco nomes, como o MCP, e deixou de aceitar número e soma. O 503 do stream cita o `Limits.MaxSseClients`, e o `POST /deploys` separa o 415, o JSON malformado e o `label` ausente. O MCP: o `status` do `list_recent_traces` vira `enum` dos cinco nomes, e o `limit` vai de 1 a 200 | Nada | O `DashboardErrorDetailTests`, num host em `Production`, e o `ListRecentTracesSchemaTests` com o cliente oficial, 22 casos por TFM. O `IntegrationTests` foi a 681 e o `Mcp.Tests` a 242. Quatro guardas novas, 291. Sem linha pública. O `comparison` deu 23, 6 e 6, e o `built-demo` 50 de 50 |
+| #706 | `896ae2a` | O painel num app só de JWT, desligado por padrão. O `AddNetApiFlowDashboardCookie()` liga o `POST {painel}/api/session`, que troca o token validado pelo `JwtBearer` do app por um cookie `__Secure-NetApiFlow.Dashboard`: `HttpOnly`, `Secure` sempre, `SameSite=Strict`, com o caminho do painel sob o `PathBase`. Ele dura o menor entre o `MaxLifetime` (30 min) e o `exp` do token, e nunca renova. A troca passa pelo portão, pela política e pelo `RequestOriginGuard`. O cookie autentica só o painel: a API do app e o MCP dão 401 com ele. Com a troca ligada, a casca do painel carrega sem credencial e sem dados | A rota de troca fica fora do OpenAPI do app. O MCP não muda | O caminho do cookie segue o `PathBase`, e o `Secure` vale com o app vendo HTTP e `X-Forwarded-Proto: http`, provado por teste de host. O proxy reverso real fica com a auditoria, no inventário | O `DashboardCookieExchangeTests`, nos dois TFMs. O `IntegrationTests` foi a 711, e o `test:ci` a 827. Oito linhas no `PublicAPI` do painel. Nenhuma guarda nova: 291. O `visual-quality` passou, o `comparison` deu 23, 6 e 6, e o `built-demo` 50 de 50 |
+| #708 | `c697150` | A correção da 80.6, achada pela sonda de fechamento. O portão do MCP recusa com 401 uma requisição cuja única identidade seja a do cookie do painel, também quando o MCP usa a mesma política do painel e ela lista o esquema do cookie. O bearer continua passando. O nome do esquema vem de uma constante só, e o valor e o `PublicAPI` não mudam | O MCP: o `tools/list` com o cookie deixa de responder 200. O aviso `CoreVersionDiffers` manda todos os pacotes para a maior das duas versões, e não mais de volta à antiga | Nada | O teste do cookie no MCP com a política compartilhada, visto falhando antes, e a guarda `80-6-cookie-mcp`: 292. Os 7 casos da mensagem de versão, que a PR diz não terem sido vistos falhando. O `IntegrationTests` foi a 721. O `comparison` deu 23, 6 e 6 |
+| #711 | `3dd030d` | Nada no código. O README deixa de dizer que o `Origin` tem de vir: um `DELETE` ou um `POST` sem `Origin` passa, e só um `Origin` diferente do painel é recusado. Os cabeçalhos de segurança saem em toda resposta do NetApiFlow, o 403 e o 404 do portão incluídos, e não no 401 e no 403 do middleware de autorização do app, que vêm antes | A tag `netapiflow.error.message` da `Activity`, que o OTLP exporta, passa a seguir o `Limits.MaxErrorMessageLength` num passo dentro de uma requisição, e fora dela continua em 300. O README cita o `logging/setLevel` do MCP, e os blocos do EF Core e do Serilog ganham os usings | Nada | A guarda `80-inventory-error-tag-limit`, vista falhando antes: 293. O `IntegrationTests` foi a 724. O `comparison` deu 23, 6 e 6 |
 
 **As PRs só de documentação não mudam nenhuma das quatro:** #618, #605, #619, #620, #623, #624, #626, #631, #635, #637,
 #638, #646, #650, #652, #654, #645, #656, #657, #659, #661, #662, #663, #664, #665, #667, #668, #669,
-#670, #672, #674, #675, #676, #678, #679, #680, #681, #683, #685
+#670, #672, #674, #675, #676, #678, #679, #680, #681, #683, #685, #687, #688, #689, #691, #692, #693, #694, #697, #700, #702, #704, #705, #707, #709
 e esta.

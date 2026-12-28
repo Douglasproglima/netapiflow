@@ -10,6 +10,7 @@ export const FALLBACK_CONFIG: DashboardConfig = {
   successSampleRate: 0,
   openApiDocumentPath: '/openapi/v1.json',
   hostPathBase: '',
+  writeAllowed: true,
 };
 
 /**

@@ -195,13 +195,13 @@ internal sealed class McpAppHost : IAsyncDisposable
         return new McpAppHost(host, setup.PathBase);
     }
 
-    public async Task<McpClient> ConnectAsync(string path, HttpTransportMode transportMode = HttpTransportMode.AutoDetect)
+    public async Task<McpClient> ConnectAsync(string path, HttpTransportMode transportMode = HttpTransportMode.AutoDetect, McpClientOptions? clientOptions = null)
     {
         var transport = new HttpClientTransport(
             new HttpClientTransportOptions { Endpoint = new Uri(Http.BaseAddress!, _pathBase + path), TransportMode = transportMode },
             Http,
             ownsHttpClient: false);
-        return await McpClient.CreateAsync(transport, cancellationToken: CancellationToken.None);
+        return await McpClient.CreateAsync(transport, clientOptions, cancellationToken: CancellationToken.None);
     }
 
     public async Task<McpAnswer> InitializeAsync(string path)

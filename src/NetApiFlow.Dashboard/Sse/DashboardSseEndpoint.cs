@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using NetApiFlow.Dashboard.Endpoints;
 using NetApiFlow.Domain;
 
 namespace NetApiFlow.Dashboard.Sse;
@@ -29,7 +30,7 @@ internal static class DashboardSseEndpoint
 
         if (subscription is null)
         {
-            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            return DashboardProblems.TooManyStreamClients(broadcaster.MaxClients);
         }
 
         FlushEveryEventImmediately(context);

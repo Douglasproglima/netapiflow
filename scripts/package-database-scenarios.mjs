@@ -17,13 +17,11 @@ export const KINDS = {
     component: 'Npgsql',
     tableQualifier: '',
     controller: 'PostgresController',
-    schemaSql: join(repoRoot, 'src/NetApiFlow.Storage.PostgreSql/schema.sql'),
   },
   sqlserver: {
     component: 'SqlClient',
     tableQualifier: 'dbo.',
     controller: 'SqlServerController',
-    schemaSql: join(repoRoot, 'src/NetApiFlow.Storage.SqlServer/schema.sql'),
   },
 };
 
@@ -31,7 +29,7 @@ export const SCENARIOS = [
   { id: 'several-commands', title: 'several commands in one method record one step each, under the controller, with the SQL and without moving the current activity' },
   { id: 'filters', title: 'the list of traces filters by status and by a route written without the constraint the trace was saved with' },
   { id: 'restart', title: 'the traces recorded before a restart of the host are listed again, with their steps' },
-  { id: 'schema-script', title: 'the schema script of the repository is enough for AutoCreateSchema = false', onlyFor: 'new' },
+  { id: 'schema-script', title: 'the script that GetSchemaScript returns is enough for AutoCreateSchema = false', onlyFor: 'new' },
   { id: 'client-aborts-a-command', title: 'a command the client aborts ends as Cancelled, in its step and in its trace', onlyFor: 'new', onlyKind: 'sqlserver' },
   { id: 'minimal-api-client-aborts-a-command', title: 'the Endpoint step of a Minimal API request is kept when the client aborts its command', onlyFor: 'new', onlyKind: 'sqlserver' },
 ];
@@ -285,7 +283,7 @@ async function runSession(context) {
 async function runSchemaScript(context) {
   const { kind, dll, connection } = context;
   const variables = variablesFor(kind, connection, `s${randomBytes(4).toString('hex')}_`, {
-    DATABASE_SCHEMA_SQL: KINDS[kind].schemaSql,
+    DATABASE_SCHEMA_FROM_PACKAGE: 'true',
     DATABASE_AUTO_CREATE_SCHEMA: 'false',
   });
 
