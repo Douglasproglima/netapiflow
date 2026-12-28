@@ -683,7 +683,11 @@ código, conferido pela auditoria.
 | As guardas | Catorze novas: uma na 82.1, duas na 82.2, uma na 82.3, uma na 82.4, uma na 82.6, quatro na 82.7 e quatro na 82.8 |
 
 **O board da Miro.** Entre `896ae2a` e `8d6a87d`, o `docs/architecture.md` só mudou no item do EF Core da seção "Components". Nenhum bloco Mermaid mudou, e por isso nenhuma forma do board mudou. A Planejadora sincronizou em 28/12/2026:
-os seis textos que citam o commit, nos dois idiomas, com os links, passaram a citar o `8d6a87d`. **Falta:** o print de cada idioma, sem login, pela auditoria.
+os seis textos que citam o commit, nos dois idiomas, com os links, passaram a citar o `8d6a87d`.
+
+**O print de cada idioma, pela auditoria,** em 28/12/2026, às 20:30, numa janela anônima, sem conta, com a Miro mostrando "Somente leitura". Os dois subtítulos citam o `8d6a87d`. O fluxograma tem as 18 caixas e
+as 22 setas do Mermaid. A sequência tem os 11 participantes, as 24 mensagens, os blocos `alt`, `else`, `opt` e `loop` e as notas. As linhas de vida estão em pé, e nada está cortado. Os blocos Mermaid dos
+dois commits são idênticos, conferidos pelo hash. O destino dos links vale pela leitura da Planejadora na API: a auditoria não os abriu.
 
 ## Versionamento e fluxo
 

@@ -137,6 +137,7 @@ O job `real-package / comparison` do run do corte. Toda diferença está no `exp
 
 Como no `board-miro.md` (D-328). A 82.8 muda a seção "Components" do `docs/architecture.md`, sem mudar os diagramas, e a Planejadora
 sincroniza o board depois do merge dela. As outras tarefas não o mudam. A auditoria confere pelo `git diff` e por um print de cada idioma sem login.
+**O print se tira numa janela anônima** (`browser.newContext()`). O navegador normal do Playwright desta máquina está logado na conta da Miro, com a edição aberta: um print dele não prova que o board é público, e um clique muda o board.
 
 ## O roteiro do inventário completo (portão 4)
 
