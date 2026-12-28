@@ -101,6 +101,7 @@ export class ArchitectureComponent {
   readonly window = signal<PeriodPreset>(DEFAULT_WINDOW);
 
   readonly endpoints = signal<EndpointDescriptor[]>([]);
+  readonly endpointsUnavailable = signal(false);
   readonly selectedRouteKey = signal<string | null>(null);
 
   readonly loading = signal(false);
@@ -148,7 +149,10 @@ export class ArchitectureComponent {
   }>();
 
   constructor() {
-    this.api.getEndpoints().subscribe((endpoints) => this.endpoints.set(endpoints));
+    this.api.getEndpoints().subscribe({
+      next: (endpoints) => this.endpoints.set(endpoints),
+      error: () => this.endpointsUnavailable.set(true),
+    });
 
     this.config.config$.subscribe((config) => {
       this.tailSamplingEnabled.set(config.tailSamplingEnabled);

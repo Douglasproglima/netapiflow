@@ -54,7 +54,7 @@ O texto é da Executora, na PR de cada tarefa. Esta lista serve ao portão 8.
 | `### Removed` | O `IncludePatterns` e o `ExcludePatterns`, com o substituto de cada um (81.2). O atributo `sql` do export OTLP, com o que trocar (81.0) |
 | `### Changed` | O `persistence.failures`: o que deixa de contar, o que continua e para onde mover o alerta (81.1). As variáveis `OTEL_EXPORTER_OTLP_TRACES_*`, que passam a valer (82.3) |
 | `### Added` | Os dois botões do painel (84.0). O texto do SQL nos detalhes do passo, com o aviso do valor escrito no comando (84.1) |
-| `### Fixed` | O `db.query.text` do usuário que sumia do passo (81.0, caso 7). O cliente que desiste com o EF Core (82.1). A origem do erro de uma exceção embrulhada, com o que muda para quem lê o `isErrorOrigin` pela API (82.7). O passo que abre sem o banco e o painel que continua depois de um erro (82.2). O `GET` em `/flow/mcp` (82.4) |
+| `### Fixed` | O `db.query.text` do usuário que sumia do passo (81.0, caso 7). O cliente que desiste com o EF Core (82.1). A origem do erro de uma exceção embrulhada, com o que muda para quem lê o `isErrorOrigin` pela API, e o controller que devolve um 5xx sem exceção (82.7). O passo que abre sem o banco e o painel que continua depois de um erro (82.2). O `GET` em `/flow/mcp` (82.4) |
 | Sem linha | O teste do stream (82.0): a causa era do teste, e o pacote não mudou. Os textos do README (82.5), o script da demo (82.6) e a demo (84.2) |
 
 ## As três medições da Fase 81 (portão 5)
@@ -120,6 +120,7 @@ As sete telas do painel no host vivo e as mesmas na demo construída, nos dois t
 | Um passo de uma trace em memória, com o banco parado e com o banco travado: abre em cerca de 2 segundos, sem a mediana, e ela volta com o banco | 82.2 | O host vivo |
 | Um `SaveChangesAsync` com chave duplicada: a faixa "Origem do erro" aponta o comando SQL, e não o serviço | 82.7 | O host vivo, com o SQL Server e com o PostgreSQL |
 | Uma falha tratada e, depois, outra que derruba a requisição: a faixa aponta a segunda | 82.7 | O host vivo |
+| Um controller que devolve `Problem()`, sem exceção: o passo dele em erro, e a faixa nele | 82.7 | O host vivo |
 
 ### 5. A comparação com a `0.8.0`
 
@@ -193,6 +194,7 @@ new webapi`, com o pacote `0.9.0-audit.<N>`. Cada frase se confere nos dois idio
 | F19 | 82.5 | O trecho do proxy reverso | O proxy que corta um prefixo manda o `X-Forwarded-Prefix`, e o app usa o `XForwardedPrefix` | Um YARP que só corta o caminho, sem e com a receita | Sem ela, o painel não acha os arquivos. Com ela, abre e grava |
 | F20 | 84.0 | "Deploy annotations", no lugar de "There's no UI to create one", e "The same rule covers the two routes that write" | A tela marca um deploy e limpa as traces, e quem não pode escrever não vê os botões | Os dois botões, com um usuário que passa na `DashboardWritePolicy` e um que não passa | O que a frase diz da limpeza bate com o banco, com duas instâncias nas mesmas tabelas |
 | F21 | 84.1 | O `CaptureSqlText` na configuração, e "NetApiFlow never captures" | O comando aparece na tela, e um valor escrito dentro dele também | Uma consulta com parâmetro, um SQL montado juntando texto e uma consulta do EF Core com uma `const` | O parâmetro nunca aparece. Os outros dois valores aparecem, como a frase avisa |
+| F22 | 82.7 | A tabela dos estados de um passo, na linha do `Error` | Um passo fica `Error` também com um 5xx sem exceção | A L13 e a C6 da lista de conferência, mais uma rota de Minimal API | O passo da rota e o do controller em `Error` no 5xx, e em `Success` no 400 e no 404 |
 
 ### As linhas das matrizes que mudam
 

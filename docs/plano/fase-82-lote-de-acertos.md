@@ -13,7 +13,7 @@ São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fas
 | 82.4 | 101 | O `GET` em `/flow/mcp` responde 405 | Mecânica, com um ponto de parada |
 | 82.5 | 103 e 99 | Dois textos do README | Mecânica, só texto |
 | 82.6 | 104 | O script que confere a demo aceita a do site | Mecânica |
-| 82.7 | 112, 113 e 114 | A origem do erro é o passo onde a exceção nasceu | Mecânica, com dois pontos de parada. Entrou depois, por decisão do dono (D-438) |
+| 82.7 | 112, 113, 114 e 115 | A origem do erro é o passo onde a exceção nasceu | Mecânica, com dois pontos de parada. Entrou depois, por decisão do dono (D-438, D-442) |
 
 Uma PR por tarefa. As causas abaixo vêm de leitura do código no `develop` em `0009bd8`, sem rodar nada. **Cada tarefa reproduz antes de
 consertar,** e, se a causa for outra, relata antes de seguir.
@@ -233,11 +233,11 @@ O `verify-built-demo.mjs` serve a pasta na raiz. A demo do site é construída c
 **Pronto quando:** o script passa na demo construída para a raiz e na construída para o site. A skill `/release` é da Planejadora, que troca o
 servidor improvisado por esse comando depois do merge.
 
-## Tarefa 82.7: a origem do erro (itens 112, 113 e 114)
+## Tarefa 82.7: a origem do erro (itens 112, 113, 114 e 115)
 
 > **Entrou com o escopo congelado, por decisão do dono em 28/12/2026 (D-438),** relatada pela auditoria. O primeiro sim dele foi para o item 112. Os
 > itens 113 e 114 apareceram no desenho desta tarefa, têm a mesma causa e mexem no mesmo código. O dono os aprovou em seguida, no mesmo dia. É defeito
-> antigo, então não é hotfix (D-205).
+> antigo, então não é hotfix (D-205). O item 115 apareceu quando a auditoria rodou a lista de conferência, e o dono também disse sim (D-442).
 
 O painel promete mostrar onde a requisição falhou. Em casos comuns, ele aponta o passo errado ou nenhum.
 
@@ -258,7 +258,7 @@ e foi medido lá. A auditoria viu na tela da `0.8.0` publicada a falha tratada e
 | **A mesma exceção relançada em outra requisição** | **Nenhuma origem, e todos os passos `Success`, numa trace `Error`** |
 
 **O último caso é o pior.** O .NET guarda a exceção de um `Lazy<T>` que falhou e lança a mesma de novo. A primeira requisição sai certa. Todas as
-seguintes saem sem nenhum passo vermelho e sem a faixa da origem. O inicializador estático deve fazer o mesmo, e isso falta medir.
+seguintes saem sem nenhum passo vermelho e sem a faixa da origem. O inicializador estático faz o mesmo, medido pela auditoria.
 
 ### A causa, pela leitura do código
 
@@ -295,6 +295,30 @@ por um passo descendente, na mesma trace, que terminou `Error`.
 - **A thread.** Dois passos em paralelo, ou duas requisições, podem marcar a mesma exceção ao mesmo tempo.
 - **Nunca derrubar a API.** A busca dentro da exceção tem um teto, e o que passar dele fica como hoje.
 
+### O 5xx sem exceção num controller (115)
+
+**Medido pela auditoria na `0.8.0` publicada:** num controller, o `return Problem()` e o `return StatusCode(503)` gravam a trace `Error` com o passo do controller em
+`Success`. Não há origem nem faixa. Na Minimal API, a rota fica `Error` e é a origem.
+
+**A causa, pela leitura do código:** o `FlowControllerActionFilter` só olha a exceção da ação. Quem marca um 5xx sem exceção é o `NetApiFlowMiddleware`, e só no
+passo implícito da rota, que um controller não tem.
+
+**A regra: um 5xx sem exceção marca o passo do controller como origem, igual à Minimal API.** Depois da ação, o filtro olha o status que o resultado leva
+(`IStatusCodeActionResult`) e, se ele não levar nenhum, o da resposta. O passo usa o mesmo `MarkFailedWithoutException`.
+
+| O que a ação faz | O passo do controller | A faixa |
+|---|---|---|
+| `return Problem()` e `return StatusCode(503)` | `Error`, como origem, sem tipo nem mensagem | O controller |
+| Escreve `Response.StatusCode = 500` e volta vazia | Igual | O controller |
+| Trata a falha de um passo de baixo e devolve `Problem()` | Igual. Ficam duas origens, como na Minimal API. Hoje é uma só, a do passo de baixo | O passo de baixo, pela regra da tela |
+| Devolve um `IResult`, como o `Results.Problem()` | Igual. **A Executora mede antes**, porque ele não é um `IStatusCodeActionResult` | O controller |
+| Devolve 400 ou 404 | Não muda: `Success` | Nenhuma |
+| Deixa uma exceção subir | Não muda: um dono só, o passo onde ela nasceu | O dono |
+| O cliente aborta | Não muda: `Cancelled` | Nenhuma |
+
+**O limite:** um filtro ou um resultado que muda o status depois da ação fica de fora. O passo do controller já fechou. A trace sai `Error`, e o passo, `Success`, como
+hoje. O `.WithNetApiFlowTracking()` também não marca um 5xx sem exceção. O README já diz isso, e esta tarefa não muda.
+
 ### No painel (114)
 
 Corrigir o servidor não basta: uma trace pode ter duas origens certas, como no caso 4. O `find` pega a primeira.
@@ -306,6 +330,9 @@ Corrigir o servidor não basta: uma trace pode ter duas origens certas, como no 
 2. Se há uma origem com essa exceção, é ela. Havendo mais de uma, a última a terminar.
 3. Se não há, a exceção foi embrulhada. Desce até o último passo que a tem e, abaixo dele, fica com a última origem a terminar.
 4. Sem esses dados, a primeira da lista, como hoje.
+
+**O limite, aceito pela auditoria (D-442):** se o código trata uma falha e depois devolve um 5xx por outro motivo, sem exceção, a faixa aponta o passo que falhou
+assim mesmo. A trace não permite separar os dois casos.
 
 O clique na faixa continua abrindo esse passo. Nenhum texto novo.
 
@@ -319,14 +346,17 @@ em que está hoje. A outra saída era mostrar a origem mais funda, e ela ficou d
 ### A entrega
 
 1. **Depois da 82.1,** porque as duas mexem no `FlowStep`. E antes da 84.2, que regrava a demo com um erro.
-2. **Medir antes,** no `develop` já com a 82.1: os casos 8 a 10, e o inicializador estático.
-3. **Uma PR, três commits:** a regra com o objeto da exceção, os casos sem ele, e o painel.
+2. **Medir antes,** no `develop` já com a 82.1: os casos 8 a 10, e a ação de controller que devolve um `IResult`. O inicializador estático a
+   auditoria já mediu: é igual ao `Lazy<T>`.
+3. **Uma PR, quatro commits:** a regra com o objeto da exceção, os casos sem ele, o 5xx do controller, e o painel.
 4. **As guardas.** Uma linha para cada item no `guards.json`: a do 112 é o `SaveChangesAsync` com chave duplicada, em banco real; a do 113 é a mesma exceção em
-   duas requisições; a do 114 é o teste do painel com a falha tratada. Todas vistas falhando antes.
+   duas requisições; a do 114 é o teste do painel com a falha tratada; a do 115 é o `return Problem()` num controller. Todas vistas falhando antes.
 5. **O `real-package`.** Um cenário permanente: a chave duplicada, nos dois bancos, com uma origem só. O `database-app` só tem o provider do EF Core para o SQL
    Server, que entrou com a 82.1. Falta o `Npgsql.EntityFrameworkCore.PostgreSQL`, e a versão é a que os outros projetos usam (`9.0.4`).
 6. **O `CHANGELOG.md`,** em `### Fixed`. A linha diz o que muda para quem lê o `isErrorOrigin` pela API REST: uma exceção embrulhada passa a ter uma origem
-   só, a do passo onde nasceu. Diz também que a contagem de erro de um componente pode subir, por causa dos casos 6 e 7.
+   só, a do passo onde nasceu. Diz também que a contagem de erro de um componente pode subir, por causa dos casos 6 e 7 e do 5xx sem exceção num controller.
+7. **Os dois READMEs,** na tabela dos estados de um passo. Hoje o `Error` é "Finished with an exception, or a descendant step failed", e falta o 5xx sem exceção. Já
+   faltava para a Minimal API.
 
 **Quem lê a origem,** conferido no código do `develop`. O formato não muda em nenhum.
 
@@ -337,8 +367,8 @@ em que está hoje. A outra saída era mostrar a origem mais funda, e ela ficou d
 | O REST e o SSE | Repassam o campo no passo | O valor |
 | O MCP | O `get_trace` devolve o passo inteiro, com o campo. As outras duas ferramentas não o têm | O valor |
 | O export OTLP | Não lê o campo, mas a tag `netapiflow.error.origin` do passo sai com as outras. Nada no pacote a filtra | O valor. A PR confere com o exportador em memória |
-| O `NetApiFlow.Testing` | Nenhuma asserção de origem. O `ShouldHaveNoErrors` lê o status dos passos | Nos casos 6 e 7, a mensagem passa a citar os passos que falharam |
-| Os dois storages | Gravam e leem a coluna. A estatística por componente conta pelo status | Só a contagem, nos casos 6 e 7 |
+| O `NetApiFlow.Testing` | Nenhuma asserção de origem. O `ShouldHaveNoErrors` lê o status dos passos | Nos casos 6 e 7 e no 5xx do controller, a asserção já falhava pelo status da trace. A mensagem passa a citar o passo que falhou |
+| Os dois storages | Gravam e leem a coluna. A estatística por componente conta pelo status | Só a contagem, nos casos 6 e 7 e no 5xx do controller. É o que o `get_component_stats` do MCP devolve |
 | A demo | Nenhuma trace dela tem erro hoje. A 84.2 grava uma, já com a regra nova | Depois, na 84.2 |
 
 O `comparison` pode ver diferença, e ela entra no `expected-differences.json`.
@@ -348,7 +378,7 @@ O `comparison` pode ver diferença, e ela entra no `expected-differences.json`.
 - se algum caso de 8 a 10 pedir membro público, ou um palpite além do que está escrito, ele sai da tarefa, e a Executora relata;
 - se a regra pedir que um passo guarde a exceção depois de fechar, parar e relatar.
 
-**Pronto quando:** os dez casos têm teste nos dois TFMs, a tela aponta o passo certo em cada linha da tabela do que foi medido, e nenhuma linha do `PublicAPI`
+**Pronto quando:** os dez casos e as linhas da tabela do controller têm teste nos dois TFMs, a tela aponta o passo certo em cada linha da tabela do que foi medido, e nenhuma linha do `PublicAPI`
 muda. O teste do painel cobre também uma trace gravada pela `0.8.0`, com as duas origens do embrulho: ela abre como abre hoje, com a faixa no mesmo passo.
 
 ### A lista de conferência da auditoria
@@ -376,7 +406,9 @@ faixa, que abre o passo que ela cita.
 | L9 | `Run("Repo")` falha e é tratada, e a mesma exceção sai de um `Run("Fallback")` ao lado, também tratada. A rota responde 200 | Origem: `Repo`. `Fallback` fica `Success` | Nenhuma: a trace é `Success`, e a faixa só existe em `Error` e `Timeout` (pela leitura) | Duas: `Repo` e `Fallback`, com `Error` | Nenhuma, como hoje. Só o gravado muda | 7 |
 | L10 | L5 com o `await Task.WhenAll(...)` puro, com `A` acabando antes de `B`, e depois ao contrário | Origens: `A` e `B`. O `Service` traz a falha de quem terminou primeiro | `A`, nas duas (pela leitura) | Igual: já está certo | O que terminou primeiro: `A` e, ao contrário, `B`. É a falha que derrubou a requisição | 1 e o item 114 |
 | L11 | A rota trata a falha do `Run("Service")` com o `Run("Repo")` dentro e devolve `Results.Problem()`, um 500 sem exceção | Origens: `Repo` e **o passo da rota**, sem tipo nem mensagem | A rota (pela leitura) | Igual | `Repo` | O item 114 |
+| L11b | O mesmo num controller, com `return Problem()` | Origem: `Repo`. O passo do controller fica `Error` por herança | `Repo` (pela leitura) | `Repo` e o controller | `Repo` | Item 115 |
 | L12 | L9, com a rota devolvendo `Results.Problem()` | Origens: `Repo` e a rota. `Fallback` fica `Success` | A rota (pela leitura) | `Repo`, `Fallback` e a rota | `Fallback`: tem a mesma exceção do `Repo` e terminou por último | 7 e o item 114 |
+| L13 | Num controller, sem falha nenhuma embaixo: `return Problem()`, `return StatusCode(503)`, `Response.StatusCode = 500` com a volta vazia, e um `Results.Problem()` | Nos dois primeiros, trace `Error`, o controller `Success` e nenhuma origem. Os outros dois, falta medir | Nenhuma | Uma: o controller, com `Error` | O controller | Item 115 |
 
 **Os controles. Nenhum pode mudar:**
 
@@ -386,18 +418,19 @@ faixa, que abre o passo que ela cita.
 | C2 | `Run("Service")` que pega a falha do `Run("Repo")` e lança `new ApplicationException("new one")`, sem a antiga dentro | Duas: `Service` e `Repo`. Faixa: `Service`, porque a exceção que derrubou a requisição nasceu nele |
 | C3 | Uma tabela que não existe, com o EF Core, nos dois bancos | Uma: o comando |
 | C4 | Uma rota que só devolve `Results.Problem()`, sem falha nenhuma embaixo | Uma: o passo da rota. Faixa: a rota |
+| C6 | Num controller, `return NotFound()` e `return BadRequest()` | Nenhuma. Trace e passo `Success` |
 | C5 | Uma trace de L4 gravada pela `0.8.0` e aberta no painel novo, pelo banco e por um arquivo importado | As duas origens, com a faixa em `Service`, como hoje |
 
-**O que a `0.8.0` faz e ninguém mediu.** A Executora mede as linhas N1 a N4 antes do código. O resultado dela entra aqui:
+**O que faltava medir.** A auditoria mediu N1, N3 e N6 na `0.8.0` publicada, em 28/12/2026. A Executora mede N2 e N4 antes do código, e o `IResult` da L13:
 
-| # | Como provocar | O esperado | Caso |
-|---|---|---|---|
-| N1 | Um inicializador estático que lança, duas requisições. A segunda recebe a mesma `TypeInitializationException` | O passo da requisição como origem, com `Error`, nas duas | 6 |
-| N2 | Um comando do Npgsql direto que falha, com e sem embrulho | Uma: o comando | 9 |
-| N3 | O `HttpClient` de L6, com embrulho | Uma: o `HttpClient` | 8 |
-| N4 | O EF Core com o token cancelado pelo app, e o cliente conectado | Uma: o comando | 10 |
-| N5 | O cliente aborta, e o código embrulha a exceção do driver numa própria | O comando `Cancelled`, e a origem no serviço. A auditoria já viu o `Error` com o `audit.5`. Falta ler a origem | 5 |
-| N6 | L8 com 20 requisições ao mesmo tempo | Cada trace com o próprio `Settings` em `Error`, e nenhuma com a origem de outra | 6 |
+| # | Como provocar | A `0.8.0` grava | O esperado | Caso |
+|---|---|---|---|---|
+| N1 | Um inicializador estático que lança, duas requisições. A segunda recebe a mesma `TypeInitializationException` | 1ª: certa. 2ª: como a L8, trace `Error`, os passos `Success` e nenhuma origem | O passo da requisição como origem, com `Error`, nas duas | 6 |
+| N2 | Um comando do Npgsql direto que falha, com e sem embrulho | Falta medir | Uma: o comando | 9 |
+| N3 | O `HttpClient` de L6, com embrulho | Duas: `Gateway` e `HttpClient` | Uma: o `HttpClient` | 8 |
+| N4 | O EF Core com o token cancelado pelo app, e o cliente conectado | Falta medir | Uma: o comando | 10 |
+| N5 | O cliente aborta, e o código embrulha a exceção do driver numa própria | Falta medir a origem | O comando `Cancelled`, e a origem no serviço. A auditoria já viu o `Error` com o `audit.5`. Falta ler a origem | 5 |
+| N6 | L8 com 20 requisições ao mesmo tempo | 1 trace certa, e 19 com os passos `Success` e nenhuma origem | Cada trace com o próprio `Settings` em `Error`, e nenhuma com a origem de outra | 6 |
 
 **Fora da tela, na L4 e na L8:**
 

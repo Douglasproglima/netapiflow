@@ -227,6 +227,8 @@ const en = {
   'details.span.nPlusOne': 'Suspected N+1: {count} queries with this same shape in this trace.',
   'details.span.nPlusOneJump': 'Jump to the first one',
   'details.backToSummary': 'Back to trace summary',
+  'details.span.unavailable': 'This step could not be opened. Click it again to retry.',
+  'details.span.gone': 'This step no longer exists.',
   'details.summary.aria': 'Request summary',
   'details.unexplainedTime':
     '{percent}% of the time ({unexplained} of {total}) is not covered by any recorded step.',
@@ -623,6 +625,8 @@ const ptBr: Record<keyof typeof en, string> = {
   'details.span.nPlusOne': 'Possível N+1: {count} consultas com esse mesmo formato neste trace.',
   'details.span.nPlusOneJump': 'Pular para a primeira',
   'details.backToSummary': 'Voltar ao resumo do trace',
+  'details.span.unavailable': 'Não foi possível abrir este passo. Clique nele de novo para tentar.',
+  'details.span.gone': 'Este passo não existe mais.',
   'details.summary.aria': 'Resumo da requisição',
   'details.unexplainedTime':
     '{percent}% do tempo ({unexplained} de {total}) não está coberto por nenhuma etapa registrada.',

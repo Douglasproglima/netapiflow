@@ -1,6 +1,7 @@
 import { Observable, catchError, map, of } from 'rxjs';
 
-export type ObservableResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false };
+export type ObservableResult<T> =
+  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: unknown };
 
 /**
  * `switchMap`-friendly wrapper: an inner observable that errors terminates the whole outer
@@ -11,6 +12,6 @@ export type ObservableResult<T> = { readonly ok: true; readonly value: T } | { r
 export function catchAsResult<T>(source: Observable<T>): Observable<ObservableResult<T>> {
   return source.pipe(
     map((value): ObservableResult<T> => ({ ok: true, value })),
-    catchError(() => of<ObservableResult<T>>({ ok: false })),
+    catchError((error: unknown) => of<ObservableResult<T>>({ ok: false, error })),
   );
 }

@@ -817,11 +817,11 @@ is missing and upgrades tables written by an earlier version, and it is safe to 
 separates its batches with `GO`, so run it with `sqlcmd`, SSMS or Azure Data Studio.
 
 While the tables are missing, the dashboard says so instead of failing in silence. Every route of the dashboard API
-that reads the saved traces (the History list, a finished trace, the metrics, the architecture map and the reference of the
+that reads the saved traces (the History list, a finished trace that has already left memory, the metrics, the architecture map and the reference of the
 flow) answers 503 with `application/problem+json`, with the type `urn:netapiflow:problem:storage-schema-missing` and the message
 "The trace storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README
 of the storage explains." The panel shows an alert with that sentence, the tools of the MCP server return it as their error,
-and `DELETE /flow/api/traces` answers the same 503. The live view keeps working. Nothing is remembered: once the
+and `DELETE /flow/api/traces` answers the same 503. The live view keeps working: a step of a trace that is still in memory opens, without the median of that step when the storage fails or takes more than 2 seconds to give it. Nothing is remembered: once the
 schema exists, the same routes answer 200 with no restart.
 
 Until the tables exist, the traces your application produces cannot be saved. A save that fails
