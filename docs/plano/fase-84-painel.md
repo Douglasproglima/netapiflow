@@ -1,6 +1,6 @@
 # Fase 84: o painel (D-430, quarta fase da `0.9.0`)
 
-**Estado (28/12/2026):** planejada. A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono (D-450). Começa depois da Fase 82.
+**Estado (28/12/2026):** planejada. A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450). Começa depois da Fase 82.
 
 | Tarefa | Item | O que faz | Classe (D-142) |
 |---|---|---|---|
@@ -279,7 +279,11 @@ defeito em outros tamanhos de janela.
 Com a legenda em linha, nada ficou coberto também no replay, com o gráfico em 199 px, que é o menor que apareceu. Ela não encostou nos botões de zoom, não criou rolagem horizontal, e os passos das traces de 3 e de
 12 ficaram do mesmo tamanho. Arrastar e dar zoom continuaram funcionando.
 
-**O que não foi medido:** o tema claro, que não muda medida nenhuma, e o painel instalado.
+**No painel instalado,** medido pela auditoria no mesmo dia, no `0.9.0-audit.14`: `1440x900`, com a largura lida igual, o navegador em 100%, em português, no tema claro, com a trace de três passos, a faixa de
+erro e um passo aberto. O gráfico fica com cerca de 297 px de altura, medidos na captura, e a legenda de 117 por 182 px cobre cerca de 30% do primeiro passo. Na demo, a mesma janela com a faixa
+não cobria nada, porque o gráfico caía abaixo de 280 px.
+
+**O que não foi medido:** a legenda em linha no painel instalado. É a lista de conferência.
 
 ### O conserto
 
