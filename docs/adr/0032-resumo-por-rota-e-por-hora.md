@@ -1,4 +1,4 @@
-# ADR-0032: um resumo por rota e por janela de tempo, para comparar antes e depois de um deploy
+# ADR-0032: um resumo por rota e por hora, para comparar antes e depois de um deploy
 
 ## Status
 Proposto (28/12/2026)
@@ -30,7 +30,8 @@ regra que chama uma rota de "mais lenta" é da Fase 83, e a tela é de uma fase 
 
 ## Decisão
 
-**Cada processo soma as próprias requisições em memória, antes do sorteio, e grava de tempos em tempos linhas que são só dele. Quem lê soma as linhas.**
+**Cada processo soma as próprias requisições em memória, antes do sorteio, e grava de tempos em tempos linhas que são só dele. Quem lê soma as linhas.** Cada linha diz de que processo é,
+e é isso que separa a versão antiga da nova.
 O recurso só existe quando o storage registrado sabe guardar o resumo. Os detalhes estão nas respostas abaixo.
 
 ### 1. Onde a conta acontece, e quanto custa
@@ -38,7 +39,7 @@ O recurso só existe quando o storage registrado sabe guardar o resumo. Os detal
 **Num ouvinte próprio do `TraceReadyForPersistence`,** separado do `PersistenceWriter`. Ali a duração e o status já existem, e o sorteio ainda não
 aconteceu. A fila cheia também não tira ninguém da conta.
 
-O trabalho por requisição é achar o acumulador da rota, calcular a faixa da duração e somar em três ou quatro contadores, com `Interlocked`. Nada de banco,
+O trabalho por requisição é achar o acumulador da rota, calcular a faixa da duração e somar em poucos contadores, com `Interlocked`. Nada de banco,
 de espera ou de trava nesse caminho. O ouvinte engole e registra a própria falha: sem isso, uma exceção dele impediria a gravação da trace.
 
 A gravação é de um `BackgroundService`, a cada 60 segundos.
@@ -58,6 +59,10 @@ gravação, a resposta se perde na rede, e o app tenta outra vez. Com o total, r
 vezes.
 
 Nos dois bancos, isso é um "atualiza pelo id, e insere se não existe". Não há disputa pela linha, porque só um processo escreve nela.
+
+**O retrato durante a soma.** A gravação lê os contadores enquanto as requisições somam. Por isso **a contagem é a soma das faixas lidas,** e não um
+contador à parte: contagem e histograma nunca discordam. A requisição soma a faixa antes do erro, e a gravação lê os erros antes das faixas, então os erros
+nunca passam da contagem. A soma das durações e o máximo podem ficar algumas requisições atrás. A gravação seguinte acerta.
 
 **O preço** é uma linha por rota, por janela e por processo, e a soma na leitura. Um processo que reinicia no meio da janela abre linhas novas.
 
@@ -84,19 +89,48 @@ abaixo e uma para o que fica acima.
 **Se as faixas mudarem numa versão futura,** a linha guarda a escala. As faixas de uma escala cabem inteiras nas da escala menor, de duas em duas, e a conversão não
 acrescenta erro além do da escala menor. A leitura converte os dois lados para a menor. É o motivo de usar esta forma, e não uma lista de limites escolhida à mão.
 
-### 4. O tamanho da janela: 15 minutos, e não uma hora
+### 4. O processo separa as versões, e a janela fica em uma hora
 
-O item 109 diz "por hora". **Proponho 15 minutos, e o dono decide,** porque muda quando a resposta chega.
+A primeira versão deste texto propunha janelas de 15 minutos. **Recomendo a ideia da auditoria no lugar delas: a linha diz de que processo é.** Um deploy troca os
+processos, e cada linha já tem um dono só. As duas versões ficam em linhas diferentes, mesmo dentro da mesma hora.
 
-A janela em que o deploy cai mistura as duas versões e fica fora da conta. Para um deploy às 10:20:
+**O que a linha guarda a mais:** o id do processo, sorteado na partida, a hora em que ele começou e a hora da última requisição somada na linha.
 
-| Janela | O "antes" termina em | O "depois" começa em |
+**Como a leitura separa.** Um processo pertence ao último marco antes da última requisição dele. Todas as linhas dele vão junto, também as de antes do marco.
+
+1. **O "depois"** de um marco são os processos que pertencem a ele.
+2. **O "antes"** são os que pertencem ao marco anterior. Se não há marco anterior, são os que pararam antes deste.
+3. **A regra desiste do processo e usa a janela** em dois casos: um dos lados ficou sem processo, ou um processo do "depois" começou mais de uma hora antes do marco.
+   Nos dois, o deploy não trocou os processos, ou o marco foi feito cedo ou tarde demais.
+
+Ela olha a última requisição, e não a hora de partida, porque o processo novo começa **antes** do marco. O README manda marcar quando o deploy termina.
+
+Para um deploy com a troca começando às 10:05 e o marco às 10:20:
+
+| | Processo, com janela de 1 hora | Janela de 15 minutos, com folga |
 |---|---|---|
-| 1 hora | 10:00 | 11:00 |
-| **15 minutos** | **10:15** | **10:30** |
+| Quando o "depois" começa | Na primeira requisição da versão nova | 10:30 |
+| O "antes" tem a versão nova misturada | Não | Sim, das 10:05 às 10:15. Precisa de folga, e a folga certa depende de quanto dura o deploy |
+| Outro deploy às 10:50 | Compara as três versões. O processo da primeira parou antes das 10:20, e o da segunda, antes das 10:50 | Compara, com 15 minutos da segunda versão |
+| O processo reinicia sem deploy (reciclagem do IIS, escala automática) | Não atrapalha. Quem parou antes do marco é do "antes", e quem nasceu depois é do "depois" | Não atrapalha |
+| Uma configuração muda, e nada reinicia | Cai na regra da janela: o "antes" até 10:00 e o "depois" a partir de 11:00 | O "depois" a partir de 10:30 |
+| O marco feito no começo do deploy | Cai na regra da janela | O "depois" mistura as versões até a troca terminar |
+| O marco feito horas depois | Não compara certo | Não compara certo |
+| Linhas | Uma por rota, hora e processo | Até quatro vezes mais |
 
-Com uma hora, dois deploys às 10:20 e às 10:50 não se comparam, porque caem na mesma janela. Com 15 minutos, há a janela das 10:30 entre eles. O preço é até quatro
-vezes mais linhas. As janelas são em UTC, e a linha guarda o tamanho da dela, para ele poder mudar depois.
+O processo ganha no caso comum, que é o deploy gradual, e a janela ganha só quando nada reinicia. Por isso a janela de uma hora fica como reserva.
+
+**O que continua errado com o processo, e a tela precisa saber:**
+
+- **O começo da versão nova entra na conta.** As primeiras requisições de um processo são mais lentas, e estão na mesma linha das outras. A regra de comparar espera o
+  processo novo ter um tempo mínimo de vida, e a hora de partida permite isso. O tempo fica para a fase.
+- **Um processo da versão nova que morreu antes do marco** conta no "antes". É raro, e puxa os dois lados para perto: esconde uma piora, e não inventa uma.
+- **Uma mudança só de configuração junto de um reinício por outro motivo** engana a regra, quando nenhum processo tem mais de uma hora.
+
+**As três colunas valem mesmo se a regra mudar.** Elas custam pouco, e não dá para preenchê-las depois nas linhas antigas. As janelas são em UTC, e a linha guarda o
+tamanho da dela.
+
+**O número da versão do app não serve no lugar do processo.** Muita gente publica sem mudá-lo, e a linha diria que nada mudou.
 
 ### 5. O app que cai
 
@@ -133,16 +167,20 @@ A interface e o tipo da linha são API pública nova, no núcleo. Os nomes ficam
 
 **Retenção própria, em dias. Proponho 30.** Ela roda no mesmo serviço da limpeza de hoje e não olha o `MaxTraces` nem o `MaxAge`.
 
-O máximo de linhas por dia é rotas × 96 janelas × processos. Rota sem tráfego na janela não gera linha.
+O máximo de linhas por dia é rotas × 24 horas × processos. Rota sem tráfego na hora não gera linha. Cada processo que nasce no meio da hora soma linhas, então um
+app que reinicia sem parar passa desse número.
 
 | API | Linhas por dia, no máximo | Em 30 dias |
 |---|---|---|
-| 20 rotas, 1 processo | 1.920 | 57.600 |
-| 100 rotas, 4 processos | 38.400 | 1.152.000 |
+| 20 rotas, 1 processo | 480 | 14.400 |
+| 100 rotas, 4 processos | 9.600 | 288.000 |
 
 - **O tamanho de cada linha depende de medição.** Gravar só as faixas ocupadas é o que se espera. Na simulação, uma linha com 300 execuções ocupou de 20 a 55 das 162.
-- **A leitura também.** Uma hora de cada lado são 8 janelas: no máximo 160 linhas na primeira API e 3.200 na segunda. Um dia de cada lado são 76.800 na segunda.
-- **Em memória,** uma rota com as 162 faixas em `int` ocupa 648 bytes, mais o objeto. Cem rotas são cerca de 65 KB por janela.
+- **A soma na leitura é na memória do app,** e não no banco. As faixas ficam compactadas numa coluna, e somá-las em SQL pediria um código para cada banco. Mas o app lê
+  linha a linha e soma num acumulador por rota e por lado: a memória é a das rotas, e não a das linhas.
+- **É diferente do que derrubou as traces.** Lá, as linhas crescem com o tráfego: com 10 requisições por segundo, um dia de cada lado são 1.728.000 linhas. Aqui, são
+  no máximo 19.200 na segunda API, com qualquer tráfego. Uma hora de cada lado são cerca de 1.600. O tempo dessa leitura **depende de medição.**
+- **Em memória,** uma rota com as 162 faixas em `int` ocupa 648 bytes, mais o objeto. Cem rotas são cerca de 65 KB por hora guardada.
 - **O número de rotas por janela tem teto.** A rota é sempre o template, mas o método HTTP vem do cliente, e alguém pode inventar um método por requisição.
 
 ### 9. O botão de limpar da 84.0
@@ -163,6 +201,7 @@ também não tem dado sensível: só o método, o template da rota, contagens e 
 | **Aumentar a retenção padrão** | Não resolve a amostragem. Muda o tamanho do banco de todo mundo, para um recurso que nem todos usam |
 | **Uma linha por rota e janela, somada pelas instâncias** | Menos linhas. A soma é atômica no banco, mas uma tentativa repetida conta duas vezes, e todas as instâncias disputam as mesmas linhas a cada minuto |
 | **Calcular o resumo no banco, a partir das traces** | Zero custo por requisição. A conta vem depois do sorteio e corre contra a retenção, que são os dois problemas de partida |
+| **Janelas de 15 minutos, sem olhar o processo** | A comparação está no item 4. Mistura as versões num deploy gradual e custa até quatro vezes mais linhas |
 | **Guardar cada duração** | Exato. O volume cresce com o tráfego, e a leitura volta a ser cara |
 | **t-digest ou parecido** | Erra menos nas pontas. O resultado da soma depende da ordem, o que complica o teste, e o código próprio é maior. O núcleo não aceita dependência |
 
@@ -175,15 +214,15 @@ Nenhum destes números existe hoje. A fase começa por eles, antes da tela.
 | O tempo e a alocação por requisição, nos dois TFMs, com e sem o recurso | Ponto de parada: qualquer alocação por requisição. O limite de tempo é da auditoria |
 | Várias instâncias gravando, uma delas morta à força, nos dois bancos | A soma no banco é igual à contagem de quem mandou as requisições, menos o que não foi gravado |
 | Uma requisição terminando enquanto a janela sai da memória | Nenhuma contagem perdida nem repetida |
-| O tamanho da linha e o tempo da leitura de um dia de cada lado, na API de 100 rotas e 4 processos | Dizer se a retenção de 30 dias e a janela de 15 minutos se sustentam |
+| O tamanho da linha e o tempo da leitura de um dia de cada lado, na API de 100 rotas e 4 processos | Dizer se a retenção de 30 dias se sustenta, e se a soma pode ficar no app |
+| Um deploy gradual de verdade, com duas versões convivendo, mais um reinício sem deploy e uma troca só de configuração | A regra que separa os processos. A tabela do item 4 é raciocínio, conferido só num script |
 | O erro do histograma com durações reais | O erro máximo é conta. O médio saiu de durações inventadas |
 | A última gravação no desligamento | Prova o item 5 |
 
 ## O que o dono decide
 
 1. **Fazer ou não.** Aceitar este ADR não abre a fase.
-2. **A janela:** 15 minutos, como proposto, ou uma hora, como estava no item 109.
-3. **A retenção:** 30 dias, ou outro número.
+2. **A retenção:** 30 dias, ou outro número.
 
 ## Consequências
 
@@ -191,7 +230,7 @@ Nenhum destes números existe hoje. A fase começa por eles, antes da tela.
   longas, que é parte do item 107.
 - Quem usa banco ganha uma tabela, uma gravação por minuto e por rota ativa, e um trabalho pequeno por requisição.
 - O núcleo ganha uma interface pública e a obrigação de mantê-la (ADR-0029).
-- O resumo não separa tenant, instância, passo nem versão do app. Incluir um deles multiplica as linhas, e pede decisão nova.
+- O resumo não separa tenant nem passo. Incluir um deles multiplica as linhas, e pede decisão nova. O processo está na linha, e a tela não o mostra.
 - Não reabrir sem dado novo: a linha com um dono só e o total no lugar da diferença. É o que faz a conta fechar.
 
 ## De onde vêm os números
@@ -200,6 +239,8 @@ Nenhum destes números existe hoje. A fase começa por eles, antes da tela.
 - **Conta:** o erro máximo das faixas, as linhas por dia e os bytes em memória.
 - **Simulado** num script descartável em 28/12/2026: durações lognormais com três dispersões, 30, 100 e 1000 execuções, 1500 repetições por caso e semente fixa. As
   faixas ocupadas saíram de 300 repetições. A conversão da escala 3 para a 2 deu a mesma faixa em 200 mil valores.
+- **Conferido num script,** com horários inventados: a regra do processo em sete cenários, com deploy gradual, dois deploys próximos, reciclagem, troca só de
+  configuração, e marco cedo ou tarde. Não prova nada sobre um app real.
 - **Documentação pública:** a escala e a conversão entre escalas, no
   [modelo de dados de métricas do OpenTelemetry](https://opentelemetry.io/docs/specs/otel/metrics/data-model/); a métrica por rota, nas
   [métricas do ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/log-mon/metrics/built-in?view=aspnetcore-10.0).
