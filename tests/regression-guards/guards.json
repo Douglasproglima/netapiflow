@@ -3317,7 +3317,7 @@
   {
     "id": "82-8-save-fails-while-reading",
     "defect": "a save whose error arrives while the result is read left the command as Success and the origin on the service",
-    "fixedIn": "PRNUM",
+    "fixedIn": "#760",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.SqlClient.IntegrationTests",
@@ -3328,7 +3328,7 @@
   {
     "id": "82-8-query-fails-while-reading",
     "defect": "a query that fails while it is read left the command as Success and the origin on the service",
-    "fixedIn": "PRNUM",
+    "fixedIn": "#760",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.SqlClient.IntegrationTests",
@@ -3339,7 +3339,7 @@
   {
     "id": "82-8-database-error-after-the-client-left",
     "defect": "a database error that arrived while reading, after the client left, was not recorded on the command",
-    "fixedIn": "PRNUM",
+    "fixedIn": "#760",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.SqlClient.IntegrationTests",
@@ -3350,7 +3350,7 @@
   {
     "id": "82-8-postgres-thousandth-row",
     "defect": "a PostgreSQL query that fails on a late row left the command as Success",
-    "fixedIn": "PRNUM",
+    "fixedIn": "#760",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Npgsql.IntegrationTests",
