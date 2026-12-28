@@ -1,7 +1,12 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using NetApiFlow.Versioning;
+using OpenTelemetry.Exporter;
 using OpenTelemetry.Trace;
 
 namespace NetApiFlow.OpenTelemetry;
@@ -42,19 +47,35 @@ public static class NetApiFlowOpenTelemetryServiceCollectionExtensions
         return services;
     }
 
-    private static void AddExport(IServiceCollection services, NetApiFlowOtlpExportOptions options) =>
+    private static void AddExport(IServiceCollection services, NetApiFlowOtlpExportOptions options)
+    {
+        services.Insert(0, ServiceDescriptor.Singleton<IConfigureOptions<OtlpExporterOptions>, BeforeTheCodeOfTheApp>());
         services.AddOpenTelemetry().WithTracing(builder =>
         {
             builder.AddNetApiFlowSource();
-            ((IDeferredTracerProviderBuilder)builder).Configure((_, tracing) =>
+            IServiceProvider? provider = null;
+            ((IDeferredTracerProviderBuilder)builder).Configure((services, tracing) =>
             {
+                provider = services;
                 if (options.IncludeHttpClientSource)
                 {
                     tracing.AddSource(HttpClientSourceName);
                 }
             });
-            builder.AddOtlpExporter(exporterOptions => options.ConfigureOtlpExporter?.Invoke(exporterOptions));
+            builder.AddOtlpExporter(exporterOptions =>
+            {
+                ReadTracesVariables(provider!, exporterOptions);
+                options.ConfigureOtlpExporter?.Invoke(exporterOptions);
+            });
         });
+    }
+
+    private static void ReadTracesVariables(IServiceProvider provider, OtlpExporterOptions exporterOptions) =>
+        OtlpTracesVariables.Apply(
+            provider.GetRequiredService<IConfiguration>(),
+            provider.GetService<ILogger<OtlpTracesVariables>>() ?? NullLogger<OtlpTracesVariables>.Instance,
+            provider.GetRequiredService<IOptionsFactory<OtlpExporterOptions>>(),
+            exporterOptions);
 
     private sealed class NetApiFlowOtlpExportRegistration
     {
