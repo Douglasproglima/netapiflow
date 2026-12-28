@@ -1,13 +1,13 @@
 # Fase 82: o lote dos acertos (D-430, segunda fase da `0.9.0`)
 
-**Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A Fase 81 fechou, e a primeira tarefa é a 82.0.
+**Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A 82.0 (#734, D-439) e a 82.1 (#736, D-441) estão entregues.
 
 São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fase 84, para a demo ser regravada uma vez só. A 82.7 entrou depois (D-438).
 
 | Tarefa | Item | O que faz | Classe (D-142) |
 |---|---|---|---|
-| 82.0 | 96 | O teste do stream para de falhar à toa | Mecânica, se a causa abaixo se confirmar |
-| 82.1 | 94 | O cliente que desiste não vira falha no passo de cima, com o EF Core | Mecânica, com um ponto de parada |
+| 82.0 | 96 | O teste do stream para de falhar à toa | Mecânica. **Entregue** (#734, D-439), com a causa confirmada |
+| 82.1 | 94 | O cliente que desiste não vira falha no passo de cima, com o EF Core | Mecânica. **Entregue** (#736, D-441), sem membro público |
 | 82.2 | 102 e 105 | O passo abre sem o banco, e o painel sobrevive a um erro | Mecânica, com um ponto de parada |
 | 82.3 | 97 | As variáveis `OTEL_EXPORTER_OTLP_TRACES_*` passam a valer | Mecânica, com um ponto de parada |
 | 82.4 | 101 | O `GET` em `/flow/mcp` responde 405 | Mecânica, com um ponto de parada |
@@ -87,8 +87,28 @@ O `GetSpanDetail` acha o passo em memória e depois pede a mediana ao storage. S
 3. **O que não muda:** a trace que não está em memória continua dando 503 sem as tabelas, e 404 quando não existe.
 4. **Medir com o banco fora do ar,** nos dois bancos: quanto tempo o clique espera. Hoje ninguém sabe.
 
-**Ponto de parada:** se o clique com o banco fora do ar esperar mais de 2 segundos, a Executora relata o número. Limitar essa espera é
-decisão de desenho, e não entra sozinha.
+**O ponto de parada foi atingido, e a auditoria decidiu limitar a espera na mesma PR** (28/12/2026, D-440). Ele dizia: se o clique com o banco fora do ar
+esperar mais de 2 segundos, a Executora relata o número. Ela mediu na #738, com uma trace em memória, no PostgreSQL 17 e no SQL Server 2022:
+
+| Situação | PostgreSQL | SQL Server |
+|---|---|---|
+| Banco no ar | 0,04 s | 0,33 s |
+| Banco travado, primeiro e segundo clique | 45,0 s e 15,0 s | 35,3 s e 35,0 s |
+| Banco parado, primeiro e segundo clique | 0,08 s e 0,01 s | 15,0 s e 0,01 s |
+
+**O limite da espera:**
+
+1. O passo espera a mediana por no máximo 2 segundos. Passou disso, abre sem ela, com a mesma linha de log da falha.
+2. A resposta não depende de o driver obedecer ao cancelamento, nem de ele devolver a tarefa logo. Um storage que bloqueia a thread antes de devolver a
+   tarefa também tem de respeitar os 2 segundos. Se o limite não pegar esse caso, a consulta sai da thread da requisição. Tem teste próprio.
+3. **Uma consulta presa por vez.** Presa é a que passou dos 2 segundos e não terminou. Enquanto ela existir, o clique seguinte abre na hora, sem a mediana, e
+   não começa outra. O storage pode dividir o pool de conexões com o app do usuário, e uma consulta presa por clique tomaria as conexões dele. Dois cliques
+   com o banco no ar não se bloqueiam.
+4. Quando a consulta presa termina, com resultado ou com erro, o clique seguinte volta a pedir a mediana. O erro dela não pode aparecer solto no processo.
+5. Nenhuma opção pública.
+
+**Medir também a mediana com o banco no ar,** com 1.000 e 50.000 traces, nos dois bancos. A consulta lê as estatísticas de todos os componentes. Se ela passar
+de 2 segundos num banco saudável, o limite tira a mediana de quem hoje a tem. Nesse caso, parar e relatar.
 
 ### No painel (105)
 
@@ -98,6 +118,8 @@ fazem nada.
 1. **O conserto:** o erro é tratado dentro do `switchMap`, com o `catchAsResult` que o resto do painel usa. O clique seguinte volta a pedir.
 2. **O painel avisa.** No lugar dos detalhes, uma mensagem nos dois idiomas (D-406) diz que o passo não pôde ser aberto. Com o 503 do
    schema, o alerta de hoje continua. O detalhe do passo anterior não fica na tela sob o passo novo.
+   - **O 404 tem frase própria** (D-441). Ela diz que o passo não existe mais e não manda clicar de novo, porque nenhum clique resolve. Acontece, pela leitura do
+     código, depois de alguém limpar as traces. Também acontece com uma trace que a amostragem não guardou e que já saiu da memória. Tem teste próprio.
 3. **O teste, igual ao que a auditoria fez no navegador:** um clique num passo dá erro, o storage volta, e o clique seguinte abre o passo sem
    recarregar a página.
 4. **O resto do painel, já lido.** Os outros `switchMap` do `ClientApp` que chamam a API tratam o erro. Falta o tratamento em
@@ -112,7 +134,8 @@ fazem nada.
 - **O `CHANGELOG.md`,** em `### Fixed`, com as duas.
 - **O detector** nas telas do Fluxo, nos dois temas e nos dois tamanhos (`design-quality.md`).
 
-**Pronto quando:** sem as tabelas, o passo de uma trace em memória abre; e, depois de um erro, o clique seguinte faz a requisição.
+**Pronto quando:** sem as tabelas, o passo de uma trace em memória abre; com o banco travado, ele abre em cerca de 2 segundos, e o clique seguinte abre na hora,
+sem outra consulta; quando o banco volta, a mediana volta; e, depois de um erro, o clique seguinte faz a requisição.
 
 ## Tarefa 82.3: as variáveis OTLP por sinal (item 97)
 
@@ -153,6 +176,9 @@ com a API pública do exportador, parar e relatar.
 variáveis e o primeiro item de "If nothing shows up", dizendo a partir de que versão vale. No `CHANGELOG.md`, em `### Changed`: quem tem as
 duas definidas passa a mandar para o endereço do sinal.
 
+**Na mesma PR, uma sobra da 81.0 no guia do Datadog.** A lista "What it sends to Datadog" ainda diz "under the two attributes above". Desde a #726 é um atributo só, o
+`db.query.text`.
+
 **Pronto quando:** os oito casos têm teste com o receptor falso do projeto de teste, e nenhum teste muda o ambiente do processo.
 
 ## Tarefa 82.4: o `GET` em `/flow/mcp` (item 101)
@@ -171,6 +197,11 @@ especificação do MCP pede `text/event-stream` ou 405 (`versao-0.9.0.md`).
 **Os consumidores:** o MCP, com o cliente oficial nos três modos; o painel, cujas outras páginas abaixo de `/flow` continuam abrindo; e a
 matriz de autorização. O achado se reproduz de fora, então vira cenário do `real-package`. A linha no `guards.json` e o `CHANGELOG.md`, em
 `### Fixed`.
+
+**Os textos.** Três arquivos dizem hoje o que esta tarefa muda: o `README.md`, o `README.pt-BR.md` e o `src/NetApiFlow.Mcp/README.md`. A frase é "When the
+dashboard is mounted at `/flow`, a `GET` on `/flow/mcp` is answered by the dashboard, and it is a 404 outside `Development`". Ela sai. A frase de antes, a de que
+um método que o endpoint não atende dá 405, também se confere: o `GET` passa a ter rota própria, atrás do portão. Então, fora de `Development` e sem política, ele dá
+404 e não 405. O `DELETE` e o `PUT` ficam como a medição do passo 1 mostrar.
 
 **Ponto de parada:** se não der para saber o modo só com a API pública do SDK, parar e relatar.
 
@@ -270,7 +301,8 @@ Corrigir o servidor não basta: uma trace pode ter duas origens certas, como no 
 
 **A regra: a tela mostra a origem da exceção que derrubou a requisição.**
 
-1. Pega a exceção do passo mais de cima que falhou, pelo tipo e pela mensagem.
+1. Pega a exceção do passo mais de cima que falhou **e tem exceção gravada**, pelo tipo e pela mensagem. Se houver mais de um no mesmo nível, o último a
+   terminar. O passo da rota pode estar em `Error` sem exceção nenhuma, quando o código trata a falha e devolve um 5xx.
 2. Se há uma origem com essa exceção, é ela. Havendo mais de uma, a última a terminar.
 3. Se não há, a exceção foi embrulhada. Desce até o último passo que a tem e, abaixo dele, fica com a última origem a terminar.
 4. Sem esses dados, a primeira da lista, como hoje.
@@ -291,7 +323,8 @@ em que está hoje. A outra saída era mostrar a origem mais funda, e ela ficou d
 3. **Uma PR, três commits:** a regra com o objeto da exceção, os casos sem ele, e o painel.
 4. **As guardas.** Uma linha para cada item no `guards.json`: a do 112 é o `SaveChangesAsync` com chave duplicada, em banco real; a do 113 é a mesma exceção em
    duas requisições; a do 114 é o teste do painel com a falha tratada. Todas vistas falhando antes.
-5. **O `real-package`.** Um cenário permanente: a chave duplicada, nos dois bancos, com uma origem só.
+5. **O `real-package`.** Um cenário permanente: a chave duplicada, nos dois bancos, com uma origem só. O `database-app` só tem o provider do EF Core para o SQL
+   Server, que entrou com a 82.1. Falta o `Npgsql.EntityFrameworkCore.PostgreSQL`, e a versão é a que os outros projetos usam (`9.0.4`).
 6. **O `CHANGELOG.md`,** em `### Fixed`. A linha diz o que muda para quem lê o `isErrorOrigin` pela API REST: uma exceção embrulhada passa a ter uma origem
    só, a do passo onde nasceu. Diz também que a contagem de erro de um componente pode subir, por causa dos casos 6 e 7.
 
@@ -318,6 +351,61 @@ O `comparison` pode ver diferença, e ela entra no `expected-differences.json`.
 **Pronto quando:** os dez casos têm teste nos dois TFMs, a tela aponta o passo certo em cada linha da tabela do que foi medido, e nenhuma linha do `PublicAPI`
 muda. O teste do painel cobre também uma trace gravada pela `0.8.0`, com as duas origens do embrulho: ela abre como abre hoje, com a faixa no mesmo passo.
 
+### A lista de conferência da auditoria
+
+Preparada pela Planejadora em 28/12/2026. Traz o que a `0.8.0` publicada grava ao lado do que se espera depois da 82.7. **O esperado sai da regra acima, e não de uma
+execução.** "Origem" é um passo com `isErrorOrigin: true`. "Faixa" é a "Origem do erro" do Fluxo.
+
+**O app.** `net10.0`, com o painel, em `Development`, porque o `HttpClient` só vira passo lá. Nas rotas, `Run("X", ...)` abre um passo com o `Flow.Step`, chama o
+`MarkError` no `catch` e relança. `Fail("m")` lança uma `InvalidOperationException` com essa mensagem. Os passos do `AddFlowTracked` passam pelo mesmo
+`MarkError`, então o caso de verdade se repete com eles em L1, L6 e L8.
+
+**Como ler.** `GET /flow/api/traces/{id}`, olhando `component`, `status`, `isErrorOrigin` e `errorType` de cada passo. Depois, a trace aberta no Fluxo e um clique na
+faixa, que abre o passo que ela cita.
+
+| # | Como provocar | A `0.8.0` grava | A `0.8.0` mostra na faixa | O esperado gravado | O esperado na faixa | Caso |
+|---|---|---|---|---|---|---|
+| L1 | `SaveChangesAsync` com chave duplicada, no SQL Server e no PostgreSQL | Origens: o serviço (`DbUpdateException`) e o comando | O serviço (vista na tela) | Uma origem: o comando. O serviço continua `Error` | O comando | 2 |
+| L2 | `CommandTimeout` do EF Core, no PostgreSQL | Origens: o serviço (`InvalidOperationException`) e o comando | O serviço (pela leitura) | Uma: o comando | O comando | 2 |
+| L3 | O mesmo, no SQL Server | Uma: o comando | O comando (pela leitura) | Igual | Igual | Controle |
+| L4 | `Run("Service")` que pega a falha do `Run("Repo")` e lança `new ApplicationException("wrapper", e)` | Origens: `Service` e `Repo` | `Service` (pela leitura) | Uma: `Repo`. `Service` continua `Error` | `Repo` | 2 |
+| L5 | `Run("Service")` com `Task.WhenAll` de `Run("A")` e `Run("B")`, que falham, relançando o `all.Exception` | Origens: `Service`, `A` e `B` | `Service` (pela leitura) | Duas: `A` e `B` | Dos dois, o que terminou por último | 3 |
+| L6 | `Run("Gateway")` com um `GetStringAsync` numa porta fechada, sem embrulho | Origens: `Gateway` (`HttpRequestException`) e `HttpClient` (`connection_error`) | `Gateway` (pela leitura) | Uma: `HttpClient` | `HttpClient` | 8 |
+| L7 | `Run("Service")` que trata a falha do `Run("Cache")` e depois chama o `Run("Repo")`, que falha | Origens: `Cache` e `Repo` | `Cache` (vista na tela, com outros nomes) | Igual: as duas estão certas | `Repo` | 4 e o item 114 |
+| L8 | `Run("Settings")` que lê um `Lazy<string>` que lança, **duas requisições seguidas** | 1ª: `Settings`. 2ª: nenhuma origem, e todos os passos `Success` numa trace `Error` | 1ª: `Settings`. 2ª: nenhuma (vista na tela, com outros nomes) | Nas duas, `Settings` com `Error`, e o passo da rota `Error` | `Settings` nas duas | 6 |
+| L9 | `Run("Repo")` falha e é tratada, e a mesma exceção sai de um `Run("Fallback")` ao lado, também tratada. A rota responde 200 | Origem: `Repo`. `Fallback` fica `Success` | Nenhuma: a trace é `Success`, e a faixa só existe em `Error` e `Timeout` (pela leitura) | Duas: `Repo` e `Fallback`, com `Error` | Nenhuma, como hoje. Só o gravado muda | 7 |
+| L10 | L5 com o `await Task.WhenAll(...)` puro, com `A` acabando antes de `B`, e depois ao contrário | Origens: `A` e `B`. O `Service` traz a falha de quem terminou primeiro | `A`, nas duas (pela leitura) | Igual: já está certo | O que terminou primeiro: `A` e, ao contrário, `B`. É a falha que derrubou a requisição | 1 e o item 114 |
+| L11 | A rota trata a falha do `Run("Service")` com o `Run("Repo")` dentro e devolve `Results.Problem()`, um 500 sem exceção | Origens: `Repo` e **o passo da rota**, sem tipo nem mensagem | A rota (pela leitura) | Igual | `Repo` | O item 114 |
+| L12 | L9, com a rota devolvendo `Results.Problem()` | Origens: `Repo` e a rota. `Fallback` fica `Success` | A rota (pela leitura) | `Repo`, `Fallback` e a rota | `Fallback`: tem a mesma exceção do `Repo` e terminou por último | 7 e o item 114 |
+
+**Os controles. Nenhum pode mudar:**
+
+| # | Como provocar | A `0.8.0` grava, e a `0.9.0` também |
+|---|---|---|
+| C1 | `Run("Service")` com `Run("Repo")` que falha, sem embrulho | Uma origem: `Repo`. Faixa: `Repo` |
+| C2 | `Run("Service")` que pega a falha do `Run("Repo")` e lança `new ApplicationException("new one")`, sem a antiga dentro | Duas: `Service` e `Repo`. Faixa: `Service`, porque a exceção que derrubou a requisição nasceu nele |
+| C3 | Uma tabela que não existe, com o EF Core, nos dois bancos | Uma: o comando |
+| C4 | Uma rota que só devolve `Results.Problem()`, sem falha nenhuma embaixo | Uma: o passo da rota. Faixa: a rota |
+| C5 | Uma trace de L4 gravada pela `0.8.0` e aberta no painel novo, pelo banco e por um arquivo importado | As duas origens, com a faixa em `Service`, como hoje |
+
+**O que a `0.8.0` faz e ninguém mediu.** A Executora mede as linhas N1 a N4 antes do código. O resultado dela entra aqui:
+
+| # | Como provocar | O esperado | Caso |
+|---|---|---|---|
+| N1 | Um inicializador estático que lança, duas requisições. A segunda recebe a mesma `TypeInitializationException` | O passo da requisição como origem, com `Error`, nas duas | 6 |
+| N2 | Um comando do Npgsql direto que falha, com e sem embrulho | Uma: o comando | 9 |
+| N3 | O `HttpClient` de L6, com embrulho | Uma: o `HttpClient` | 8 |
+| N4 | O EF Core com o token cancelado pelo app, e o cliente conectado | Uma: o comando | 10 |
+| N5 | O cliente aborta, e o código embrulha a exceção do driver numa própria | O comando `Cancelled`, e a origem no serviço. A auditoria já viu o `Error` com o `audit.5`. Falta ler a origem | 5 |
+| N6 | L8 com 20 requisições ao mesmo tempo | Cada trace com o próprio `Settings` em `Error`, e nenhuma com a origem de outra | 6 |
+
+**Fora da tela, na L4 e na L8:**
+
+- o `get_trace` do MCP e a linha gravada no banco têm o mesmo `isErrorOrigin` do REST;
+- no export OTLP, a tag `netapiflow.error.origin` sai só no passo da origem;
+- o `get_component_stats` conta o erro da segunda requisição da L8, que hoje não conta;
+- a mensagem do `ShouldHaveNoErrors` cita o `Settings` na segunda.
+
 ## O critério que vale para a fase inteira
 
 - `dotnet build`, `dotnet test` e `dotnet format` limpos nos dois TFMs, e o gate do front na 82.2.
@@ -343,7 +431,6 @@ navegador; as variáveis do sinal contra um receptor OTLP de verdade; e o `GET` 
 
 - O item 100, a demo com erro, e o 98, os botões: Fase 84.
 - O item 93, a trace que o cliente aborta depois de a resposta começar.
-- Limitar a espera pelo banco no detalhe do passo, se a medição da 82.2 não pedir.
 - Uma linha de log a cada recuperação do storage.
 
 ## Relatório final

@@ -3203,5 +3203,16 @@
       "test": "NetApiFlow.Tests.Instrumentation.FlowActivityListenerTests.Sample_OfAStepOfTheUserWithBothTagsOfDifferentValues_KeepsBoth"
     },
     "job": "build-test"
+  },
+  {
+    "id": "82-1-efcore-client-abort",
+    "defect": "With EF Core on SQL Server, a request the client aborted during a command ended the steps above it as Error, and a SaveChangesAsync also ended the trace as Error",
+    "fixedIn": "#736",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.SqlClient.IntegrationTests",
+      "test": "NetApiFlow.SqlClient.IntegrationTests.SqlClientCommandCancelledByTheClientIntegrationTests.EntityFramework_WhenTheClientAbortsTheRequest_LeavesEveryStepAndTheTraceCancelled"
+    },
+    "job": "build-test"
   }
 ]

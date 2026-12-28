@@ -15,7 +15,14 @@ public static partial class DatabasePreparation
             }
         }
 
-        await ExecuteAsync(settings, settings.Kind == "postgres" ? PostgresTables : SqlServerTables);
+        if (settings.Kind == "postgres")
+        {
+            await ExecuteAsync(settings, PostgresTables);
+            return;
+        }
+
+        await ExecuteAsync(settings, SqlServerTables);
+        await ExecuteAsync(settings, SqlServerSlowTrigger);
     }
 
     private static string SchemaScriptOfThePackage(DatabaseSettings settings)
@@ -49,7 +56,10 @@ public static partial class DatabasePreparation
         "CREATE TABLE IF NOT EXISTS users (id int PRIMARY KEY); CREATE TABLE IF NOT EXISTS orders (id int PRIMARY KEY);";
 
     private const string SqlServerTables =
-        "IF OBJECT_ID('dbo.users', 'U') IS NULL CREATE TABLE dbo.users (id int PRIMARY KEY); IF OBJECT_ID('dbo.orders', 'U') IS NULL CREATE TABLE dbo.orders (id int PRIMARY KEY);";
+        "IF OBJECT_ID('dbo.users', 'U') IS NULL CREATE TABLE dbo.users (id int PRIMARY KEY); IF OBJECT_ID('dbo.orders', 'U') IS NULL CREATE TABLE dbo.orders (id int PRIMARY KEY); IF OBJECT_ID('dbo.slow_orders', 'U') IS NULL CREATE TABLE dbo.slow_orders (Id int IDENTITY(1,1) PRIMARY KEY, Total int NOT NULL);";
+
+    private const string SqlServerSlowTrigger =
+        "CREATE OR ALTER TRIGGER dbo.slow_orders_wait ON dbo.slow_orders AFTER INSERT AS WAITFOR DELAY '00:00:30';";
 
     [GeneratedRegex(@"^\s*GO\s*$", RegexOptions.Multiline)]
     private static partial Regex BatchSeparator();

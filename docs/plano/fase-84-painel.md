@@ -10,6 +10,9 @@
 
 O que este plano diz do código vem de leitura do `develop` em `eaf35b6`, sem rodar, salvo onde o texto diz outra coisa.
 
+**Relido em 28/12/2026 contra a 82.2 (#738, em `e7094e5`) e contra o plano da 82.7.** Nenhuma das três muda de desenho. O que muda está marcado em cada uma. As
+linhas exatas se conferem de novo quando a Fase 82 fechar.
+
 ## Tarefa 84.0: os dois botões (item 98)
 
 As rotas existem desde a `0.1.0`: `DELETE /flow/api/traces` e `POST /flow/api/deploys`. O `ApiService` do painel já tem as duas chamadas, e nenhuma
@@ -41,6 +44,9 @@ tela as usa. Os dois botões ficam no **Histórico**, que é onde as traces e os
 **A medir e relatar:** o que acontece com uma requisição em andamento durante a limpeza. A rota também esvazia as traces em memória. Pela leitura,
 essa requisição some do painel e não é gravada. Medir também a trace que terminou e ainda está na fila de gravação: ela pode aparecer logo
 depois da limpeza. O que a medição mostrar entra no texto da confirmação.
+
+**Uma trace aberta no Fluxo quando alguém limpa:** o clique num passo dela dá 404. A tela mostra a frase que a 82.2 tem para esse caso, a de que o passo não existe
+mais. A Executora confere no navegador, com um banco real.
 
 **Fora:** apagar só o que está filtrado, e avisar as outras abas abertas. Elas mostram a lista antiga até recarregar.
 
@@ -100,6 +106,8 @@ Com o `CaptureSqlText` ligado, o texto do comando já chega ao painel na tag `sq
   gravou com o `Flow.Step`.
 - **Sem a tag, a seção não aparece,** e a tela não fala da opção. Quem explica como ligar o `CaptureSqlText` é só o README.
 - **A posição:** depois do erro e do aviso de N+1, e antes das listas de passos.
+- **O painel de detalhes tem três estados desde a 82.2:** o passo, o passo que não pôde ser aberto e o resumo da trace. O comando entra só no primeiro.
+- **Com o banco fora do ar, o comando aparece mesmo assim,** se a trace está em memória. O texto vem do passo, e só a mediana depende do storage.
 - **Vale para a trace em andamento, a do Histórico e a de um arquivo importado.** O arquivo exportado pela `0.8.0` já traz a tag `sql`, então também
   mostra. Um teste usa um arquivo desses, gravado de verdade pela `0.8.0`.
 
@@ -147,9 +155,12 @@ capturado. Dizem também que **quem abre o painel lê esses comandos.**
 ### Os testes e a prova
 
 - Testes do painel para: com a tag, sem a tag, com a tag vazia; um passo que não é `Database` com uma tag `sql`; o comando com HTML; a cópia que funciona, a que
-  falha e a que não existe no navegador; e a trace importada.
+  falha e a que não existe no navegador; a trace importada; e o passo que abre sem a mediana, que mostra o comando do mesmo jeito.
 - **Num navegador, com um banco real,** e o `CaptureSqlText` ligado: um passo do EF Core, um do SqlClient direto e um do Npgsql direto.
-- **O detector do `design-quality.md`,** nos dois temas, a `1440x900` e a `390x844`, com um comando curto e um de 4000 caracteres.
+- **O detector do `design-quality.md`,** nos dois temas, a `1440x900` e a `390x844`, com um comando curto e um de 4000 caracteres. Na mesma rodada, passa também na
+  tela do passo que não pôde ser aberto. Ela não existe na demo, e por isso a 82.2 não a varreu.
+- **Um passo que falhou, com o comando e o erro juntos:** um `SaveChangesAsync` com chave duplicada. Com a 82.7, a faixa "Origem do erro" leva ao comando, e é nele
+  que o texto do SQL mais ajuda.
 - Com o `CaptureSqlText` desligado, a tela fica igual à de hoje.
 
 **Consumidores:** o painel e a tradução; o README, com os dois idiomas; a demo, na 84.2. O REST, o SSE, o MCP, os storages, a API pública e o board da Miro não
@@ -180,15 +191,15 @@ Nada é editado à mão nas fixtures. Um sample novo não é preciso.
 
 **Reproduzido na demo publicada, em 28/12/2026:** clicar em qualquer passo abre os detalhes vazios, com um erro no console. O painel pede o passo pela rota
 `api/traces/{id}/spans/{spanId}`, que o gravador nunca gravou. O interceptador cai na reserva de `api/traces` e responde com uma trace inteira, de outra
-requisição.
+requisição. **A 82.2 não conserta isso:** a resposta da demo é 200, então o painel não a vê como erro.
 
 Sem consertar isso, a demo não mostra a mensagem do passo que falhou nem o SQL. Por isso entra aqui.
 
 1. **O conserto:** o interceptador responde essa rota a partir da trace gravada, com o `buildLocalSpanDetail`, que o painel já usa no arquivo importado.
    Gravar um arquivo por passo daria centenas de fixtures. A mediana aparece como "—", como no arquivo importado.
-2. **A reserva de `api/traces` deixa de valer para a rota de um passo.** Um passo que não existe responde 404.
+2. **A reserva de `api/traces` deixa de valer para a rota de um passo.** Um passo que não existe responde 404, e o painel mostra a frase que a 82.2 tem para o 404.
 3. **O `verify-built-demo.mjs` clica em um passo de cada rota** e exige o nome do passo nos detalhes e nenhum erro no console. Ele abre todas as traces
-   hoje e não clica em nada, e por isso o defeito passou.
+   hoje e não clica em nada, e por isso o defeito passou. As duas mensagens da 82.2, a do passo que não pôde ser aberto e a do passo que não existe mais, contam como falha.
 4. **Visto falhando antes,** com a demo de hoje. Ganha a linha no `guards.json`.
 
 ### O SQL na demo
@@ -204,11 +215,15 @@ Sem consertar isso, a demo não mostra a mensagem do passo que falhou nem o SQL.
 No `demo-fixture-coverage.spec.ts`, em cima das fixtures gravadas:
 
 - a primeira página do Histórico tem pelo menos uma trace `Error`;
-- essa trace tem um passo marcado como a origem do erro, com o tipo e a mensagem;
+- essa trace tem **um passo só** marcado como a origem do erro, com o tipo e a mensagem;
 - o passo é o do serviço, e o do repositório terminou com sucesso;
 - o `errorCount` das métricas é maior que zero.
 
 **Visto falhando antes,** com as fixtures de hoje. A linha entra no `guards.json` (D-266).
+
+**A 82.7 não muda o que se grava aqui.** No sample, o serviço lança a exceção e ninguém a embrulha nem a guarda, então a origem já era uma só, a do serviço. O que
+a 82.7 muda é a regra da faixa na tela, e ela aponta o mesmo passo. As 10 traces canceladas de hoje também não mudam com a 82.1: nelas, o passo de cima já é
+`Cancelled`. A gravação espera a Fase 82 fechar de qualquer forma.
 
 ### O que conferir com os olhos, na demo construída
 
