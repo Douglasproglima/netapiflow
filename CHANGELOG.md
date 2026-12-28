@@ -18,9 +18,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- `NetApiFlow.Mcp`: with no MCP session, which is the default, and the dashboard mounted at `/flow`, a `GET` on `/flow/mcp` answered `200` with the HTML of the dashboard. It now answers `405` with `Allow: POST`, as the MCP specification asks. A `GET` from someone without access answers `404`, like the `POST`.
+- `NetApiFlow.Mcp`: with no MCP session, which is the default, and the dashboard mounted at `/flow`, a `GET` on `/flow/mcp` answered `200` with the HTML of the dashboard. It now answers `405` with `Allow: POST`, as the MCP specification asks. A `GET` from someone without access gets the same answer as the `POST`: `404`, or the answer of your authorization policy.
 - `NetApiFlow`: a step of your own that had both a `sql` tag and a `db.query.text` tag lost `db.query.text` in the dashboard API, the SSE stream, the MCP and the storages. Both tags are now kept as you wrote them.
 - `NetApiFlow`: with SQL Server and EF Core, a request the client abandoned during a `SaveChangesAsync` ended as `Error`. It now ends as `Cancelled`. In the same case, and when a query is abandoned while it runs, the steps above the command (your services and the endpoint) ended as `Error`. They now end as `Cancelled`, so the error count of those components goes down. A command timeout, a failure with the client still connected and an exception your own code throws still end as `Error`.
+- `NetApiFlow.Dashboard`: a step of a trace that was still in memory could not be opened while the trace storage was failing, for example before its tables existed. It now opens. When the storage fails or takes more than 2 seconds to give the median of the step, the step opens without it and a warning is logged once. While a query that passed the 2 seconds is still running, no other one is started.
+- `NetApiFlow.Dashboard`: after one failure to open a step, clicking any step did nothing until the page was reloaded. The panel now says that the step could not be opened, and the next click asks again. The Architecture page also says when it cannot read the list of endpoints.
 
 ## [0.8.0] - 2026-12-22
 

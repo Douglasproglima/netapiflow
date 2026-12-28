@@ -23,7 +23,7 @@ describe('catchAsResult', () => {
     });
     source.error(new Error('boom'));
 
-    expect(results).toEqual([{ ok: false }]);
+    expect(results).toEqual([{ ok: false, error: expect.any(Error) }]);
     expect(errored).toBe(false);
   });
 
@@ -55,7 +55,10 @@ describe('catchAsResult', () => {
         return Promise.resolve().then(() => Promise.resolve());
       })
       .then(() => {
-        expect(results).toEqual([{ ok: false }, { ok: true, value: 'second call succeeds' }]);
+        expect(results).toEqual([
+          { ok: false, error: expect.any(Error) },
+          { ok: true, value: 'second call succeeds' },
+        ]);
       });
   });
 });

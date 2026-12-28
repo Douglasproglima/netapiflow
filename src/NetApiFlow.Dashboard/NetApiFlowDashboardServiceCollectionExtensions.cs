@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using NetApiFlow.Dashboard.Endpoints;
 using NetApiFlow.Dashboard.Sse;
 using NetApiFlow.Versioning;
 
@@ -15,6 +16,7 @@ public static class NetApiFlowDashboardServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, CoreVersionCheck>());
         services.TryAddSingleton<SseBroadcaster>();
+        services.TryAddSingleton<SpanMedianReader>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFlowEventListener, SseBroadcaster>(sp => sp.GetRequiredService<SseBroadcaster>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, DashboardFallbackPolicyWarning>());
         return services;

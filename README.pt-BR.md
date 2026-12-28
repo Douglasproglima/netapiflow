@@ -827,11 +827,11 @@ versão anterior, e pode ser rodado de novo sem problema. O script do SQL Server
 `GO`, então rode com `sqlcmd`, SSMS ou Azure Data Studio.
 
 Enquanto as tabelas não existem, o dashboard avisa em vez de falhar em silêncio. Toda rota da API do dashboard que lê os
-traces gravados (a lista do Histórico, um trace terminado, as métricas, o mapa de arquitetura e a referência do fluxo)
+traces gravados (a lista do Histórico, um trace terminado que já saiu da memória, as métricas, o mapa de arquitetura e a referência do fluxo)
 responde 503 com `application/problem+json`, com o type `urn:netapiflow:problem:storage-schema-missing` e a mensagem "The trace
 storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README of the storage explains."
 (em inglês no corpo da resposta). O painel mostra um alerta com essa frase, as ferramentas do servidor MCP a devolvem como
-erro, e `DELETE /flow/api/traces` responde o mesmo 503. A visão ao vivo continua funcionando. Nada fica guardado: quando o schema
+erro, e `DELETE /flow/api/traces` responde o mesmo 503. A visão ao vivo continua funcionando: um passo de um trace que ainda está em memória abre, sem a mediana dele quando o storage falha ou demora mais de 2 segundos para dá-la. Nada fica guardado: quando o schema
 passa a existir, as mesmas rotas voltam a responder 200, sem reiniciar.
 
 Enquanto as tabelas não existem, os traces que a sua aplicação produz não podem ser gravados. Uma
@@ -1073,7 +1073,7 @@ caixa, e a `route` ignora a barra final, mas não a caixa.
 > não atende responde **405**, o que mostra que a rota existe. Por padrão, sem sessão, o endpoint atende
 > só `POST`, então `GET`, `DELETE` e `PUT` respondem 405. Se a sua aplicação mantém sessões de MCP, o
 > endpoint atende também `GET` e `DELETE`, e só o `PUT` responde 405. Sem sessão, um `GET` de quem não
-> tem acesso responde 404, como o `POST`. Um
+> tem acesso recebe a mesma resposta que o `POST`: 404, ou a resposta da sua política de autorização. Um
 > agente de IA lendo dado de trace tem o mesmo risco de exposição que o dashboard visual.
 >
 > As três tools só existem no endpoint do NetApiFlow. Uma aplicação que hospeda o próprio servidor

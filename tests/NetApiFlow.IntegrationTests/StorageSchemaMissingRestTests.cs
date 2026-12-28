@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using NetApiFlow.Dashboard;
 using NetApiFlow.Dashboard.Endpoints;
 using NetApiFlow.Domain;
@@ -43,10 +45,41 @@ public class StorageSchemaMissingRestTests
         public ValueTask<int> ApplyRetentionAsync(RetentionPolicy policy, CancellationToken cancellationToken) => inner.ApplyRetentionAsync(policy, cancellationToken);
     }
 
-    private static (IHost Host, StoreWithoutItsTables Store) StartDashboard()
+    private sealed class CapturedWarnings : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<string> Names { get; } = new();
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel >= LogLevel.Warning)
+            {
+                Names.Enqueue(eventId.Name ?? string.Empty);
+            }
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private static (IHost Host, StoreWithoutItsTables Store) StartDashboard(CapturedWarnings? warnings = null)
     {
         var store = new StoreWithoutItsTables(new InMemoryTraceStore());
         var host = Host.CreateDefaultBuilder()
+            .ConfigureLogging(logging =>
+            {
+                if (warnings is not null)
+                {
+                    logging.AddProvider(warnings);
+                }
+            })
             .ConfigureWebHost(webBuilder =>
             {
                 webBuilder.UseTestServer();
@@ -62,7 +95,15 @@ public class StorageSchemaMissingRestTests
                 webBuilder.Configure(app =>
                 {
                     app.UseRouting();
-                    app.UseEndpoints(endpoints => endpoints.MapNetApiFlowDashboardApi());
+                    app.UseEndpoints(endpoints =>
+                    {
+                        endpoints.MapNetApiFlowDashboardApi();
+                        endpoints.MapGet("/orders", () =>
+                        {
+                            using var step = Flow.Step("Orders", "List");
+                            return Flow.CurrentTraceId;
+                        });
+                    });
                 });
             })
             .Start();
@@ -72,6 +113,7 @@ public class StorageSchemaMissingRestTests
     [Theory]
     [InlineData("/flow/api/traces")]
     [InlineData("/flow/api/traces/some-trace")]
+    [InlineData("/flow/api/traces/some-trace/spans/some-span")]
     [InlineData("/flow/api/metrics")]
     [InlineData("/flow/api/metrics/components")]
     [InlineData("/flow/api/metrics/routes")]
@@ -90,6 +132,45 @@ public class StorageSchemaMissingRestTests
         using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         problem.RootElement.GetProperty("type").GetString().ShouldBe(TraceStoreSchemaMissingException.ProblemType);
         problem.RootElement.GetProperty("detail").GetString().ShouldBe("The trace storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README of the storage explains.");
+    }
+
+    [Fact]
+    public async Task AStepOfATraceStillInMemory_WhenTheTablesAreMissing_OpensWithoutTheMedianAndWarnsOnce()
+    {
+        var warnings = new CapturedWarnings();
+        var (host, _) = StartDashboard(warnings);
+        using var _ = host;
+        using var client = host.GetTestClient();
+        var traceId = await client.GetStringAsync("/orders");
+        var trace = await CompletedTraceAsync(host, traceId);
+        var step = trace.Spans.Single(span => span.Component == "Orders");
+
+        for (var click = 0; click < 2; click++)
+        {
+            using var response = await client.GetAsync($"/flow/api/traces/{traceId}/spans/{step.SpanId}");
+
+            response.StatusCode.ShouldBe(HttpStatusCode.OK);
+            using var detail = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            detail.RootElement.GetProperty("span").GetProperty("spanId").GetString().ShouldBe(step.SpanId);
+            detail.RootElement.GetProperty("medianDurationMicros").ValueKind.ShouldBe(JsonValueKind.Null);
+            detail.RootElement.GetProperty("deltaFromMedianMicros").ValueKind.ShouldBe(JsonValueKind.Null);
+        }
+
+        warnings.Names.Count(name => name == "SpanMedianUnavailable").ShouldBe(1);
+    }
+
+    private static async Task<FlowTraceDetail> CompletedTraceAsync(IHost host, string traceId)
+    {
+        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        while (true)
+        {
+            if (Flow.GetRecentTrace(host.Services, traceId) is { } trace)
+            {
+                return trace;
+            }
+
+            await Task.Delay(20, patience.Token);
+        }
     }
 
     private sealed class StoreWhoseRetentionFindsNoTables(InMemoryTraceStore inner) : ITraceStore

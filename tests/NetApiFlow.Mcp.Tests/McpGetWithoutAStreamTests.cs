@@ -1,7 +1,13 @@
 using System.Net;
 using System.Net.Http.Headers;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.AspNetCore;
+using NetApiFlow.Mcp.Endpoints;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -31,6 +37,29 @@ public class McpGetWithoutAStreamTests
         using var response = await GetStreamAsync(host, "/flow/mcp");
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Theory]
+    [InlineData("production, RequireAuthorization, caller not signed in", HttpStatusCode.Unauthorized)]
+    [InlineData("production, RequireAuthorization, caller lacks the claim", HttpStatusCode.Forbidden)]
+    public async Task Get_InTheStatelessModeRefusedByTheAuthorizationPolicy_GetsTheAnswerOfThePost(string matrixCase, HttpStatusCode refusal)
+    {
+        var policy = AuthorizationMatrix.ByName(matrixCase);
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = policy.Environment });
+        builder.WebHost.UseTestServer();
+        builder.Services.AddNetApiFlow();
+        builder.Services.AddNetApiFlowMcp();
+        AuthorizationMatrix.ConfigureServices(builder.Services, policy);
+        await using var app = builder.Build();
+        AuthorizationMatrix.Map(app, policy, endpoints => endpoints.MapNetApiFlowMcp());
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+
+        using var get = await client.GetAsync("/flow/mcp");
+        using var post = await client.PostAsync("/flow/mcp", null);
+
+        get.StatusCode.ShouldBe(refusal);
+        post.StatusCode.ShouldBe(refusal);
     }
 
     [Fact]

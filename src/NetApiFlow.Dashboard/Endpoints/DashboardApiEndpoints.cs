@@ -180,7 +180,13 @@ internal static class DashboardApiEndpoints
         return stored is null ? DashboardProblems.TraceNotFound(traceId) : Results.Json(TraceDetailDto.From(stored), DashboardJsonOptions.Rest);
     }
 
-    private static async Task<IResult> GetSpanDetail(string traceId, string spanId, FlowRecorder recorder, ITraceStore store, CancellationToken cancellationToken)
+    private static async Task<IResult> GetSpanDetail(
+        string traceId,
+        string spanId,
+        FlowRecorder recorder,
+        ITraceStore store,
+        SpanMedianReader medianReader,
+        CancellationToken cancellationToken)
     {
         var spans = recorder.GetPublishedActiveTrace(traceId)?.Spans
             ?? recorder.GetRecentlyCompleted(traceId)?.Spans;
@@ -220,9 +226,7 @@ internal static class DashboardApiEndpoints
 
         var children = spans.Where(s => s.ParentSpanId == span.SpanId).ToList();
 
-        var componentStats = await store.GetComponentStatsAsync(new StatsQuery(), cancellationToken);
-        var componentStat = componentStats.FirstOrDefault(s => s.Component == span.Component && s.Operation == span.Operation);
-        var median = componentStat?.MedianDurationMicros;
+        var median = await medianReader.ReadAsync(store, span, cancellationToken);
         var delta = median is not null && span.DurationMicros is not null ? span.DurationMicros - median : null;
 
         var response = new SpanDetailResponse
