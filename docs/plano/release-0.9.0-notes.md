@@ -9,7 +9,6 @@ a frase é conferida contra o texto do `CHANGELOG.md`. Se a tarefa não entrar, 
 
 | Frase | Espera |
 |---|---|
-| A origem do erro, na abertura e nas duas listas | 82.7 |
 | O texto do SQL na tela, na abertura e nas duas listas | 84.1 |
 | Os botões de limpar as traces e de marcar um deploy | 84.0 |
 | As variáveis OTLP só de traces | 82.3 |
@@ -18,7 +17,7 @@ a frase é conferida contra o texto do `CHANGELOG.md`. Se a tarefa não entrar, 
 
 ## O texto da página
 
-NetApiFlow 0.9.0 is about finding the failure. [pending] The dashboard now points at the step where the error started, also when your code or EF Core wraps the exception on the way up. [pending] With `CaptureSqlText` on, the details of a SQL step show the command. When the database is the one that is failing, you can still open the steps of the requests that are in memory. This version also removes what 0.8.0 had marked as going away.
+NetApiFlow 0.9.0 is about finding the failure. The dashboard now points at the step where the error started, also when your code or EF Core wraps the exception on the way up. [pending] With `CaptureSqlText` on, the details of a SQL step show the command. When the database is the one that is failing, you can still open the steps of the requests that are in memory. This version also removes what 0.8.0 had marked as going away.
 
 **If you update from 0.8, check these first:**
 
@@ -27,14 +26,14 @@ NetApiFlow 0.9.0 is about finding the failure. [pending] The dashboard now point
 - **`IncludePatterns` and `ExcludePatterns` are gone.** Use `IncludedPaths` and `ExcludedPaths`, which return the same lists. Your code will not compile until you change them. Your configuration keys do not change.
 - [pending] **Your SQL is now on the screen, if you use `CaptureSqlText`.** Anyone who can open the dashboard can read the commands. Parameter values are never captured, but a value written inside the command itself is part of the text. Check who has access.
 - [pending] **The trace-only OTLP variables now work.** `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` and its siblings used to be ignored by `AddNetApiFlowOtlpExport`. If you have them set, they now win over the general ones, so your traces may start going to another address. The endpoint is used exactly as you wrote it, with no `/v1/traces` added, so a base address there sends your traces to the wrong place, and nothing tells you. What you set in code still wins over both.
-- [pending] **Error counts per component can go up.** Some failures left every step green, and now they mark the step that failed. If you read `isErrorOrigin` from the REST API, a wrapped exception now has one origin, not two.
-- [pending] **`netapiflow.error.origin` is missing from some requests in your observability backend.** It is `True` only on the step that threw the exception. When an `HttpClient` call gets no response, or a command you send straight through Npgsql fails, no exported span has it. A search or an alert on that tag no longer finds those requests. The dashboard still shows their origin.
+- **Error counts per component can go up.** Some failures left every step green, and now they mark the step that failed. If you read `isErrorOrigin` from the REST API, a wrapped exception now has one origin, not two.
+- **`netapiflow.error.origin` is missing from some requests in your observability backend.** It is `True` only on the step that threw the exception. When an `HttpClient` call gets no response, or a command you send straight through Npgsql fails, no exported span has it. A search or an alert on that tag no longer finds those requests. The dashboard still shows their origin.
 - **Error counts per component can go down, with EF Core on SQL Server.** A request the client abandons is now `Cancelled` in every step, no longer an error in your services.
 - **Update all the NetApiFlow packages together.** Each package asks for the core at exactly its own version.
 
 **What is new:**
 
-- [pending] **The error origin is the step that failed.** A duplicate key in `SaveChangesAsync` points at the SQL command, not at the service above it, and a call that gets no connection points at the HTTP call. If your code handles one failure and then another one ends the request, the dashboard points at the second. A controller that returns a 5xx without an exception now shows its step as failed.
+- **The error origin is the step that failed.** A duplicate key in `SaveChangesAsync` points at the SQL command, not at the service above it, and a call that gets no connection points at the HTTP call. If your code handles one failure and then another one ends the request, the dashboard points at the second. A controller that returns a 5xx without an exception now shows its step as failed.
 - [pending] **The SQL command in the details of a step,** with a button to copy it. It is off until you turn on `CaptureSqlText`.
 - **A dashboard that keeps working when its database does not.** When the database fails or hangs, a step of a request that is still in memory still opens. You only lose the comparison with its usual time, after a wait of at most 2 seconds. After an error, the next click works again, with no reload.
 - [pending] **Two buttons in the History page:** clear the traces, with a confirmation, and mark a deploy. Only someone who can write sees them.
