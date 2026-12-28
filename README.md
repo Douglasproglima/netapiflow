@@ -828,8 +828,9 @@ Until the tables exist, the traces your application produces cannot be saved. A 
 logs a warning with the type and the message of the exception, and the next trace is tried
 normally. After three failures in a row, the storage discards the traces that arrive for 30
 seconds and tries again, with one warning for each attempt that fails. The traces that were not
-saved are counted in `netapiflow.persistence.failures`. When a save works again it logs one line
-with how many traces were not saved. The same happens when the database is unreachable. The full
+saved are counted in `netapiflow.persistence.failures`. After such a pause, the first save that works
+logs one line with how many traces were not saved. After one or two failures there is no such line:
+each of them already logged its warning. The same happens when the database is unreachable. The full
 exception is logged at `Debug`.
 
 ## Dashboard security in production
@@ -965,6 +966,11 @@ browser sends does not match it and a `DELETE` gets 403. Keep the `Host` in the 
 (`proxy_set_header Host $http_host;` in nginx), or call `UseForwardedHeaders` with
 `ForwardedHeaders.XForwardedHost` before the dashboard and let the proxy send `X-Forwarded-Host`.
 A proxy that ends TLS needs nothing for the scheme, because it is not compared.
+
+A proxy that cuts a prefix from the path, so that `/shop/flow` reaches the application as `/flow`, has
+to send `X-Forwarded-Prefix: /shop`, and the application needs `ForwardedHeaders.XForwardedPrefix` in
+`UseForwardedHeaders`, before the dashboard. Without it the dashboard looks for its files at the wrong
+path.
 
 ### The trace id header
 
@@ -1308,6 +1314,9 @@ the limit leaves nothing behind.
 but it records the message of the exception that ends a step. If your code puts a value of the body in
 that message, the value is in the trace. `int.Parse` does it: with `{"quantity":"my-secret-value-9876"}`,
 the recorded message is `The input string 'my-secret-value-9876' was not in a correct format.` The
+database does the same, also with `CaptureSqlText` off. SQL Server puts the repeated value in the
+message of a duplicate key, as in `The duplicate key value is (...)`. PostgreSQL puts the value in the
+message of a conversion that fails, as in `invalid input syntax for type integer: "..."`. The
 sanitizer below removes the shapes it lists and nothing more. Keep request data out of exception
 messages.
 
