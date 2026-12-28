@@ -3207,7 +3207,7 @@
   {
     "id": "82-1-efcore-client-abort",
     "defect": "With EF Core on SQL Server, a request the client aborted during a command ended the steps above it as Error, and a SaveChangesAsync also ended the trace as Error",
-    "fixedIn": "#735",
+    "fixedIn": "#736",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.SqlClient.IntegrationTests",
