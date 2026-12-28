@@ -1,6 +1,6 @@
 # Fase 82: o lote dos acertos (D-430, segunda fase da `0.9.0`)
 
-**Estado (28/12/2026):** planejada. A auditoria leu e aprovou, com dois acréscimos já feitos. Começa depois da Fase 81.
+**Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A Fase 81 fechou, e a primeira tarefa é a 82.0.
 
 São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fase 84, para a demo ser regravada uma vez só.
 
