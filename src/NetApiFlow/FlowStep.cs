@@ -92,8 +92,15 @@ public readonly struct FlowStep : IDisposable
         if (!endsAsCancelled)
         {
             FailuresBelow.Report(_activity, candidate => ReferenceEquals(candidate, exception));
+            if (isCancellation && IsEntityFrameworkCommand(_activity))
+            {
+                FailuresBelow.Report(_activity, candidate => candidate is OperationCanceledException || DriverCancellation.IsReportedBy(candidate));
+            }
         }
     }
+
+    private static bool IsEntityFrameworkCommand(Activity step) =>
+        step.GetTagItem(FlowTagNames.Component) as string == SqlTagNames.EntityFrameworkCoreComponent;
 
     internal void MarkCancelledByTheClient()
     {

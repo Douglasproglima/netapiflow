@@ -53,6 +53,28 @@ public sealed class ErrorOriginTests
         StepOf(trace, "Service").Status.ShouldBe(FlowStatus.Error);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task L6AndN3_AnHttpCallThatGotNoResponse_HasItsOriginOnlyInTheCall(bool wrapped)
+    {
+        using var client = new HttpClient();
+        var trace = await TraceOfAsync(() => RunAsync("Gateway", async () =>
+        {
+            try
+            {
+                await client.GetStringAsync(new Uri("http://127.0.0.1:1/closed"));
+            }
+            catch (HttpRequestException exception) when (wrapped)
+            {
+                throw new WrapperException("wrapper", exception);
+            }
+        }));
+
+        OriginsOf(trace).ShouldBe(["HttpClient"]);
+        StepOf(trace, "Gateway").Status.ShouldBe(FlowStatus.Error);
+    }
+
     [Fact]
     public async Task L7_AHandledFailureAndThenAnother_HasBothAsOrigins()
     {
@@ -259,7 +281,7 @@ public sealed class ErrorOriginTests
         {
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseTestServer();
-            builder.Services.AddNetApiFlow();
+            builder.Services.AddNetApiFlow(options => options.ExternalSources = ExternalActivitySource.HttpClient);
             var app = builder.Build();
             app.MapGet("/run", async () =>
             {
@@ -310,7 +332,7 @@ public sealed class ErrorOriginTests
             {
                 using var response = await _client.GetAsync("/run");
             }
-            catch (Exception exception) when (exception is InvalidOperationException or WrapperException or AggregateException or TypeInitializationException or FormatException)
+            catch (Exception exception) when (exception is InvalidOperationException or WrapperException or AggregateException or TypeInitializationException or FormatException or HttpRequestException)
             {
             }
         }

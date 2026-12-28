@@ -387,6 +387,10 @@ internal sealed partial class FlowActivityListener : IDisposable
         var status = isErrorOrigin || statusCode is >= 400
             ? FlowStatus.Error
             : cancelled ? FlowStatus.Cancelled : FlowStatus.Success;
+        if (isErrorOrigin)
+        {
+            FailuresBelow.Report(activity, candidate => candidate is HttpRequestException or OperationCanceledException);
+        }
 
         var updated = existing with
         {
@@ -416,6 +420,11 @@ internal sealed partial class FlowActivityListener : IDisposable
         var failure = NpgsqlCommandFailure.From(activity);
         var cancelled = failure is not null && IsCancellationTypeAbortedByTheClient(activity, failure.Type);
         var isErrorOrigin = failure is not null && !cancelled;
+        if (isErrorOrigin && failure is { Type: { } failureType })
+        {
+            var failureMessage = failure.Message;
+            FailuresBelow.Report(activity, candidate => candidate.GetType().FullName == failureType && candidate.Message == failureMessage);
+        }
 
         var updated = existing with
         {
