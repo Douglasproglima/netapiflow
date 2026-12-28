@@ -14,6 +14,7 @@ São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fas
 | 82.5 | 103 e 99 | Três textos do README | Mecânica, só texto |
 | 82.6 | 104 | O script que confere a demo aceita a do site | Mecânica |
 | 82.7 | 112, 113, 114 e 115 | A origem do erro é o passo onde a exceção nasceu | Mecânica. **Entregue** (#748, D-445). Entrou depois, por decisão do dono (D-438, D-442). Falta o teste do caso 5, que vem na PR da 82.3 |
+| 82.8 | 119 | O erro que o banco só manda na leitura marca o comando, com o EF Core | Mecânica, com um ponto de parada. Entrou depois, por decisão do dono (D-446) |
 
 Uma PR por tarefa. As causas abaixo vêm de leitura do código no `develop` em `0009bd8`, sem rodar nada. **Cada tarefa reproduz antes de
 consertar,** e, se a causa for outra, relata antes de seguir.
@@ -455,12 +456,144 @@ faixa, que abre o passo que ela cita.
 - o `get_component_stats` conta o erro da segunda requisição da L8, que hoje não conta;
 - a mensagem do `ShouldHaveNoErrors` cita o `Settings` na segunda.
 
+## Tarefa 82.8: o erro que o banco só manda na leitura (item 119)
+
+> **Entrou com o escopo congelado, por decisão do dono em 28/12/2026 (D-446),** relatada pela auditoria. É defeito antigo, então não é hotfix (D-205). A ordem: 82.5, 82.8 e 82.6.
+
+### O que foi medido
+
+A Planejadora rodou uma sonda em 28/12/2026, com o SQL Server LocalDB, no EF Core `8.0.10` em `net8.0` e no `10.0.0` em `net10.0`. A ordem dos avisos foi a mesma nos dois.
+
+| O caso | O que o EF Core avisa, na ordem |
+|---|---|
+| `SaveChangesAsync` com o erro na leitura (chave `IDENTITY`, `UNIQUE` em outra coluna) | O comando terminou, o leitor fechou, e **depois** `SaveChangesFailed`, com o contexto e a exceção |
+| Uma consulta com o erro na leitura | O comando terminou, `QueryIterationFailed` com a exceção e **sem** o contexto, e depois o leitor fechou |
+| Erro na execução (chave definida pelo app, tempo esgotado) | O comando falhou. É o caminho que já funciona |
+| O `COMMIT` falha | O comando terminou bem, e `SaveChangesFailed` com a exceção do banco **sem** o `DbUpdateException` em volta |
+| Um `UPDATE` que não acha a linha | O comando terminou bem, e nenhum dos dois avisos sai |
+| O código do app falha enquanto lê | `QueryIterationFailed` com a exceção do app |
+
+Os dois avisos saem pelo `DiagnosticListener` do EF Core, sem nada novo para o usuário ligar. Eles só acontecem na falha.
+
+### O desenho
+
+**O passo continua fechando onde fecha hoje. Se o erro chegar depois, ele é corrigido.**
+
+1. **O interceptador guarda o último comando que abriu um leitor:** por contexto, no `SaveChanges`, e por passo de cima, na consulta. São referências fracas, para um leitor que ninguém
+   fecha não segurar memória. **A referência sai quando outro comando do mesmo contexto começa, falha ou é cancelado,** e quando o `SaveChanges` termina. Sem isso, num `SaveChanges` com dois
+   comandos, o primeiro ficaria vermelho pela falha do segundo.
+2. **O pacote do EF Core assina os dois avisos,** uma vez por host, e só eles.
+3. **No `SaveChangesFailed`,** o culpado é o último comando daquele contexto. Só vale quando a exceção é um `DbUpdateException` com um erro do banco dentro, também sob o
+   `RetryLimitExceededException`. Isso deixa de fora o `COMMIT`, a conexão que não abre e a linha que não existe.
+4. **No `QueryIterationFailed`,** o culpado é o comando em leitura cujo passo de cima é o passo atual. Só vale para um erro do banco, e não para uma exceção do app. **Com dois comandos em leitura
+   ao mesmo tempo no mesmo passo, não se escolhe:** fica como hoje.
+5. **A correção** é um membro interno do núcleo: marca o erro no passo já fechado, e o passo gravado é refeito com `Error`, o tipo, a mensagem e a origem. Como o aviso
+   chega antes de a exceção subir, a regra da 82.7 funciona sem mudança, e o passo de cima deixa de ser origem.
+
+**Quatro cuidados, pedidos pela auditoria:**
+
+- **O contexto reaproveitado.** Com o `AddDbContextPool`, o mesmo objeto serve outra requisição. A referência de uma não pode sobrar para a outra.
+- **A nossa exceção.** Quem lança dentro de um observador do `DiagnosticListener` lança dentro do `SaveChanges` do usuário. O observador engole e grava no log, com `EventId` e `EventName` fixos.
+- **Dois hosts no mesmo processo,** como nos testes com o `WebApplicationFactory`. O `DiagnosticListener` é do processo. Cada host só corrige o que é dele, um aviso não corrige duas vezes, e a
+  assinatura sai quando o host é descartado.
+- **A trace que já terminou,** como numa leitura em segundo plano. Nada acontece: nem erro, nem trace gravada de novo.
+
+**O que não muda, conferido na sonda:** a duração do passo, porque marcar um passo fechado não mexe nela; o aninhamento, porque o que o app abre durante a leitura continua filho do passo de
+cima; e a API pública. O núcleo ganha uma linha de `InternalsVisibleTo` para o pacote do EF Core, como já tem para o painel.
+
+### O que muda para quem lê
+
+- **No stream SSE e no `IFlowEventListener`,** o mesmo passo sai como `SpanCompleted` e, em seguida, como `SpanFailed`. O `contratos.md` passa a dizer que vale o último. O painel não trata os dois nomes, a
+  não ser pela cor no feed.
+- **No export OTLP,** a marca chega depois de o span fechar. O exportador em lote lê o span mais tarde, então deve levar o erro. Um exportador que manda na hora não leva. Falta medir.
+- **A contagem de erro** do componente `EntityFrameworkCore` sobe.
+- **Um dado que hoje não é gravado passa a ser.** Neste caso, a `0.8.0` só grava a mensagem genérica do EF Core. Agora grava a do banco, que no SQL Server traz o valor repetido: `The duplicate
+  key value is (...)`. O filtro apaga um e-mail e os outros formatos da lista, e um nome fica. A linha da 82.8 no `CHANGELOG.md` diz isso. O README já avisa desde a 82.5.
+
+### O custo
+
+- **Uma requisição sem EF Core:** nada muda.
+- **Um comando com leitor:** guardar uma referência. Na sonda, assinar os dois avisos não aumentou a alocação por consulta (7.728 B sem e 7.639 B com, no `net8.0`; 8.473 e 8.377 no
+  `net10.0`). O custo de guardar a referência não foi medido. A PR mede a alocação, com a regra do D-396.
+- **O tamanho:** uma PR, com três partes: o membro interno do núcleo, o pacote do EF Core e os testes. É menor que a 82.7.
+
+### Os caminhos que não servem
+
+- **Fechar o passo no fim da leitura.** A duração passa a incluir a leitura, e o que o app abre no meio vira filho do SQL.
+- **Fechar no fim da leitura, com a hora de fim guardada.** Resolve a duração e o aninhamento, mas o passo aparece rodando enquanto o app lê. No `SaveChanges` não basta, porque a falha chega
+  depois de o leitor fechar.
+- **Trocar o leitor por um nosso, que vê a exceção.** Quebra quem espera o tipo do driver, como um `SqlDataReader`.
+
+### A prova
+
+- Testes nos dois TFMs, em banco real: cada linha da tabela, com `SaveChanges` síncrono e assíncrono; o segundo comando de um lote; uma nova tentativa automática; duas consultas em paralelo; e o
+  cliente que aborta durante a leitura, que continua `Cancelled`.
+- **No PostgreSQL,** uma conversão que falha só na linha 1000. A primeira linha sai certa hoje, e as seguintes devem ter o mesmo defeito. Falta medir.
+- O cenário `duplicate-key` do `real-package` ganha a tabela com `IDENTITY` no SQL Server, e a linha no `guards.json`.
+- O `CHANGELOG.md`, em `### Fixed`, com o que muda na contagem de erro, nos eventos e na mensagem gravada. A linha da 82.7 passa a valer também para este caso.
+
+**Fica de fora:** o `SqlClient` direto (item 120), que não tem aviso nenhum depois que a leitura começa; e a tentativa que falhou e foi repetida pelo EF Core com sucesso, que
+continua `Success`.
+
+**Ponto de parada:** se a correção precisar de membro público, ou se o culpado só puder ser escolhido por palpite, parar e relatar.
+
+**Pronto quando:** cada linha da lista abaixo tem teste ou medição, nenhuma linha do `PublicAPI` muda, e a PR diz a alocação de um comando com leitor, antes e depois.
+
+### A lista de conferência
+
+**O esperado sai do desenho e da sonda, e não de uma execução do código novo.** SQL Server, com uma tabela `Id IDENTITY` e `Name` com `UNIQUE`, salvo onde a linha diz outra coisa. Os valores
+são inventados.
+
+**Primeiro, o dado sensível:**
+
+| # | O que se provoca | O esperado | O que não pode |
+|---|---|---|---|
+| S1 | Repetir um e-mail no `Name` | A mensagem do banco no comando, com `[redacted-email]` | O e-mail na tela, na API ou no banco |
+| S2 | Repetir um nome no `Name`, com o `CaptureSqlText` ligado e desligado | A mensagem do banco com o nome. O `CHANGELOG.md` e o README avisam | A tag `sql` com a opção desligada |
+| S3 | Uma mensagem do banco com mais de 300 caracteres | Cortada pelo `Limits.MaxErrorMessageLength`, depois do filtro | Um pedaço de segredo que o corte deixou |
+
+**O erro que chega na leitura:**
+
+| # | O que se provoca | O esperado |
+|---|---|---|
+| E1 | O valor repetido, com `SaveChanges` e `SaveChangesAsync` | Uma origem: o comando, com `Error` e a mensagem do banco. O serviço continua `Error`. A faixa leva ao comando |
+| E2 | Três linhas novas no mesmo `SaveChanges`, com a segunda repetida | O comando do lote como origem |
+| E3 | Uma conversão que falha, com `ToList`, `ToListAsync` e `FirstAsync` | O comando como origem |
+| E4 | O valor repetido com a nova tentativa automática ligada para esse erro | O último comando como origem. Os das tentativas anteriores ficam `Success`, que é o limite aceito |
+| E5 | No PostgreSQL, uma conversão que só falha na linha 1000 | O comando como origem. Medir antes o que a versão atual grava |
+| E6 | A E1 com o código tratando a exceção, e a rota respondendo 200 | O comando `Error`, como origem, numa trace `Success` |
+
+**O comando errado não leva a culpa:**
+
+| # | O que se provoca | O esperado |
+|---|---|---|
+| G1 | Dois comandos num `SaveChanges`: o primeiro abre o leitor e dá certo, o segundo falha na execução | Só o segundo `Error` |
+| G2 | O `COMMIT` falha depois de um comando que deu certo | O comando `Success`. A origem no passo de cima |
+| G3 | Um `UPDATE` que não acha a linha (`DbUpdateConcurrencyException`) | O comando `Success`. A origem no passo de cima |
+| G4 | A conexão não abre, num contexto que já gravou antes | O comando anterior `Success` |
+| G5 | O código do app falha enquanto lê | O comando `Success` |
+| G6 | Duas consultas em paralelo no mesmo passo, e uma falha com as duas em leitura | As duas como hoje, `Success` |
+| G7 | O `AddDbContextPool` com um objeto só: uma requisição grava, e a seguinte falha sem chegar ao banco | O comando da primeira continua `Success` |
+| G8 | Dois hosts no mesmo processo, com a falha num deles | Um passo corrigido, uma vez só, no host certo. Depois de descartar um host, o outro continua |
+
+**O resto:**
+
+| # | O que se provoca | O esperado |
+|---|---|---|
+| O1 | O nosso observador falha de propósito | O `SaveChanges` do usuário lança a exceção dele, e não a nossa. Um aviso no log |
+| O2 | Uma leitura em segundo plano que falha depois de a requisição terminar | Nenhum erro, e a trace gravada uma vez só |
+| O3 | A duração e os filhos: um passo do app aberto dentro de um `await foreach` | A duração do comando sem a leitura, e o passo como filho do passo de cima |
+| O4 | O cliente aborta durante a leitura | O status de hoje, em cada passo |
+| O5 | O stream SSE na E1 | `SpanCompleted` e depois `SpanFailed` do mesmo passo. O Fluxo aberto ao vivo termina com o passo vermelho |
+| O6 | O export OTLP na E1, com o exportador em lote e com um que manda na hora | O primeiro com o erro. O segundo, sem. **Medir, e o README diz se for assim** |
+| O7 | A alocação de uma consulta que dá certo, contra o `develop` | O número, na PR (D-396) |
+
 ## O critério que vale para a fase inteira
 
 - `dotnet build`, `dotnet test` e `dotnet format` limpos nos dois TFMs, e o gate do front na 82.2.
 - **Nenhuma linha nova ou removida no `PublicAPI`.** Se alguma tarefa pedir, para e relata.
 - Cada PR com a seção "Consumidores do contrato". O board da Miro não deve ser afetado, porque nenhum diagrama muda. A 82.4 confere.
-- Toda linha de log nova nasce com `EventId` e `EventName` fixos. A 82.2, a 82.3 e a 82.7 têm uma cada.
+- Toda linha de log nova nasce com `EventId` e `EventName` fixos. A 82.2, a 82.3, a 82.7 e a 82.8 têm uma cada.
 - Textos públicos sem número de decisão, fase ou item.
 - **O custo.** A 82.1 e a 82.7 mexem no caminho de um passo que falhou, e não no de sucesso. As outras não tocam o caminho da requisição. A auditoria
   decide pelo diff se pede medição (D-396).
@@ -472,7 +605,7 @@ navegador; as variáveis do sinal contra um receptor OTLP de verdade; e o `GET` 
 
 ## Versionamento e fluxo
 
-- `0.9.0`. A partir do `develop`, na ordem 82.0 a 82.6. A 82.7 vem logo depois da 82.1, e as outras não mudam de número nem de ordem. É a única que depende de outra. A 82.2, a 82.3 e a 82.5 mexem no README, então cada uma
+- `0.9.0`. A partir do `develop`, na ordem 82.0 a 82.6. **A 82.8 entra entre a 82.5 e a 82.6.** A 82.7 vem logo depois da 82.1, e as outras não mudam de número nem de ordem. É a única que depende de outra. A 82.2, a 82.3 e a 82.5 mexem no README, então cada uma
   parte do `develop` já com a anterior.
 - A Executora abre a PR e para. O merge é da auditoria (D-198), e termina com a limpeza do ambiente.
 
