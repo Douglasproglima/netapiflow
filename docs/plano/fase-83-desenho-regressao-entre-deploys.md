@@ -1,6 +1,6 @@
 # Fase 83: o desenho da regressão entre deploys (item 10, D-430, terceira fase da `0.9.0`)
 
-**Estado (28/12/2026):** a auditoria leu, aprovou o desenho e concorda com a recomendação. Espera a escolha do dono. É só desenho. Nenhum código de produto.
+**Estado (28/12/2026):** **fechada, só com o desenho.** A auditoria aprovou, e o dono escolheu a opção B (D-432). A comparação sai da `0.9.0`. Nenhum código de produto.
 
 A pergunta que a novidade responderia: **"a rota `GET /orders/{id}` ficou mais lenta depois do `v1.4.2`?"**
 
@@ -19,7 +19,9 @@ menos a teria.
 O caminho que resolve os três é guardar um resumo por rota e por hora, e não comparar traces. Ele pede uma tabela nova e um ADR, então não
 cabe na `0.9.0`.
 
-## O que o dono decide
+## O que o dono decidiu
+
+**A opção B, em 28/12/2026.** O resumo por rota e por hora é o item 109 do roadmap, e pede ADR antes de qualquer fase.
 
 | Opção | O que o usuário ganha | O que custa |
 |---|---|---|
@@ -200,4 +202,4 @@ Não desenhei além disso. Se o dono escolher a B, o ADR vem antes de qualquer f
   durações são inventadas, e não de um app real.
 - **Não medido:** o tempo da consulta num banco, o alarme falso com tráfego real e quantos usuários mudam a retenção.
 
-**Pronto quando:** a auditoria leu, e o dono escolheu entre A, B e C. A escolha vira decisão no `decisoes.md`, e a Fase 84 é escrita com ela.
+**Pronto quando:** a auditoria leu, e o dono escolheu entre A, B e C. Cumprido em 28/12/2026, na D-432.
