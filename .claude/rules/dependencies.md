@@ -99,8 +99,9 @@ fecha, e não se mergeia.
 **A major do SourceLink fica de fora até o `net8.0` sair (D-388).** O `Microsoft.SourceLink.GitHub` 11 puxa o `System.IO.Hashing`
 11.0.1, que não suporta `net8.0`. A #642 subia do `10.0.405` para o `11.0.101`: o SourceLink funcionou, mas todo build `net8.0` dos pacotes
 passou a imprimir o aviso, 142 linhas no run 50505334861, contra zero no `develop`. O `TreatWarningsAsErrors` não pega aviso de `.targets`,
-por isso o CI ficou verde, e quem viu foi a auditoria. Ela fechou a #642 com "@dependabot ignore this major version", o mesmo mecanismo
-da #477, guardado no Dependabot e invisível no repositório. O lugar definitivo é uma linha `Microsoft.SourceLink.GitHub` com
-`update-types: ["version-update:semver-major"]` no `dependabot.yml`, o item 95 do roadmap, que o dono pôs na
-Tarefa 79.4 da `0.8.0` (D-389). A linha só vale quando a `0.8.0` chegar à `main`, e até lá quem segura a major é o comando da #642. O patch e o minor da linha `10.x` seguem o
-Dependabot, como a #641 (`10.0.405`). Uma PR que suba o SourceLink para a `11.x` enquanto o `net8.0` for alvo se fecha, e não se mergeia.
+por isso o CI ficou verde, e quem viu foi a auditoria. Quem segura a major é a linha `Microsoft.SourceLink.GitHub` com
+`update-types: ["version-update:semver-major"]` no `dependabot.yml` (Tarefa 79.4, D-389). A linha vale desde 22/12/2026, quando a `0.8.0`
+chegou à `main` (#714, D-426): a rodada do Dependabot que começou 7 segundos depois do merge terminou sem abrir PR da major 11 (D-428).
+Antes disso, quem segurava a major era o "@dependabot ignore this major version" da #642, guardado no Dependabot e invisível no repositório.
+O patch e o minor da linha `10.x` seguem o Dependabot, como a #641 (`10.0.405`). Uma PR que suba o SourceLink para a `11.x` enquanto o
+`net8.0` for alvo se fecha, e não se mergeia.
