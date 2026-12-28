@@ -252,7 +252,7 @@ roadmap. Uma correção de código refaz o núcleo fixo com um pacote novo.
     4. as variáveis `OTEL_EXPORTER_OTLP_TRACES_*`: quem já as tem definidas pode passar a mandar os dados para outro lugar;
     5. o texto do SQL na tela, para quem já usa o `CaptureSqlText`: quem abre o painel lê os comandos.
 18. **O site, no mesmo dia,** numa PR no `netapiflow-site` que a auditoria mergeia: a versão, as citações do `sql` e dos nomes removidos, se houver, e a demo
-    refeita das fixtures da tag. A demo construída com `--base-href /netapiflow-site/demo/` passa no `verify-built-demo.mjs`, com o argumento da 82.6. Depois
+    refeita das fixtures da tag. A demo construída com `--base-href /netapiflow-site/demo/` passa no `verify-built-demo.mjs`, com o `--base-path`. Os dois comandos estão no passo 14 da skill `/release`, com o `MSYS_NO_PATHCONV=1`. Depois
     do Pages no ar, abrir a demo publicada e **clicar num passo de cada rota.**
 19. O back-merge da `main` no `develop`, com "Create a merge commit". O título do `CHANGELOG.md` fica com a versão da `main` (D-316).
 20. **A PR de `chore/*` no `develop`,** depois do back-merge e do passo 15: o `previous-published-version.txt` em `0.9.0`, o `expected-differences.json` em

@@ -121,6 +121,22 @@ em `src/*/PublicAPI.*.txt`, que a Planejadora não escreve.
     na versão que acabou de sair, a supressão é desnecessária, e o `pack` falha com "Supressões
     desnecessárias encontradas", que é erro e não aviso (medido pela auditoria). A baseline do `pack` lê o `previous-published-version.txt`, então a troca da versão e
     a exclusão da supressão vão **na mesma PR**: uma sem a outra quebra o `pack`.
+14. **No mesmo dia da publicação, a demo do site (repositório `netapiflow-site`).** O roteiro é o do README de lá, "Atualizar a
+    demo". A demo é construída a partir da tag, e o script a confere antes de copiar a pasta. No Git Bash do Windows, os dois
+    comandos levam `MSYS_NO_PATHCONV=1`, porque um argumento que começa com `/` vira um caminho do Windows:
+
+    ```bash
+    cd src/NetApiFlow.Dashboard/ClientApp
+    npm ci
+    MSYS_NO_PATHCONV=1 npx ng build --configuration demo --base-href /netapiflow-site/demo/
+    cd -
+    MSYS_NO_PATHCONV=1 node scripts/verify-built-demo.mjs \
+      --directory src/NetApiFlow.Dashboard/ClientApp/dist/demo/browser --base-path /netapiflow-site/demo/
+    ```
+
+    Todas as traces e todas as telas têm de passar. Se o script parar dizendo que o `base href` é outro, como
+    `C:/Program Files/Git/netapiflow-site/demo/`, faltou o `MSYS_NO_PATHCONV=1` no build: construa de novo. O script não confere
+    o redirecionamento do `404.html`, que é do site. Depois do Pages no ar, abra um link direto, como `/netapiflow-site/demo/history`.
 
 Nunca criar a tag nem publicar sem confirmação explícita de quem pediu, mesmo que os passos
 anteriores já tenham sido aprovados.

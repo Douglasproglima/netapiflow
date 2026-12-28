@@ -247,8 +247,8 @@ O `verify-built-demo.mjs` serve a pasta na raiz. A demo do site é construída c
 6. **No Git Bash do Windows, o argumento que começa com `/` é reescrito** e vira `C:/Program Files/Git/...`. O uso no `scripts/README.md` diz para rodar com
    `MSYS_NO_PATHCONV=1`. Quem esquecer cai no item 3, que mostra os dois valores.
 
-**Pronto quando:** o script passa na demo construída para a raiz e na construída para o site. A skill `/release` é da Planejadora, que troca o
-servidor improvisado por esse comando depois do merge.
+**Pronto quando:** o script passa na demo construída para a raiz e na construída para o site. A skill `/release` é da Planejadora, que põe nela o build e esse comando
+depois do merge.
 
 ## Tarefa 82.7: a origem do erro (itens 112, 113, 114 e 115)
 
