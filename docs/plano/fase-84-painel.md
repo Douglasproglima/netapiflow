@@ -7,6 +7,7 @@
 | 84.0 | 98 | Os botões de limpar as traces e de marcar um deploy | Mecânica, com um ponto de parada |
 | 84.1 | 106 | O texto do SQL nos detalhes do passo | Mecânica, com um ponto de parada |
 | 84.3 | 121 | A legenda do gráfico não cobre mais o primeiro passo | Mecânica, com um ponto de parada |
+| 84.4 | 122 | Um teste da 82.8 deixa de cancelar por tempo fixo | Mecânica, só teste. PR própria, logo depois de abrir a da 84.0 |
 | 84.2 | 100 e 110 | A demo mostra uma requisição que falhou, e o clique num passo funciona nela | Mecânica. É sempre a última da fase |
 
 O que este plano diz do código vem de leitura do `develop` em `eaf35b6`, sem rodar, salvo onde o texto diz outra coisa.
@@ -338,6 +339,31 @@ antiga e não se refaz aqui. A tradução não ganha texto. O `CHANGELOG.md` gan
 **Pronto quando:** a G1 à G9 dão o certo; o cenário novo foi visto falhando no `develop` e passa; a versão só com ícones não existe mais no código; o detector do `design-quality.md` roda no Fluxo e na
 Arquitetura, nos dois temas e nos dois tamanhos, antes e depois, sem achado que bloqueia; o gate do front está limpo; e a PR diz o tamanho do pacote inicial do painel, antes e depois.
 
+## Tarefa 84.4: o teste que cancela por tempo fixo (item 122)
+
+Não é do painel. Está aqui porque a Fase 82 fechou, e esta é a fase aberta. Vai numa PR própria, logo depois de abrir a da 84.0, e não segura nenhuma outra tarefa.
+
+**O teste:** o `O4_WhenTheClientAbortsWhileReading_TheCommandKeepsTheStatusItHad`, no `ErrorWhileReadingTests.cs` do `NetApiFlow.SqlClient.IntegrationTests`.
+
+**A causa,** achada pela auditoria: ele avisa que começou antes de chamar o banco, espera 500 ms fixos e cancela. A frio, o EF Core e a conexão levam mais do que isso, e o cancelamento chega antes de o comando
+existir. A mensagem é "should have single item but had 0 items". Com 5 s de espera, passou em duas de duas.
+
+**O conserto:** cancelar por um sinal, e não por um tempo. A proposta da auditoria é o `ReaderExecutedAsync` de um interceptor, que o `StartAsync` do teste já aceita.
+
+**Confirmar antes que o sinal chega na hora certa.** O comando do teste é um `SELECT` curto, um `WAITFOR DELAY` de 10 segundos e outro `SELECT`. O SQL Server pode segurar a primeira linha até o fim da espera, e aí o leitor
+só abre depois dos 10 segundos, quando não há mais leitura para cancelar. Isso é suspeita da Planejadora, sem medir. Se for assim, há duas saídas:
+
+- fazer o servidor mandar a primeira linha na hora, com um `RAISERROR ... WITH NOWAIT` depois do primeiro `SELECT`, e manter o sinal do leitor;
+- esperar até o servidor estar no `WAITFOR`, como o `WaitUntilTheServerRunsTheWaitAsync` já faz no `EndpointStepWhenTheClientAbortsIntegrationTests.cs`. Nesse caso o cancelamento pode cair na execução, e não na
+  leitura, e o nome do teste precisa dizer o que ele prova.
+
+A primeira é a preferida, porque o caso que se quer é o da leitura.
+
+**Consumidores:** nenhum. Só muda um teste. O `CHANGELOG.md` não muda, e o `guards.json` também não, porque o teste não guarda nenhuma linha dele.
+
+**Pronto quando:** não há `Task.Delay` antes do cancelamento; a PR diz se o leitor estava aberto quando o cancelamento chegou, com o tempo medido; o teste passa a frio, sozinho, em cinco rodadas seguidas, nos dois
+TFMs; e o status esperado do comando não mudou.
+
 ## Tarefa 84.2: a demo com uma requisição que falhou (itens 100 e 110)
 
 A demo é a vitrine, e a origem do erro é o recurso principal. Hoje ela tem 108 traces e nenhuma com erro: são 98 com sucesso e 10 canceladas.
@@ -422,8 +448,8 @@ banco mostra o comando, todas as traces dela abrem sem erro de rede, com o núme
 - **Nenhuma linha nova ou removida no `PublicAPI`,** e nenhuma rota nova.
 - Cada PR com a seção "Consumidores do contrato" e a contagem de avisos do detector, antes e depois.
 - Textos públicos sem número de decisão, fase ou item.
-- **O custo:** nenhuma das quatro tarefas toca o caminho da requisição.
-- **O tamanho do painel.** As quatro tarefas dizem no corpo da PR o tamanho do pacote inicial (`Initial total` do `npm run build`), antes e depois. Ele já passa do
+- **O custo:** nenhuma das tarefas toca o caminho da requisição.
+- **O tamanho do painel.** As quatro tarefas do painel dizem no corpo da PR o tamanho do pacote inicial (`Initial total` do `npm run build`), antes e depois. Ele já passa do
   aviso de 600 kB desde a `0.8.0`. **O ponto de partida é 606,57 kB,** no painel e na demo, lido no CI da #753 (run 52372397060). Passar de 650 kB é ponto de parada: a Executora relata, e a
   auditoria decide.
 
@@ -434,7 +460,7 @@ exportado pela `0.8.0` aberto no painel, a legenda do gráfico nos tamanhos da 8
 
 ## Versionamento e fluxo
 
-- `0.9.0`, a partir do `develop`. Uma PR por tarefa, na ordem 84.0, 84.1, 84.3 e 84.2. **A 84.2 é a última da fase,** depois de tudo que muda a tela ou as respostas gravadas, para a demo
+- `0.9.0`, a partir do `develop`. Uma PR por tarefa, na ordem 84.0, 84.1, 84.3 e 84.2. A 84.4 é só de teste e entra logo depois de abrir a 84.0. **A 84.2 é a última da fase,** depois de tudo que muda a tela ou as respostas gravadas, para a demo
   ser regravada uma vez só.
 - A Executora abre a PR e para. O merge é da auditoria (D-198), e termina com a limpeza do ambiente.
 
@@ -453,5 +479,5 @@ exportado pela `0.8.0` aberto no painel, a legenda do gráfico nos tamanhos da 8
 
 ## Relatório final
 
-As quatro PRs com o squash, o que a medição da limpeza mostrou, os números novos da demo, os comandos SQL que vão para o site, as guardas novas com o vermelho, e
+As cinco PRs com o squash, o que a medição da limpeza mostrou, os números novos da demo, os comandos SQL que vão para o site, as guardas novas com o vermelho, e
 o que ficou de fora, e por quê.
