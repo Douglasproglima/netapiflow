@@ -615,12 +615,12 @@ sai de "falta" com a medição da auditoria.**
 |---|---|---|---|
 | 82.0 | O vermelho na PR, e o teste repetido nos dois TFMs | O vermelho nos dois TFMs, com a causa. As 30 rodadas são relato da PR (D-439) | Nada |
 | 82.1 | O aborto `Cancelled` em tudo, na leitura e no `SaveChangesAsync`, nos dois bancos, com os cinco casos de controle | Testes nos dois TFMs e o pacote real, em `net10.0`, nos dois bancos (D-441) | Nada |
-| 82.2 | O passo abre sem as tabelas e com o banco travado, a mediana volta, e o clique depois de um erro faz a requisição | O tempo com o banco travado, a volta da mediana e as duas mensagens na tela (D-443) | **Com a auditoria:** o clique com o banco **fora do ar**, num navegador |
+| 82.2 | O passo abre sem as tabelas e com o banco travado, a mediana volta, e o clique depois de um erro faz a requisição | O tempo com o banco travado, a volta da mediana e as duas mensagens na tela (D-443). O clique com o banco fora do ar, num navegador (abaixo) | Nada |
 | 82.3 | Os oito casos com o receptor falso, sem mudar o ambiente do processo | Os oito testes. O pacote real contra um receptor HTTP, em 34 casos (D-447), e contra o OpenTelemetry Collector, por gRPC e por HTTP (abaixo) | Nada |
-| 82.4 | O `GET` dá 405 no quick start, os três modos passam com o cliente oficial, e a matriz de autorização não muda | O 405 no `real-package`. Os três modos medidos na PR, e os testes com o cliente oficial. O `GET` sem acesso recebe a resposta do portão (D-444) | **Com a auditoria:** o `GET` com um cliente real, no pacote |
+| 82.4 | O `GET` dá 405 no quick start, os três modos passam com o cliente oficial, e a matriz de autorização não muda | O 405 no `real-package`. Os três modos medidos na PR, e os testes com o cliente oficial. O `GET` sem acesso recebe a resposta do portão (D-444) O `GET` com um cliente real, no pacote (abaixo) | Nada |
 | 82.5 | Os três trechos nos dois idiomas, com a prova na PR | Os três (D-447) | Nada. O roteiro do inventário refaz dois deles, o F18 e o F19 |
 | 82.6 | O script passa na demo da raiz e na do site | A da raiz no CI. A do site pela auditoria: 50 de 50 traces e 6 de 6 telas, e o script reprova com uma fixture a menos (D-448) | Nada |
-| 82.7 | Os dez casos e a tabela do controller nos dois TFMs, a tela certa em cada linha, e a trace da `0.8.0` como hoje | A lista de conferência gravada, e 17 situações na tela (D-445). O teste do caso 5 veio na #751. O export OTLP quando a origem é um comando do Npgsql direto (abaixo) | **Com a auditoria:** o C4 pelo banco, na tela. O MediatR e o `AddFlowTracked` ficam para o inventário, e não seguram a fase |
+| 82.7 | Os dez casos e a tabela do controller nos dois TFMs, a tela certa em cada linha, e a trace da `0.8.0` como hoje | A lista de conferência gravada, e 17 situações na tela (D-445). O teste do caso 5 veio na #751. O export OTLP quando a origem é um comando do Npgsql direto, e o C4 pelo banco, na tela (abaixo) | Nada. O MediatR e o `AddFlowTracked` ficam para o inventário, e não seguram a fase |
 | 82.8 | Cada linha da lista com teste ou medição, sem linha no `PublicAPI`, e a alocação na PR | Nada ainda | **As 21 linhas da lista, a PR e a revisão.** O EF Core 8 e o 10 com o SQL Server não estão em nenhum job do CI: a auditoria os mede com o pacote, e a PR não ganha projeto de teste novo |
 
 **O export OTLP contra um receptor de verdade.** Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.12` de `87d8824`, em `net10.0`, contra o OpenTelemetry Collector oficial `0.167.0`, com as
@@ -638,6 +638,18 @@ variáveis de ambiente do processo:
 
 **Uma ressalva:** uma execução do segundo caso não terminou nos 20 segundos do limite da sonda. A máquina estava carregada com os testes da 82.8, e o mesmo app levou de 4 a 19 segundos na repetição. A
 auditoria repetiu o caso oito vezes, e as oito terminaram.
+
+**O MCP, o banco fora do ar e a faixa, na tela.** Medido pela auditoria no mesmo pacote, em `net10.0`, num app novo com o painel, o MCP e o storage do PostgreSQL:
+
+| O que | O que aconteceu |
+|---|---|
+| 82.4, o SDK oficial em TypeScript, `@modelcontextprotocol/sdk` `1.32.3` | Depois do `initialize`, faz o `GET` e recebe 405 uma vez. Lista as três ferramentas, chama o `list_recent_traces` e não relata erro. O `GET` cru dá 405 com `Allow: POST`, sem corpo |
+| O mesmo cliente na `0.8.0` | O `GET` voltou 200 com a página do painel, e o cliente o fez duas vezes na mesma sessão |
+| 82.2, a porta do banco recusando a conexão, e um passo de uma trace que só está no banco | "Não foi possível abrir este passo. Clique nele de novo para tentar.", em 2,3 s. O segundo clique refaz o pedido e mostra o mesmo, em 2,1 s |
+| O mesmo, com uma trace ainda na memória | O passo abre com o erro, os horários e a duração, e com "—" na mediana. As métricas e a lista de execuções dizem que falharam, e os eventos ao vivo continuam |
+| O banco de volta | O clique abre em 148 ms, com a mediana |
+| 82.7, o C4: a trace do `Results.Problem()` lida do PostgreSQL depois de reiniciar o app | "Origem do erro: Minimal API · HTTP 500" |
+| O comando do Npgsql direto que falha, também lido do banco, com e sem embrulho | A faixa aponta o passo do Npgsql nas duas |
 
 **O critério da fase inteira,** conferido no `git diff` de `ce58689` a `1a1c971`:
 

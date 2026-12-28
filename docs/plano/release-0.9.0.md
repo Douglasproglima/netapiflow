@@ -152,6 +152,8 @@ clicando tudo e as superfícies fora da tela. Ele é feito pelo sistema inteiro,
    só essas duas propriedades (D-402).
 6. **O README.** As frases que a versão toca vêm primeiro, uma a uma, na tabela "As frases que a versão cria ou muda", abaixo.
 7. **As telas.** O clique num passo, como no núcleo fixo, mas em todas as traces da lista, e não numa por rota.
+   **A comparar com a `0.8.0`, a legenda do gráfico no Fluxo.** Em `1440x900`, com três passos e o painel de detalhes aberto, ela cobre parte do primeiro nó. Visto pela auditoria em
+   28/12/2026, no `0.9.0-audit.12`. Falta abrir a mesma trace na `0.8.0`. Se ela fizer o mesmo, é defeito antigo e vai para o roadmap (D-205). Se não fizer, é regressão, e se corrige antes do corte.
 
 **O que a `0.8.0` deixou sem cobrir, e esta versão cobre** (D-424):
 
