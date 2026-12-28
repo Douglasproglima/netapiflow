@@ -11,13 +11,14 @@ a frase é conferida contra o texto do `CHANGELOG.md`. Se a tarefa não entrar, 
 |---|---|
 | O texto do SQL na tela, na abertura e nas duas listas | 84.1 |
 | Os botões de limpar as traces e de marcar um deploy | 84.0 |
+| A origem do erro com o EF Core no SQL Server, na abertura e na lista de novidades. Já vale, menos quando o banco só manda o erro na leitura, como numa tabela com a chave `IDENTITY`. Sem o conserto, a frase ganha essa ressalva | 82.8, que espera o dono |
 | As variáveis OTLP só de traces | 82.3 |
 
 ---
 
 ## O texto da página
 
-NetApiFlow 0.9.0 is about finding the failure. The dashboard now points at the step where the error started, also when your code or EF Core wraps the exception on the way up. [pending] With `CaptureSqlText` on, the details of a SQL step show the command. When the database is the one that is failing, you can still open the steps of the requests that are in memory. This version also removes what 0.8.0 had marked as going away.
+NetApiFlow 0.9.0 is about finding the failure. [pending] The dashboard now points at the step where the error started, also when your code or EF Core wraps the exception on the way up. [pending] With `CaptureSqlText` on, the details of a SQL step show the command. When the database is the one that is failing, you can still open the steps of the requests that are in memory. This version also removes what 0.8.0 had marked as going away.
 
 **If you update from 0.8, check these first:**
 
@@ -33,7 +34,7 @@ NetApiFlow 0.9.0 is about finding the failure. The dashboard now points at the s
 
 **What is new:**
 
-- **The error origin is the step that failed.** A duplicate key in `SaveChangesAsync` points at the SQL command, not at the service above it, and a call that gets no connection points at the HTTP call. If your code handles one failure and then another one ends the request, the dashboard points at the second. A controller that returns a 5xx without an exception now shows its step as failed.
+- [pending] **The error origin is the step that failed.** A duplicate key in `SaveChangesAsync` points at the SQL command, not at the service above it, and a call that gets no connection points at the HTTP call. If your code handles one failure and then another one ends the request, the dashboard points at the second. A controller that returns a 5xx without an exception now shows its step as failed.
 - [pending] **The SQL command in the details of a step,** with a button to copy it. It is off until you turn on `CaptureSqlText`.
 - **A dashboard that keeps working when its database does not.** When the database fails or hangs, a step of a request that is still in memory still opens. You only lose the comparison with its usual time, after a wait of at most 2 seconds. After an error, the next click works again, with no reload.
 - [pending] **Two buttons in the History page:** clear the traces, with a confirmation, and mark a deploy. Only someone who can write sees them.
