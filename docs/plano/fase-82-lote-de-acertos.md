@@ -11,7 +11,7 @@ São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fas
 | 82.2 | 102 e 105 | O passo abre sem o banco, e o painel sobrevive a um erro | Mecânica. **Entregue** (#738, D-443). O ponto de parada foi atingido e virou o limite de 2 segundos (D-440) |
 | 82.3 | 97 | As variáveis `OTEL_EXPORTER_OTLP_TRACES_*` passam a valer | Mecânica, com um ponto de parada |
 | 82.4 | 101 | O `GET` em `/flow/mcp` responde 405 | Mecânica. **Entregue** (#744, D-444). O ponto de parada não foi atingido |
-| 82.5 | 103 e 99 | Dois textos do README | Mecânica, só texto |
+| 82.5 | 103 e 99 | Três textos do README | Mecânica, só texto |
 | 82.6 | 104 | O script que confere a demo aceita a do site | Mecânica |
 | 82.7 | 112, 113, 114 e 115 | A origem do erro é o passo onde a exceção nasceu | Mecânica. **Entregue** (#748, D-445). Entrou depois, por decisão do dono (D-438, D-442). Falta o teste do caso 5, que vem na PR da 82.3 |
 
@@ -215,7 +215,7 @@ um método que o endpoint não atende dá 405, também se confere: o `GET` passa
 
 **Pronto quando:** o `GET` dá 405 no quick start, os três modos passam com o cliente oficial, e a matriz de autorização não mudou.
 
-## Tarefa 82.5: dois textos do README (itens 103 e 99)
+## Tarefa 82.5: três textos do README (itens 103 e 99, e o valor na mensagem do banco)
 
 - **O log de recuperação (103).** Ele só sai depois de três falhas seguidas, quando o storage volta. Com uma ou duas falhas, cada uma já saiu
   como aviso, e não há linha de volta. Foi medido pela auditoria na `0.8.0`. O código não muda.
@@ -223,10 +223,14 @@ um método que o endpoint não atende dá 405, também se confere: o `GET` passa
   `X-Forwarded-Prefix`, e o app precisa do `ForwardedHeaders.XForwardedPrefix`, antes do painel. Sem isso, o painel procura os arquivos no
   caminho errado.
 
+- **O valor na mensagem do banco.** Entrou em 28/12/2026, por decisão da auditoria. O trecho "A value of the request can come back inside an exception message" só cita o `int.Parse`. Passa a
+  dizer que o banco faz o mesmo, também com o `CaptureSqlText` desligado: o SQL Server põe o valor repetido na mensagem da chave duplicada, e o PostgreSQL põe o
+  valor na mensagem de uma conversão que falha. O filtro só apaga os formatos que ele lista. Medido pela auditoria nos dois bancos.
+
 Os dois idiomas. Se o texto ganhar um bloco de código, ele é colado num app novo e compilado (D-247). Se der, o caso do prefixo é provado com
 um YARP que só corta o caminho, como na sonda da auditoria.
 
-**Pronto quando:** os dois trechos dizem isso nos dois idiomas, e a PR cita a prova de cada um.
+**Pronto quando:** os três trechos dizem isso nos dois idiomas, e a PR cita a prova de cada um.
 
 ## Tarefa 82.6: o script que confere a demo (item 104)
 
