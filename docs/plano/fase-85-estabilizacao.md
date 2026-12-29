@@ -136,7 +136,7 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 | D, testes automáticos e CI | `DEV2-0.9.0` | D.1 (entregue), matriz, 18, 19, 168 | Já começou. Não muda o que o usuário vê |
 | F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Já pode começar (D-461). O 142 vem numa segunda PR e o 167 numa terceira, as duas aprovadas pelo dono (D-464) |
 | A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161 | O lote F entrar |
-| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169, 170, 171 | Já pode começar (D-461). A DEV2 o faz depois do D |
+| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169, 170, 171 | Entregue na #794 (`833d167`), menos o 169, o 170 e o 171, que vêm numa PR pequena da DEV2 |
 | G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
 | B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 28, 27 | O lote A entrar |
 | H, desempenho, com desenho antes | `DEV2-0.9.0` | 151, 152, 153, 156, 157 | O desenho de cada item fechar com a Planejadora, e os lotes A e G entrarem |
@@ -606,6 +606,9 @@ referência ao MediatR.
 **130, 28 e 27, os testes.** O nome do teste do OpenTelemetry diz o que ele prova. O teste de alocação mede várias rodadas e compara as medianas. O laço de espera vira um só por projeto de teste, sem mudar nenhum prazo.
 
 ## Lote C: painel e demo
+
+**Entregue** na #794 (squash `833d167`), testada pela auditoria com o pacote real (`audit.34` contra o `audit.32`). Faltam o 169, o 170 e
+o 171, numa PR pequena da DEV2.
 
 **107, o período que a tela não cobre.** Insights diz de quando é a execução mais antiga que entrou na conta, quando ela é mais nova que o período escolhido. A frase "sem execução" fala desse intervalo real. Vale também para as outras telas que somam por período, se tiverem o mesmo texto.
 
