@@ -161,7 +161,7 @@ what changes between the rows is in plain sight there.
 | 7 | `MapGroup` | no sign in | memory | 10 |
 | 8 | root, `Production`, JWT | read without write | SQL Server | 8 |
 
-`verify-matrix.mjs` runs four apps at a time. Each app gets its own browser with a single tab, because the
+`verify-matrix.mjs` runs the eight apps at once. Each app gets its own browser with a single tab, because the
 tabs of one browser share its connections, and the live stream of each tab holds one of them. For each row it
 checks that:
 

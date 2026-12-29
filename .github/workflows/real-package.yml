@@ -157,7 +157,7 @@ jobs:
         env:
           MATRIX_APP: ${{ runner.temp }}/matrix
 
-      - name: Open the dashboard of the eight combinations in a browser, four apps at a time
+      - name: Open the dashboard of the eight combinations in a browser, all at once
         run: >
           node scripts/verify-matrix.mjs
           --app "$MATRIX_APP"
