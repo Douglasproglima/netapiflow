@@ -23,6 +23,7 @@ Este texto não vai para a página pública.
 - **O painel continua útil quando o banco cai.** Os passos das requisições que ainda estão na memória abrem, só sem a comparação com o tempo de costume.
 - **Dois botões no Histórico:** limpar todos os traces e marcar um deploy. Os dois pedem confirmação.
 - **A legenda do gráfico não cobre mais os primeiros passos.**
+- **A lista das requisições em andamento,** na tela de Fluxo, segue o tema do painel. Antes, cada linha era um botão cinza do navegador.
 - **O cliente que desiste não conta mais como erro,** com o EF Core no SQL Server. No PostgreSQL já era assim.
 - **A demo do site** ganha uma requisição que falhou, e o clique num passo passa a abrir os detalhes, com o comando SQL no passo do banco. Antes, o clique abria vazio. O site recebe a demo nova no dia do release.
 
@@ -44,13 +45,13 @@ Este texto não vai para a página pública.
 - **Limpar os traces não esvazia a fila de gravação** (item 123). Alguns voltam a aparecer. A confirmação do botão avisa.
 - **Quem usa um filtro de acesso próprio vê os botões mesmo sem poder usá-los** (item 124). O clique é recusado, e nada se apaga.
 - **O resumo por rota e por hora** (ADR-0032). Espera a sua leitura, depois do release.
-- **À espera da sua resposta:** a linha da requisição em andamento, sem estilo na tela de Fluxo (item 127). A Planejadora recomenda que entre.
+- **O código da demo que vai junto no pacote do painel,** sem nunca rodar (item 129). É só tamanho, e o ganho de tirá-lo não foi medido.
 
-**4. Os números, em 28/12/2026**
+**4. Os números, em 29/12/2026**
 
 | O que | Quanto |
 |---|---|
-| Mudanças de comportamento nos pacotes | 12 PRs, mais 3 que só atualizam dependências do painel |
+| Mudanças de comportamento nos pacotes | 13 PRs, mais 3 que só atualizam dependências do painel |
 | API pública | Saem quatro linhas, das duas propriedades. Nada entra |
 | Defeitos com um teste que impede a volta | 311. Eram 293 na `0.8.0` |
 | Testes no CI, em `net10.0` | 500 no núcleo, 759 de integração, 260 de storage e 251 do MCP, fora os pacotes menores |
@@ -58,7 +59,7 @@ Este texto não vai para a página pública.
 | Demo construída | 50 traces e 6 telas, sem erro, e um passo aberto em cada uma das 8 rotas |
 | Tamanho inicial do painel | 612 kB. O limite combinado é 650 |
 
-**O que falta antes da `main`:** a correção da linha em andamento (84.6), o fechamento da Fase 84, a conferência com o pacote do corte e a sua leitura da página abaixo.
+**O que falta antes da `main`:** a auditoria terminar a conferência com o pacote do corte, e a sua leitura da página abaixo. O código está pronto.
 
 ---
 
