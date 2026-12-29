@@ -4,8 +4,7 @@
 
 O texto público é a parte em inglês, abaixo. Ela entra na página do GitHub no passo 17 do `release-0.9.0.md`, seguida da seção `[0.9.0]` do `CHANGELOG.md`.
 
-**Quatro frases esperam código, em 29/12/2026.** Cada uma se confere com o texto do `CHANGELOG.md` quando a PR dela entrar: o serviço com método que recebe `Span` (#782), as datas sem fuso com a lista
-de rotas, o 404 que o painel grava (84.8) e o menu depois do logout (84.7). A do app que não sobe sem o registro (#779) e a do painel (#781) já estão conferidas.
+**Três frases esperam código, em 29/12/2026.** Cada uma se confere com o texto do `CHANGELOG.md` quando a PR dela entrar: as datas sem fuso com a lista de rotas, o 404 que o painel grava (84.8) e o menu depois do logout (84.7). As da #779, da #781 e da #782 já estão conferidas.
 
 **Decidido pelo dono em 28/12/2026:** a mensagem do banco fica inteira, com o valor repetido, e a página avisa na lista "check these first". A auditoria mediu que a mensagem também vai para o backend de
 observabilidade, no envio em lote, e o aviso diz isso.
