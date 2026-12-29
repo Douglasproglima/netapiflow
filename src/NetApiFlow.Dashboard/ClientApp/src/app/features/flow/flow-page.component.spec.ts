@@ -1658,4 +1658,53 @@ describe('FlowPageComponent', () => {
     expect(fixture.componentInstance.selectedSpanDetail()?.span.spanId).toBe('s1');
     expect(page.querySelector('app-flow-details-panel [role="alert"]')).toBeNull();
   });
+  describe('copying the trace ID', () => {
+    const TRACE_ID = '0af7651916cd43dd8448eb211c80319c';
+
+    function stubClipboard(writeText: ((text: string) => Promise<void>) | null): void {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: writeText ? { writeText } : undefined,
+      });
+    }
+
+    afterEach(() => Reflect.deleteProperty(navigator, 'clipboard'));
+
+    async function copyTheTraceId(): Promise<string | undefined> {
+      configure(TRACE_ID);
+      const fixture = TestBed.createComponent(FlowPageComponent);
+      await fixture.whenStable();
+      flushAllConfigRequests();
+      httpMock.expectOne(`api/traces/${TRACE_ID}`).flush(makeTrace(TRACE_ID));
+      flushWorkspaceChildRequests();
+      await fixture.whenStable();
+      await flushLiveBlueprint(fixture);
+      const page = fixture.nativeElement as HTMLElement;
+      page.querySelector<HTMLButtonElement>('.flow-workspace__copy')!.click();
+      await fixture.whenStable();
+      const outcome = page.querySelector('.flow-workspace__copy-outcome');
+      expect(outcome?.getAttribute('role')).toBe('status');
+      return outcome?.textContent?.trim();
+    }
+
+    it('says the ID was copied', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      stubClipboard(writeText);
+
+      expect(await copyTheTraceId()).toBe('ID do trace copiado.');
+      expect(writeText).toHaveBeenCalledWith(TRACE_ID);
+    });
+
+    it('says it could not copy, and shows the whole ID, when the browser refuses', async () => {
+      stubClipboard(() => Promise.reject(new DOMException('denied', 'NotAllowedError')));
+
+      expect(await copyTheTraceId()).toBe(`Não deu para copiar. O ID completo é ${TRACE_ID}.`);
+    });
+
+    it('says the same on a page with no clipboard, as on an HTTP address other than localhost', async () => {
+      stubClipboard(null);
+
+      expect(await copyTheTraceId()).toBe(`Não deu para copiar. O ID completo é ${TRACE_ID}.`);
+    });
+  });
 });

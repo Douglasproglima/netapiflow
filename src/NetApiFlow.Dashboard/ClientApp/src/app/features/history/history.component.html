@@ -361,6 +361,14 @@
       }
     </div>
 
+    <div role="status">
+      @if (copyNotice(); as notice) {
+        <p class="naf-banner history__selection-notice history__copy-outcome">
+          {{ notice.key | t: { id: notice.traceId } }}
+        </p>
+      }
+    </div>
+
     @if (oldestSelectionDropped()) {
       <p class="naf-banner history__selection-notice" role="status">
         {{ 'history.compare.thirdDropped' | t }}

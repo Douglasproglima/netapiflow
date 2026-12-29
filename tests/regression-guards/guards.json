@@ -3728,5 +3728,27 @@
       "test": "the in-progress count of the topbar and the live list of the Flow page share one GET /traces/live for each trace event"
     },
     "job": "build-test"
+  },
+  {
+    "id": "flow-copy-trace-id-fails-silently",
+    "defect": "The Copy trace ID button of the Flow page said nothing when the browser refused the copy or the page had no clipboard",
+    "fixedIn": "#PR",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent copying the trace ID says it could not copy, and shows the whole ID, when the browser refuses"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "history-copy-trace-id-fails-silently",
+    "defect": "The Copy trace id button of the History said nothing when the browser refused the copy or the page had no clipboard",
+    "fixedIn": "#PR",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/history/history.component.spec.ts",
+      "test": "HistoryComponent copying the trace id of a row says it could not copy, and shows the whole id, when the browser refuses"
+    },
+    "job": "build-test"
   }
 ]

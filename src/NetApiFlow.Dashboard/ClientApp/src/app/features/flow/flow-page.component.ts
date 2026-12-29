@@ -9,6 +9,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -33,6 +34,7 @@ import { LiveTracesService } from '../../core/live-traces.service';
 import { LiveTracePlayerService } from './playback/live-trace-player.service';
 import { ReplayPlayerService } from './playback/replay-player.service';
 import { buildGraph, GraphResult, isGhostNodeId } from './graph/graph-builder';
+import { copyToTheClipboard } from '../../shared/clipboard';
 import { FlowGraphComponent } from './graph/flow-graph.component';
 import { rankdirHysteresis } from './graph/rankdir-hysteresis';
 import { FlowDetailsPanelComponent } from './details/flow-details-panel.component';
@@ -134,6 +136,11 @@ export class FlowPageComponent {
 
   readonly traceId = toSignal(this.route.queryParamMap.pipe(map((params) => params.get('trace'))), {
     initialValue: this.route.snapshot.queryParamMap.get('trace'),
+  });
+
+  readonly traceIdCopyOutcome = linkedSignal<string | null, TranslationKey | null>({
+    source: this.traceId,
+    computation: () => null,
   });
 
   readonly referenceParam = toSignal(
@@ -535,8 +542,11 @@ export class FlowPageComponent {
     return formatDurationMicros(micros);
   }
 
-  copyTraceId(traceId: string): void {
-    void navigator.clipboard?.writeText(traceId);
+  async copyTraceId(traceId: string): Promise<void> {
+    const copied = await copyToTheClipboard(traceId);
+    if (traceId === this.traceId()) {
+      this.traceIdCopyOutcome.set(copied ? 'copyTraceId.copied' : 'copyTraceId.failed');
+    }
   }
 
   openTrace(traceId: string): void {
