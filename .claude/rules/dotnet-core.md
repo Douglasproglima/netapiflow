@@ -34,13 +34,24 @@ projeto. Critério por categoria, não por fase:
 | `Domain/` | Só `FlowTrace`/`FlowSpan` (exceção consciente, D-84): os dois ficam isolados do resto da API pública, em `namespace NetApiFlow.Domain`, por serem o modelo de domínio mais puro. Não adicionar mais nada aqui sem avisar a Planejadora |
 | `Instrumentation/`, `Recording/`, `Marking/`, `Middleware/`, `Routing/`, `Sanitization/`, `Storage/`, `Events/` | Implementação interna por responsabilidade técnica, já existentes, continuam como estão |
 
-Só `NetApiFlow.cs` (fachada estática), `FlowStep.cs` (struct que ela devolve) e
+Só `Flow.cs` (fachada estática), `FlowStep.cs` (struct que ela devolve) e
 `AssemblyInfo.cs` ficam soltos na raiz, de propósito: são a porta de entrada do pacote e o
 arquivo de metadado de build, respectivamente.
 
-Namespace continua **plano** (`namespace NetApiFlow;`) para todo arquivo fora de `Domain/`,
-independente da pasta física: a pasta organiza o Solution Explorer, não muda o contrato público
-de quem consome o pacote.
+Todo tipo **público** do núcleo fica no namespace plano (`namespace NetApiFlow;`), independente da
+pasta física: a pasta organiza o Solution Explorer, não muda o contrato de quem consome o pacote.
+As classes de opção, por exemplo, moram em `Configuration/` e são públicas em `NetApiFlow`. Há duas
+exceções públicas: o `NetApiFlow.Domain` (D-84) e o `NetApiFlow.Marking`, com o `AddFlowTracked`, o
+`TrackFlowByConvention` e o `FlowConventionOptions`, que o `contratos.md` registra desde a `0.1.0`.
+O `PublicAPI.Shipped.txt` e o `PublicAPI.Unshipped.txt` são a prova: nenhum outro namespace aparece neles.
+
+Tipo **interno** pode seguir o namespace da pasta (`NetApiFlow.Configuration`,
+`NetApiFlow.Instrumentation` e outros), e muitos seguem. Esta regra dizia antes que todo arquivo fora
+de `Domain/` era plano, o que não vale hoje para os internos (D-461).
+
+Tipo público novo não abre namespace novo sem avisar a Planejadora. Juntar as extensões num namespace
+só, ou no `Microsoft.Extensions.DependencyInjection`, é o item 164, que fica para um ADR antes da `1.0`
+(D-461).
 
 ## Visibilidade e API pública
 

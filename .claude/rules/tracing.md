@@ -36,6 +36,13 @@ pedir o contrário, o conflito é motivo para parar e relatar à Planejadora (se
 - Toda exceção lançada pela própria instrumentação (listener, interceptor, `DispatchProxy`,
   middleware, writer de persistência) é capturada e logada, nunca propagada para o código do
   usuário nem para a resposta HTTP.
+- **O ouvinte de outro pacote também (D-461).** Um `ActivityListener` de terceiro que escuta a fonte
+  `NetApiFlow` e lança no `ActivityStarted` ou no `ActivityStopped` faz a exceção dele chegar ao
+  código do usuário pelo passo que o NetApiFlow abriu, porque o .NET não protege um ouvinte do outro.
+  Sem o NetApiFlow, a chamada do usuário passaria. Todo ponto do NetApiFlow que abre ou fecha uma
+  atividade da fonte `NetApiFlow` captura essa exceção, com log limitado, devolve o `Activity.Current`
+  ao que era e não deixa para trás o passo que já tinha registrado. O item 158 da Fase 85 traz o código
+  para esta regra.
 - **Nenhum serviço de fundo deixa exceção escapar** do `ExecuteAsync`, do `StartAsync` ou do `StopAsync`. O padrão do host desde o .NET 6 é parar o processo (`BackgroundServiceExceptionBehavior.StopHost`), então uma exceção solta no `RetentionService` ou no `PersistenceWriter` derruba a API do usuário, e um banco de diagnóstico fora do ar por cinco minutos já fez isso. Cada iteração de um laço de fundo fica em `try/catch` com log. O filtro do `catch` é pelo token de parada (`when (!stoppingToken.IsCancellationRequested)`), nunca pelo tipo `OperationCanceledException`. O `HostOptions` do usuário não se toca.
 - Nenhum listener de evento roda na thread da requisição. O `FlowEventPublisher` só escreve, sem esperar, numa fila
   limitada de cada `IFlowEventListener` (5000, o mesmo limite da fila de SSE), e um consumidor por listener entrega na

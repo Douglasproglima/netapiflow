@@ -1,6 +1,6 @@
 # Fase 84: o painel (D-430, quarta fase da `0.9.0`)
 
-**Estado (29/12/2026): fechada** (D-456). Abriu em 28/12/2026 (D-449). A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450). A 84.0 (#761), a 84.4 (#763) e a 84.5 (#764) estão entregues (D-452), a 84.1 (#766) também (D-453), e a 84.3 (#767) também (D-454). A 84.2 (#771) e a 84.6 (#772), que entrou em 28/12/2026 por decisão do dono (D-455), fecharam a fase (D-456).
+**Estado (29/12/2026): fechada** (D-456). Abriu em 28/12/2026 (D-449). A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450). A 84.0 (#761), a 84.4 (#763) e a 84.5 (#764) estão entregues (D-452), a 84.1 (#766) também (D-453), e a 84.3 (#767) também (D-454). A 84.2 (#771) e a 84.6 (#772), que entrou em 28/12/2026 por decisão do dono (D-455), fecharam a fase (D-456). **Depois do fechamento, em 29/12/2026, o dono pôs mais duas tarefas na `0.9.0`: a 84.7 e a 84.8,** dos itens 136 e 137. A 84.9, do item 138, entrou no mesmo dia por decisão da auditoria, porque a condição do dono para o release é não haver achado em aberto (D-457). **As três estão no `develop`:** a 84.7 na #784 (`b2a8378`), e a 84.8 e a 84.9 na #783 (`7ee7cc5`). A auditoria provou as três com o pacote real.
 
 | Tarefa | Item | O que faz | Classe (D-142) |
 |---|---|---|---|
@@ -486,6 +486,107 @@ que descreve os cenários. O `CHANGELOG.md` não muda, porque nada do pacote mud
 
 **Pronto quando:** a demo construída mostra o erro na primeira página do Histórico, o clique num passo abre os detalhes dele, o passo do
 banco mostra o comando, todas as traces dela abrem sem erro de rede, com o número dito, o teste novo está verde, e a PR diz o tamanho do pacote inicial do painel e o da demo, antes e depois.
+
+## Tarefa 84.7: o menu não para quando a sessão acaba (item 136)
+
+**Por decisão do dono,** em 29/12/2026. PR própria, depois da 84.8, que entra na PR das datas.
+
+**A causa.** As sete telas são carregadas por `loadComponent`, no `app.routes.ts`. Depois do logout com login por cookie, o pedido do arquivo da tela volta com a página de login. O `import` falha, a navegação é
+cancelada, e nada trata o erro. O clique não faz nada.
+
+**O conserto.** Um tratador de erro de navegação no `provideRouter` (`withNavigationErrorHandler`, no `app.config.ts`):
+
+1. Se a navegação que falhou **não é a primeira da página**, o painel faz um carregamento completo do endereço de destino, com a query (`?trace=`) e com o caminho base (`/loja/flow/history`, e não `/history`).
+   É o servidor que decide o que vem: a página de login, com o endereço de volta, ou a tela pedida.
+2. Se é **a primeira navegação** depois de um carregamento, não recarrega. É isso que impede o laço, sem guardar nada no navegador.
+3. **Antes de sair da página, confere o que o servidor responde,** com um pedido ao mesmo endereço que não segue o redirecionamento. Um redirecionamento, um 2xx, um 401 ou um 403 seguem com o carregamento
+   completo. Sem resposta, ou com um 404 ou um 5xx, a página fica como está, e o aviso de conexão do topo já diz o que houve. Atrás de um proxy ou do IIS, o app reiniciando devolve 502 ou 503. Sem isso, um clique durante o reinício do app trocaria os traces na tela pela página de erro do navegador.
+4. Não olhar o texto do erro, porque cada navegador escreve o seu. O painel não tem guarda nem resolver de rota, então um erro de navegação é sempre a tela que não carregou.
+
+**O cache da página.** Depois de uma atualização do app, o carregamento completo tem de trazer a página nova, e não a do cache, que pede os arquivos antigos. A auditoria mediu em 29/12/2026, com o
+`0.9.0-audit.22`: o `GET /flow/` responde sem `Cache-Control`, `ETag` nem `Last-Modified`, e sem eles o navegador não tem com que considerar a página válida e a busca de novo. A prova final é a do app atualizado com a
+aba aberta. Se vier a página velha, ela passa a mandar `Cache-Control: no-cache`, e a PR diz isso.
+
+**Um limite aceito, na demo do site.** O GitHub Pages responde 404 num endereço interno da demo e só depois o `404.html` redireciona. Pela regra do ponto 3, se o site for atualizado com a demo aberta, o menu continua
+parado até a pessoa recarregar.
+
+**Os testes.** Quatro, no Vitest: a segunda navegação que falha carrega o destino inteiro, com o caminho base e a query; a primeira que falha não carrega nada; o servidor que não responde deixa a página como está; e
+o que responde 404 ou 5xx também.
+O primeiro é visto falhando antes do conserto e ganha a linha no `guards.json` (D-266).
+
+**A prova da auditoria, no navegador, com o pacote real:** o logout em outra aba e um clique no menu, com e sem o `PathBase`; o app parado, um clique, e o app de volta; e **o app atualizado com a aba aberta,** que
+ninguém mediu ainda.
+
+**Consumidores:** o painel e a demo, que usa o mesmo código, com o `built-demo` verde. O `CHANGELOG.md` ganha uma linha em `### Fixed`. O README, a tradução, o MCP, a API REST, o SSE, os storages, a API pública, os
+samples e o board da Miro não são afetados. O app do usuário só recebe um pedido a mais quando a navegação falha.
+
+**Pronto quando:** depois do logout, o clique no menu leva ao login; com o app parado, a tela não se perde; nenhum caso entra em laço; o gate do front está limpo; e a PR diz o tamanho do pacote inicial, antes e
+depois. O limite continua em 650 kB.
+
+## Tarefa 84.8: abrir o painel não grava o próprio 404 (item 137)
+
+**Por decisão do dono,** em 29/12/2026.
+
+**A causa.** O painel pede o documento OpenAPI do app. Com `UsePathBase("/loja")` e sem o documento, nenhum endpoint responde. Nesse caso a decisão sai do caminho inteiro, `/loja/openapi/v1.json`, que não é igual
+ao `OpenApiDocumentPath`. O trace `(unmatched)` 404 é gravado.
+
+**O conserto.** No momento em que o roteamento falha (`OpenWhenRoutingFailed`, no `FlowRequestState`), o caminho já está relativo ao `PathBase`. Se ele é o `OpenApiDocumentPath`, a requisição não é rastreada.
+
+**O que este desenho não viu, e a auditoria achou no pacote real, em 29/12/2026.** Num `WebApplication` com só `app.UsePathBase(...)`, sem `UseRouting` explícito, o roteamento roda duas vezes. Na primeira, o caminho
+ainda é o inteiro, e o trace já é aberto. Só na segunda o caminho está relativo. O conserto tem de valer nos dois casos: na segunda falha, o trace que já foi aberto é descartado. O teste ganha esse app, além do que chama
+o `UseRouting` depois do `UsePathBase`.
+
+1. **Só o `OpenApiDocumentPath` ganha isso.** O `ExcludePaths` e o `IncludePaths` continuam comparando o caminho inteiro num 404, como o README diz. Mudar os dois mudaria a configuração de quem já escreveu o
+   prefixo.
+2. A resposta também não leva o `X-NetApiFlow-TraceId`, porque não há trace.
+3. A conta só roda quando o roteamento falha. A requisição que acha o endpoint não ganha trabalho novo, então não há medição de custo (D-396).
+4. **O limite, que fica:** uma requisição que nunca chega ao roteamento continua decidida pelo caminho inteiro.
+
+**Os textos, na mesma PR:** a seção "Paths under `UsePathBase`" dos dois READMEs e o comentário XML do `OpenApiDocumentPath` passam a dizer que esse caminho fica fora também quando nada responde nele.
+
+**Os testes.** Um de integração, com o `PathBase` e sem o documento: o pedido dá 404, não vira trace e não leva o cabeçalho. O controle, no mesmo teste, é outro caminho que dá 404 e que **vira** trace, para o zero
+querer dizer alguma coisa. Visto falhando antes, com a linha no `guards.json`. Os testes que já existem do `ExcludePaths` sob `PathBase` continuam como estão.
+
+**Consumidores:** o README nos dois idiomas, o painel, que perde o ruído no Histórico e nas contagens, e o `CHANGELOG.md`, com uma linha em `### Fixed`. O `comparison` não muda, porque nenhum cenário dele cai nesse caso. O MCP, os
+storages, a API pública, a demo, os samples e o board da Miro não são afetados: nenhum membro, rota ou diagrama muda.
+
+**Pronto quando:** abrir o painel num app com `PathBase` e sem OpenAPI não grava nada, nos dois .NET; outro 404 continua gravado; e os textos dizem a regra nova.
+
+## Tarefa 84.9: a tela de Fluxo para de se atualizar sozinha (item 138)
+
+Por decisão da auditoria, em 29/12/2026. Entra na #783, junto da 84.8, em commit separado.
+
+**O defeito.** Num `WebApplication` com `app.UsePathBase(...)`, a tela de Fluxo pede dados sem parar, com o app parado. A auditoria contou os pedidos a `/flow/api/*` de uma aba, em faixas de 5 segundos:
+
+| Onde | Pedidos em cada faixa |
+|---|---|
+| Sob `/loja`, no pacote da `0.9.0` | 14, 24, 18, 18, 24 |
+| Sob `/loja`, na `0.8.0` publicada | 14, 18, 24, 18, 18 |
+| Na raiz | 8, 0, 0, 0, 0 |
+
+São cerca de 4 por segundo em cada aba, para sempre, e com storage os pedidos vão ao banco do usuário. Não é regressão.
+
+**A causa.** O roteamento roda duas vezes, como na 84.8. Na primeira falha, o pedido do próprio painel é publicado como `(unmatched)`. Quando o endpoint casa, o trace é descartado, e o descarte avisa com `TraceCompleted`
+(`FlowRecorder.DiscardPublished`). A tela responde a esse evento com novos pedidos, e cada um deles faz o mesmo.
+
+**O conserto.** Na falha de roteamento, a requisição não é publicada quando o caminho contém o `DashboardBasePath` como segmentos inteiros, ou termina com o `OpenApiDocumentPath`. A decisão fica para quando o endpoint casar
+ou a requisição terminar.
+
+1. **Nada se perde do que é gravado.** Uma rota do app que tenha o mesmo segmento, como `/loja/work/flow/1`, continua rastreada. Ela só deixa de aparecer na tela antes de o endpoint casar.
+2. A comparação é por segmento inteiro: `/loja/flowers` não conta como `/flow`.
+
+**O que fica, e o README passa a dizer.** Uma rota do app excluída com `WithoutNetApiFlowTracking()` ou com `ExcludePaths`, num app assim, ainda aparece como `(unmatched)` por um instante e não é gravada. Pelo código, o descarte dela também
+manda o `TraceCompleted`, então a tela aberta se atualiza a cada chamada dessas. Não vira laço, porque não é o painel que a chama. A linha do README só se escreve depois que a auditoria confirmar no navegador.
+
+**Os testes.** Um de integração, num `WebApplication` com só `UsePathBase`: um pedido ao painel não manda nenhum evento de trace. O controle, no mesmo teste, é uma rota comum do app, que manda. Outro prova que uma rota do app com o segmento
+`/flow` no meio continua gravada. O primeiro é visto falhando antes do conserto e ganha a linha no `guards.json` (D-266).
+
+**A prova da auditoria:** a mesma contagem por faixas de 5 segundos, sob `/loja` e na raiz, nos dois .NET.
+
+**Consumidores:** o painel, o SSE, que deixa de levar esses eventos, o README nos dois idiomas e o `CHANGELOG.md`, com uma linha em `### Fixed`. O MCP, a API REST, os storages, a API pública, a demo, os samples e o board da Miro não são afetados: nenhum
+membro, rota ou diagrama muda.
+
+**Pronto quando:** com o app parado, a tela de Fluxo sob `PathBase` para de pedir dados, como na raiz, e as rotas do app continuam gravadas.
 
 ## O critério que vale para a fase inteira
 

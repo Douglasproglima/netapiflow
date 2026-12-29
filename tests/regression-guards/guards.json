@@ -3497,5 +3497,71 @@
       "test": "a screen that fails to load loads the whole destination, with the base path and the query"
     },
     "job": "build-test"
+  },
+  {
+    "id": "date-without-zone-answers-500-on-postgresql",
+    "defect": "A from date without a time zone answered 500 with PostgreSQL storage",
+    "fixedIn": "#783",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlDatesWithoutTimeZoneTests.ADateWithoutATimeZone_IsReadAsUtc"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "mcp-component-stats-reads-the-wrong-time-zone",
+    "defect": "get_component_stats failed or filtered by the wrong hour for a date without a time zone or with an offset",
+    "fixedIn": "#783",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlDatesWithoutTimeZoneTests.TheMcpComponentStats_ReadTheDateInItsTimeZone_AndAsUtcWithoutOne"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "endpoint-list-shows-untraced-routes",
+    "defect": "GET /flow/api/endpoints listed routes that are never traced, which stayed as dead routes",
+    "fixedIn": "#783",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.EndpointListTracingExclusionTests.GetEndpoints_LeavesOutWhatIsNeverTraced"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "dashboard-records-its-own-openapi-404",
+    "defect": "Under UsePathBase, the dashboard's own request for a missing OpenAPI document was recorded",
+    "fixedIn": "#783",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.PathBaseTracingTests.OpenApiDocumentPath_ThatNothingAnswers_IsNeverTraced"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "openapi-404-recorded-when-routing-runs-before-the-path-base",
+    "defect": "In a WebApplication with UsePathBase, routing fails once before the PathBase is applied, so the dashboard's own request for a missing OpenAPI document was recorded",
+    "fixedIn": "#783",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.OpenApiDocumentUnderWebApplicationTests.TheMissingDocument_IsNeverTraced_AndAnotherMissingPathIs"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "flow-page-requests-itself-under-a-path-base",
+    "defect": "Under UsePathBase, the dashboard's own requests were published before the exclusion, so the Flow page kept requesting its API",
+    "fixedIn": "#783",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.OpenApiDocumentUnderWebApplicationTests.TheRequestsOfTheDashboard_NeverEnterTheLiveList"
+    },
+    "job": "build-test"
   }
 ]
