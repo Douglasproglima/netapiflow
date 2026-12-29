@@ -90,24 +90,21 @@ const GHOST_ID_PREFIX = 'ghost-';
  */
 export const N_PLUS_ONE_THRESHOLD = 3;
 
-/**
- * A node this wide fits its component name and its operation + duration pair without
- * truncating either (a fixed card width used to force "/api/orders/{id:int}" and its
- * duration to overlap). Capped at `NODE_MAX_WIDTH` so one pathologically long route can't blow
- * up the whole graph's layout; `nodeOperationLabel` in the SVG component still truncates with an
- * ellipsis for whatever doesn't fit past that cap.
- */
+export function stateAndTypeWidthFor(type: ComponentType): number {
+  return (
+    NODE_STATE_LEFT_INSET_PX +
+    (LONGEST_STATE_LABEL_CHARS + STATE_TYPE_SEPARATOR_CHARS + type.length) *
+      STATE_AND_TYPE_CHAR_WIDTH_PX +
+    NODE_RIGHT_MARGIN_PX
+  );
+}
+
 function nodeWidthFor(
   component: string,
   operation: string,
   type: ComponentType,
   durationMicros: number | null,
 ): number {
-  const stateAndTypeWidth =
-    NODE_STATE_LEFT_INSET_PX +
-    (LONGEST_STATE_LABEL_CHARS + STATE_TYPE_SEPARATOR_CHARS + type.length) *
-      STATE_AND_TYPE_CHAR_WIDTH_PX +
-    NODE_RIGHT_MARGIN_PX;
   const durationLabel = durationMicros === null ? '' : formatDurationMicros(durationMicros);
   const operationAndDurationWidth =
     NODE_LEFT_INSET_PX +
@@ -119,7 +116,7 @@ function nodeWidthFor(
 
   return Math.min(
     NODE_MAX_WIDTH,
-    Math.max(NODE_WIDTH, operationAndDurationWidth, componentWidth, stateAndTypeWidth),
+    Math.max(NODE_WIDTH, operationAndDurationWidth, componentWidth, stateAndTypeWidthFor(type)),
   );
 }
 
