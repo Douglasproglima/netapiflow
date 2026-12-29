@@ -31,4 +31,26 @@ public class DashboardArgumentValidationTests
         Should.Throw<ArgumentNullException>(() => ((IEndpointRouteBuilder)app).MapNetApiFlowDashboard(null!))
             .ParamName.ShouldBe("basePath");
     }
+
+    [Fact]
+    public async Task MapNetApiFlowDashboard_WithoutAddNetApiFlowDashboard_FailsAtStartupNamingTheCall()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddNetApiFlow();
+        await using var app = builder.Build();
+
+        Should.Throw<InvalidOperationException>(() => app.MapNetApiFlowDashboard())
+            .Message.ShouldContain("AddNetApiFlowDashboard()");
+    }
+
+    [Fact]
+    public async Task MapNetApiFlowDashboard_WithoutAddNetApiFlow_FailsAtStartupNamingTheCall()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddNetApiFlowDashboard();
+        await using var app = builder.Build();
+
+        Should.Throw<InvalidOperationException>(() => app.MapNetApiFlowDashboard())
+            .Message.ShouldContain("AddNetApiFlow()");
+    }
 }

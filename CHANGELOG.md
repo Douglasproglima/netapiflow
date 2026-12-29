@@ -24,6 +24,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `NetApiFlow.Dashboard`: `MapNetApiFlowDashboard` without `AddNetApiFlow` or `AddNetApiFlowDashboard` now fails at startup with a message naming the missing call. Before, the application started and then answered 500 to every request, its own routes included.
 - `NetApiFlow.Dashboard`: on the Flow screen, the rows of the requests still running follow the theme of the dashboard, instead of showing as plain browser buttons.
 - `NetApiFlow.Dashboard`: the legend of the flow graph no longer covers the first steps. It is a row at the bottom of the graph in every window size, always with the names of the states.
 - `NetApiFlow.Mcp`: with no MCP session, which is the default, and the dashboard mounted at `/flow`, a `GET` on `/flow/mcp` answered `200` with the HTML of the dashboard. It now answers `405` with `Allow: POST`, as the MCP specification asks. A `GET` from someone without access gets the same answer as the `POST`: `404`, or the answer of your authorization policy.
