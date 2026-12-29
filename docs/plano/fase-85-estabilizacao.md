@@ -761,6 +761,8 @@ O 169, o 170 e o 171 vieram juntos na #804 (squash `d6a6768`), depois do merge d
 
 ## Lote G: instrumentação
 
+Vem em duas PRs da DEV2: a G1, com o 149, o 154, o 159 e o 158, e a G2, com o 150 e o 155.
+
 **149, os nomes que se confundem.** O passo do MediatR usa `typeof(TRequest).Name`. Dois comandos aninhados com o mesmo nome, como
 `CreateOrder.Command` e `CancelOrder.Command`, o padrão de quem organiza o código por funcionalidade, saem os dois como `Command`. O proxy
 faz o mesmo com o tipo genérico, que sai como ``Repo`1``. O REVISOR mediu os dois.
@@ -803,6 +805,14 @@ no `Flow.Step` e nos outros pontos que abrem uma atividade da fonte, com log lim
 deixar para trás a entrada que o `StartStep` já tinha posto na lista dos passos. O teste usa um ouvinte que lança no `ActivityStarted` e
 outro que lança no `ActivityStopped`, e confere que a chamada do usuário devolve o mesmo que sem o NetApiFlow. A PR mede o custo pela
 alocação. A frase do `tracing.md` muda antes, na PR das regras.
+
+**O desvio aceito no 158.** A auditoria aceitou, em 29/12/2026, uma mudança no desenho, pela medida da DEV2 no .NET 8 e no 10. Quando o
+ouvinte de outro pacote lança no início, os ouvintes registrados depois dele não recebem o início, e o `Activity.Current` já é a atividade
+nova. Se o passo fosse abandonado na hora, ficaria `Running` para sempre quando o nosso ouvinte roda primeiro. Então o passo segue aberto,
+com o `Current` nele, e o `Current` volta ao que era no `Dispose`. O teste confere, nos quatro casos (lança no início ou no fim, com o
+ouvinte antes ou depois do nosso), que o `Current` depois da chamada é o de antes. Além de pegar a exceção, o `FlowActivitySource` repassa
+ao `FlowActivityListener` o início ou o fim que o outro ouvinte cortou. O log novo, `AnotherListenerThrew` (849780006), sai no máximo uma
+vez a cada 30 s. A regra do `tracing.md` continua certa: depois da chamada, o `Current` é o de antes, e o passo não fica para trás.
 
 ## Lote H: desempenho
 
