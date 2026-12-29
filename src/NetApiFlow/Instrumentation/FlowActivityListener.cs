@@ -390,8 +390,7 @@ internal sealed partial class FlowActivityListener : IDisposable
                 continue;
             }
 
-            (tags ??= new Dictionary<string, string>(StringComparer.Ordinal))[key] =
-                value.Length > limits.MaxTagValueLength ? value[..limits.MaxTagValueLength] : value;
+            (tags ??= new Dictionary<string, string>(StringComparer.Ordinal))[key] = CutToTheTagLimit(value);
         }
 
         if (droppedCount > 0)
@@ -483,8 +482,14 @@ internal sealed partial class FlowActivityListener : IDisposable
 
     private IReadOnlyDictionary<string, string> BuildCapturedSqlTags(string? statement, FlowSpan existing) =>
         _options.Value.CaptureSqlText && statement is not null
-            ? new Dictionary<string, string>(StringComparer.Ordinal) { [SqlTagNames.CapturedStatement] = statement }
+            ? new Dictionary<string, string>(StringComparer.Ordinal) { [SqlTagNames.CapturedStatement] = CutToTheTagLimit(statement) }
             : existing.Tags;
+
+    private string CutToTheTagLimit(string value)
+    {
+        var limit = _options.Value.Limits.MaxTagValueLength;
+        return value.Length > limit ? value[..limit] : value;
+    }
 
     private static int? TryGetStatusCode(Activity activity) =>
         activity.GetTagItem(HttpClientActivityTagNames.StatusCode) switch

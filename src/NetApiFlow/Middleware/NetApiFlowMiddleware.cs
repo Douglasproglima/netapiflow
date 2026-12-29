@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +32,35 @@ internal sealed partial class NetApiFlowMiddleware(
             new RequestTracingDecider(options, NullLogger<RequestTracingDecider>.Instance),
             NullLogger<NetApiFlowMiddleware>.Instance)
     {
+    }
+
+    [ThreadStatic]
+    private static bool _notingAThrownCancellation;
+
+    static NetApiFlowMiddleware() => AppDomain.CurrentDomain.FirstChanceException += NoteACancellationOfTheRequest;
+
+    private static void NoteACancellationOfTheRequest(object? sender, FirstChanceExceptionEventArgs thrown)
+    {
+        if (_notingAThrownCancellation)
+        {
+            return;
+        }
+
+        _notingAThrownCancellation = true;
+        try
+        {
+            if (thrown.Exception is OperationCanceledException or IOException)
+            {
+                FlowTraceResolver.ForCurrentActivity()?.NoteACancellationThrownInTheRequest();
+            }
+        }
+        catch (Exception)
+        {
+        }
+        finally
+        {
+            _notingAThrownCancellation = false;
+        }
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -174,7 +204,9 @@ internal sealed partial class NetApiFlowMiddleware(
     }
 
     private static bool ClientAbortWasSwallowedByTheFramework(HttpContext context, FlowRequestState state) =>
-        state.ClientAbortedTheRequest && context.Response.StatusCode == StatusCodes.Status499ClientClosedRequest;
+        state.ClientAbortedTheRequest
+        && (context.Response.StatusCode == StatusCodes.Status499ClientClosedRequest
+            || (context.Response.HasStarted && state.ACancellationWasThrownAfterTheClientLeft));
 
     private static Exception? FailureSwallowedByAnExceptionPage(HttpContext context) =>
         context.Features.Get<IExceptionHandlerFeature>()?.Error

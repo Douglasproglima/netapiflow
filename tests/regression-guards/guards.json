@@ -4395,5 +4395,71 @@
       "test": "NetApiFlow.Storage.Tests.PostgreSqlDeployAnnotationStoreTests.SaveAsync_WithATimestampOfAnyKind_KeepsTheInstant"
     },
     "job": "build-test"
+  },
+  {
+    "id": "npgsql-statement-not-cut",
+    "defect": "The captured text of a direct Npgsql command ignored Limits.MaxTagValueLength",
+    "fixedIn": "#816",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Instrumentation.FlowActivityListenerTests.ActivityStopped_WithAHugeNpgsqlCommand_CutsTheCapturedTextToTheTagLimit"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "discarded-trace-announced-as-success",
+    "defect": "A discarded trace was published as TraceCompleted with Success, and the dashboard reloaded from the storage",
+    "fixedIn": "#816",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DiscardedTraceEventTests.ExcludedRouteUnderAPathBase_PublishesADiscardAndNeverACompletedTrace"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "discarded-trace-stays-in-the-live-list",
+    "defect": "The live list kept a discarded trace, or only dropped it by asking the server again",
+    "fixedIn": "#816",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/core/live-traces.service.spec.ts",
+      "test": "LiveTracesService takes a discarded trace out of the live list without asking the server again"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "cleared-history-comes-back",
+    "defect": "Traces still in the persistence queue were saved after DELETE /traces and showed up again",
+    "fixedIn": "#816",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.ClearingTracesWithASlowStoreTests.ClearingTraces_DiscardsTheQueueAndWaitsForTheSaveInProgress"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "client-gave-up-mid-response-recorded-as-success",
+    "defect": "A client giving up on a response that had started ended the trace as Success when an exception page or handler swallowed the cancellation",
+    "fixedIn": "#816",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.CancellationClassificationIntegrationTests.ClientGivingUpOnAResponseThatStarted_CompletesTraceAndStepsAsCancelled"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "dispose-without-stop-logs-a-failure",
+    "defect": "Disposing the app without StopAsync logged BackgroundService failed with an OperationCanceledException",
+    "fixedIn": "#816",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DisposingWithoutStoppingTests.DisposingTheHostWithoutStoppingIt_LogsNoError"
+    },
+    "job": "build-test"
   }
 ]

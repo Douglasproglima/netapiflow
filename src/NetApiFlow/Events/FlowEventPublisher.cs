@@ -22,6 +22,7 @@ internal sealed partial class FlowEventPublisher : BackgroundService
 
     private readonly Action<FlowTrace> _onTraceStarted;
     private readonly Action<FlowTrace> _onTraceCompleted;
+    private readonly Action<string> _onTraceDiscarded;
     private readonly Action<FlowSpan> _onSpanStarted;
     private readonly Action<FlowSpan> _onSpanCompleted;
     private readonly Action<FlowSpan> _onSpanFailed;
@@ -44,6 +45,7 @@ internal sealed partial class FlowEventPublisher : BackgroundService
 
         _onTraceStarted = trace => Publish(FlowEventType.TraceStarted, trace.TraceId, trace: trace);
         _onTraceCompleted = trace => Publish(FlowEventType.TraceCompleted, trace.TraceId, trace: trace);
+        _onTraceDiscarded = traceId => Publish(FlowEventType.TraceDiscarded, traceId);
         _onSpanStarted = span => Publish(FlowEventType.SpanStarted, span.TraceId, span: span);
         _onSpanCompleted = span => Publish(FlowEventType.SpanCompleted, span.TraceId, span: span);
         _onSpanFailed = span => Publish(FlowEventType.SpanFailed, span.TraceId, span: span);
@@ -51,6 +53,7 @@ internal sealed partial class FlowEventPublisher : BackgroundService
 
         _recorder.TraceStarted += _onTraceStarted;
         _recorder.TraceCompleted += _onTraceCompleted;
+        _recorder.TraceDiscarded += _onTraceDiscarded;
         _recorder.SpanStarted += _onSpanStarted;
         _recorder.SpanCompleted += _onSpanCompleted;
         _recorder.SpanFailed += _onSpanFailed;
@@ -121,6 +124,7 @@ internal sealed partial class FlowEventPublisher : BackgroundService
     {
         _recorder.TraceStarted -= _onTraceStarted;
         _recorder.TraceCompleted -= _onTraceCompleted;
+        _recorder.TraceDiscarded -= _onTraceDiscarded;
         _recorder.SpanStarted -= _onSpanStarted;
         _recorder.SpanCompleted -= _onSpanCompleted;
         _recorder.SpanFailed -= _onSpanFailed;

@@ -372,8 +372,8 @@ const en = {
     'This deletes every trace, for everyone who uses this dashboard, including the ones in the database. If another application or another instance writes to the same tables, its traces are deleted too. It cannot be undone.',
   'history.clear.filtersDoNotApply': 'The filters of this page do not apply.',
   'history.clear.markersStay': 'Deploy markers are kept.',
-  'history.clear.inFlight':
-    'A request that is still running is dropped and not saved. Traces still waiting to be saved show up again, and with a slow storage they can be many.',
+  'history.clear.otherInstances':
+    'Another instance keeps saving its own requests, including the ones that are still running or waiting to be saved there.',
   'history.clear.confirm': 'Delete all traces',
   'history.clear.done': 'All traces were cleared.',
   'history.mark.open': 'Mark a deploy',
@@ -806,8 +806,8 @@ const ptBr: Record<keyof typeof en, string> = {
     'Isto apaga todos os traces, para todo mundo que usa este painel, também os do banco. Se outra aplicação ou outra instância grava nas mesmas tabelas, os traces dela também somem. Não dá para desfazer.',
   'history.clear.filtersDoNotApply': 'Os filtros desta tela não valem aqui.',
   'history.clear.markersStay': 'Os marcos de deploy ficam.',
-  'history.clear.inFlight':
-    'Uma requisição em andamento é descartada e não é gravada. Os traces que ainda esperavam para ser gravados aparecem de novo, e com um storage lento podem ser muitos.',
+  'history.clear.otherInstances':
+    'Outra instância continua gravando as requisições dela, inclusive as que ainda estão em andamento ou esperando para ser gravadas.',
   'history.clear.confirm': 'Apagar todos os traces',
   'history.clear.done': 'Todos os traces foram apagados.',
   'history.mark.open': 'Marcar deploy',

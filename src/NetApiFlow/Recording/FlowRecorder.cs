@@ -44,6 +44,7 @@ internal sealed class FlowRecorder
 
     /// <summary>Raised when a trace is closed, with its final consolidated state.</summary>
     public event Action<FlowTrace>? TraceCompleted;
+    public event Action<string>? TraceDiscarded;
 
     /// <summary>Raised when a span is opened.</summary>
     public event Action<FlowSpan>? SpanStarted;
@@ -175,25 +176,10 @@ internal sealed class FlowRecorder
 
     public void DiscardPublished(string traceId)
     {
-        if (!TryCompleteTrace(traceId, out var trace) || trace is null)
+        if (TryCompleteTrace(traceId, out var trace) && trace is not null)
         {
-            return;
+            TraceDiscarded?.Invoke(trace.TraceId);
         }
-
-        var endedAtUtc = DateTime.UtcNow;
-        TraceCompleted?.Invoke(new FlowTrace
-        {
-            TraceId = trace.TraceId,
-            Method = trace.Method,
-            RouteTemplate = trace.RouteTemplate,
-            Status = FlowStatus.Success,
-            StartedAt = trace.StartedAtUtc,
-            EndedAt = endedAtUtc,
-            DurationMicros = (long)(endedAtUtc - trace.StartedAtUtc).TotalMicroseconds,
-            SpanCount = 0,
-            Truncated = false,
-            Tags = trace.Tags,
-        });
     }
 
     public FlowTrace? CompleteTrace(string traceId, int? httpStatus, FlowStatus status, string? errorMessage)

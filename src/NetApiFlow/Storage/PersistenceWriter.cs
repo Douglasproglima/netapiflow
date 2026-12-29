@@ -28,6 +28,7 @@ internal sealed partial class PersistenceWriter : BackgroundService, IHostedLife
     private readonly FlowMetrics _metrics;
     private readonly IntervalLogLimiter _refusedDataWarning;
     private readonly CancellationTokenSource _shutdownDeadlinePassed = new();
+    private readonly SemaphoreSlim _storing = new(1, 1);
     private readonly TimeSpan _shutdownSaveDeadline;
     private int _shutdownBegan;
     private int _stopped;
@@ -57,7 +58,7 @@ internal sealed partial class PersistenceWriter : BackgroundService, IHostedLife
             new BoundedChannelOptions(options.Value.Limits.PersistenceQueueCapacity)
             {
                 FullMode = BoundedChannelFullMode.Wait,
-                SingleReader = true,
+                SingleReader = false,
                 SingleWriter = false,
             });
         _logger = logger;
@@ -95,18 +96,56 @@ internal sealed partial class PersistenceWriter : BackgroundService, IHostedLife
     {
         var shutdownDeadline = _shutdownDeadlinePassed.Token;
         using var shutdownBeginsWithTheStop = stoppingToken.Register(BeginShutdown);
-        while (await _channel.Reader.WaitToReadAsync(stoppingToken))
+        try
         {
-            while (!stoppingToken.IsCancellationRequested && _channel.Reader.TryRead(out var item))
+            while (await _channel.Reader.WaitToReadAsync(stoppingToken))
             {
-                if (IsWaitingToRetry())
+                while (!stoppingToken.IsCancellationRequested && _channel.Reader.Count > 0)
                 {
-                    DiscardWhileWaiting();
-                    continue;
+                    await SaveTheNextInTheQueueAsync(shutdownDeadline, stoppingToken);
                 }
-
-                await TrySaveAsync(item.Trace, item.Spans, shutdownDeadline);
             }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    public async Task DiscardTheQueueAndDeleteAsync(Func<CancellationToken, ValueTask> delete, CancellationToken cancellationToken)
+    {
+        await _storing.WaitAsync(cancellationToken);
+        try
+        {
+            DiscardWhatIsLeftInTheQueue();
+            await delete(cancellationToken);
+        }
+        finally
+        {
+            _storing.Release();
+        }
+    }
+
+    private async Task SaveTheNextInTheQueueAsync(CancellationToken shutdownDeadline, CancellationToken stoppingToken)
+    {
+        await _storing.WaitAsync(stoppingToken);
+        try
+        {
+            if (!_channel.Reader.TryRead(out var item))
+            {
+                return;
+            }
+
+            if (IsWaitingToRetry())
+            {
+                DiscardWhileWaiting();
+                return;
+            }
+
+            await TrySaveAsync(item.Trace, item.Spans, shutdownDeadline);
+        }
+        finally
+        {
+            _storing.Release();
         }
     }
 
@@ -274,6 +313,22 @@ internal sealed partial class PersistenceWriter : BackgroundService, IHostedLife
     {
         _recorder.TraceReadyForPersistence -= _onTraceReady;
         base.Dispose();
+        if (Interlocked.Exchange(ref _stopped, 1) == 0)
+        {
+            DiscardTheQueueOfAWriterThatWasNeverStopped();
+        }
+    }
+
+    private void DiscardTheQueueOfAWriterThatWasNeverStopped()
+    {
+        var discarded = DiscardWhatIsLeftInTheQueue();
+        if (discarded == 0)
+        {
+            return;
+        }
+
+        CountAsDropped(discarded);
+        Log.QueueDiscardedAtDisposal(_logger, discarded);
     }
 
     private static partial class Log
@@ -308,6 +363,13 @@ internal sealed partial class PersistenceWriter : BackgroundService, IHostedLife
             Level = LogLevel.Warning,
             Message = "NetApiFlow: {NotSavedTraces} traces were not saved when the app stopped. The store had {DeadlineSeconds} seconds from the start of the stop to save the traces still in the queue. The count is netapiflow.persistence.dropped.")]
         public static partial void NotSavedAtShutdown(ILogger logger, long notSavedTraces, double deadlineSeconds);
+
+        [LoggerMessage(
+            EventId = 552291421,
+            EventName = "QueueDiscardedAtDisposal",
+            Level = LogLevel.Warning,
+            Message = "NetApiFlow: the app was disposed without being stopped, so {DiscardedTraces} traces still waiting to be saved were discarded. A save already in progress is not in this number. The count is netapiflow.persistence.dropped.")]
+        public static partial void QueueDiscardedAtDisposal(ILogger logger, int discardedTraces);
 
         [LoggerMessage(EventId = 871829371, EventName = "PersistenceRecovered", Level = LogLevel.Information, Message = "NetApiFlow: the store saves traces again. {NotSavedTraces} traces were not saved while it was failing.")]
         public static partial void PersistenceRecovered(ILogger logger, long notSavedTraces);

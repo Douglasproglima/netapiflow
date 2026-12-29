@@ -69,6 +69,16 @@ internal sealed class FlowRequestState
 
     public bool ClientAbortedTheRequest => !_finished && _response.HttpContext.RequestAborted.IsCancellationRequested;
 
+    public bool ACancellationWasThrownAfterTheClientLeft { get; private set; }
+
+    public void NoteACancellationThrownInTheRequest()
+    {
+        if (ClientAbortedTheRequest)
+        {
+            ACancellationWasThrownAfterTheClientLeft = true;
+        }
+    }
+
     public bool CaptureMinimalApiEndpoints => _options.CaptureMinimalApiEndpoints;
 
     public void RegisterHeaderWhenTheFullPathAccepts()

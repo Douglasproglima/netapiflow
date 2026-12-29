@@ -257,10 +257,17 @@ internal static class DashboardApiEndpoints
         return Results.Json(response, DashboardJsonOptions.Rest);
     }
 
-    private static async Task<IResult> DeleteTraces(ITraceStore store, FlowRecorder recorder, CancellationToken cancellationToken)
+    private static async Task<IResult> DeleteTraces(
+        ITraceStore store,
+        FlowRecorder recorder,
+        PersistenceWriter persistenceWriter,
+        CancellationToken cancellationToken)
     {
         recorder.ClearActiveTraces();
-        await store.ApplyRetentionAsync(new RetentionPolicy { MaxTraces = 0, MaxAge = TimeSpan.Zero }, cancellationToken);
+        var everything = new RetentionPolicy { MaxTraces = 0, MaxAge = TimeSpan.Zero };
+        await persistenceWriter.DiscardTheQueueAndDeleteAsync(
+            async token => await store.ApplyRetentionAsync(everything, token),
+            cancellationToken);
         return Results.NoContent();
     }
 

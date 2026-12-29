@@ -550,10 +550,10 @@ de marco só aparecem quando a lista tem execuções e está ordenada pela data.
 
 O "Limpar traces", na mesma tela, apaga todos os traces guardados depois de uma confirmação. Os
 filtros da tela não valem, e os marcos de deploy ficam. A limpeza vale para as tabelas inteiras, e
-se outra aplicação ou outra instância grava nelas, os traces dela também somem. Uma requisição em
-andamento na instância que recebe a limpeza é descartada e não é gravada. A que roda em outra
-instância é gravada. Os traces que ainda esperavam para ser gravados são gravados depois da limpeza
-e aparecem de novo. Com um storage lento podem ser muitos, e continuam chegando por um tempo.
+se outra aplicação ou outra instância grava nelas, os traces dela também somem. A instância que
+recebe a limpeza descarta as requisições em andamento e os traces que esperavam para ser gravados, e
+espera a gravação em curso antes de apagar. Outra instância continua gravando os dela, inclusive os
+que estavam em andamento ou esperando lá.
 
 ## Preferências do dashboard
 

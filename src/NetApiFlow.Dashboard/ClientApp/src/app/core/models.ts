@@ -17,7 +17,8 @@ export type FlowEventType =
   | 'SpanCompleted'
   | 'SpanFailed'
   | 'TraceCompleted'
-  | 'TracePersisted';
+  | 'TracePersisted'
+  | 'TraceDiscarded';
 
 export const FLOW_EVENT_TYPES: readonly FlowEventType[] = [
   'TraceStarted',
@@ -26,6 +27,7 @@ export const FLOW_EVENT_TYPES: readonly FlowEventType[] = [
   'SpanFailed',
   'TraceCompleted',
   'TracePersisted',
+  'TraceDiscarded',
 ];
 
 export interface FlowSpan {
@@ -261,7 +263,6 @@ export interface DeployAnnotation {
   label: string;
 }
 
-/** SSE event body. Exactly one of span/trace is present. */
 export interface FlowEvent {
   eventId: number;
   type: FlowEventType;
