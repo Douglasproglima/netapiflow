@@ -559,7 +559,7 @@ const ptBr: Record<keyof typeof en, string> = {
   'graph.empty.hint':
     'Envie uma requisição usando "Testar um endpoint" ou chame sua API diretamente.',
   'graph.notFound.title': 'Trace não encontrado.',
-  'graph.notFound.hint': 'Ela pode ter expirado do buffer em memória, ou o id na URL é inválido.',
+  'graph.notFound.hint': 'Ele pode ter expirado do buffer em memória, ou o id na URL é inválido.',
   'graph.unmatched.title': 'A requisição foi gravada, mas não casou com nenhuma rota.',
   'graph.unmatched.hint':
     'Não há endpoint para marcar. Um 404, um arquivo estático ou um caminho que nada responde não tem etapa para desenhar.',
