@@ -72,6 +72,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 146 | Parâmetro `nvarchar` contra coluna `varchar` no SQL Server | MEDIDO | Média | A |
 | 147 | O filtro `to` perde a trace do próprio instante, no SQL Server e na memória | MEDIDO nos três. No PostgreSQL não acontece | Média | A |
 | 148 | Uma página grande estoura o `int` | MEDIDO nos três | Média | A |
+| 111 | O SQL do Npgsql direto sem limite de tamanho, e o README promete o corte | MEDIDO | Média (o REVISOR pôs baixa) | A |
 | 107 | Insights fala de um período que os dados não cobrem | MEDIDO | Média | C |
 | 108 | Os filtros da demo não filtram | MEDIDO | Média | C |
 | 149 | Commands aninhados do MediatR e tipos genéricos com nomes confusos | MEDIDO | Média | G |
@@ -89,7 +90,6 @@ Baixa é ruído, aparência ou custo pequeno.
 | 93 | O cliente que desiste no meio da resposta fica `Success` | MEDIDO | Baixa | A |
 | 117 | O SQL Server recusa a gravação de várias instâncias numa tabela nova | MEDIDO | Baixa | A |
 | 166 | Os storages tratam o `Kind` da data cada um de um jeito: dois aceitam tudo como UTC, calados, e o PostgreSQL lança | MEDIDO nos três | Baixa | A |
-| 111 | O SQL do Npgsql direto sem limite de tamanho, e o README promete o corte | MEDIDO | Média (o REVISOR pôs baixa) | A |
 | 165 | Uma data muito antiga no `from` dá 500 no SQL Server e erro sem explicação no MCP | MEDIDO nos três e no MCP. Só acontece no SQL Server | Baixa | A |
 | 160 | Um índice repetido nos dois bancos | CONFERIDO no catálogo do PostgreSQL, LIDO no SQL Server | Baixa | A |
 | 161 | O DDL em dois lugares em cada storage | CONFERIDO no código | Baixa | A |
