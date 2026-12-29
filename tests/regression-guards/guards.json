@@ -3891,5 +3891,16 @@
       "scenario": "history-lists-what-the-metrics-count"
     },
     "job": "built-demo"
+  },
+  {
+    "id": "built-demo-waits-for-a-request-of-the-previous-page",
+    "defect": "The built-demo watcher kept a request the previous document started before the navigation, which the browser never answers, so the overlay check at 1600x900 failed with no answer once the action form asked for the OpenAPI document on the resize",
+    "fixedIn": "#PR",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/verify-built-demo.test.mjs",
+      "test": "createPageWatcher_WhenThePageNavigates_ForgetsTheRequestsOfThePreviousDocument"
+    },
+    "job": "build-test"
   }
 ]

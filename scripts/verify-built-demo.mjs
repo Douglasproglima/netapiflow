@@ -151,9 +151,11 @@ export function createPageWatcher() {
       lastActivityAt = Date.now();
       const { method, params } = message;
       if (method === 'Network.requestWillBeSent' && isTrackedUrl(params.request.url)) {
-        pending.set(params.requestId, params.request.url);
+        pending.set(params.requestId, { url: params.request.url, loaderId: params.loaderId });
       } else if (method === 'Network.loadingFinished' || method === 'Network.loadingFailed') {
         pending.delete(params.requestId);
+      } else if (method === 'Page.frameNavigated' && params.frame.parentId === undefined) {
+        forgetTheRequestsOfOtherDocuments(pending, params.frame.loaderId);
       }
 
       const problem = describeEvent(message);
@@ -162,8 +164,16 @@ export function createPageWatcher() {
       }
     },
     quietFor: () => (pending.size === 0 ? Date.now() - lastActivityAt : 0),
-    unanswered: () => [...pending.values()].map((url) => `no answer: ${url}`),
+    unanswered: () => [...pending.values()].map(({ url }) => `no answer: ${url}`),
   };
+}
+
+function forgetTheRequestsOfOtherDocuments(pending, loaderId) {
+  for (const [requestId, request] of pending) {
+    if (request.loaderId !== loaderId) {
+      pending.delete(requestId);
+    }
+  }
 }
 
 function intersects(first, second) {
