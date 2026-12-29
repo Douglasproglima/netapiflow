@@ -40,7 +40,8 @@ public sealed class NetApiFlowOptions
     /// <c>MapOpenApi()</c> serves. Requests to this path are never traced.
     /// Under <c>UsePathBase</c> the pattern is compared with the path relative to the <c>PathBase</c>
     /// when the request matches an endpoint, and with the full path when it does not, such as a
-    /// static file or a 404.
+    /// static file or a 404. This path is the exception: when routing finds nothing for it, it is
+    /// compared relative to the <c>PathBase</c> too, so it is left out even when nothing answers it.
     /// </summary>
     public string OpenApiDocumentPath { get; set; } = "/openapi/v1.json";
 
