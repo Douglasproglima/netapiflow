@@ -64,6 +64,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 143 | Um método HTTP comprido cala o histórico por 30 s | MEDIDO no SQL Server e no PostgreSQL | Alta | F |
 | 144 | O storage em memória cresce sem teto entre as passadas da retenção | MEDIDO | Alta | F |
 | 145 | Um segredo no caminho da URL de saída é gravado | MEDIDO | Alta (o REVISOR pôs média) | F |
+| 167 | O que a máscara do 145 não pega: segredo só de letras, curto, no subdomínio ou numa mensagem, e o que ela mascara sem ser segredo | MEDIDO pela auditoria com o pacote real | Alta | F |
 | 132 | As traces em andamento e na fila se perdem no desligamento, nas cinco montagens | MEDIDO | Média | A |
 | 126 | O passo do SqlClient direto às vezes fica `Running` | MEDIDO | Média | A |
 | 123 | O histórico volta depois da limpeza | MEDIDO | Média | A |
@@ -129,7 +130,7 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 | Lote | Quem | Itens | Começa quando |
 |---|---|---|---|
 | D, testes automáticos e CI | `DEV2-0.9.0` | D.1 (entregue), matriz, 18, 19 | Já começou. Não muda o que o usuário vê |
-| F, os graves | `DEV-0.9.0` | 142, 143, 144, 145 | Já pode começar (D-461). O 142 vem numa segunda PR, depois da P16 |
+| F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Já pode começar (D-461). O 142 vem numa segunda PR, depois da P16, e o 167 numa terceira, que não espera a P16 |
 | A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161 | O lote F entrar |
 | C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141 | Já pode começar (D-461). A DEV2 o faz depois do D |
 | G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
@@ -343,6 +344,45 @@ mediu os dois gravados por inteiro.
 O conserto: cada segmento do caminho que pareça um segredo vira `*`. Parece segredo o segmento com 16 caracteres ou mais que mistura letra
 e dígito, e o formato `<número>:<texto>` do Telegram. Os casos do teste são os dois do REVISOR e um caminho comum (`/api/orders/42`), que
 não muda. O CHANGELOG diz em `### Changed` que o caminho de uma chamada de saída pode aparecer com `*`.
+
+**167, o que a máscara do 145 não pega.** A #790 segue a regra do 145 à letra. A auditoria testou com o pacote real, e uma leitura
+independente achou o resto. Escapam inteiros:
+
+- Um segredo só de letras. O do webhook do Slack tem 24 caracteres entre letras e dígitos, e cerca de 1 em cada 68 sai sem nenhum dígito. A
+  auditoria provou com o pacote real: `ZxkQmNpLvRtYwBcJaHgFdSeQ` saiu inteiro.
+- Um segredo curto. O do Zapier (`hooks.zapier.com/hooks/catch/<conta>/<segredo>/`) tem 7 caracteres.
+- Um segredo no subdomínio, como no Pipedream (`<segredo>.m.pipedream.net`). A regra não olha o host.
+- Uma URL dentro de uma mensagem de exceção ou de log. O `ErrorMessageSanitizer` não tem a regra do caminho.
+
+E ela mascara o que não é segredo. A forma do Telegram pega métodos do Google, como `/v3/projects/123456:translateText` e `/v2:batch`. A
+regra dos 16 caracteres pega slug e arquivo com número, como `dotnet-10-whats-new` e `report-2024-12-29.pdf`. O acento escapado
+(`promo%C3%A7%C3%A3o`) a DEV corrige na própria #790.
+
+O conserto tem três partes.
+
+1. **Uma regra por serviço conhecido.** Onde o serviço põe a chave na URL, a regra sabe onde ela está e mascara sem adivinhar:
+   `hooks.slack.com/services/` (os três segmentos), `discord.com/api/webhooks/` e `discordapp.com/api/webhooks/` (o id e o token),
+   `api.telegram.org/bot` (o segmento `bot<token>`, e o método fica), `hooks.zapier.com/hooks/catch/` (a conta e o segredo) e
+   `*.m.pipedream.net` (o primeiro nome do host vira `*`). A lista fica num lugar só, e a PR diz de qual documentação do serviço veio cada
+   forma.
+2. **A regra genérica fica para o resto, com menos falso positivo.** Ela passa a medir o trecho contínuo de letras e dígitos, e não o
+   segmento inteiro. Parece segredo o trecho de 16 ou mais caracteres que mistura letra e dígito. A forma `<número>:<texto>` sai da regra
+   genérica e fica só na regra do Telegram. Quais caracteres separam um trecho do outro, o DEV decide por uma tabela medida: os falsos
+   positivos acima não mudam, e nenhum token de formato conhecido escapa (base64url de 24 e de 32 caracteres, JWT, `ghp_`, `sk_live_`).
+3. **A mesma regra na mensagem de erro e de log.** O `ErrorMessageSanitizer` aplica as regras do caminho e do host às URLs que acha numa
+   mensagem, com o mesmo código do `OutboundUrlSanitizer`.
+
+No .NET 8, o próprio NetApiFlow escreve o `url.full` na `Activity` do runtime (`HttpClientActivityTagBackfill`), e a #790 já aplica a
+máscara ali. As regras novas valem também ali. No .NET 10, quem escreve é o runtime, e o `url.full` do span dele, exportado com o
+`IncludeHttpClientSource`, sai como o runtime o escreveu. O NetApiFlow não muda a `Activity` de outro, pela mesma razão do 142. O README já
+avisa disso, e o padrão do `IncludeHttpClientSource` continua `false`.
+
+O que sobra é a pergunta P17: um segredo curto ou só de letras, num serviço que a lista não conhece, continua passando. Não há como
+reconhecer um segredo qualquer sem mascarar também o que não é.
+
+O teste usa uma tabela de URLs nos dois .NET: um caso por serviço conhecido, com o segredo só de letras do Slack e o curto do Zapier, os
+falsos positivos acima, os tokens de formato conhecido e uma mensagem de exceção com uma URL dentro. O README diz quais serviços a máscara
+conhece pela forma, e o CHANGELOG diz em `### Changed`.
 
 ## Lote A: gravação e storage
 
@@ -721,6 +761,11 @@ serviço seguinte com `ParentBased` grava tudo o que vem desse app. Depois, sem 
 gravar o que vem dele. É o certo, porque o NetApiFlow não devia ligar a amostragem de ninguém, e já estava no `AllData` da P9. Mas quem olha
 o serviço seguinte vê o volume cair, e o CHANGELOG diz isso em `### Changed`. Recomendação: sim, porque fecha o defeito grave sem regressão
 em nenhuma montagem medida.
+
+**P17. 167, a sobra da máscara.** Pendente. A máscara passa a conhecer pela forma exata os serviços que põem a chave na URL: o Slack, o
+Discord, o Telegram, o Zapier e o Pipedream. O resto fica com a regra genérica. Um segredo curto ou só de letras, num serviço que a lista não
+conhece, continua passando, porque não há como reconhecer um segredo qualquer sem mascarar também o que não é. O README diz isso.
+Recomendação: aceitar pelo nome.
 
 ## Pronto quando
 
