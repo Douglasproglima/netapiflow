@@ -84,8 +84,8 @@
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="5.2.2" Condition="'$(MSBuildProjectName)' != 'NetApiFlow.SqlClient.IntegrationTests'" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="6.1.8" Condition="'$(MSBuildProjectName)' == 'NetApiFlow.SqlClient.IntegrationTests'" />
 
-    <!-- Test-only: the SqlClient interop test needs a real SQL Server provider for its dedup case. -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.22" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.22" Condition="'$(MSBuildProjectName)' == 'NetApiFlow.SqlClient.IntegrationTests'" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" Condition="'$(MSBuildProjectName)' == 'NetApiFlow.SqlClient10.IntegrationTests'" />
 
 
     <!-- SourceLink (every src/ package) -->

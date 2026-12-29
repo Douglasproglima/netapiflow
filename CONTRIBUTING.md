@@ -13,8 +13,8 @@ document explains how to build it locally and how to send a change.
   `npm run build` in `ClientApp`.
 - Docker, for the tests that start PostgreSQL and SQL Server in containers
   (`NetApiFlow.Storage.Tests`, `NetApiFlow.Npgsql.IntegrationTests`, `NetApiFlow.Npgsql8.IntegrationTests`,
-  `NetApiFlow.Npgsql10.IntegrationTests` and `NetApiFlow.SqlClient.IntegrationTests`). Without Docker those
-  five projects cannot start their containers.
+  `NetApiFlow.Npgsql10.IntegrationTests`, `NetApiFlow.SqlClient.IntegrationTests` and
+  `NetApiFlow.SqlClient10.IntegrationTests`). Without Docker those six projects cannot start their containers.
 
 ## Local setup
 

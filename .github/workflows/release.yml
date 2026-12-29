@@ -84,6 +84,7 @@ jobs:
           dotnet test tests/NetApiFlow.Npgsql8.IntegrationTests -c Release --no-build
           dotnet test tests/NetApiFlow.Npgsql10.IntegrationTests -c Release --no-build
           dotnet test tests/NetApiFlow.SqlClient.IntegrationTests -c Release --no-build
+          dotnet test tests/NetApiFlow.SqlClient10.IntegrationTests -c Release --no-build
 
       - name: Run the same tests on the .NET 11 runtime, against the build of net10.0
         shell: bash
@@ -108,6 +109,7 @@ jobs:
           run_tests NetApiFlow.Npgsql8.IntegrationTests
           run_tests NetApiFlow.Npgsql10.IntegrationTests
           run_tests NetApiFlow.SqlClient.IntegrationTests
+          run_tests NetApiFlow.SqlClient10.IntegrationTests
 
       - name: Create the local package folders the verification projects list
         run: mkdir -p tests/manual-verification/local-nuget-feed tests/manual-verification/local-packages
