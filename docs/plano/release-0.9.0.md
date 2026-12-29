@@ -75,8 +75,11 @@ leitura entram antes do merge, e a #772 deixou de ser a última mudança de cód
 
 O que falta, nesta ordem:
 
-1. **As PRs do DEV no `develop`.** A #779, em que o `MapNetApiFlowDashboard` sem o registro dele falha na partida, e depois a do painel e dos textos que
-   ficam no código. Cada uma com a linha no `CHANGELOG.md`, se muda o que o usuário vê, e a revisão da auditoria.
+1. **As PRs do DEV no `develop`.** Cada uma com a linha no `CHANGELOG.md`, se muda o que o usuário vê, e a revisão da auditoria:
+   - a #779, em que o `MapNetApiFlowDashboard` sem o registro dele falha na partida;
+   - a dos métodos que o `DispatchProxy` não sabe chamar, como os que recebem `Span`. O serviço respondia 500, e passa a ficar sem etapa, com um aviso no log;
+   - a das datas sem fuso, na REST e no MCP, e a do `/endpoints`, que listava rota nunca rastreada;
+   - a do painel e dos textos que ficam no código.
 2. **A segunda passada da `REVISOR-0.9.0`,** sobre o que entrou depois da primeira. Um achado dela é decidido antes de seguir: conserto agora, ou roadmap com o motivo.
 3. **O `develop` dentro da `release/0.9.0`,** por merge, sem reescrever a branch. Conferir que as linhas novas do `CHANGELOG.md` caíram na seção `[0.9.0]`,
    e que o `[Unreleased]` ficou vazio.

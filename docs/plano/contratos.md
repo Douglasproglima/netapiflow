@@ -464,7 +464,7 @@ public static class FlowTestingHttpResponseExtensions
 (ADR-0015): fora de `IHostEnvironment.IsDevelopment()`, sem `RequireAuthorization(...)` nem
 `IFlowAccessFilter` registrado no DI, toda rota do MCP responde `404`. Três tools na v1, todas só
 leitura, implementadas sobre `ITraceStore`: `list_recent_traces` (filtro por `status`, `method`,
-`route`, e `limit` de 1 a 200, padrão 50), `get_trace` (por `traceId`) e `get_component_stats` (`from` e `to`). As três leem só o
+`route`, e `limit` de 1 a 200, padrão 50), `get_trace` (por `traceId`) e `get_component_stats` (`from` e `to`, em UTC se vierem sem fuso). As três leem só o
 storage, então uma requisição em andamento não aparece no MCP. Não depende de
 `NetApiFlow.Dashboard`: os dois dependem só de `NetApiFlow` (núcleo) para `IFlowAccessFilter`.
 Formalizado na revisão da Fase 10.
@@ -821,6 +821,8 @@ Regras do stream:
 Base configurável, padrão `/flow/api`. Só DTO, JSON camelCase. Todo campo de duração é
 `*Micros` (`long`, microssegundos). Todo timestamp é UTC, formato ISO 8601
 (`yyyy-MM-ddTHH:mm:ss.ffffffZ`). Parâmetro de query ausente = sem filtro naquele campo.
+**Uma data que chega sem fuso vale como UTC,** e com fuso é convertida para UTC, em todo `from`, `to` e `before`, e também no `from` e no
+`to` do MCP. É assim com os três storages (a partir da `0.9.0`).
 Erro de validação de entrada (ex.: `page < 1`) responde `400` com
 `application/problem+json` (`ProblemDetails` padrão do ASP.NET Core). Desde a `0.8.0`, o `detail` diz o que está errado e como
 corrigir, também no `404` de trace e de passo. Um caminho que não existe sob `/flow/api/` responde `404`, e não a página do painel.
@@ -1013,8 +1015,8 @@ houver execução bem-sucedida anterior daquele método/rota (e, com `before`, a
 ### GET `/endpoints`
 
 Endpoints da própria API hospedeira, via `EndpointDataSource`. O documento OpenAPI não é lido. Ficam de fora os endpoints sem método HTTP, os que estão sob o caminho do painel,
-o `OpenApiDocumentPath` e o que o `ExcludePaths` e o `IncludePaths` tiram. A decisão é só pelo caminho: um endpoint com
-`WithoutNetApiFlowTracking()` aparece na lista, e o do MCP também, se for montado fora do caminho do painel.
+o `OpenApiDocumentPath`, o que o `ExcludePaths` e o `IncludePaths` tiram e, a partir da `0.9.0`, todo endpoint com
+`WithoutNetApiFlowTracking()`, o que inclui os do MCP montado em qualquer caminho.
 
 Resposta `200`:
 
