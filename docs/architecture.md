@@ -131,8 +131,8 @@ it was drawn from. When the two disagree, this file is right.
 - **`FlowEventPublisher`**: a `BackgroundService`. It subscribes to the trace and span events of
   `FlowRecorder` and to `PersistenceWriter.TraceSaved`, published as `TracePersisted`, and queues
   each one as a `FlowEvent` for every `IFlowEventListener`. Each listener's queue holds at most
-  5000 events, and dropped events are counted. `SseBroadcaster` is the dashboard's listener and
-  serves `GET /flow/api/stream`.
+  `Limits.EventQueueCapacity` events (5000 by default), and dropped events are counted.
+  `SseBroadcaster` is the dashboard's listener and serves `GET /flow/api/stream`.
 - **`ITraceStore`**: the one interface every storage package implements. Default is in-memory;
   `NetApiFlow.Storage.PostgreSql` and `NetApiFlow.Storage.SqlServer` persist the same shape via
   raw ADO.NET (see [ADR-0004](adr/0004-storages-ado-net-direto.md)).
@@ -168,8 +168,9 @@ it was drawn from. When the two disagree, this file is right.
   `GetLastSuccessfulAsync` take a `routeKey`, and both SQL stores index `(method, route_key)`.
 - **`NetApiFlow.OpenTelemetry`**: `AddNetApiFlowOtlpExport` registers a `TracerProvider` that
   observes the `"NetApiFlow"` `ActivitySource` (and `"System.Net.Http"` when asked) and exports it
-  over OTLP. The OpenTelemetry SDK samples independently of `FlowActivityListener`, so the
-  exported volume can exceed what the dashboard shows.
+  over OTLP. The exporter reads each `Activity` as it ends, before `Limits.MaxSpansPerTrace` and tail
+  sampling apply, and also reads a `Flow.Step` opened outside a request, so the exported volume can
+  exceed what the dashboard shows. With `Enabled = false`, or for an excluded path, nothing is exported.
 - **`NetApiFlow.Testing`**: `GetFlowTrace` reads the `X-NetApiFlow-TraceId` header off a response
   and returns the trace from the recorder's recently-completed buffer, and assertions such as
   `ShouldHaveNoErrors`, `ShouldCallAtMost`, `ShouldNeverCall` and `ShouldHaveCalled` run on it.
@@ -189,7 +190,7 @@ it was drawn from. When the two disagree, this file is right.
   [ADR-0031](adr/0031-painel-num-app-so-com-jwt.md)).
 - **`NetApiFlow.Mcp`**: three read-only MCP tools over the same `ITraceStore`, no dependency on
   `NetApiFlow.Dashboard` (see [ADR-0013](adr/0013-servidor-mcp-somente-leitura.md)). It shares the
-  dashboard's access gate as one linked source file, `src/Shared/AccessGate`, compiled into both
+  dashboard's access gate as linked source files, in `src/Shared/AccessGate`, compiled into both
   packages, with a hook for what is specific to the MCP, and the filter is `IFlowAccessFilter` in
   the core (see [ADR-0015](adr/0015-filtro-de-acesso-unico-no-nucleo.md)).
 

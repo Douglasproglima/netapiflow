@@ -9,7 +9,7 @@ Every row has:
 - `id`: a short name, unique in the file.
 - `defect`: one line that says what was wrong.
 - `fixedIn`: the pull request or the release that fixed it.
-- `guard`: what protects it, one of three kinds:
+- `guard`: what protects it, one of four kinds:
   - `dotnet`: `project` (the name of the test project) and `test` (the full name of the test method, with
     its namespace and class). A `[Theory]` is guarded as a whole: every case has to pass.
   - `vitest`: `file` (the spec, from the `ClientApp` folder) and `test` (the start of the name of the

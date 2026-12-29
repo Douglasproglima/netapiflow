@@ -50,7 +50,7 @@ dotnet add package NetApiFlow.Dashboard
 > `CoreVersionDiffers`, que diz as duas versões.
 
 Depois acrescente as linhas do NetApiFlow ao `Program.cs` que o modelo gerou. No .NET 10, `AddOpenApi()`
-e `MapOpenApi()` são do próprio modelo, então mantenha as duas: o Runner do dashboard lista os seus
+e `MapOpenApi()` são do próprio modelo, então mantenha as duas: o Executor do dashboard lista os seus
 endpoints a partir do documento OpenAPI da sua aplicação, que é `/openapi/v1.json` a menos que você
 defina `OpenApiDocumentPath`. A linha `/hello` representa os seus próprios endpoints. No .NET 8, leia a
 nota logo abaixo do bloco.
@@ -81,14 +81,14 @@ app.Run();
 
 **No .NET 8**, o modelo `dotnet new webapi` não tem `AddOpenApi()` nem `MapOpenApi()`. Ele usa o
 Swashbuckle: `AddSwaggerGen()`, `UseSwagger()` e `UseSwaggerUI()`. Colar essas duas linhas dá `CS1061`.
-Mantenha o que o modelo gerou, deixe as duas linhas de fora e aponte o Runner para o documento que o
+Mantenha o que o modelo gerou, deixe as duas linhas de fora e aponte o Executor para o documento que o
 Swashbuckle serve:
 
 ```csharp
 builder.Services.AddNetApiFlow(options => options.OpenApiDocumentPath = "/swagger/v1/swagger.json");
 ```
 
-Sem esse caminho, o Runner diz que não conseguiu carregar o documento OpenAPI e não lista nenhum
+Sem esse caminho, o Executor diz que não conseguiu carregar o documento OpenAPI e não lista nenhum
 endpoint. Nada mais no Início rápido muda.
 
 Chamar de novo `AddNetApiFlow(...)`, `AddNetApiFlowDashboard()`, `AddNetApiFlowMediatR()` ou
@@ -100,7 +100,8 @@ Controllers MVC e endpoints de Minimal API viram uma etapa sozinhos, sem nada pa
 inclui o modelo padrão `dotnet new webapi`. Um endpoint de Minimal API ganha uma etapa `Endpoint`
 por requisição rastreada, do momento em que o roteamento o escolhe até o fim da requisição, então
 a etapa também conta os middlewares que rodam no meio, como a autenticação. Isso vale também para um
-handler com a assinatura de `RequestDelegate`, como `async (HttpContext context) => ...`. Os endpoints que o
+handler com a assinatura de `RequestDelegate`, como `async (HttpContext context) => ...`, quando a rota é mapeada
+com um método HTTP, como faz o `MapGet`. O mesmo handler em `app.Map(...)` não ganha a etapa. Os endpoints que o
 próprio ASP.NET Core mapeia, como `MapFallbackToFile`, `MapHealthChecks` e os hubs do SignalR, não ganham a etapa
 `Endpoint`. Uma requisição que não casa com nenhuma rota, um 404 ou um arquivo estático por exemplo, continua gravada e listada. Não tem
 etapas, a não ser que algo que ela executa grave uma, como uma chamada de EF Core ou de `HttpClient` num middleware
@@ -730,7 +731,7 @@ seção de configuração `NetApiFlow:Storage:PostgreSql` ou `NetApiFlow:Storage
 vezes aplica o configure de cada chamada, na ordem, sobre um único conjunto de opções, e um `TablePrefix` que não é
 um nome válido derruba o app na partida, com uma mensagem que diz a opção e o valor.
 
-Esse pacote depende do `Microsoft.Data.SqlClient` 5.2.2. Com essa versão, o
+O `NetApiFlow.Storage.SqlServer` depende do `Microsoft.Data.SqlClient` 5.2.2. Com essa versão, o
 `ExternalActivitySource.SqlClient` não grava nenhum comando SQL: o driver reporta os eventos num
 formato que o NetApiFlow não consegue ler, e o host registra isso uma vez em `Information`. Para
 gravar comandos SQL, acrescente o `Microsoft.Data.SqlClient` 6.0 ou superior ao seu próprio projeto
@@ -1033,7 +1034,7 @@ O NetApiFlow escreve `X-NetApiFlow-TraceId` na resposta de toda requisição ras
 Ele carrega o id do trace, um id aleatório que o servidor cria para cada requisição. Não é o trace id
 do W3C do cabeçalho `traceparent`: esse fica na tag `w3c.trace_id` do trace e em
 `Activity.Current.TraceId`, e o detalhe de um trace no dashboard mostra os dois. É por ele que o
-`NetApiFlow.Testing` acha o trace de uma resposta e que o Runner do dashboard abre o grafo da
+`NetApiFlow.Testing` acha o trace de uma resposta e que o Executor do dashboard abre o grafo da
 requisição que enviou. Saber um trace id não abre o dashboard: as rotas dele continuam atrás das
 regras acima.
 
@@ -1138,9 +1139,9 @@ caixa, e a `route` ignora a barra final, mas não a caixa.
 > na partida dizendo isso. Para tê-las de volta, defina `PerSessionExecutionContext = false` ou use o modo
 > stateless.
 >
-> O endpoint também recusa, com **403**, uma requisição cujo `Host` ou `Origin` não seja o dele. Em
-> Development o `Host` tem de ser `localhost`, `127.0.0.1`, `[::1]` ou um nome declarado em
-> `AllowedHosts`, e uma `Origin` tem de casar com o `Host` que a aplicação enxerga. Um cliente MCP
+> O endpoint também recusa, com **403**, uma requisição cuja `Origin` não casa com o `Host` que a
+> aplicação enxerga. Em Development ele recusa também um `Host` que não seja `localhost`, `127.0.0.1`,
+> `[::1]` ou um nome declarado em `AllowedHosts`. Um cliente MCP
 > que não é navegador, como o MCP Inspector ou o cliente C# oficial, não manda `Origin`, então não é
 > afetado. Os detalhes, e o que configurar atrás de um proxy reverso, estão em
 > [Quais `Host` e `Origin` são aceitos](#quais-host-e-origin-são-aceitos). As respostas dele carregam
@@ -1231,10 +1232,18 @@ ignorado, com um aviso que diz o nome da variável. Um exportador que você mesm
 > o fragment não foram exportados em nenhum dos dois. Outra versão do runtime pode se comportar de
 > outro jeito, então o padrão continua `false`.
 
-> **O que é exportado segue o que o NetApiFlow grava.** Com `Enabled = false`, ou para um caminho que
-> o `ExcludePaths` deixa de fora, nada é exportado. O amostrador da sua própria configuração do
-> OpenTelemetry não vale para esses spans: com um `AlwaysOffSampler` no host, o span do NetApiFlow
-> ainda é exportado.
+> **A exportação pode mandar mais do que o dashboard mostra.** Com `Enabled = false`, ou para um caminho
+> que o `ExcludePaths` deixa de fora, nada é exportado. Todo o resto é exportado quando a etapa termina,
+> antes de o NetApiFlow decidir o que guardar. Então isto também chega ao seu backend:
+>
+> - **Os traces que a amostragem deixa de fora.** A [amostragem tail-based](#amostragem-tail-based) escolhe o
+>   que vai para o histórico do dashboard. Ela não diminui o que o seu backend recebe.
+> - As etapas acima de `Limits.MaxSpansPerTrace`, que o dashboard descarta.
+> - Um `Flow.Step` aberto fora de uma requisição, num serviço em segundo plano por exemplo, que o dashboard
+>   não mostra.
+>
+> O amostrador da sua própria configuração do OpenTelemetry não vale para esses spans: com um
+> `AlwaysOffSampler` no host, o span do NetApiFlow ainda é exportado.
 
 **O trace exportado não tem o span `SERVER`.** O NetApiFlow exporta as próprias etapas. A requisição
 em si, o span `SERVER` que o ASP.NET Core abre, não está entre elas, então a primeira etapa de cada
@@ -1290,7 +1299,8 @@ chegar ao `ITraceStore`:
 
 > **A visão ao vivo nunca muda.** `GET /traces/live` e o stream SSE leem do gravador em memória,
 > não do storage. Um trace descartado pela amostragem continua aparecendo enquanto roda. Só o
-> histórico persistido é afetado.
+> histórico persistido é afetado. A exportação OTLP também não muda: um trace descartado pela amostragem
+> continua indo para o seu backend.
 
 > **`/blueprint`, `/architecture` e as métricas agregadas passam a refletir a amostra, não o
 > tráfego real, uma vez ligado.** Um `SuccessSampleRate` baixo pode deixar o `/blueprint` sem
@@ -1427,9 +1437,9 @@ O que ele não toca, ou toca só em parte:
 - Senha com `@` sem percent-encoding numa URL: `postgres://u:p@ss@host/db` deixa o que vem depois do
   primeiro `@`.
 
-A única exceção é o que você mesmo escreve: as tags de uma etapa (veja
-[Tags numa etapa](#tags-numa-etapa)) são gravadas e servidas exatamente como foram passadas, sem
-nenhuma sanitização.
+Duas coisas são gravadas e servidas sem nenhuma sanitização: as tags que você escreve
+numa etapa (veja [Tags numa etapa](#tags-numa-etapa)) e, com o `CaptureSqlText` ligado, o texto do comando
+SQL.
 
 ## Desempenho e overhead
 
@@ -1480,7 +1490,7 @@ quieta, com a ordem trocada, deu de 8,6 a 9,5 μs para o `Nested` desligado cont
 Com mais requisições ao mesmo tempo, a requisição `Nested` ligada levou cerca de 33 μs por requisição com 16 no .NET 8 e
 cerca de 58 μs no .NET 10. **Com 16 e 64 requisições ao mesmo tempo, a fila de persistência descartou traces em algumas
 rodadas**, de algumas centenas a alguns milhares numa execução (contados pelo `persistence.failures` na versão medida, e hoje pelo `persistence.dropped`), e até uns 22 000 na 0.7.0 e uns 18 000 na 0.6.0, numa rodada, nas
-requisições que nenhuma rota casa. Um trace descartado não é gravado, então essas linhas deixam de fora o custo de gravá-la. A
+requisições que nenhuma rota casa. Um trace descartado não é gravado, então essas linhas deixam de fora o custo de gravá-lo. A
 0.6.0 descarta do mesmo jeito quando a fila de 1000 traces enche.
 
 O `Flow.Step` em si, comparado com a 0.5.3 publicada na mesma máquina:

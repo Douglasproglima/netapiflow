@@ -1,5 +1,9 @@
 # Guia de UX/UI do dashboard: workspace `/flow`
 
+> **Especificação do projeto, escrita antes da implementação.** A tela mudou depois em vários pontos: itens de menu,
+> tamanhos, rótulos nos dois idiomas, estados do grafo e posição da legenda. O estado atual é o código e o README. Os
+> mockups são ilustrativos.
+
 Destino: IA Executora. Complementa a tarefa 7.0c, item 4 (D-31), de `docs/plano/fase-7-documentacao.md`.
 Não substitui nenhum ADR, contrato ou regra de `.claude/rules/`. Em conflito, eles prevalecem.
 
@@ -7,8 +11,8 @@ Arquivos deste pacote:
 
 | Arquivo | Para que serve |
 |---|---|
-| `guia-ux-ui-flow-workspace.md` | Este documento. Especificação do que mudar e como |
-| `mockup-flow-workspace.html` | Referência visual navegável da tela `/flow` em 1440 px. Abrir no navegador e comparar lado a lado com o dashboard rodando |
+| `guide.md` | Este documento. Especificação do que mudar e como |
+| `mockup.html` | Referência visual navegável da tela `/flow` em 1440 px. Abrir no navegador e comparar lado a lado com o dashboard rodando |
 
 Fontes de verdade, nesta ordem: `docs/brand/tokens.md` (cores, tipografia, raios, espaçamento), ADR-0009 (guia de marca), ADR-0010 (layout do workspace), `docs/plano/contratos.md` (dados disponíveis). O mockup segue essas fontes. Os dados que aparecem nele são ilustrativos.
 
