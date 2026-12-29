@@ -4,8 +4,8 @@
 
 O texto público é a parte em inglês, abaixo. Ela entra na página do GitHub no passo 17 do `release-0.9.0.md`, seguida da seção `[0.9.0]` do `CHANGELOG.md`.
 
-**Seis frases esperam código, em 29/12/2026.** Cada uma se confere com o texto do `CHANGELOG.md` quando a PR dela entrar: o app que não sobe sem o registro do painel (#779), o serviço com
-método que recebe `Span`, as datas sem fuso com a lista de rotas, o menu depois do logout (84.7), o 404 que o painel grava (84.8), e os acertos do painel. A última ainda não está escrita, porque a PR não saiu.
+**Quatro frases esperam código, em 29/12/2026.** Cada uma se confere com o texto do `CHANGELOG.md` quando a PR dela entrar: o serviço com método que recebe `Span` (#782), as datas sem fuso com a lista
+de rotas, o 404 que o painel grava (84.8) e o menu depois do logout (84.7). A do app que não sobe sem o registro (#779) e a do painel (#781) já estão conferidas.
 
 **Decidido pelo dono em 28/12/2026:** a mensagem do banco fica inteira, com o valor repetido, e a página avisa na lista "check these first". A auditoria mediu que a mensagem também vai para o backend de
 observabilidade, no envio em lote, e o aviso diz isso.
@@ -26,6 +26,8 @@ Este texto não vai para a página pública.
 - **A lista das requisições em andamento,** na tela de Fluxo, segue o tema do painel. Antes, cada linha era um botão cinza do navegador.
 - **Esquecer uma linha de configuração do painel não derruba mais o app em silêncio.** Antes, ele subia e respondia erro em todas as rotas. Agora ele não sobe, e a mensagem diz qual linha falta.
 - **Um serviço com método que recebe `Span` volta a funcionar com o rastreamento automático.** Antes, ele respondia erro. Agora funciona, só que sem aparecer como etapa, e um aviso no log diz qual é.
+- **As telas cabem melhor em janelas menores.** Textos, cartões e botões que saíam cortados ou cobriam o gráfico agora cabem. O texto das etapas "Aguardando" e "Não executado" ficou legível.
+- **O Executor não mostra mais a resposta antiga** ao lado do erro de um envio que o formulário recusou.
 - **O menu do painel não para mais quando a sua sessão acaba.** Antes, o clique não fazia nada. Agora ele leva ao login.
 - **Abrir o painel não grava mais um 404 dele mesmo,** num app que roda sob um prefixo, como `/loja`, e não tem documento OpenAPI.
 - **O cliente que desiste não conta mais como erro,** com o EF Core no SQL Server. No PostgreSQL já era assim.
@@ -108,6 +110,8 @@ NetApiFlow 0.9.0 is about finding the failure. The dashboard now points at the s
 - **A client that gives up is not a failure.** With EF Core on SQL Server, an abandoned query or `SaveChangesAsync` now ends as `Cancelled` from the command up to the endpoint. PostgreSQL already did.
 - **A service that takes a `Span` works with automatic tracking.** `AddFlowTracked`, `DecorateFlowTracked` and `TrackFlowByConvention` broke a service with a method that .NET cannot proxy, such as one that takes a `Span<T>`, also with NetApiFlow turned off. That service now runs without a step, and a warning in the log names it.
 - **Dates without a time zone are read as UTC** in the REST API and in the MCP. With PostgreSQL, they used to answer 500. `GET /endpoints`, and so the list of dead routes, no longer shows a route you took out of tracing.
+- **The dashboard fits smaller windows.** The page scrolls instead of the footer cards covering the graph, and cards, buttons and columns are no longer cut. The Waiting and Not executed steps are now readable in both themes.
+- **The Runner no longer shows an old answer** next to the message of an empty path parameter or an invalid body.
 - **The menu keeps working when your session ends.** With a cookie login, a click after the session ended used to do nothing. It now takes you to the sign-in page.
 - **Opening the dashboard no longer records a 404 of its own** in an app that uses `UsePathBase` and has no OpenAPI document.
 - **The MCP endpoint answers 405 to a `GET` when it has no session,** as the MCP specification asks. With the dashboard mounted, it used to answer with an HTML page.
