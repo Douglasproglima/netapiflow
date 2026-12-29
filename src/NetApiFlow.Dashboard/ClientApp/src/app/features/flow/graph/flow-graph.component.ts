@@ -53,6 +53,7 @@ export class FlowGraphComponent implements AfterViewInit, OnDestroy {
   private readonly zoomLayerRef = viewChild.required<ElementRef<SVGGElement>>('zoomLayer');
   private readonly legendRef = viewChild<ElementRef<HTMLDivElement>>('legend');
   private readonly zoomControlsRef = viewChild.required<ElementRef<HTMLDivElement>>('zoomControls');
+  private readonly textProbeRef = viewChild.required<ElementRef<SVGSVGElement>>('textProbe');
 
   private readonly containerSize = signal<ContainerSize>({ width: 0, height: 0 });
   private readonly bottomOverlayHeights = signal<readonly number[]>([]);
@@ -113,6 +114,7 @@ export class FlowGraphComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
+    this.stepText.readFontsFrom(this.textProbeRef().nativeElement);
     if (this.zoomInitialized) {
       return;
     }
