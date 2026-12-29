@@ -142,6 +142,60 @@ without a CHANGELOG entry that can announce it is a regression, not a line for t
 node scripts/compare-with-published.mjs --new-dll <new>/ComparisonApp.dll --old-dll <old>/ComparisonApp.dll --print
 ```
 
+## The matrix of combinations
+
+The third job of `real-package.yml`, `matrix`, opens the dashboard of one app set up in eight ways, the
+combinations where defects showed up before. The app is `tests/real-package/matrix-app/`, built once for
+`net8.0` and `net10.0` by `build-matrix-app.mjs`. Three environment variables choose the setup:
+`MATRIX_ADDRESS`, `MATRIX_ACCESS` and `MATRIX_STORAGE`. The `Program.cs` follows the order of the README, so
+what changes between the rows is in plain sight there.
+
+| Row | Address | Access | Storage | .NET |
+|---|---|---|---|---|
+| 1 | root | no sign in | memory | 10 |
+| 2 | `UsePathBase` alone | cookie | PostgreSQL | 10 |
+| 3 | `UsePathBase` alone | no sign in | memory | 8 |
+| 4 | `UseRouting` before `UsePathBase` | cookie | SQL Server | 8 |
+| 5 | `UsePathBase` before `UseRouting` | read without write | PostgreSQL | 8 |
+| 6 | a proxy that cuts the prefix | cookie | SQL Server | 10 |
+| 7 | `MapGroup` | no sign in | memory | 10 |
+| 8 | root, `Production`, JWT | read without write | SQL Server | 8 |
+
+`verify-matrix.mjs` runs four apps at a time. Each app gets its own browser with a single tab, because the
+tabs of one browser share its connections, and the live stream of each tab holds one of them. For each row it
+checks that:
+
+- the seven screens open (Flow, History, the comparison, Components, Insights, Architecture and Runner) with no
+  console error and no error status. The one exception is the OpenAPI document of row 8, which the app maps only
+  in Development;
+- a screen left alone sends no request for 10 s, counted after 4 s to settle. A live stream that opens again
+  counts;
+- the requests of the dashboard are not recorded, and one 404 of the app is;
+- `from` and `to` without a time zone answer 200;
+- whoever may write sees the two write buttons of the History. Whoever only reads, in rows 5 and 8, sees none,
+  and the API answers the write with a 403 `problem+json`;
+- in the cookie rows, a click on the menu after the session ended leads to the login page. The app has its own
+  `/login` and `/session/end`, so nothing waits for a clock;
+- after the app restarts with the tab open, a click on the menu opens the screen.
+
+Row 6 goes through a proxy of a few lines of `node:http` that cuts `/shop`, sends `X-Forwarded-Prefix` and lets
+the live stream through. Row 8 signs in with a JWT that the script signs and pastes into the token screen, and it
+opens the dashboard by `localhost`, because the cookie of that exchange is `Secure`.
+
+A row can carry a known failure, with its reason. It fails without failing the job, and it stops at its first
+failed check. Once it passes, the job fails, so the mark comes out together with the fix. Row 7 carries one.
+
+`app-builder.mjs` is what the three build scripts share. It copies an app outside the repository, adds the
+packages with an exact version and builds it with warnings as errors, except the advisory ones.
+
+To run the matrix by hand, choose the rows that need no database, or point it at a database of your own:
+
+```bash
+node scripts/build-matrix-app.mjs --out <folder> --feed <feed> --version <version>
+node scripts/verify-matrix.mjs --app <folder> --rows 1,3,7
+node scripts/verify-matrix.mjs --app <folder> --rows 4,6,8 --sqlserver "<connection string>"
+```
+
 ## The checks of the dashboard styles and of the texts
 
 - `design-quality-gate.mjs` is the job `visual-quality` of `ci.yml`. It opens the six screens of the built demo in
