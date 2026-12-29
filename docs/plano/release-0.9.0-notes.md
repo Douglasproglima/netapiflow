@@ -4,7 +4,7 @@
 
 O texto público é a parte em inglês, abaixo. Ela entra na página do GitHub no passo 17 do `release-0.9.0.md`, seguida da seção `[0.9.0]` do `CHANGELOG.md`.
 
-**Uma frase espera código, em 29/12/2026:** a do 404 que o painel grava (84.8, na #783). Ela se confere com o texto do `CHANGELOG.md` quando a PR entrar. As da #779, da #781 e da #782 já estão conferidas, e a das datas com a lista de rotas também, contra o `e8eb0f6` da #783. A do menu depois do logout (84.7) está conferida contra o `32926a6` da #784.
+**Duas frases esperam código, em 29/12/2026,** as duas na #783: a do 404 que o painel grava (84.8) e a da tela de Fluxo que se atualiza sem parar (84.9). Elas se conferem com o texto do `CHANGELOG.md` quando a PR entrar. As da #779, da #781 e da #782 já estão conferidas, e a das datas com a lista de rotas também, contra o `e8eb0f6` da #783. A do menu depois do logout (84.7) está conferida contra o `32926a6` da #784.
 
 **Decidido pelo dono em 28/12/2026:** a mensagem do banco fica inteira, com o valor repetido, e a página avisa na lista "check these first". A auditoria mediu que a mensagem também vai para o backend de
 observabilidade, no envio em lote, e o aviso diz isso.
@@ -29,6 +29,7 @@ Este texto não vai para a página pública.
 - **O Executor não mostra mais a resposta antiga** ao lado do erro de um envio que o formulário recusou.
 - **O menu do painel não para mais quando a sua sessão acaba.** Antes, o clique não fazia nada. Agora ele leva ao login.
 - **Abrir o painel não grava mais um 404 dele mesmo,** num app que roda sob um prefixo, como `/loja`, e não tem documento OpenAPI.
+- **A tela de Fluxo não pede mais dados sem parar,** num app que usa `UsePathBase`. Antes, cada aba aberta fazia cerca de 4 pedidos por segundo, com o app parado, e eles iam ao seu banco.
 - **O cliente que desiste não conta mais como erro,** com o EF Core no SQL Server. No PostgreSQL já era assim.
 - **A demo do site** ganha uma requisição que falhou, e o clique num passo passa a abrir os detalhes, com o comando SQL no passo do banco. Antes, o clique abria vazio. O site recebe a demo nova no dia do release.
 
@@ -113,6 +114,7 @@ NetApiFlow 0.9.0 is about finding the failure. The dashboard now points at the s
 - **The Runner no longer shows an old answer** next to the message of an empty path parameter or an invalid body.
 - **The menu keeps working when your session ends.** With a cookie login, a click after the session ended used to do nothing. It now takes you to the sign-in page.
 - **Opening the dashboard no longer records a 404 of its own** in an app that uses `UsePathBase` and has no OpenAPI document.
+- **The Flow page no longer refreshes without end** in an app that uses `UsePathBase`. Each open tab used to make about 4 requests per second with nothing happening in the app, and with a storage package they reached your database.
 - **The MCP endpoint answers 405 to a `GET` when it has no session,** as the MCP specification asks. With the dashboard mounted, it used to answer with an HTML page.
 
 The full list of changes follows.
