@@ -4120,5 +4120,16 @@
       "test": "NetApiFlow.Tests.Marking.FlowInterceptorProxyTests.Invoke_WhenTaskFaultsWithTwoExceptions_ReturnsBothAndRecordsTheOneTheAwaitThrows"
     },
     "job": "build-test"
+  },
+  {
+    "id": "proxy-null-task-leaves-the-step-running",
+    "defect": "A method tracked by DecorateFlowTracked that returned a null Task left its step Running forever, and the caller got a NullReferenceException thrown inside NetApiFlow instead of the one of its own await",
+    "fixedIn": "#PR",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Marking.FlowInterceptorProxyTests.Invoke_WhenTheMethodReturnsANullTask_ReturnsTheNullAndClosesTheStep"
+    },
+    "job": "build-test"
   }
 ]

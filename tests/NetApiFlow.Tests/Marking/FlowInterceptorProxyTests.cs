@@ -44,6 +44,10 @@ public class FlowInterceptorProxyTests
 
         Task<int[]> FaultWithTwoExceptionsOfTAsync();
 
+        Task ReturnNullTaskAsync();
+
+        Task<int> ReturnNullTaskOfTAsync();
+
         Task CancelTaskAsync();
 
         Task<int> CancelTaskOfTAsync();
@@ -92,6 +96,10 @@ public class FlowInterceptorProxyTests
             LastReturned = returned;
             return returned;
         }
+
+        public Task ReturnNullTaskAsync() => null!;
+
+        public Task<int> ReturnNullTaskOfTAsync() => null!;
 
         private async Task FaultWhenTheGateOpens(Exception exception)
         {
@@ -278,6 +286,44 @@ public class FlowInterceptorProxyTests
         throughTheProxy.Exception!.InnerExceptions.ShouldBe(withoutTheProxy.Exception.InnerExceptions);
         var span = recorder.GetActiveTrace(traceId)!.Spans.Single(s => s.Operation == nameof(IWorker.FaultWithTwoExceptionsOfTAsync));
         span.ErrorType.ShouldBe(thrownToTheCaller!.GetType().FullName);
+    }
+
+    [Fact]
+    public async Task Invoke_WhenTheMethodReturnsANullTask_ReturnsTheNullAndClosesTheStep()
+    {
+        var (recorder, listener, traceId, root) = Arrange();
+        using var _ = listener;
+        using var __ = root;
+        var proxy = FlowInterceptorProxy.Create<IWorker, Worker>(new Worker(), ComponentType.Service);
+        var thrownWithoutTheProxy = await Record.ExceptionAsync(async () => await new Worker().ReturnNullTaskAsync());
+
+        var returned = proxy.ReturnNullTaskAsync();
+        var thrownThroughTheProxy = await Record.ExceptionAsync(async () => await returned);
+
+        returned.ShouldBeNull();
+        thrownThroughTheProxy!.GetType().ShouldBe(thrownWithoutTheProxy!.GetType());
+        var span = recorder.GetActiveTrace(traceId)!.Spans.Single(s => s.Operation == nameof(IWorker.ReturnNullTaskAsync));
+        span.Status.ShouldBe(FlowStatus.Success);
+        span.DurationMicros.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task Invoke_WhenTheMethodReturnsANullTaskOfT_ReturnsTheNullAndClosesTheStep()
+    {
+        var (recorder, listener, traceId, root) = Arrange();
+        using var _ = listener;
+        using var __ = root;
+        var proxy = FlowInterceptorProxy.Create<IWorker, Worker>(new Worker(), ComponentType.Service);
+        var thrownWithoutTheProxy = await Record.ExceptionAsync(async () => await new Worker().ReturnNullTaskOfTAsync());
+
+        var returned = proxy.ReturnNullTaskOfTAsync();
+        var thrownThroughTheProxy = await Record.ExceptionAsync(async () => await returned);
+
+        returned.ShouldBeNull();
+        thrownThroughTheProxy!.GetType().ShouldBe(thrownWithoutTheProxy!.GetType());
+        var span = recorder.GetActiveTrace(traceId)!.Spans.Single(s => s.Operation == nameof(IWorker.ReturnNullTaskOfTAsync));
+        span.Status.ShouldBe(FlowStatus.Success);
+        span.DurationMicros.ShouldNotBeNull();
     }
 
     [Fact]

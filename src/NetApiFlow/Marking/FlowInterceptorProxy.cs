@@ -59,11 +59,12 @@ internal class FlowInterceptorProxy : DispatchProxy
         }
 
         var returnType = targetMethod.ReturnType;
+        var returnedNothingToWaitFor = returnType == typeof(void) || result is null;
 
-        if (returnType == typeof(void))
+        if (returnedNothingToWaitFor)
         {
             step.Dispose();
-            return null;
+            return result;
         }
 
         if (returnType == typeof(Task))
