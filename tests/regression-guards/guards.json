@@ -4369,6 +4369,7 @@
     "fixedIn": "bugfix/stabilization-batch-a2",
     "guard": {
       "kind": "vitest",
+      "file": "src/app/core/live-traces.service.spec.ts",
       "test": "LiveTracesService takes a discarded trace out of the live list without asking the server again"
     },
     "job": "build-test"
