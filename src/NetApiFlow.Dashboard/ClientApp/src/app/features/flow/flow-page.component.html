@@ -274,8 +274,10 @@
                     <span class="naf-tag" [class]="methodTagClass(summary.method)">{{
                       summary.method
                     }}</span>
-                    <span>{{ summary.routeTemplate }}</span>
-                    <span>{{ 'node.state.running' | t }}</span>
+                    <span class="flow-workspace__live-route naf-mono">{{
+                      summary.routeTemplate
+                    }}</span>
+                    <span class="flow-workspace__live-status">{{ 'node.state.running' | t }}</span>
                   </button>
                 </li>
               }
