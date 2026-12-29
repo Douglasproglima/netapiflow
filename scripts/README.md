@@ -255,7 +255,8 @@ It exercises each demo scenario ten times, so every component has the ten runs t
 to reach the history, then captures every route `ApiService` calls plus the host's own OpenAPI document. It follows every page of
 the history and records the steps of every trace, so the demo History lists the total the metrics count. It stops with an error
 when the recorded list does not hold that total, when no captured trace ended with `Error`, or when no database step has the `sql`
-tag.
+tag. The recorder empties the fixture folder before it starts, so a stop leaves it half written: `git restore
+src/NetApiFlow.Dashboard/ClientApp/src/assets/demo-fixtures` brings back the recorded set.
 
 It also sends one `GET` to every route of the sample listed in that OpenAPI document and records
 the answer (status, content type, body) together with the `X-NetApiFlow-TraceId` the host
