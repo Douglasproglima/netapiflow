@@ -70,6 +70,20 @@ public abstract class DeployAnnotationStoreTestsBase
         (await store.QueryAsync(AsKind(deployedAt.AddMinutes(-1)), AsKind(deployedAt.AddMinutes(1)), CancellationToken.None)).ShouldHaveSingleItem();
     }
 
+    [Theory]
+    [InlineData(DateTimeKind.Local)]
+    [InlineData(DateTimeKind.Unspecified)]
+    public async Task SaveAsync_WithATimestampOfAnyKind_KeepsTheInstant(DateTimeKind kind)
+    {
+        var store = CreateStore();
+        var deployedAt = new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc);
+        var given = kind == DateTimeKind.Local ? deployedAt.ToLocalTime() : DateTime.SpecifyKind(deployedAt, kind);
+
+        await store.SaveAsync(MakeAnnotation("deploy-saved-kind", given), CancellationToken.None);
+
+        (await store.QueryAsync(deployedAt.AddMinutes(-1), deployedAt.AddMinutes(1), CancellationToken.None)).ShouldHaveSingleItem();
+    }
+
     [Fact]
     public async Task QueryAsync_OrdersResultsByTimestampAscending()
     {

@@ -46,7 +46,7 @@ internal sealed class PostgreSqlDeployAnnotationStore : IDeployAnnotationStore, 
             INSERT INTO {_deployAnnotationsTable} (id, timestamp, label) VALUES (@id, @timestamp, @label)
             """, connection);
         command.Parameters.AddWithValue("id", annotation.Id);
-        command.Parameters.AddWithValue("timestamp", NpgsqlDbType.TimestampTz, annotation.Timestamp);
+        command.Parameters.AddWithValue("timestamp", NpgsqlDbType.TimestampTz, StoredInstant.Of(annotation.Timestamp));
         command.Parameters.AddWithValue("label", annotation.Label);
 
         await command.ExecuteNonQueryAsync(cancellationToken);
