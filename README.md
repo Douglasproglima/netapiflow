@@ -689,10 +689,12 @@ So `api.telegram.org/bot123456:AAH.../sendMessage` is recorded as `api.telegram.
 
 On any other host, a segment becomes `*` when it has a run of 16 or more letters, digits, `-`, `_`, `+`,
 `=` and escaped `/` that mixes letters and digits. A run made of words and numbers stays: every piece
-between `-` and `_` is a number or a word in lowercase, in uppercase or with only the first letter in
-uppercase. So `dotnet-10-whats-new` and `report-2024-12-29.pdf` stay, and a JWT, a base64 token, a `ghp_`
-or `sk_live_` token and a GUID become `*`. A Slack token (`xoxb-`, `xoxp-`, `xoxa-` followed by a digit) and
-a Telegram bot token (`bot<digits>:<token>`) become `*` by their shape, on any host. A GUID is not a route, and masking it keeps the number of
+between `-`, `_`, `+`, `/` and `=` is a number or a word in lowercase, in uppercase or with only the first
+letter in uppercase. So `dotnet-10-whats-new`, `report-2024-12-29.pdf` and `dotnet+aspnetcore+2024` stay,
+and a JWT, a base64 token, a `ghp_` or `sk_live_` token and a GUID become `*`. A word that mixes the case
+inside it does not count as a word, so `iOS-17-release-notes` is recorded as `*`. A Slack token (`xoxb-`,
+`xoxp-`, `xoxa-` followed by a digit) and a Telegram bot token (`bot<digits>:<token>`) become `*` by their
+shape, on any host, when the segment has a run of 16 characters or more. So `xoxb-1234` stays. A GUID is not a route, and masking it keeps the number of
 different operations small. `/api/orders/42` stays as it is. The run is read after decoding the
 segment, so `/produtos/promoção` stays as it is too.
 

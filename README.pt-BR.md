@@ -696,11 +696,13 @@ Então `api.telegram.org/bot123456:AAH.../sendMessage` é gravado como `api.tele
 
 Em qualquer outro host, um trecho vira `*` quando tem uma sequência de 16 ou mais letras, dígitos, `-`,
 `_`, `+`, `=` e `/` codificada que mistura letra e dígito. Uma sequência feita de palavras e números fica:
-cada pedaço entre `-` e `_` é um número ou uma palavra toda em minúscula, toda em maiúscula ou só com a
-primeira letra maiúscula. Então `dotnet-10-whats-new` e `report-2024-12-29.pdf` ficam, e um JWT, um token
-base64, um token `ghp_` ou `sk_live_` e um GUID viram `*`. Um token do Slack (`xoxb-`, `xoxp-`, `xoxa-`
-seguido de dígito) e um token de bot do Telegram (`bot<dígitos>:<token>`) viram `*` pela forma, em
-qualquer host. O GUID não é rota, e mascarar mantém pequeno o número de
+cada pedaço entre `-`, `_`, `+`, `/` e `=` é um número ou uma palavra toda em minúscula, toda em maiúscula
+ou só com a primeira letra maiúscula. Então `dotnet-10-whats-new`, `report-2024-12-29.pdf` e
+`dotnet+aspnetcore+2024` ficam, e um JWT, um token base64, um token `ghp_` ou `sk_live_` e um GUID viram `*`.
+Uma palavra que mistura maiúscula e minúscula por dentro não conta como palavra, então
+`iOS-17-release-notes` é gravado como `*`. Um token do Slack (`xoxb-`, `xoxp-`, `xoxa-` seguido de dígito) e
+um token de bot do Telegram (`bot<dígitos>:<token>`) viram `*` pela forma, em qualquer host, quando o
+trecho tem uma sequência de 16 caracteres ou mais. Então `xoxb-1234` fica. O GUID não é rota, e mascarar mantém pequeno o número de
 operações diferentes. `/api/orders/42` fica como está. A sequência é lida depois de decodificar o
 trecho, então `/produtos/promoção` também fica como está.
 

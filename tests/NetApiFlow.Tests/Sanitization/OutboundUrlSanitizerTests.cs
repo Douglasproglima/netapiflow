@@ -35,6 +35,7 @@ public class OutboundUrlSanitizerTests
         { "https://api.example.com/reset/q8Zr+Hk2Lm9T+s4Vb7Xc1w==", "api.example.com/reset/*" },
         { "https://api.example.com/reset/AbCdEfGh-1234-IjKlMnOp", "api.example.com/reset/*" },
         { "https://api.example.com/tokens/" + SlackBotToken, "api.example.com/tokens/*" },
+        { "https://docs.example.com/notes/iOS-17-release-notes", "docs.example.com/notes/*" },
         { "https://bots.example.com/bot" + "123456:" + "AAHdqTcvCHvGWJxfSeofSAsKPALDsaw" + "/sendMessage", "bots.example.com/*/sendMessage" },
     };
 
@@ -51,6 +52,10 @@ public class OutboundUrlSanitizerTests
         { "https://gitlab.example.com/api/v4/projects/group%2Fsubgroup%2Fproject-2024", "gitlab.example.com/api/v4/projects/group%2Fsubgroup%2Fproject-2024" },
         { "https://api.example.com/users/user_profile_2024", "api.example.com/users/user_profile_2024" },
         { "https://api.slack.com/docs/xoxb-tokens", "api.slack.com/docs/xoxb-tokens" },
+        { "https://api.example.com/tokens/xoxb-1234", "api.example.com/tokens/xoxb-1234" },
+        { "https://gitlab.example.com/api/v4/projects/42/repository/files/docs%2Fadr%2F0030-storage.md", "gitlab.example.com/api/v4/projects/42/repository/files/docs%2Fadr%2F0030-storage.md" },
+        { "https://api.example.com/search/c%2B%2B20-features-guide", "api.example.com/search/c%2B%2B20-features-guide" },
+        { "https://api.example.com/tags/dotnet+aspnetcore+2024", "api.example.com/tags/dotnet+aspnetcore+2024" },
     };
 
     [Theory]

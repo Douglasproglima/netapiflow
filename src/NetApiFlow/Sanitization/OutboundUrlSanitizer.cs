@@ -8,6 +8,7 @@ internal static partial class OutboundUrlSanitizer
     private const int ShortestSecretLength = 16;
     private const string MaskedSegment = "*";
     private const string SchemeSeparator = "://";
+    private const string WordSeparators = "-_+/=";
 
     private static readonly char[] EndOfAuthority = ['/', '?', '#'];
     private static readonly char[] EndOfPath = ['?', '#'];
@@ -177,7 +178,7 @@ internal static partial class OutboundUrlSanitizer
     {
         while (true)
         {
-            var separator = run.IndexOfAny('-', '_');
+            var separator = run.IndexOfAny(WordSeparators);
             if (!IsAWordOrANumber(separator < 0 ? run : run[..separator]))
             {
                 return false;
