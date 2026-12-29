@@ -25,6 +25,7 @@ await using var app = builder.Build();
 using var outbound = new HttpClient();
 app.MapGet(Requests.OrdersPath, () => FindOrdersAsync());
 app.MapGet(Requests.ExcludedPath, () => FindOrdersAsync());
+app.Map(Requests.OutsideAStepPath, CallOutWithoutAStepAsync);
 await app.StartAsync();
 
 var seen = await Requests.SendAsync(app.Urls.Single());
@@ -36,6 +37,13 @@ Console.WriteLine(Report.Write(montage.Name, seen, exported));
 async Task<RequestSeen> FindOrdersAsync()
 {
     using var step = Flow.Step("OrderRepository", "Find");
+    return await CallOutAsync();
+}
+
+async Task CallOutWithoutAStepAsync(HttpContext context) => await context.Response.WriteAsJsonAsync(await CallOutAsync());
+
+async Task<RequestSeen> CallOutAsync()
+{
     var traceId = Activity.Current?.TraceId.ToHexString() ?? string.Empty;
     var outgoing = await outbound.GetStringAsync(downstream.Address);
     return new RequestSeen(traceId, outgoing);

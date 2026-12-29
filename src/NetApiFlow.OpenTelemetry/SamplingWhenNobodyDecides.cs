@@ -1,50 +1,115 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using NetApiFlow.Instrumentation;
 using OpenTelemetry;
+using OpenTelemetry.Trace;
 
 namespace NetApiFlow.OpenTelemetry;
 
 internal sealed partial class SamplingWhenNobodyDecides : BaseProcessor<Activity>
 {
-    private const string NetApiFlowSourceName = "NetApiFlow";
     private const string ServerActivityName = "Microsoft.AspNetCore.Hosting.HttpRequestIn";
 
-    private static readonly object ListenerGate = new();
+    private static readonly object Gate = new();
+    private static readonly List<SamplingWhenNobodyDecides> LiveProcessors = [];
+    private static readonly ConditionalWeakTable<TracerProviderBuilder, object> ProvidersWithAProcessor = new();
     private static ActivityListener? _listener;
-    private static int _liveTracerProviders;
+    private static volatile bool _anyLiveProcessor;
+    private static volatile ExternalActivitySource _externalSourcesOfLiveProcessors;
     private static ILogger? _logger;
     private static int _decisionLogged;
     private static int _failureLogged;
 
     private readonly ILogger? _ownLogger;
+    private readonly ExternalActivitySource _externalSources;
     private int _released;
 
-    public SamplingWhenNobodyDecides(ILoggerFactory? loggerFactory)
+    private SamplingWhenNobodyDecides(ILoggerFactory? loggerFactory, ExternalActivitySource externalSources)
     {
         _ownLogger = loggerFactory?.CreateLogger<SamplingWhenNobodyDecides>();
-        if (_ownLogger is not null)
+        _externalSources = externalSources;
+        ListenOnce();
+        lock (Gate)
         {
-            Volatile.Write(ref _logger, _ownLogger);
+            LiveProcessors.Add(this);
+            RefreshTheLiveState();
+        }
+    }
+
+    public static void AddOnce(IServiceProvider services, TracerProviderBuilder tracing)
+    {
+        lock (Gate)
+        {
+            if (ProvidersWithAProcessor.TryGetValue(tracing, out _))
+            {
+                return;
+            }
+
+            ProvidersWithAProcessor.Add(tracing, Gate);
         }
 
-        ListenOnce();
-        Interlocked.Increment(ref _liveTracerProviders);
+        tracing.AddProcessor(new SamplingWhenNobodyDecides(services.GetService<ILoggerFactory>(), ExternalSourcesOfTheApp(services)));
+    }
+
+    protected override bool OnShutdown(int timeoutMilliseconds)
+    {
+        Release();
+        return base.OnShutdown(timeoutMilliseconds);
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (Interlocked.Exchange(ref _released, 1) == 0)
+        Release();
+        base.Dispose(disposing);
+    }
+
+    private static ExternalActivitySource ExternalSourcesOfTheApp(IServiceProvider services)
+    {
+        try
         {
-            Interlocked.Decrement(ref _liveTracerProviders);
-            Interlocked.CompareExchange(ref _logger, null, _ownLogger);
+            return services.GetService<IOptions<NetApiFlowOptions>>()?.Value.ExternalSources ?? ExternalActivitySource.None;
+        }
+        catch (OptionsValidationException)
+        {
+            return ExternalActivitySource.None;
+        }
+    }
+
+    private void Release()
+    {
+        if (Interlocked.Exchange(ref _released, 1) == 1)
+        {
+            return;
         }
 
-        base.Dispose(disposing);
+        lock (Gate)
+        {
+            LiveProcessors.Remove(this);
+            RefreshTheLiveState();
+        }
+    }
+
+    private static void RefreshTheLiveState()
+    {
+        var externalSources = ExternalActivitySource.None;
+        ILogger? logger = null;
+        foreach (var processor in LiveProcessors)
+        {
+            externalSources |= processor._externalSources;
+            logger = processor._ownLogger ?? logger;
+        }
+
+        _externalSourcesOfLiveProcessors = externalSources;
+        Volatile.Write(ref _logger, logger);
+        _anyLiveProcessor = LiveProcessors.Count > 0;
     }
 
     private static void ListenOnce()
     {
-        lock (ListenerGate)
+        lock (Gate)
         {
             if (_listener is not null)
             {
@@ -53,7 +118,7 @@ internal sealed partial class SamplingWhenNobodyDecides : BaseProcessor<Activity
 
             _listener = new ActivityListener
             {
-                ShouldListenTo = source => source.Name == NetApiFlowSourceName,
+                ShouldListenTo = source => TrackedActivitySources.Includes(source.Name, TrackedActivitySources.EveryExternalSource),
                 Sample = SafeSample,
             };
             ActivitySource.AddActivityListener(_listener);
@@ -64,7 +129,7 @@ internal sealed partial class SamplingWhenNobodyDecides : BaseProcessor<Activity
     {
         try
         {
-            return Sample(options.Parent);
+            return Sample(options.Source.Name, options.Parent);
         }
         catch (Exception exception)
         {
@@ -73,11 +138,14 @@ internal sealed partial class SamplingWhenNobodyDecides : BaseProcessor<Activity
         }
     }
 
-    private static ActivitySamplingResult Sample(ActivityContext parent)
+    private static ActivitySamplingResult Sample(string sourceName, ActivityContext parent)
     {
-        if (Volatile.Read(ref _liveTracerProviders) == 0
+        var enclosing = Activity.Current;
+        if (!_anyLiveProcessor
+            || !TrackedActivitySources.Includes(sourceName, _externalSourcesOfLiveProcessors)
             || parent == default
-            || !NobodyDecidedTheRequest(Activity.Current)
+            || !NobodyDecidedTheRequest(enclosing)
+            || TrackedActivitySources.IsDriverCommandAlreadyRecorded(sourceName, enclosing)
             || Flow.CurrentTraceId is null)
         {
             return ActivitySamplingResult.None;
@@ -87,9 +155,9 @@ internal sealed partial class SamplingWhenNobodyDecides : BaseProcessor<Activity
         return ActivitySamplingResult.AllDataAndRecorded;
     }
 
-    private static bool NobodyDecidedTheRequest(Activity? parent)
+    private static bool NobodyDecidedTheRequest(Activity? enclosing)
     {
-        var request = parent;
+        var request = enclosing;
         while (request?.Parent is { } above)
         {
             request = above;

@@ -12,10 +12,12 @@ internal static class Requests
     public const string OrdersPath = "/orders";
     public const string ExcludedPath = "/excluded";
     public const string MissingPath = "/missing";
+    public const string OutsideAStepPath = "/outside-a-step";
     public const string WithoutTraceparent = "without-traceparent";
     public const string NotRecordedTraceparent = "traceparent-00";
     public const string RecordedTraceparent = "traceparent-01";
     public const string Excluded = "excluded";
+    public const string OutsideAStep = "outside-a-step";
 
     private const string TraceIdHeader = "X-NetApiFlow-TraceId";
 
@@ -31,6 +33,7 @@ internal static class Requests
         await SendAsync(client, sent, RecordedTraceparent, OrdersPath, 5, flags: "01");
         await SendAsync(client, sent, Excluded, ExcludedPath, 3, flags: null);
         await SendAsync(client, sent, "missing", MissingPath, 3, flags: null);
+        await SendAsync(client, sent, OutsideAStep, OutsideAStepPath, 5, flags: null);
         return sent;
     }
 

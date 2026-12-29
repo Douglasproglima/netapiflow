@@ -140,16 +140,11 @@ internal sealed partial class FlowActivityListener : IDisposable
         }
     }
 
-    private bool ShouldListenTo(ActivitySource source) =>
-        source.Name == FlowActivitySource.Name ||
-        (source.Name == HttpClientActivityTagNames.SourceName &&
-            _options.Value.ExternalSources.HasFlag(ExternalActivitySource.HttpClient)) ||
-        (source.Name == NpgsqlActivityTagNames.SourceName &&
-            _options.Value.ExternalSources.HasFlag(ExternalActivitySource.Npgsql));
+    private bool ShouldListenTo(ActivitySource source) => TrackedActivitySources.Includes(source.Name, _options.Value.ExternalSources);
 
     private ActivitySamplingResult Sample(ref ActivityCreationOptions<ActivityContext> options)
     {
-        if (!_options.Value.Enabled || IsDriverCommandAlreadyRecorded(options.Source.Name, Activity.Current))
+        if (!_options.Value.Enabled || TrackedActivitySources.IsDriverCommandAlreadyRecorded(options.Source.Name, Activity.Current))
         {
             return ActivitySamplingResult.None;
         }
@@ -160,12 +155,9 @@ internal sealed partial class FlowActivityListener : IDisposable
             : ActivitySamplingResult.AllData;
     }
 
-    private static bool IsDriverCommandAlreadyRecorded(string sourceName, Activity? enclosing) =>
-        sourceName == NpgsqlActivityTagNames.SourceName && ExistingDatabaseStep.Covers(enclosing);
-
     private void OnActivityStarted(Activity activity)
     {
-        if (IsDriverCommandAlreadyRecorded(activity.Source.Name, activity.Parent)
+        if (TrackedActivitySources.IsDriverCommandAlreadyRecorded(activity.Source.Name, activity.Parent)
             || NpgsqlActivityTagNames.IsNamedLikeAConnectionOpen(activity))
         {
             return;
@@ -292,7 +284,7 @@ internal sealed partial class FlowActivityListener : IDisposable
     {
         if (!NpgsqlActivityTagNames.IsNamedLikeAConnectionOpen(activity)
             || NpgsqlActivityTagNames.StatementOf(activity) is null
-            || IsDriverCommandAlreadyRecorded(activity.Source.Name, activity.Parent))
+            || TrackedActivitySources.IsDriverCommandAlreadyRecorded(activity.Source.Name, activity.Parent))
         {
             return null;
         }

@@ -3782,5 +3782,26 @@
       "scenario": "sampling:source-with-instrumentation-at-10-percent"
     },
     "job": "comparison"
+  },
+  {
+    "id": "call-out-outside-a-step-left-unrecorded",
+    "defect": "With nothing sampling the request, a call out that NetApiFlow tracks and no step encloses, as in an endpoint written as a RequestDelegate, was neither marked recorded nor exported, while 0.8.0 did both",
+    "fixedIn": "#798",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.OpenTelemetry.Tests",
+      "test": "NetApiFlow.OpenTelemetry.Tests.StepsFollowTheRootTests.AddNetApiFlowSource_WithoutTheAspNetCoreInstrumentation_MarksACallOutThatNoStepEnclosesAsRecorded"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "call-out-outside-a-step-against-the-published-package",
+    "defect": "In a new app with AddNetApiFlowSource, the System.Net.Http source and HttpClient in ExternalSources, a call out from an endpoint with no step was not exported and called out with -00, while the published package exported it with -01",
+    "fixedIn": "#798",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "sampling:source-tracking-calls-out"
+    },
+    "job": "comparison"
   }
 ]

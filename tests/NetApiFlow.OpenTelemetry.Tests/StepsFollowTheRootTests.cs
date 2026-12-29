@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using NetApiFlow.OpenTelemetry;
@@ -14,7 +15,10 @@ public class StepsFollowTheRootTests
 {
     private const string OrdersRoute = "/orders";
     private const string ExcludedRoute = "/excluded";
+    private const string CallOutOutsideAStepRoute = "/call-out-outside-a-step";
     private const string StepSourceName = "NetApiFlow";
+
+    private static readonly ActivitySource HttpClientSource = new("System.Net.Http");
 
     [Fact]
     public async Task AddNetApiFlowOtlpExport_WithAnIncomingTraceparentThatSaysNotToRecord_ExportsNoStepAndCallsOutWithoutTheRecordedMark()
@@ -76,6 +80,38 @@ public class StepsFollowTheRootTests
         exported.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task AddNetApiFlowSource_WithoutTheAspNetCoreInstrumentation_MarksACallOutThatNoStepEnclosesAsRecorded()
+    {
+        await using var app = await StartAsync(builder =>
+        {
+            builder.Services.Configure<NetApiFlowOptions>(options => options.ExternalSources = ExternalActivitySource.HttpClient);
+            builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing.AddNetApiFlowSource());
+        });
+
+        (await app.GetTestClient().GetStringAsync(CallOutOutsideAStepRoute)).ShouldBe(bool.TrueString);
+    }
+
+    [Fact]
+    public async Task AddNetApiFlowSource_CalledAgainNextToAddNetApiFlowOtlpExport_ExportsEachStepOnceAndLeavesNothingBehind()
+    {
+        var exported = new List<Activity>();
+        await using (var app = await StartAsync(builder =>
+        {
+            builder.Services.AddNetApiFlowOtlpExport();
+            builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddNetApiFlowSource().AddNetApiFlowSource().AddInMemoryExporter(exported));
+        }))
+        {
+            (await GetOrdersAsync(app, incomingMark: null)).ShouldBe(bool.TrueString);
+        }
+
+        await using var withoutOpenTelemetry = await StartAsync(_ => { });
+        var outgoingRecordedOnceTheFirstHostStopped = await withoutOpenTelemetry.GetTestClient().GetStringAsync(OrdersRoute);
+
+        exported.Count(span => span.OperationName == "OrderRepository.Find").ShouldBe(1);
+        outgoingRecordedOnceTheFirstHostStopped.ShouldBe(bool.FalseString);
+    }
+
     private static async Task<WebApplication> StartAsync(Action<WebApplicationBuilder> configure)
     {
         var builder = WebApplication.CreateBuilder();
@@ -85,6 +121,7 @@ public class StepsFollowTheRootTests
         var app = builder.Build();
         app.MapGet(OrdersRoute, FindOrders);
         app.MapGet(ExcludedRoute, FindOrders);
+        app.Map(CallOutOutsideAStepRoute, CallOutOutsideAStep);
         await app.StartAsync();
         return app;
     }
@@ -93,6 +130,12 @@ public class StepsFollowTheRootTests
     {
         using var step = Flow.Step("OrderRepository", "Find");
         return Activity.Current?.Recorded.ToString() ?? "no activity";
+    }
+
+    private static Task CallOutOutsideAStep(HttpContext context)
+    {
+        using var call = HttpClientSource.StartActivity("GET");
+        return context.Response.WriteAsync(call?.Recorded.ToString() ?? "no activity");
     }
 
     private static async Task<string> GetOrdersAsync(WebApplication app, string? incomingMark)

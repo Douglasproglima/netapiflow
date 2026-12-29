@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using NetApiFlow;
 using NetApiFlow.OpenTelemetry;
 using OpenTelemetry;
 using OpenTelemetry.Trace;
@@ -8,6 +9,7 @@ namespace SamplingApp;
 internal sealed record Montage(string Name, bool KeepsTheLogProviders, Func<WebApplicationBuilder, ExportedSpans, IDisposable?> Setup)
 {
     private const string ServerSourceName = "Microsoft.AspNetCore";
+    private const string HttpClientSourceName = "System.Net.Http";
     private const double TenPercent = 0.1;
 
     private static readonly Montage[] All =
@@ -21,8 +23,9 @@ internal sealed record Montage(string Name, bool KeepsTheLogProviders, Func<WebA
         new("source-with-instrumentation-at-10-percent", true, AddSourceWithInstrumentationAtTenPercent),
         new("readme", true, AddTheRecipeOfTheReadme),
         new("separate-provider-at-10-percent", true, AddExportNextToASeparateProviderAtTenPercent),
-        new("raw-listener-propagation-data", true, (builder, exported) => AddExportNextToARawListener(builder, exported, ActivitySamplingResult.PropagationData)),
-        new("raw-listener-none", true, (builder, exported) => AddExportNextToARawListener(builder, exported, ActivitySamplingResult.None)),
+        new("source-tracking-calls-out", true, AddSourceWithTheCallsOutNetApiFlowTracks),
+        new("raw-listener-propagation-data", true, (builder, exported) => AddExportNextToARawListener(builder, exported, RecordsOnlyWhatTheCallerRecorded)),
+        new("raw-listener-none", true, (builder, exported) => AddExportNextToARawListener(builder, exported, DecidesNothing)),
     ];
 
     public static Montage Named(string name) =>
@@ -45,6 +48,16 @@ internal sealed record Montage(string Name, bool KeepsTheLogProviders, Func<WebA
     private static IDisposable? AddSourceWithoutInstrumentation(WebApplicationBuilder builder, ExportedSpans exported)
     {
         builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing.AddNetApiFlowSource().AddInMemoryExporter(exported.ByTheApp));
+        return null;
+    }
+
+    private static IDisposable? AddSourceWithTheCallsOutNetApiFlowTracks(WebApplicationBuilder builder, ExportedSpans exported)
+    {
+        builder.Services.Configure<NetApiFlowOptions>(options => options.ExternalSources = ExternalActivitySource.HttpClient);
+        builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing
+            .AddNetApiFlowSource()
+            .AddSource(HttpClientSourceName)
+            .AddInMemoryExporter(exported.ByTheApp));
         return null;
     }
 
@@ -83,17 +96,22 @@ internal sealed record Montage(string Name, bool KeepsTheLogProviders, Func<WebA
             .Build();
     }
 
-    private static IDisposable? AddExportNextToARawListener(WebApplicationBuilder builder, ExportedSpans exported, ActivitySamplingResult answer)
+    private static IDisposable? AddExportNextToARawListener(WebApplicationBuilder builder, ExportedSpans exported, SampleActivity<ActivityContext> sample)
     {
         AddExport(builder, exported);
         var listener = new ActivityListener
         {
             ShouldListenTo = source => source.Name == ServerSourceName,
-            Sample = (ref ActivityCreationOptions<ActivityContext> _) => answer,
+            Sample = sample,
         };
         ActivitySource.AddActivityListener(listener);
         return listener;
     }
+
+    private static ActivitySamplingResult RecordsOnlyWhatTheCallerRecorded(ref ActivityCreationOptions<ActivityContext> options) =>
+        options.Parent.TraceFlags.HasFlag(ActivityTraceFlags.Recorded) ? ActivitySamplingResult.AllDataAndRecorded : ActivitySamplingResult.PropagationData;
+
+    private static ActivitySamplingResult DecidesNothing(ref ActivityCreationOptions<ActivityContext> options) => ActivitySamplingResult.None;
 
     private static bool LeavesThePanelOut(HttpContext context) => !context.Request.Path.StartsWithSegments("/flow");
 }

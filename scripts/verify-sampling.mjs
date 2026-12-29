@@ -7,7 +7,8 @@ const WITHOUT_TRACEPARENT = 'without-traceparent';
 const NOT_RECORDED = 'traceparent-00';
 const RECORDED = 'traceparent-01';
 const EXCLUDED = 'excluded';
-const GROUPS = [WITHOUT_TRACEPARENT, NOT_RECORDED, RECORDED, EXCLUDED];
+const OUTSIDE_A_STEP = 'outside-a-step';
+const GROUPS = [WITHOUT_TRACEPARENT, NOT_RECORDED, RECORDED, EXCLUDED, OUTSIDE_A_STEP];
 const TRACED_GROUPS = [WITHOUT_TRACEPARENT, NOT_RECORDED, RECORDED];
 
 export const RUNTIMES = [
@@ -37,7 +38,7 @@ const EXPORT = {
 
 const INSTRUMENTATION_AT_TEN_PERCENT = {
   new: {
-    [WITHOUT_TRACEPARENT]: { stepsWithoutTheirServer: 0, serversWithoutTheirSteps: 0, outgoingDifferentFromTheServer: 0, orphans: 0 },
+    [WITHOUT_TRACEPARENT]: { stepsExported: 'not-all', stepsWithoutTheirServer: 0, serversWithoutTheirSteps: 0, outgoingDifferentFromTheServer: 0, orphans: 0 },
     [NOT_RECORDED]: { stepsExported: 0, serverExported: 0, outgoingRecorded: 0 },
     [RECORDED]: { stepsExported: 'all', serverExported: 'all', outgoingRecorded: 'all', orphans: 0 },
     [EXCLUDED]: { stepsWithoutTheirServer: 0 },
@@ -119,9 +120,33 @@ export const MONTAGES = [
     ...INSTRUMENTATION_AT_TEN_PERCENT,
   },
   {
+    id: 'source-tracking-calls-out',
+    title: 'With nothing deciding, a call out that NetApiFlow tracks outside any step is still exported and marked recorded, as before',
+    new: {
+      [WITHOUT_TRACEPARENT]: { stepsExported: 'all', httpClientExported: 'all', serverExported: 0, outgoingRecorded: 'all' },
+      [NOT_RECORDED]: { stepsExported: 0, httpClientExported: 0, outgoingRecorded: 0 },
+      [RECORDED]: { stepsExported: 'all', httpClientExported: 'all', outgoingRecorded: 'all' },
+      [EXCLUDED]: { stepsExported: 0 },
+      [OUTSIDE_A_STEP]: { traced: 'all', httpClientExported: 'all', outgoingRecorded: 'all' },
+      serverSpans: 0,
+    },
+    old: {
+      ...everyTracedGroup({ stepsExported: 'all', httpClientExported: 'all', outgoingRecorded: 'all' }),
+      [EXCLUDED]: { stepsExported: 0 },
+      [OUTSIDE_A_STEP]: { traced: 'all', httpClientExported: 'all', outgoingRecorded: 'all' },
+      serverSpans: 0,
+    },
+  },
+  {
     id: 'raw-listener-propagation-data',
-    title: 'A listener of the server source that answers PropagationData decides, and no step is exported',
-    new: { ...everyTracedGroup({ stepsExported: 0, outgoingRecorded: 0 }), [EXCLUDED]: { stepsExported: 0 }, serverSpans: 0 },
+    title: 'A listener of the server source that answers PropagationData decides, and no step is exported, while a request it records is exported',
+    new: {
+      [WITHOUT_TRACEPARENT]: { stepsExported: 0, outgoingRecorded: 0 },
+      [NOT_RECORDED]: { stepsExported: 0, outgoingRecorded: 0 },
+      [RECORDED]: { stepsExported: 'all', outgoingRecorded: 'all' },
+      [EXCLUDED]: { stepsExported: 0 },
+      serverSpans: 0,
+    },
     old: { ...everyTracedGroup({ stepsExported: 'all', outgoingRecorded: 'all' }), [EXCLUDED]: { stepsExported: 0 }, serverSpans: 0 },
   },
   {
@@ -201,10 +226,14 @@ function runApp(dll, montage, runtime) {
 }
 
 function oneLine(result) {
-  return TRACED_GROUPS.map((group) => {
-    const summary = result.groups[group];
-    return `${group} steps ${summary.stepsExported}/${summary.requests} server ${summary.serverExported} out-01 ${summary.outgoingRecorded}`;
-  }).join(' | ');
+  const outside = result.groups[OUTSIDE_A_STEP];
+  return [
+    ...TRACED_GROUPS.map((group) => {
+      const summary = result.groups[group];
+      return `${group} steps ${summary.stepsExported}/${summary.requests} server ${summary.serverExported} out-01 ${summary.outgoingRecorded}`;
+    }),
+    `${OUTSIDE_A_STEP} http ${outside.httpClientExported}/${outside.requests} out-01 ${outside.outgoingRecorded}`,
+  ].join(' | ');
 }
 
 export function parseArguments(argumentList) {

@@ -9,7 +9,7 @@ internal static class Report
     private const string ServerSourceName = "Microsoft.AspNetCore";
     private const string HttpClientSourceName = "System.Net.Http";
 
-    private static readonly string[] Groups = [Requests.WithoutTraceparent, Requests.NotRecordedTraceparent, Requests.RecordedTraceparent, Requests.Excluded];
+    private static readonly string[] Groups = [Requests.WithoutTraceparent, Requests.NotRecordedTraceparent, Requests.RecordedTraceparent, Requests.Excluded, Requests.OutsideAStep];
 
     public static string Write(string montage, IReadOnlyList<SentRequest> sent, ExportedSpans exported)
     {
