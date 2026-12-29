@@ -85,6 +85,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 29 | O MediatR sem registro não avisa | MEDIDO | Média | B |
 | 18 | Os pisos nunca medidos | MEDIDO e entregue (#791) | Média | D |
 | 168 | O `.trx` do `net8.0` é sobrescrito pelo do `net10.0`, e o registro de guardas só vê o `net10.0` | Entregue (#795) | Média | D |
+| 172 | A spec de Componentes falha às vezes com o texto em inglês: o idioma vaza de outra spec | MEDIDO pela DEV2, uma falha em duas rodadas | Média | D |
 | 116 | A falha que o app tratou pinta a rota de vermelho | MEDIDO | Média | E, escolha do dono |
 | 120 | O erro na leitura não marca o comando | MEDIDO | Média | E, escolha do dono |
 | 135 | O gRPC que falhou aparece como sucesso | MEDIDO | Média | E, escolha do dono |
@@ -133,7 +134,7 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 
 | Lote | Quem | Itens | Começa quando |
 |---|---|---|---|
-| D, testes automáticos e CI | `DEV2-0.9.0` | D.1 (entregue), matriz, 18, 19, 168 | Já começou. Não muda o que o usuário vê |
+| D, testes automáticos e CI | `DEV2-0.9.0` | D.1, matriz, 18, 19, 168 (entregues), 172 | Falta o 172. Não muda o que o usuário vê |
 | F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Já pode começar (D-461). O 142 vem numa segunda PR e o 167 numa terceira, as duas aprovadas pelo dono (D-464) |
 | A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161 | O lote F entrar |
 | C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169, 170, 171 | Entregue na #794 (`833d167`), menos o 169, o 170 e o 171, que vêm numa PR pequena da DEV2 |
@@ -249,6 +250,30 @@ um dos frameworks dele, porque alguns só têm o `net10.0`) e para se vier menos
 falhando antes do conserto. A linha da guarda da #790 entra quando isto estiver no `develop`.
 
 **Pronto quando:** o passo lê os dois frameworks, e a guarda da #790 tem linha.
+
+### D.6. A spec que depende da ordem (item 172)
+
+A DEV2 achou no `npm run test:ci` do painel. A spec de Componentes falhou uma vez com o texto em inglês onde esperava português, e passou na
+rodada seguinte (907 de 907). É anterior ao lote C. Um teste intermitente trava PR no CI sem defeito nenhum no código, e ensina a rodar de
+novo até passar, que é o hábito que esconde uma falha de verdade.
+
+A leitura aponta o caminho, sem prova. O `LanguageService` lê o idioma de `localStorage` (`naf-lang`) quando é criado, e o padrão é
+`pt-BR`. A spec de Componentes conta com o padrão. Dez specs mexem no idioma, entre elas a `app.spec.ts`, a do `LanguageService`, a do
+Histórico e a do Fluxo. Uma que troca para `en` e não limpa, rodando antes no mesmo ambiente, deixa a de Componentes em inglês.
+
+O conserto:
+
+1. **Reproduzir antes.** Rodar a suíte com a ordem aleatória do Vitest, com a semente anotada, até achar uma ordem que falha. Se o
+   construtor do Angular não deixar passar a opção, rodar a spec de Componentes logo depois de cada uma das que mexem no idioma. A PR diz
+   qual spec deixava o idioma trocado e a ordem que falhava.
+2. **Isolar o estado em um lugar só.** Um passo comum a toda spec limpa o idioma guardado antes de cada teste, para nenhuma spec depender da
+   ordem. A spec que deixava o idioma trocado também passa a limpar o que mexe.
+3. **A spec de Componentes diz o idioma que espera**, em vez de contar com o padrão.
+
+A prova é a ordem que falhava passando, e a suíte com ordem aleatória passando em várias sementes, com o resultado na PR. O item não ganha
+linha no `guards.json`: o defeito é do teste, e a guarda é o passo comum do item 2. A PR diz isso, como pede o D-266.
+
+**Pronto quando:** a ordem que falhava passa, e nenhuma spec do painel depende do idioma deixado por outra.
 
 ## Lote F: os graves
 
