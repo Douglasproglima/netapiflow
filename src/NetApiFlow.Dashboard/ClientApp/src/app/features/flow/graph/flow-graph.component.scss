@@ -183,14 +183,14 @@
   --flow-graph-node-tint: var(--naf-idle-tint);
   --flow-graph-node-stroke: var(--naf-idle);
   --flow-graph-node-color: var(--naf-idle);
-  --flow-graph-node-text: var(--naf-idle);
+  --flow-graph-node-text: var(--naf-text-muted);
 
   .flow-graph__node-type-icon {
     fill: var(--naf-idle);
   }
 
   .flow-graph__node-state {
-    color: var(--naf-idle);
+    color: var(--naf-text-muted);
   }
 }
 
@@ -250,8 +250,13 @@
   --flow-graph-node-tint: transparent;
   --flow-graph-node-stroke: var(--naf-idle);
   --flow-graph-node-color: var(--naf-idle);
-  --flow-graph-node-text: var(--naf-idle);
-  opacity: 0.6;
+  --flow-graph-node-text: var(--naf-text-muted);
+
+  .flow-graph__node-icon-bg,
+  .flow-graph__node-type-icon,
+  .flow-graph__node-state-icon {
+    opacity: 0.6;
+  }
 
   .flow-graph__node-rect {
     stroke: var(--naf-idle);
@@ -263,7 +268,7 @@
   }
 
   .flow-graph__node-state {
-    color: var(--naf-idle);
+    color: var(--naf-text-muted);
   }
 }
 

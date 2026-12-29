@@ -1,22 +1,28 @@
 {
-  "totalExecutions": 11,
+  "totalExecutions": 12,
   "nodes": [
     {
       "component": "OrdersController",
       "operation": "GetSequential",
       "type": "Controller",
-      "executionCount": 11
+      "executionCount": 12
     },
     {
       "component": "OrderService",
       "operation": "GetManySequentiallyAsync",
       "type": "Service",
-      "executionCount": 11
+      "executionCount": 12
     },
     {
       "component": "OrderRepository",
       "operation": "FindManyAsync",
       "type": "Repository",
+      "executionCount": 12
+    },
+    {
+      "component": "EntityFrameworkCore",
+      "operation": "SELECT Orders",
+      "type": "Database",
       "executionCount": 11
     }
   ],
@@ -26,14 +32,21 @@
       "fromOperation": "GetSequential",
       "toComponent": "OrderService",
       "toOperation": "GetManySequentiallyAsync",
-      "callCount": 11
+      "callCount": 12
     },
     {
       "fromComponent": "OrderService",
       "fromOperation": "GetManySequentiallyAsync",
       "toComponent": "OrderRepository",
       "toOperation": "FindManyAsync",
-      "callCount": 11
+      "callCount": 12
+    },
+    {
+      "fromComponent": "OrderRepository",
+      "fromOperation": "FindManyAsync",
+      "toComponent": "EntityFrameworkCore",
+      "toOperation": "SELECT Orders",
+      "callCount": 33
     }
   ]
 }

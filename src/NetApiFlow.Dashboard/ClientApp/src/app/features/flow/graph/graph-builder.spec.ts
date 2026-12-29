@@ -38,6 +38,31 @@ function input(
 }
 
 describe('buildGraph', () => {
+  it('makes a node wide enough for the longest state name beside its component type', () => {
+    const textStartPx = 63;
+    const narrowestCharPx = 5.3;
+    const rightMarginPx = 10;
+
+    const [node] = buildGraph(
+      input({
+        spans: [
+          span({
+            spanId: 'root',
+            parentSpanId: null,
+            sequence: 0,
+            component: 'C',
+            operation: 'Op',
+            type: 'Repository' as ComponentType,
+          }),
+        ],
+      }),
+    ).nodes;
+
+    expect(node.width).toBeGreaterThanOrEqual(
+      textStartPx + 'Não executado · Repository'.length * narrowestCharPx + rightMarginPx,
+    );
+  });
+
   it('returns an empty graph when there are no spans and no blueprint', () => {
     const result = buildGraph(input({ spans: [] }));
 

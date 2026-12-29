@@ -3410,5 +3410,59 @@
       "test": "NetApiFlow.IntegrationTests.DashboardArgumentValidationTests.MapNetApiFlowDashboard_WithoutAddNetApiFlow_FailsAtStartupNamingTheCall"
     },
     "job": "build-test"
+  },
+  {
+    "id": "node-state-line-leaves-the-node",
+    "defect": "The state and type line of a graph node ran past its right edge, as in Not executed and Repository",
+    "fixedIn": "#781",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/graph/graph-builder.spec.ts",
+      "test": "buildGraph makes a node wide enough for the longest state name beside its component type"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "repeated-query-badge-unreadable",
+    "defect": "The number of the repeated query badge sat on top of its icon",
+    "fixedIn": "#781",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/graph/flow-graph.component.spec.ts",
+      "test": "FlowGraphComponent N+1 badge widens the badge with the count, so the number never runs over the icon"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "demo-never-shows-the-repeated-query",
+    "defect": "The demo called the parallel and sequential routes with no ids, so no recorded trace showed the repeated query badge",
+    "fixedIn": "#781",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "repeated-query-shows-its-badge"
+    },
+    "job": "built-demo"
+  },
+  {
+    "id": "runner-keeps-the-old-answer",
+    "defect": "The Runner kept the previous status and trace link beside the message of a send the form refused",
+    "fixedIn": "#781",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/runner/endpoint-form.component.spec.ts",
+      "test": "EndpointFormComponent takes the previous answer off the screen when the next send is refused by the form"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "architecture-node-state-line-leaves-the-node",
+    "defect": "The state and type line of an architecture node ran past its right edge, as in Completed and Repository",
+    "fixedIn": "#781",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/architecture/architecture-graph-builder.spec.ts",
+      "test": "buildArchitectureGraph makes a node wide enough for the longest state name beside its component type"
+    },
+    "job": "build-test"
   }
 ]
