@@ -16,6 +16,7 @@ returns it with your `TablePrefix` already in place, and you run the text it ret
 It is the `schema.sql` of the repository, at the tag of the version you installed:
 `https://github.com/Douglasproglima/netapiflow/tree/v<version>/src/NetApiFlow.Storage.SqlServer`.
 It creates what is missing, upgrades tables written by an earlier version, drops the index of the spans table that repeated its primary key, and is safe to run again.
+With `AutoCreateSchema`, that index is dropped only when the database user can alter the table. Otherwise it stays until you run the script.
 Its batches are separated by `GO`, so run it with `sqlcmd`, SSMS or Azure Data Studio.
 The options also come from `services.Configure<SqlServerStorageOptions>` and from the section
 `NetApiFlow:Storage:SqlServer` of the configuration, and a `TablePrefix` that is not a valid name stops the app when it starts.

@@ -877,7 +877,8 @@ came from `UsePathBase` called in your own code. What was not measured: the full
 
 By default the storage creates and upgrades its tables on first use, with a `CREATE TABLE`, an
 `ALTER TABLE` and an `UPDATE` against your application's database. Several instances of your app can start together against an empty database,
-because they create the tables one at a time. If the database user of your
+because they create the tables one at a time. An upgrade drops an index of the spans table that repeated its primary key. In SQL Server, a user that
+cannot alter the table keeps working and the index stays, until you run the schema script. If the database user of your
 application cannot run DDL, turn that off and create the tables yourself (same `using` as above):
 
 ```csharp
