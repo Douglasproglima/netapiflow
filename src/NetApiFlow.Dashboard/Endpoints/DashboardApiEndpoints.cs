@@ -10,6 +10,7 @@ using NetApiFlow.Dashboard.Authentication;
 using NetApiFlow.Dashboard.Contracts;
 using NetApiFlow.Dashboard.Json;
 using NetApiFlow.Dashboard.Sse;
+using NetApiFlow.DependencyInjection;
 using NetApiFlow.Domain;
 using NetApiFlow.Recording;
 using NetApiFlow.Routing;
@@ -24,6 +25,7 @@ internal static class DashboardApiEndpoints
 {
     public static RouteGroupBuilder MapNetApiFlowDashboardApi(this IEndpointRouteBuilder endpoints, string basePath = "/flow")
     {
+        ThrowIfARegistrationIsMissing(endpoints.ServiceProvider);
         var options = endpoints.ServiceProvider.GetRequiredService<IOptions<NetApiFlowOptions>>().Value;
         options.DashboardBasePath = basePath;
 
@@ -54,6 +56,19 @@ internal static class DashboardApiEndpoints
         }
 
         return group;
+    }
+
+    private static void ThrowIfARegistrationIsMissing(IServiceProvider services)
+    {
+        if (services.GetService<NetApiFlowMarkerService>() is null)
+        {
+            throw new InvalidOperationException("NetApiFlow is not registered. Call builder.Services.AddNetApiFlow() before Build().");
+        }
+
+        if (services.GetService<SpanMedianReader>() is null)
+        {
+            throw new InvalidOperationException("The NetApiFlow dashboard is not registered. Call builder.Services.AddNetApiFlowDashboard() before Build().");
+        }
     }
 
     private static readonly IReadOnlyDictionary<string, TraceSortField> SortFieldsByQueryValue = new Dictionary<string, TraceSortField>(StringComparer.OrdinalIgnoreCase)

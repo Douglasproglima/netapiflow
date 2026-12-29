@@ -3388,5 +3388,27 @@
       "scenario": "a-step-of-each-route-opens"
     },
     "job": "built-demo"
+  },
+  {
+    "id": "map-without-dashboard-registration",
+    "defect": "MapNetApiFlowDashboard without AddNetApiFlowDashboard started normally and then answered 500 to every route of the application, its own included",
+    "fixedIn": "#779",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardArgumentValidationTests.MapNetApiFlowDashboard_WithoutAddNetApiFlowDashboard_FailsAtStartupNamingTheCall"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "map-without-core-registration",
+    "defect": "MapNetApiFlowDashboard without AddNetApiFlow started normally and then answered 500 to every route of the application, its own included",
+    "fixedIn": "#779",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardArgumentValidationTests.MapNetApiFlowDashboard_WithoutAddNetApiFlow_FailsAtStartupNamingTheCall"
+    },
+    "job": "build-test"
   }
 ]
