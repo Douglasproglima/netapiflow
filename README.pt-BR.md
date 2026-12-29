@@ -1369,6 +1369,9 @@ O NetApiFlow nunca captura, em nenhuma configuração:
   `ExternalActivitySource.Npgsql` está habilitado. O driver reporta todos eles na própria
   `Activity`; nenhum é copiado para o span.
 
+A mensagem de um erro ainda pode trazer um desses valores, porque o seu código ou o banco o escreveu
+lá. Veja "Um valor da requisição pode voltar dentro da mensagem de uma exceção", abaixo.
+
 > **Uma requisição que não casa com nenhuma rota é gravada como `(unmatched)`, nunca o caminho
 > real.** Um 404 de uma URL digitada errado e uma requisição bem-sucedida pra um arquivo estático
 > acabam os dois gravados como `(unmatched)`, sem distinção entre eles. É a mesma garantia de

@@ -1353,6 +1353,9 @@ NetApiFlow never captures, under any configuration:
 - Connection string, database user or peer address, when `ExternalActivitySource.Npgsql` is
   enabled. The driver reports all of them on its own `Activity`; none is ever copied onto a span.
 
+The message of an error can still carry one of these values, because your code or the database wrote
+it there. See "A value of the request can come back inside an exception message", below.
+
 > **A request that never matches a route is recorded as `(unmatched)`, never its real path.** A
 > 404 on a typo'd URL and a successful request to a static file both land in history as
 > `(unmatched)`, indistinguishable from each other. That's the same template guarantee above, just
