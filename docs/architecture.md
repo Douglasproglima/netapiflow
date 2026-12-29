@@ -120,8 +120,9 @@ it was drawn from. When the two disagree, this file is right.
   `Flow.Step(...)` call becomes an `Activity`; this listener decides, per span, whether NetApiFlow
   records it (`ActivityListener.Sample`). It answers `AllData` and never sets the `Recorded` bit, so the
   sampling of the request decides what an exporter receives. The sources it observes come from
-  `TrackedActivitySources`, where each live listener also registers its host: the `ExternalSources` and the
-  `ILoggerFactory` of the app, which `NetApiFlow.OpenTelemetry` reads. It takes no OpenTelemetry SDK
+  `TrackedActivitySources`, where each live listener of a host with `Enabled = true` also registers the
+  `ExternalSources` and the `ILoggerFactory` of the app, which `NetApiFlow.OpenTelemetry` reads. The processor
+  logs its decision through the `ILoggerFactory` of the host that registered last. It takes no OpenTelemetry SDK
   dependency (see [ADR-0002](adr/0002-activitysource-nativo-sem-otel-sdk.md)). When
   `ExternalSources` is enabled, it also observes `HttpClient`'s own `ActivitySource` and maps
   outbound calls to a sanitized `Http` span (see [ADR-0012](adr/0012-ingestao-httpclient-via-activitysource-externo.md)).
