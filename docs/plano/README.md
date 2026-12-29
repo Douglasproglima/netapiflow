@@ -33,7 +33,7 @@ Este diretório é escrito e mantido só pela IA Planejadora. A IA Executora lê
 
 O plano dela é o `versao-0.8.0.md`, que o dono decidiu em 02/12/2026 (D-353), nas Fases 77 a 80, com a ordem na seção "Ordem de execução da `0.8.0`". Não há critério da `1.0` por enquanto.
 
-**A `0.9.0` está aberta desde 28/12/2026 (D-430),** com o escopo aprovado pelo dono e congelado. O plano é o `versao-0.9.0.md`. São as Fases 81 a 84, e a 81, a das promessas, é a primeira. A versão pode sair sem a regressão entre deploys, se o desenho dela não convencer.
+**A `0.9.0` está aberta desde 28/12/2026 (D-430),** com o escopo aprovado pelo dono e congelado. O plano é o `versao-0.9.0.md`. São as Fases 81 a 84, e a 81, a das promessas, é a primeira. A versão pode sair sem a regressão entre deploys, se o desenho dela não convencer. **As quatro fases estão fechadas desde 29/12/2026 (D-456),** e a regressão entre deploys ficou de fora (D-432). Faltam o que se refaz no corte e o release, no `release-0.9.0.md`.
 
 | Fase | Nome | Status | Observação |
 |---|---|---|---|
@@ -121,7 +121,7 @@ O plano dela é o `versao-0.8.0.md`, que o dono decidiu em 02/12/2026 (D-353), n
 | 81 | As promessas da `0.8.0` | **Entregue em `develop` e fechada** (28/12/2026, D-437). As três tarefas: 81.0 (#726, D-435), 81.1 (#730, D-436) e 81.2 (#731, D-436). A auditoria fechou com o pacote real contra a `0.8.0` publicada | D-430, a primeira fase da `0.9.0`. O export OTLP sem o `sql` (81.0), o `persistence.failures` só com as falhas (81.1) e a saída de `IncludePatterns` e `ExcludePatterns` (81.2). Plano em `fase-81-promessas-da-0.8.0.md` |
 | 82 | O lote dos acertos | **Entregue em `develop` e fechada** (28/12/2026, D-449). A 82.0 (#734, D-439), a 82.1 (#736, D-441), a 82.2 (#738, D-443), a 82.3 (#751, D-447), a 82.4 (#744, D-444), a 82.5 (#752, D-447), a 82.6 (#753, D-448), a 82.7 (#748, D-445) e a 82.8 (#760, D-449) | D-430, a segunda fase da `0.9.0`. Nove dos dez itens do lote: o 96 (82.0), o 94 (82.1), o 102 e o 105 (82.2), o 97 (82.3), o 101 (82.4), o 103 e o 99 (82.5) e o 104 (82.6). O 112, o 113 e o 114, a origem do erro, entraram depois como 82.7 (D-438), e o 115 junto deles (D-442). O 119, o erro que o banco só manda na leitura, entrou como 82.8 (D-446). O 100 fica na Fase 84. Plano em `fase-82-lote-de-acertos.md` |
 | 83 | O desenho da regressão entre deploys | **Fechada, só com o desenho** (28/12/2026, D-432) | D-430, a terceira fase da `0.9.0`, sem código de produto. O item 10 do roadmap, a regressão entre deploys. O dono escolheu a opção B: a comparação sai da `0.9.0` e volta com um resumo por rota e por hora, o item 109. Plano em `fase-83-desenho-regressao-entre-deploys.md` |
-| 84 | O painel | **Aberta** (28/12/2026, D-449) e aprovada pela auditoria (D-433). Relida contra a 82.2 e a 82.7 (D-441). A 84.3 entrou por decisão do dono (D-450). A 84.0 (#761), a 84.4 (#763) e a 84.5 (#764) estão entregues (D-452), a 84.1 (#766) também (D-453), e a 84.3 (#767) também (D-454). Faltam a 84.6, por decisão do dono (D-455), e a 84.2 | D-430, a quarta fase da `0.9.0`. O 98, os botões de limpar as traces e de marcar um deploy (84.0), o 106, o texto do SQL nos detalhes do passo (84.1), o 121, a legenda do gráfico que cobre o primeiro passo (84.3), e o 100 com o 110, a demo com uma requisição que falhou e o clique no passo (84.2), sempre por último. O 122, um teste da 82.8 que cancela por tempo fixo (84.4), e o 125, a varredura de segredos em toda PR (84.5), vão em PRs próprias. Plano em `fase-84-painel.md` |
+| 84 | O painel | **Entregue em `develop` e fechada** (29/12/2026, D-456). A 84.0 (#761, D-452), a 84.1 (#766, D-453), a 84.2 (#771, D-456), a 84.3 (#767, D-454), a 84.4 (#763, D-452), a 84.5 (#764, D-452) e a 84.6 (#772, D-456). A 84.3 e a 84.6 entraram por decisão do dono (D-450 e D-455) | D-430, a quarta fase da `0.9.0`. O 98, os botões de limpar as traces e de marcar um deploy (84.0), o 106, o texto do SQL nos detalhes do passo (84.1), o 121, a legenda do gráfico que cobre o primeiro passo (84.3), e o 100 com o 110, a demo com uma requisição que falhou e o clique no passo (84.2). O 127, o estilo da linha de uma execução em andamento (84.6). O 122, um teste da 82.8 que cancela por tempo fixo (84.4), e o 125, a varredura de segredos em toda PR (84.5), vão em PRs próprias. Plano em `fase-84-painel.md` |
 
 `0.3.0` publicada (D-120, MINOR por causa do `OpenApiDocumentPath` da Fase 29,
 `FlowStatus.Cancelled`/`Timeout` da Fase 27 e `IDeployAnnotationStore` da Fase 28). Fases 8 a 30
@@ -258,7 +258,7 @@ O ADR-0029 (a política de depreciação) não é passo da execução. O dono o 
 | 1 | 81 | As três promessas da `0.8.0` |
 | 2 | 82 | O lote dos acertos, a começar pelo item 96, o teste do stream |
 | 3 | 83 | O desenho da regressão entre deploys, sem código de produto. Depois dele, a versão pode ser cortada |
-| 4 | 84 | O painel: os botões, a regressão entre deploys e a demo com erro |
+| 4 | 84 | O painel: os botões, o comando SQL e a demo com erro |
 | 5 | | A auditoria do D-318, com o item 3, e a `0.9.0` |
 
 ## Regra de avanço
