@@ -9,14 +9,14 @@ internal sealed class InMemoryDeployAnnotationStore : IDeployAnnotationStore
 
     public ValueTask SaveAsync(DeployAnnotation annotation, CancellationToken cancellationToken)
     {
-        _annotations[annotation.Id] = annotation with { Timestamp = StoredInstant.Of(annotation.Timestamp) };
+        _annotations[annotation.Id] = annotation;
         return ValueTask.CompletedTask;
     }
 
     public ValueTask<IReadOnlyList<DeployAnnotation>> QueryAsync(DateTime from, DateTime until, CancellationToken cancellationToken)
     {
         var matching = _annotations.Values
-            .Where(a => a.Timestamp >= StoredInstant.Of(from) && a.Timestamp <= StoredInstant.Of(until))
+            .Where(a => StoredInstant.Of(a.Timestamp) >= StoredInstant.Of(from) && StoredInstant.Of(a.Timestamp) <= StoredInstant.Of(until))
             .OrderBy(a => a.Timestamp)
             .ToList();
 

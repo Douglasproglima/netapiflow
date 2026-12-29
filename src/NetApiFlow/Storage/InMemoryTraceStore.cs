@@ -23,8 +23,7 @@ internal sealed class InMemoryTraceStore(IOptions<NetApiFlowOptions> options) : 
 
     public ValueTask SaveAsync(FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
     {
-        var startedAt = StoredInstant.Of(trace.StartedAt);
-        var entry = new Entry(startedAt.Ticks == trace.StartedAt.Ticks ? trace : trace with { StartedAt = startedAt }, spans);
+        var entry = new Entry(trace, spans);
         lock (_savedOldestFirst)
         {
             if (_entries.TryAdd(trace.TraceId, entry))
@@ -64,8 +63,8 @@ internal sealed class InMemoryTraceStore(IOptions<NetApiFlowOptions> options) : 
             .Where(trace => query.Method is null || string.Equals(trace.Method, query.Method, StringComparison.OrdinalIgnoreCase))
             .Where(trace => routeKey is null || RouteTemplateNormalizer.NormalizeForComparison(trace.RouteTemplate) == routeKey)
             .Where(trace => query.Tenant is null || trace.Tags.GetValueOrDefault("tenant") == query.Tenant)
-            .Where(trace => from is null || trace.StartedAt >= from)
-            .Where(trace => to is null || trace.StartedAt <= to)
+            .Where(trace => from is null || StoredInstant.Of(trace.StartedAt) >= from)
+            .Where(trace => to is null || StoredInstant.Of(trace.StartedAt) <= to)
             .Where(trace => query.MinDurationMicros is null || (trace.DurationMicros ?? 0) >= query.MinDurationMicros)
             .ToList();
 
@@ -99,8 +98,8 @@ internal sealed class InMemoryTraceStore(IOptions<NetApiFlowOptions> options) : 
         var from = StoredInstant.Of(query.From);
         var to = StoredInstant.Of(query.To);
         var spans = _entries.Values
-            .Where(e => from is null || e.Trace.StartedAt >= from)
-            .Where(e => to is null || e.Trace.StartedAt <= to)
+            .Where(e => from is null || StoredInstant.Of(e.Trace.StartedAt) >= from)
+            .Where(e => to is null || StoredInstant.Of(e.Trace.StartedAt) <= to)
             .SelectMany(e => e.Spans)
             .GroupBy(span => (span.Component, span.Operation));
 
@@ -141,7 +140,7 @@ internal sealed class InMemoryTraceStore(IOptions<NetApiFlowOptions> options) : 
             .Where(e => string.Equals(e.Trace.Method, method, StringComparison.OrdinalIgnoreCase))
             .Where(e => RouteTemplateNormalizer.NormalizeForComparison(e.Trace.RouteTemplate) == routeKey)
             .Where(e => e.Trace.Status == FlowStatus.Success)
-            .Where(e => e.Trace.StartedAt < startedBefore)
+            .Where(e => StoredInstant.Of(e.Trace.StartedAt) < startedBefore)
             .OrderByDescending(e => e.Trace.StartedAt)
             .FirstOrDefault();
 
@@ -154,8 +153,8 @@ internal sealed class InMemoryTraceStore(IOptions<NetApiFlowOptions> options) : 
         var to = StoredInstant.Of(query.To);
         var traces = _entries.Values
             .Select(e => e.Trace)
-            .Where(trace => from is null || trace.StartedAt >= from)
-            .Where(trace => to is null || trace.StartedAt <= to)
+            .Where(trace => from is null || StoredInstant.Of(trace.StartedAt) >= from)
+            .Where(trace => to is null || StoredInstant.Of(trace.StartedAt) <= to)
             .ToList();
 
         var durations = traces
@@ -181,8 +180,8 @@ internal sealed class InMemoryTraceStore(IOptions<NetApiFlowOptions> options) : 
         var to = StoredInstant.Of(query.To);
         var traces = _entries.Values
             .Select(e => e.Trace)
-            .Where(trace => from is null || trace.StartedAt >= from)
-            .Where(trace => to is null || trace.StartedAt <= to)
+            .Where(trace => from is null || StoredInstant.Of(trace.StartedAt) >= from)
+            .Where(trace => to is null || StoredInstant.Of(trace.StartedAt) <= to)
             .GroupBy(trace => (Method: trace.Method.ToUpperInvariant(), trace.RouteTemplate));
 
         var stats = traces.Select(group =>
@@ -216,8 +215,8 @@ internal sealed class InMemoryTraceStore(IOptions<NetApiFlowOptions> options) : 
         var entries = _entries.Values
             .Where(e => string.Equals(e.Trace.Method, method, StringComparison.OrdinalIgnoreCase))
             .Where(e => RouteTemplateNormalizer.NormalizeForComparison(e.Trace.RouteTemplate) == routeKey)
-            .Where(e => from is null || e.Trace.StartedAt >= from)
-            .Where(e => to is null || e.Trace.StartedAt <= to)
+            .Where(e => from is null || StoredInstant.Of(e.Trace.StartedAt) >= from)
+            .Where(e => to is null || StoredInstant.Of(e.Trace.StartedAt) <= to)
             .ToList();
 
         var nodeTypes = new Dictionary<(string Component, string Operation), ComponentType>();
