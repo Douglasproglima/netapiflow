@@ -8,7 +8,7 @@ using Shouldly;
 namespace NetApiFlow.Storage.Tests;
 
 [Collection(MsSqlTestGroup.Name)]
-public sealed class SqlServerDeadlockedSaveTests(MsSqlContainerFixture fixture)
+public sealed class SqlServerRetriedSaveTests(MsSqlContainerFixture fixture)
 {
     private static readonly TimeSpan BlockedSessionDeadline = TimeSpan.FromSeconds(30);
 
@@ -18,9 +18,7 @@ public sealed class SqlServerDeadlockedSaveTests(MsSqlContainerFixture fixture)
     public async Task SaveAsync_WhenTheWriteIsTheVictimOfADeadlock_WritesTheTraceAgain(string lockOfTheSpansTable)
     {
         var prefix = $"t{Guid.NewGuid():N}_";
-        var services = new ServiceCollection();
-        services.AddNetApiFlowSqlServerStorage(fixture.ConnectionString, o => o.TablePrefix = prefix);
-        var store = services.BuildServiceProvider().GetRequiredService<ITraceStore>();
+        var store = CreateStore(prefix);
         await store.QueryAsync(new TraceQuery(), CancellationToken.None);
         await using var rival = new SqlConnection(fixture.ConnectionString);
         await rival.OpenAsync();
@@ -33,6 +31,31 @@ public sealed class SqlServerDeadlockedSaveTests(MsSqlContainerFixture fixture)
 
         var detail = (await store.GetAsync(MakeTrace().TraceId, CancellationToken.None)).ShouldNotBeNull();
         detail.Spans.Select(span => span.SpanId).ShouldBe(["span-root", "span-child"]);
+    }
+
+    [Fact]
+    public async Task SaveAsync_WhenTheBulkInsertFailsForAnotherReason_WritesOnlyOnce()
+    {
+        var prefix = $"t{Guid.NewGuid():N}_";
+        var store = CreateStore(prefix);
+        await store.QueryAsync(new TraceQuery(), CancellationToken.None);
+        await using var connection = new SqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await ExecuteAsync(connection, $"CREATE SEQUENCE dbo.{prefix}attempts AS int START WITH 1 NO CACHE");
+        await ExecuteAsync(connection, $"ALTER TABLE dbo.{prefix}traces ADD attempt int NOT NULL DEFAULT NEXT VALUE FOR dbo.{prefix}attempts");
+        await ExecuteAsync(connection, $"DROP TABLE dbo.{prefix}spans");
+
+        await Should.ThrowAsync<InvalidOperationException>(() => store.SaveAsync(MakeTrace(), [MakeSpan("span-root", 0)], CancellationToken.None).AsTask());
+
+        await using var nextAttempt = new SqlCommand($"SELECT CAST(NEXT VALUE FOR dbo.{prefix}attempts AS int)", connection);
+        (await nextAttempt.ExecuteScalarAsync()).ShouldBe(2);
+    }
+
+    private ITraceStore CreateStore(string prefix)
+    {
+        var services = new ServiceCollection();
+        services.AddNetApiFlowSqlServerStorage(fixture.ConnectionString, o => o.TablePrefix = prefix);
+        return services.BuildServiceProvider().GetRequiredService<ITraceStore>();
     }
 
     private static async Task ExecuteAsync(SqlConnection connection, string sql)

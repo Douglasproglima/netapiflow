@@ -3911,7 +3911,7 @@
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Storage.Tests",
-      "test": "NetApiFlow.Storage.Tests.SqlServerDeadlockedSaveTests.SaveAsync_WhenTheWriteIsTheVictimOfADeadlock_WritesTheTraceAgain"
+      "test": "NetApiFlow.Storage.Tests.SqlServerRetriedSaveTests.SaveAsync_WhenTheWriteIsTheVictimOfADeadlock_WritesTheTraceAgain"
     },
     "job": "build-test"
   },
@@ -4043,7 +4043,7 @@
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Storage.Tests",
-      "test": "NetApiFlow.Storage.Tests.SqlServerDeadlockedSaveTests.SaveAsync_WhenTheWriteIsTheVictimOfADeadlock_WritesTheTraceAgain"
+      "test": "NetApiFlow.Storage.Tests.SqlServerRetriedSaveTests.SaveAsync_WhenTheWriteIsTheVictimOfADeadlock_WritesTheTraceAgain"
     },
     "job": "build-test"
   }
