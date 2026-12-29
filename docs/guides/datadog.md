@@ -253,4 +253,10 @@ The host of the intake follows the site. The Datadog page for the OpenTelemetry 
 This guide was followed from the first step to the last, on a Datadog trial account on the US1 site, with
 the OpenTelemetry .NET exporter 1.20.1 and a build of NetApiFlow 0.8.0 made before its release. The
 screens above come from that run, and the metrics of step 7 were followed on the same account in a second run.
+
+It was followed again on 29 December 2026 with a build of NetApiFlow 0.9.0 made before its release, on the same
+site and with the same exporter version, on .NET 8 and .NET 10. On .NET 10, it was also followed with only the
+`OTEL_EXPORTER_OTLP_TRACES_*` variables. The steps, the search by `@netapiflow.trace_id`, the SQL text, the failed
+step and the metric of step 7 all reached Datadog.
+
 The Datadog screens can change.

@@ -1356,6 +1356,9 @@ NetApiFlow never captures, under any configuration:
 - Connection string, database user or peer address, when `ExternalActivitySource.Npgsql` is
   enabled. The driver reports all of them on its own `Activity`; none is ever copied onto a span.
 
+The message of an error can still carry one of these values, because your code or the database wrote
+it there. See "A value of the request can come back inside an exception message", below.
+
 > **A request that never matches a route is recorded as `(unmatched)`, never its real path.** A
 > 404 on a typo'd URL and a successful request to a static file both land in history as
 > `(unmatched)`, indistinguishable from each other. That's the same template guarantee above, just
@@ -1507,6 +1510,10 @@ commands to repeat the measurement: [docs/benchmarks/0.7.0.md](docs/benchmarks/0
   the `ExecutionContext` of the request, is not part of any trace. Before 0.6.0 it was recorded,
   because it shared the W3C trace id of the request. Start it inside the flow of the request, or set
   `Activity.Current` to an activity of the request first.
+- gRPC calls are recorded, but a request whose call fails still shows as `Success`. gRPC answers
+  HTTP 200 and sends the error in the `grpc-status` trailer, which NetApiFlow does not read. This
+  includes an `RpcException`, an unhandled exception and an exceeded deadline. A tracked step that
+  fails inside the call shows as an error.
 - Automatic tracking (`AddFlowTracked`, `DecorateFlowTracked` and `TrackFlowByConvention`) does not
   follow an `IAsyncEnumerable<T>` return type. The step closes when the method hands back the
   enumerator, a fraction of a millisecond later, and is recorded as `Success`, even if the

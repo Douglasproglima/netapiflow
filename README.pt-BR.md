@@ -1372,6 +1372,9 @@ O NetApiFlow nunca captura, em nenhuma configuração:
   `ExternalActivitySource.Npgsql` está habilitado. O driver reporta todos eles na própria
   `Activity`; nenhum é copiado para o span.
 
+A mensagem de um erro ainda pode trazer um desses valores, porque o seu código ou o banco o escreveu
+lá. Veja "Um valor da requisição pode voltar dentro da mensagem de uma exceção", abaixo.
+
 > **Uma requisição que não casa com nenhuma rota é gravada como `(unmatched)`, nunca o caminho
 > real.** Um 404 de uma URL digitada errado e uma requisição bem-sucedida pra um arquivo estático
 > acabam os dois gravados como `(unmatched)`, sem distinção entre eles. É a mesma garantia de
@@ -1527,6 +1530,10 @@ carga da máquina e os comandos para repetir a medição: [docs/benchmarks/0.7.0
   `ExecutionContext` da requisição, não entra em trace nenhum. Antes da 0.6.0 ela era gravada, porque
   dividia o trace id do W3C com a requisição. Inicie a etapa dentro do fluxo da requisição, ou ponha
   `Activity.Current` numa atividade da requisição antes.
+- As chamadas gRPC são gravadas, mas a requisição cuja chamada falha aparece como `Success` mesmo
+  assim. O gRPC responde HTTP 200 e manda o erro no trailer `grpc-status`, que o NetApiFlow não lê.
+  Isso inclui uma `RpcException`, uma exceção não tratada e um prazo estourado. Uma etapa rastreada que
+  falha dentro da chamada aparece como erro.
 - O rastreamento automático (`AddFlowTracked`, `DecorateFlowTracked` e `TrackFlowByConvention`) não
   acompanha um retorno do tipo `IAsyncEnumerable<T>`. A etapa fecha quando o método devolve o
   enumerador, uma fração de milissegundo depois, e é gravada como `Success`, mesmo que a enumeração
