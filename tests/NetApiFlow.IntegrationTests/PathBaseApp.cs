@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
@@ -165,6 +165,22 @@ internal sealed class PathBaseApp : IAsyncDisposable
 
     public Task<FlowTraceDetail> StoredAsync(HttpResponseMessage response) =>
         StoredAsync(response.Headers.GetValues(TraceIdHeader).Single());
+
+    public async Task<FlowTraceDetail> FirstStoredTraceOfAsync(string route)
+    {
+        var store = _host.Services.GetRequiredService<ITraceStore>();
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        while (true)
+        {
+            var page = await store.QueryAsync(new TraceQuery { PageSize = 200 }, limit.Token);
+            if (page.Items.FirstOrDefault(trace => trace.RouteTemplate == route) is { } found)
+            {
+                return await store.WaitForPersistedTraceAsync(found.TraceId);
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(20), limit.Token);
+        }
+    }
 
     public async Task<IReadOnlyList<string>> RoutesInTheStoreAsync()
     {

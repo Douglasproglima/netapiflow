@@ -156,7 +156,7 @@ internal sealed partial class SqlClientCommandListener
 
     private readonly record struct PendingCommand(FlowStep Step, FlowRequestState? Request);
 
-    internal void CloseCommandsLeftOpen(string traceId, Exception? failure)
+    internal void CloseCommandsLeftOpen(string traceId, Exception? failure, bool clientAbortWasSwallowed)
     {
         if (_pendingSteps.IsEmpty)
         {
@@ -170,10 +170,27 @@ internal sealed partial class SqlClientCommandListener
                 continue;
             }
 
-            pending.Step.MarkError(failure ?? new InvalidOperationException(
-                "NetApiFlow: the SQL command did not report its end before the request finished."));
-            pending.Step.Dispose();
+            CloseLeftOpen(pending.Step, failure, clientAbortWasSwallowed);
         }
+    }
+
+    private static void CloseLeftOpen(FlowStep step, Exception? failure, bool clientAbortWasSwallowed)
+    {
+        if (failure is not null)
+        {
+            step.MarkError(failure);
+        }
+        else if (clientAbortWasSwallowed)
+        {
+            step.MarkCancelledByTheClient();
+        }
+        else
+        {
+            step.MarkErrorThatStaysInTheStep(new InvalidOperationException(
+                "NetApiFlow: the SQL command did not report its end before the request finished."));
+        }
+
+        step.Dispose();
     }
 
     private bool InARequestOfThisHost => FlowTraceResolver.ForCurrentActivity()?.RecordsTo(_recorder) == true;

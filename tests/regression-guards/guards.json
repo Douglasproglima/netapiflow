@@ -4219,5 +4219,27 @@
       "test": "NetApiFlow.Tests.Storage.PersistenceWriterShutdownTests.StoppedAsync_AfterTheWriterWasDisposed_DoesNotThrow"
     },
     "job": "build-test"
+  },
+  {
+    "id": "command-left-open-paints-the-endpoint",
+    "defect": "A command still running when a successful request ended marked the SQL step as the origin of an error and painted the endpoint",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.SqlClientCommandLeftOpenTests.CommandLeftOpen_InARequestThatSucceeded_FailsItsOwnStepWithoutPaintingTheStepsAbove"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "command-left-open-not-cancelled-with-the-client",
+    "defect": "A command step left open when the client gave up ended as Error instead of Cancelled",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.SqlClientCommandLeftOpenTests.CommandLeftOpen_WhenTheClientGaveUp_IsCancelledLikeTheEndpoint"
+    },
+    "job": "build-test"
   }
 ]
