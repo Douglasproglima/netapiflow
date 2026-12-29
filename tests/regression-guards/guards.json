@@ -3870,5 +3870,16 @@
       "test": "demoFixtureInterceptor the trace list of the History gives each trace the time the period counts it at"
     },
     "job": "build-test"
+  },
+  {
+    "id": "flow-page-asks-for-the-openapi-document",
+    "defect": "The Flow page asked for the OpenAPI document on every load with the action drawer closed, so an app without the document showed a 404 in the browser console each time",
+    "fixedIn": "#PR",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent asks for the OpenAPI document only when the action drawer opens"
+    },
+    "job": "build-test"
   }
 ]
