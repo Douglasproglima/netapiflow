@@ -4,14 +4,11 @@
 
 O texto público é a parte em inglês, abaixo. Ela entra na página do GitHub no passo 17 do `release-0.9.0.md`, seguida da seção `[0.9.0]` do `CHANGELOG.md`.
 
-**Como ler as marcas.** Uma frase com `[pending]` fala de código que ainda não está no `develop`, e foi escrita a partir do plano. A marca sai quando a tarefa entra e
-a frase é conferida contra o texto do `CHANGELOG.md`. Se a tarefa não entrar, a frase sai inteira. Nenhuma marca chega à página.
+**Nenhuma frase espera mais código.** As que esperavam a 84.0 e a 84.1 perderam a marca em 28/12/2026, com as duas tarefas no `develop`. Se a Fase 84 mudar mais alguma coisa que a página deva dizer, a frase
+entra depois do merge.
 
 **Decidido pelo dono em 28/12/2026:** a mensagem do banco fica inteira, com o valor repetido, e a página avisa na lista "check these first". A auditoria mediu que a mensagem também vai para o backend de
 observabilidade, no envio em lote, e o aviso diz isso.
-
-| Frase | Espera |
-|---|---|
 
 ---
 
