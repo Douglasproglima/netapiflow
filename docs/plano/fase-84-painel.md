@@ -1,14 +1,14 @@
 # Fase 84: o painel (D-430, quarta fase da `0.9.0`)
 
-**Estado (28/12/2026):** aberta (D-449). A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450).
+**Estado (28/12/2026):** aberta (D-449). A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450). A 84.0 (#761), a 84.4 (#763) e a 84.5 (#764) estão entregues (D-452). Faltam a 84.1, a 84.3 e a 84.2, nesta ordem.
 
 | Tarefa | Item | O que faz | Classe (D-142) |
 |---|---|---|---|
-| 84.0 | 98 | Os botões de limpar as traces e de marcar um deploy | Mecânica, com um ponto de parada |
+| 84.0 | 98 | Os botões de limpar as traces e de marcar um deploy | Mecânica. **Entregue** (#761, D-452). O ponto de parada não foi atingido |
 | 84.1 | 106 | O texto do SQL nos detalhes do passo | Mecânica, com um ponto de parada |
 | 84.3 | 121 | A legenda do gráfico não cobre mais o primeiro passo | Mecânica, com um ponto de parada |
-| 84.4 | 122 | Um teste da 82.8 deixa de cancelar por tempo fixo | Mecânica, só teste. PR própria, logo depois de abrir a da 84.0 |
-| 84.5 | 125 | A varredura de segredos roda em toda PR | Mecânica, só o CI. PR própria, depois da 84.4 |
+| 84.4 | 122 | Um teste da 82.8 deixa de cancelar por tempo fixo | Mecânica, só teste. **Entregue** (#763, D-452) |
+| 84.5 | 125 | A varredura de segredos roda em toda PR | Mecânica, só o CI. **Entregue** (#764, D-452) |
 | 84.2 | 100 e 110 | A demo mostra uma requisição que falhou, e o clique num passo funciona nela | Mecânica. É sempre a última da fase |
 
 O que este plano diz do código vem de leitura do `develop` em `eaf35b6`, sem rodar, salvo onde o texto diz outra coisa.
@@ -112,6 +112,12 @@ de 650 kB.
 ## Tarefa 84.1: o texto do SQL nos detalhes do passo (item 106)
 
 Com o `CaptureSqlText` ligado, o texto do comando já chega ao painel na tag `sql` do passo, e nenhuma tela o mostra.
+
+**Junto, um acerto de texto (D-452).** O README em português diz "o trace", no masculino, e as frases novas da tela dizem "a trace". A tela passa ao masculino em português, em todas as frases, na mesma PR. Os títulos dos
+botões que o README cita não mudam.
+
+**E uma frase do README, nos dois idiomas.** "Tagging a step" termina com "The dashboard UI does not display them in this version". Com o SQL na tela, isso deixa de ser verdade para a tag `sql` de um passo de banco. A frase passa a
+dizer que o painel mostra o texto do SQL e não mostra as outras tags. Sem isso, a tarefa não está pronta.
 
 ### Onde e quando aparece
 

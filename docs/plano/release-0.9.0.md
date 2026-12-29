@@ -188,7 +188,7 @@ new webapi`, com o pacote `0.9.0-audit.<N>`. Cada frase se confere nos dois idio
 | # | Onde | O que a frase afirma | Como se prova | Certo quando |
 |---|---|---|---|---|
 | F12 | "A step is only drawn as Cancelled when...", com "the EF Core command" e "The steps above a cancelled step become Cancelled too" | Vale também para o EF Core no SQL Server (82.1) | `curl --max-time 1` numa rota com uma consulta lenta e noutra com um `SaveChangesAsync` lento, nos dois bancos | Todos os passos e a trace `Cancelled`. O `CommandTimeout` continua `Error` |
-| F13 | A primeira frase do README, "where it failed" | O painel aponta onde a requisição falhou (82.7) | A tabela "O que foi medido" da Tarefa 82.7, linha a linha, no host vivo | A faixa aponta o passo certo em cada uma, e a exceção guardada deixa um passo em erro. **Uma exceção conhecida:** com o `SqlClient` direto, o erro que chega na leitura não marca o comando (item 120), e a `0.8.0` faz o mesmo. O README avisa disso nos dois idiomas, desde a #760. Conferir a frase com os cinco casos medidos no item 120: dois em que o comando fica `Success`, e três em que ele é a origem |
+| F13 | A primeira frase do README, "where it failed" | O painel aponta onde a requisição falhou (82.7) | A tabela "O que foi medido" da Tarefa 82.7, linha a linha, no host vivo | A faixa aponta o passo certo em cada uma, e a exceção guardada deixa um passo em erro. **Uma exceção conhecida:** com o `SqlClient` ou o Npgsql direto, e com o `QueryAsync` do Dapper sobre o `SqlClient`, o erro que chega na leitura não marca o comando (item 120), e a `0.8.0` faz o mesmo com os dois drivers. O README avisa disso nos dois idiomas, desde a #760. Conferir a frase com os cinco casos medidos no item 120: dois em que o comando fica `Success`, e três em que ele é a origem |
 | F14 | "A manual step does not see the exception of the block it wraps" | O passo sem `MarkError` fica `Success`, e só o de cima falha | Um `Flow.Step` cujo bloco lança, sem o `MarkError` | Igual a hoje, e a origem é o passo de cima |
 | F15 | "Export and import a trace", o passo de um trace importado "has no median duration" | O arquivo não traz a mediana | Importar um arquivo da `0.8.0` e um da `0.9.0`, e clicar num passo | O passo abre com "—", e a faixa da origem aparece nos dois |
 
@@ -204,36 +204,88 @@ new webapi`, com o pacote `0.9.0-audit.<N>`. Cada frase se confere nos dois idio
 | F23 | 82.5 | "A value of the request can come back inside an exception message", a parte do banco | O SQL Server põe o valor repetido na mensagem, e o PostgreSQL põe o valor na conversão que falha. Vale com o `CaptureSqlText` desligado | A D6 da lista da 84.1, com um e-mail e com um nome, nos dois bancos | O nome aparece onde a frase diz, e o e-mail sai como `[redacted-email]` |
 | F24 | 82.7 e 82.8 | "Error messages are sanitized and then truncated", com "in every output" e a tag `netapiflow.error.message` do OTLP | A mensagem passa pelo filtro em todos os lugares da lista | A F23, lendo a tela, o REST, o stream, o MCP, o banco, o log correlacionado e o receptor OTLP | O mesmo texto filtrado em todos. **O valor que sobra também vai para o backend de observabilidade,** e o README já inclui o OTLP na lista |
 | F25 | 82.8 | "Some database errors only arrive after the command ended", na parte do OTLP | O envio em lote leva o erro, e o envio na hora manda o comando sem ele | A O6 da lista da 82.8, com um receptor | Os dois como a frase diz. Medido pela auditoria no fechamento da Fase 82 |
+| F20 | 84.0 | "Deploy annotations", no lugar de "There's no UI to create one", e "The same rule covers the two routes that write" | A tela marca um deploy e limpa as traces, e quem a `DashboardWritePolicy` recusa não vê os botões. Quem o `IFlowAccessFilter` só deixa ler os vê, e o clique mostra a recusa | Os dois botões, com um usuário que passa na `DashboardWritePolicy` e um que não passa | O que a frase diz da limpeza bate com o banco, com duas instâncias nas mesmas tabelas |
 
 **Que ainda vão entrar.** A Planejadora confere o texto no merge de cada uma e acerta a linha:
 
 | # | Tarefa | Onde | O que a frase vai afirmar | Como se prova | Certo quando |
 |---|---|---|---|---|---|
-| F20 | 84.0 | "Deploy annotations", no lugar de "There's no UI to create one", e "The same rule covers the two routes that write" | A tela marca um deploy e limpa as traces, e quem não pode escrever não vê os botões | Os dois botões, com um usuário que passa na `DashboardWritePolicy` e um que não passa | O que a frase diz da limpeza bate com o banco, com duas instâncias nas mesmas tabelas |
 | F21 | 84.1 | O `CaptureSqlText` na configuração, e "NetApiFlow never captures" | O comando aparece na tela, e um valor escrito dentro dele também | Uma consulta com parâmetro, um SQL montado juntando texto e uma consulta do EF Core com uma `const` | O parâmetro nunca aparece. Os outros dois valores aparecem, como a frase avisa |
 
 ### O que o inventário já provou
 
-Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.15`, do `develop` em `0aa897b`. A F1, a F2, a F8 à F11, a F14, a F18 e a F19 são só do `net10.0`.
+Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.15`, do `develop` em `0aa897b`. Só o Quick start, os blocos de código, a F17 e parte da matriz de autorização rodaram também em `net8.0`. A F5 e a F7 são leitura da Planejadora.
 
 | O que | Resultado |
 |---|---|
 | Os blocos de código do README | Os 38 são iguais nos dois idiomas. Os de C# compilam em `net8.0` e `net10.0` |
 | O Quick start num app novo, nos dois TFMs, num navegador | Três camadas, ao vivo, o Runner com as rotas, nenhum erro no console e nenhuma rota nossa no OpenAPI |
 | F1 e F2 | 34 traces no `persistence.dropped` e nenhuma no `failures`. Com o storage falhando, as cinco no `failures` |
-| F8, F9 e F11 | Como cada linha diz, por HTTP. **Falta o clique na tela da F9** |
+| F3, F4 e F6 | Com o EF Core e com o `SqlClient` direto: o REST, o stream, o MCP, o banco e o arquivo exportado têm `sql` e não têm `db.query.text`. O OTLP tem o contrário |
+| F5 | A primeira metade é a F3. A segunda, o nome `db.statement.text` no Datadog, vale pela medição da 80.9: as imagens do guia mostram o texto em `db`, `statement`, `text`. Não foi refeita, porque a chave da conta foi revogada |
+| F7 | Os nomes batem. Na `v0.7.0`, que é a versão medida, o `PersistenceWriter.cs` soma no `PersistenceFailures` quando a fila está cheia (linha 73), e o `persistence.dropped` ainda não existia. Hoje a F1 mostra que só o `dropped` soma |
+| F8, F9 e F11 | Como cada linha diz, por HTTP. O clique na tela da F9, sem as tabelas, mostra "—" |
 | F10 | 2,02 s com o banco travado, 4 ms na segunda vez, a mediana de volta depois, e um aviso só |
+| F12 | O cliente desiste em 1 segundo, numa consulta e num `SaveChangesAsync`, no PostgreSQL 17 e no SQL Server (LocalDB 2025): a trace e todos os passos `Cancelled`. O `CommandTimeout` continua `Error`, com o comando como origem |
+| F13 | A L4 à L12, a C1, a C2, a C4, a N1, a N3 e a N6 como a tabela da 82.7. Com o EF Core, nos dois bancos, a chave repetida, a tabela que não existe, a conversão e o `CommandTimeout` têm uma origem só, o comando. A N2, com e sem embrulho, e a N4, nos dois bancos, têm uma origem, o comando. O status da trace na N4 depende do driver e de quem trata a exceção no app (item 118). Se o cancelamento chega antes de a conexão abrir, não há comando, e a origem é o passo de cima. Na N5, nos dois bancos, o comando fica `Cancelled` e a origem é o Repository. O item 120 saiu como a frase do README diz. **Completa** |
 | F14 | Como a linha diz |
+| F15 | Um arquivo da `0.8.0` e um da `0.9.0`, importados no painel novo: o passo abre com "—" na mediana, e a faixa aparece nos dois. No da `0.8.0`, ela aponta o serviço, como foi gravado |
 | F16 | Vale a medição do fechamento da Fase 82: o `src/NetApiFlow.OpenTelemetry` não mudou desde o `87d8824` |
 | F17 | 12 combinações de sessão e acesso, com respostas idênticas em `net8.0` e `net10.0`. Nenhum HTML. Só com o cookie do painel, 401. Sob `UsePathBase` e atrás do YARP, o `GET` dá 405. O cliente oficial lista as três ferramentas nos três modos. O texto do README mudou: o `HEAD` também dá 405, e o `IFlowAccessFilter` que recusa dá 403 |
 | F18 | Uma falha não gera a linha da volta. Três geram uma, com o número certo |
-| F19 | YARP `2.3.0`. Sem a receita, o CSS e o JS dão 404, e a tela fica vazia. Com ela, a tela abre, fica ao vivo, e um `POST` de deploy feito pela página responde 201. O `ExcludePaths("/health")` vale nos dois casos. O README ganhou o ajuste próprio do YARP. **O IIS completo continua sem medição** |
-| F22 | Na Minimal API, o 500 e o 503 em `Error`, e o 400 e o 404 em `Success`. **Falta o controller** |
+| F19 | YARP `2.3.0`. Só o `XForwardedHost` no app basta para o `Host`: a tela abre, e o `POST` de deploy dá 201, em `Development` e em `Production`. Sem a receita, o CSS e o JS dão 404, e a tela fica vazia. Com ela, a tela abre, fica ao vivo, e um `POST` de deploy feito pela página responde 201. O `ExcludePaths("/health")` vale nos dois casos. O README ganhou o ajuste próprio do YARP. **O IIS completo continua sem medição** |
+| F22 | Na Minimal API e no controller, o 500 e o 503 em `Error`, e o 400 e o 404 em `Success` |
+| F23 e F24 | No SQL Server, com o `CaptureSqlText` desligado, o nome repetido aparece no REST, no stream, no MCP, no banco e no OTLP. O e-mail sai como `[redacted-email]` nos cinco, no log correlacionado e na tela. No PostgreSQL, a chave repetida não mostra o valor. A conversão que falha mostra o valor nos dois bancos, e o README passou a dizer isso |
+| F25 | Vale a medição do fechamento da Fase 82: o `src` do núcleo, do EF Core e do OpenTelemetry não mudou desde o `8d6a87d` |
 | F20, no `0.9.0-audit.16`, do head `ff990c0` da #761, em `net10.0`, com o PostgreSQL 17 | Com a `DashboardWritePolicy`, quem só lê não vê os botões e quem escreve vê, por cookie e por JWT. A limpeza zera o banco, visto pelas duas instâncias, e os marcos ficam. A requisição em andamento na instância que limpou não é gravada, e a que roda na outra é. Uma trace na memória da outra instância continua abrindo nela |
 | Autorização, o `IFlowAccessFilter` que recusa | 403, na API e na página do painel, e no MCP |
 | Autorização, o proxy com a `Origin` errada | Não chega aos botões: o `main.js` leva 403, e a página abre em branco. Igual na `0.8.0`, em `Development` e em `Production`. O README passou a dizer isso |
 
-**Faltam:** F3 a F7, F12, F13, F15, F21, F23 a F25, o resto das matrizes, as telas e a demo.
+**Faltam:** a F21, depois da 84.1, o mapa do CI, que vem com o CI do corte, e as telas com a demo, depois da 84.2.
+
+**O README frase a frase.** A auditoria leu o README em inglês inteiro contra o `CHANGELOG.md` da `0.9.0` e contra o que mediu. Os dois idiomas têm a mesma estrutura: 38 seções, 39 blocos, 7 tabelas e 51 itens de lista. O guia do Datadog confere. Dos
+READMEs dos pacotes, só o do `NetApiFlow.Mcp` mudou desde a `v0.8.0`, e a F17 o cobre. Quatro frases que não mudaram tocam em código que mudou, e foram medidas no `0.9.0-audit.15`, iguais em `net8.0` e `net10.0`:
+
+| A frase | Resultado |
+|---|---|
+| O que o `.WithNetApiFlowTracking()` não faz com um 5xx sem exceção | Com o `CaptureMinimalApiEndpoints` em `false`, o 503 deixa a trace em `Error` e o passo em `Success`. Certo |
+| Os filtros do MVC com o `CapturePrePipelineSteps` | `AuthorizationFilters`, `ResourceFilters` e `Controller`, um dentro do outro. Com o `StatusCode(503)`, a origem é o `Controller`. Certo |
+| O `IAsyncEnumerable` com o `AddFlowTracked` | O passo fica `Success`, e a falha fica no de cima. Certo |
+| O tail sampling com o `SuccessSampleRate` em 0 | Ficam só o erro e o lento. O sucesso rápido e o cliente que desiste saem. Certo |
+
+A frase das tags na tela, em "Tagging a step", muda na 84.1.
+
+**A matriz de autorização.** 21 pedidos em 9 montagens, no `0.9.0-audit.15`. O resultado é o mesmo sob `UsePathBase("/tools")`, em `net10.0`. As sete primeiras montagens deram respostas idênticas em `net8.0` e `net10.0`.
+
+| Montagem | Quem | Leitura | Escrita | MCP (`POST`) |
+|---|---|---|---|---|
+| `Development`, sem nada | Ninguém | 200 | 204 e 201 | 200 |
+| `Production`, sem nada | Qualquer um | 404 | 404 | 404 |
+| Política | Sem token; papel errado; papel certo | 401; 403; 200 | 401; 403; 204 e 201 | 401; 403; 200 |
+| Filtro por papel e método | Ninguém; leitor; escritor | 403; 200; 200 | 403; 403; 204 e 201 | 403; 403; 200 |
+| Política e `DashboardWritePolicy` | Leitor; escritor | 200; 200 | 403; 204 e 201 | 200; 200 |
+| Política, troca e `DashboardWritePolicy` | Sem token; cookie de leitor; cookie de escritor | 401; 200; 200 | 401; 403; 204 e 201 | 401 com o cookie, nos três |
+| Troca, filtro e `AllowAnonymous` | Cookie de escritor | 403 | 403 | 403 |
+| Política, troca e filtro | Cookie de escritor | 200 | 204 e 201 | 401 |
+| Política e banco sem tabelas | Sem token; leitor | 401; 503 | 401; 503 | 401; 200 |
+
+- O portão responde antes da mediana: sem token, a rota do passo dá 401, e não 503.
+- A página e os arquivos seguem a leitura, menos com a troca ligada, quando dão 200 sem dados.
+- A troca do token com a `Origin` de fora dá 403, e o `DELETE` com o cookie e a `Origin` de fora também. A API do app, só com o cookie, dá 401.
+- Um método que a rota não atende dá 405 em `Production` sem nada configurado, medido com o `POST` em `/flow/api/session`. Os 20 pedidos com método que a rota atende deram 404.
+
+**A matriz de integrações.** No `0.9.0-audit.15`, igual em `net8.0` e `net10.0`. O OpenTelemetry, o MCP e os dois storages estão na F1 à F4, na F16 e na F17.
+
+| Pacote ou chamada | O que foi medido | Resultado |
+|---|---|---|
+| `NetApiFlow.MediatR`, com o MediatR `12.5.0` | O handler que responde e o que falha | O passo `UseCase` em `Success` e em `Error` |
+| `AddFlowTracked` | Service, Repository e EF Core na mesma requisição | Três camadas, na ordem |
+| `TrackFlowByConvention` | O mesmo, mais um registro depois da chamada e um por fábrica | As três camadas, um `UseCase` só por handler do MediatR, e os dois avisos no log, com o nome dos tipos |
+| `DecorateFlowTracked` | O predicado pelo sufixo `Repository` | Só o Repository vira passo |
+| `Flow.Step`, sem e com o `MarkError` | Um bloco que lança | `Success` e `Error`, como o README diz |
+| Dapper sobre o Npgsql | Sozinho e dentro de um passo `Database` manual | Um passo Npgsql. Dentro do manual, só o manual |
+| EF Core com o Npgsql ligado | Uma consulta | Um passo só, sem repetir |
+| `NetApiFlow.Testing` | As cinco asserções, passando e falhando, e a resposta sem o cabeçalho | Cada uma falha com `FlowAssertionException` e uma mensagem que diz o que achou |
 
 ### As linhas das matrizes que mudam
 
@@ -252,6 +304,7 @@ O inventário refaz as matrizes inteiras. Estas são as linhas em que o resultad
 | 82.6 | Nada | Nada | Nada no pacote | O `built-demo` confere só a demo da raiz. A demo do site é manual, no passo 14 da skill `/release` |
 | 82.7 | Nada | A coluna "a origem do erro" entra para o EF Core, o SqlClient, o Npgsql direto, o `HttpClient`, o MediatR e o `AddFlowTracked`, com e sem embrulho. No export OTLP, a tag `netapiflow.error.origin` sai num passo só quando a exceção é embrulhada, e em nenhum quando a origem é o `HttpClient` ou o Npgsql direto, porque o span é da biblioteca. No MCP, o `get_trace` devolve o mesmo valor. O `get_component_stats` pode contar mais erros, nos casos 6 e 7. No `NetApiFlow.Testing`, o `ShouldHaveNoErrors` passa a falhar nos mesmos casos | Nada | O `duplicate-key` no `real-package`, nos dois bancos, com a chave definida pelo app. Roda só no build novo, então o `comparison` não o vê. O `real-package` deixa de rodar no piso do Npgsql, e quem o prova é o `NetApiFlow.Storage.Tests` |
 | 82.8 | Nada | O EF Core ganha o erro na leitura, na escrita e na consulta, nos dois bancos, no EF Core 8, 9 e 10. O stream e o `IFlowEventListener` recebem dois eventos do mesmo passo. O banco guarda uma trace só, já corrigida. No OTLP, o lote e o que manda na hora podem diferir. O `get_component_stats` e o `ShouldHaveNoErrors` veem o erro. O `SqlClient` direto e o Dapper ficam como na `0.8.0` (item 120) | Nada | O `duplicate-key` usa a chave `IDENTITY` nos dois bancos. **O EF Core 8 e o 10 com o SQL Server não estão em nenhum job:** o `real-package` e o projeto do SqlClient usam o 9, e os outros dois só rodam com o SQLite e o PostgreSQL. A auditoria os mediu com o pacote, no fechamento da Fase 82 |
+| 84.0 | Os botões por cookie e por JWT, com a `DashboardWritePolicy`. Com o `IFlowAccessFilter`, quem ele só deixa ler vê os botões e recebe 403 no clique (item 124) | Os dois storages: a limpeza zera as tabelas para todas as instâncias, e a fila de gravação não se esvazia (item 123) | Nada. Atrás de um proxy que troca o `Host`, a página abre em branco | Os testes do painel. Nenhum job abre os botões, porque a demo não os mostra |
 
 **O que o CI não prova em nenhuma das linhas acima, e o inventário faz à mão:**
 
@@ -351,3 +404,6 @@ confere com sonda onde precisar. **A lista cresce a cada merge.** PR só de docu
 | #752 | `78f9015` | Nada | Nada no código. O README diz quando sai a linha de recuperação do storage e que o banco põe valor da requisição na mensagem | O README diz que um proxy que corta um prefixo precisa do `X-Forwarded-Prefix`, e o app do `ForwardedHeaders.XForwardedPrefix` | Nada |
 | #753 | `87d8824` | Nada | Nada | Nada no pacote. O script que confere a demo aceita um caminho base, como o do site | Um teste do servidor do script, no `build-test`. Guarda nova: `82-6-demo-check-under-a-base-path`. O `built-demo` continua na raiz |
 | #760 | `8d6a87d` | Nada | O EF Core marca o comando quando o erro chega na leitura, nos dois bancos. O mesmo passo sai como `SpanCompleted` e depois `SpanFailed`. A mensagem do banco passa a ser gravada e vai no OTLP em lote. Limites aceitos: a consulta que esgota as tentativas, e as tentativas anteriores de um `SaveChanges` | Nada | O `duplicate-key` do `real-package` com a chave `IDENTITY`, nos dois bancos, só no build novo. Quatro guardas novas: `82-8-save-fails-while-reading`, `82-8-query-fails-while-reading`, `82-8-database-error-after-the-client-left` e `82-8-postgres-thousandth-row` |
+| #761 | `69d1d41` | Os dois botões do Histórico, para quem o `writeAllowed` deixa. Nenhuma rota muda, e quem protege continua sendo o servidor | Nada | Nada | Onze testes no `write-actions.spec.ts`, um deles com três casos. A demo continua sem os botões |
+| #763 | `3856310` | Nada | Nada | Nada | Só um teste: o do cliente que desiste durante a leitura cancela por um sinal, e não por tempo |
+| #764 | `13bbb8c` | Nada | Nada | Nada | O `secret-scan` roda em toda PR, também na que só muda documentação |
