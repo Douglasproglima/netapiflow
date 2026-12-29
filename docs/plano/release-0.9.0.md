@@ -205,11 +205,6 @@ new webapi`, com o pacote `0.9.0-audit.<N>`. Cada frase se confere nos dois idio
 | F24 | 82.7 e 82.8 | "Error messages are sanitized and then truncated", com "in every output" e a tag `netapiflow.error.message` do OTLP | A mensagem passa pelo filtro em todos os lugares da lista | A F23, lendo a tela, o REST, o stream, o MCP, o banco, o log correlacionado e o receptor OTLP | O mesmo texto filtrado em todos. **O valor que sobra também vai para o backend de observabilidade,** e o README já inclui o OTLP na lista |
 | F25 | 82.8 | "Some database errors only arrive after the command ended", na parte do OTLP | O envio em lote leva o erro, e o envio na hora manda o comando sem ele | A O6 da lista da 82.8, com um receptor | Os dois como a frase diz. Medido pela auditoria no fechamento da Fase 82 |
 | F20 | 84.0 | "Deploy annotations", no lugar de "There's no UI to create one", e "The same rule covers the two routes that write" | A tela marca um deploy e limpa as traces, e quem a `DashboardWritePolicy` recusa não vê os botões. Quem o `IFlowAccessFilter` só deixa ler os vê, e o clique mostra a recusa | Os dois botões, com um usuário que passa na `DashboardWritePolicy` e um que não passa | O que a frase diz da limpeza bate com o banco, com duas instâncias nas mesmas tabelas |
-
-**Que ainda vão entrar.** A Planejadora confere o texto no merge de cada uma e acerta a linha:
-
-| # | Tarefa | Onde | O que a frase vai afirmar | Como se prova | Certo quando |
-|---|---|---|---|---|---|
 | F21 | 84.1 | O `CaptureSqlText` na configuração, e "NetApiFlow never captures" | O comando aparece na tela, e um valor escrito dentro dele também | Uma consulta com parâmetro, um SQL montado juntando texto e uma consulta do EF Core com uma `const` | O parâmetro nunca aparece. Os outros dois valores aparecem, como a frase avisa |
 
 ### O que o inventário já provou
@@ -241,7 +236,26 @@ Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.15`, do `develop` em `0a
 | Autorização, o `IFlowAccessFilter` que recusa | 403, na API e na página do painel, e no MCP |
 | Autorização, o proxy com a `Origin` errada | Não chega aos botões: o `main.js` leva 403, e a página abre em branco. Igual na `0.8.0`, em `Development` e em `Production`. O README passou a dizer isso |
 
-**Faltam:** a F21, depois da 84.1, as telas com a demo, depois da 84.2, e refazer o mapa do CI com o CI do corte.
+**Faltam:** as telas com a demo, depois da 84.2, e refazer o mapa do CI com o CI do corte.
+
+**A F21 e a lista de conferência da 84.1.** Medidas pela auditoria com o `0.9.0-audit.17`, do head `fcb4eda` da #766, num app novo com o PostgreSQL 17 e o LocalDB, em `net10.0`. O head do merge só mudou uma palavra da tela depois disso.
+
+| Casos | Resultado |
+|---|---|
+| F21, em `net8.0` e `net10.0` | O parâmetro nunca aparece. O SQL montado juntando texto, a `const` e o `TagWith` aparecem, como o README avisa |
+| 39 rotas, da D1, D3, D4, D6, D11, T1 à T4, C1 e C2, nos dois bancos | O comando na tela é igual, letra por letra, ao que a API guarda. Nenhum elemento criado pelo HTML do comando, nenhum alerta, nenhum pedido para fora e nenhuma rolagem lateral |
+| As mesmas 39 na API, contra o `audit.15` | Iguais, menos um passo do `SqlClient` que no `audit.15` tinha ficado `Running` (item 126) |
+| D2, com o `EnableSensitiveDataLogging` | O valor do parâmetro não aparece no comando nem na mensagem |
+| D5 e D7, com a opção desligada | Sem o comando e sem a tag. O trace antigo continua mostrando |
+| D8 e D9 | Sem política, 404. Anônimo, 401. Papel errado, 403. Quem só lê vê o comando e não vê o botão de limpar |
+| D10, T5 e T6 | O texto colado é igual ao guardado. Em HTTP por outro nome e com a permissão negada, a tela avisa. O aviso some ao trocar de passo |
+| T4, com o limite em 100 | "100 caracteres. Um comando maior que o limite configurado pode aparecer cortado." |
+| T7 e T8 | Com as tabelas travadas, o passo novo entra depois de 2 segundos, com o comando e sem a mediana. As duas mensagens da 82.2 aparecem sem a seção do comando |
+| T9 e T10 | Sem a seção enquanto o comando roda, e com ela depois. Com erro, o erro e, abaixo dele, o comando |
+| T11 e C5 | O arquivo da `0.8.0` e o da `0.9.0` mostram o comando. Nenhuma fixture da demo tem a tag `sql` |
+| T12 | O foco é visível, o bloco rola até o fim, e o Tab sai. **Sem um leitor de tela de verdade:** só os nomes e o `role="status"` foram conferidos |
+
+**Não conferidos nesta lista:** a C3 pelo stream e pelo MCP e a C4, porque a PR não muda nenhum `.cs`. A F3 e a F4 cobrem os dois casos no `audit.15`.
 
 **O que a `0.8.0` deixou sem cobrir, medido em 28/12/2026 com o `0.9.0-audit.15`:**
 
@@ -278,7 +292,7 @@ READMEs dos pacotes, só o do `NetApiFlow.Mcp` mudou desde a `v0.8.0`, e a F17 o
 | O `IAsyncEnumerable` com o `AddFlowTracked` | O passo fica `Success`, e a falha fica no de cima. Certo |
 | O tail sampling com o `SuccessSampleRate` em 0 | Ficam só o erro e o lento. O sucesso rápido e o cliente que desiste saem. Certo |
 
-A frase das tags na tela, em "Tagging a step", muda na 84.1.
+A frase das tags na tela, em "Tagging a step", mudou na 84.1.
 
 **A matriz de autorização.** 21 pedidos em 9 montagens, no `0.9.0-audit.15`. O resultado é o mesmo sob `UsePathBase("/tools")`, em `net10.0`. As sete primeiras montagens deram respostas idênticas em `net8.0` e `net10.0`.
 
@@ -330,6 +344,7 @@ O inventário refaz as matrizes inteiras. Estas são as linhas em que o resultad
 | 82.7 | Nada | A coluna "a origem do erro" entra para o EF Core, o SqlClient, o Npgsql direto, o `HttpClient`, o MediatR e o `AddFlowTracked`, com e sem embrulho. No export OTLP, a tag `netapiflow.error.origin` sai num passo só quando a exceção é embrulhada, e em nenhum quando a origem é o `HttpClient` ou o Npgsql direto, porque o span é da biblioteca. No MCP, o `get_trace` devolve o mesmo valor. O `get_component_stats` pode contar mais erros, nos casos 6 e 7. No `NetApiFlow.Testing`, o `ShouldHaveNoErrors` passa a falhar nos mesmos casos | Nada | O `duplicate-key` no `real-package`, nos dois bancos, com a chave definida pelo app. Roda só no build novo, então o `comparison` não o vê. O `real-package` deixa de rodar no piso do Npgsql, e quem o prova é o `NetApiFlow.Storage.Tests` |
 | 82.8 | Nada | O EF Core ganha o erro na leitura, na escrita e na consulta, nos dois bancos, no EF Core 8, 9 e 10. O stream e o `IFlowEventListener` recebem dois eventos do mesmo passo. O banco guarda uma trace só, já corrigida. No OTLP, o lote e o que manda na hora podem diferir. O `get_component_stats` e o `ShouldHaveNoErrors` veem o erro. O `SqlClient` direto e o Dapper ficam como na `0.8.0` (item 120) | Nada | O `duplicate-key` usa a chave `IDENTITY` nos dois bancos. **O EF Core 8 e o 10 com o SQL Server não estão em nenhum job:** o `real-package` e o projeto do SqlClient usam o 9, e os outros dois só rodam com o SQLite e o PostgreSQL. A auditoria os mediu com o pacote, no fechamento da Fase 82 |
 | 84.0 | Os botões por cookie e por JWT, com a `DashboardWritePolicy`. Com o `IFlowAccessFilter`, quem ele só deixa ler vê os botões e recebe 403 no clique (item 124) | Os dois storages: a limpeza zera as tabelas para todas as instâncias, e a fila de gravação não se esvazia (item 123) | Nada. Atrás de um proxy que troca o `Host`, a página abre em branco | Os testes do painel. Nenhum job abre os botões, porque a demo não os mostra |
+| 84.1 | Quem lê o painel lê o comando, também quem só lê | Os dois bancos, pelo EF Core, pelo `SqlClient` e pelo Npgsql: a tela mostra a tag `sql` como está guardada. O REST, o stream, o MCP, os storages e o OTLP não mudam | Nada | Os testes do painel. Nenhum job abre um passo com o comando até a 84.2 |
 
 **O que o CI não prova em nenhuma das linhas acima, e o inventário faz à mão:**
 
@@ -432,3 +447,4 @@ confere com sonda onde precisar. **A lista cresce a cada merge.** PR só de docu
 | #761 | `69d1d41` | Os dois botões do Histórico, para quem o `writeAllowed` deixa. Nenhuma rota muda, e quem protege continua sendo o servidor | Nada | Nada | Onze testes no `write-actions.spec.ts`, um deles com três casos. A demo continua sem os botões |
 | #763 | `3856310` | Nada | Nada | Nada | Só um teste: o do cliente que desiste durante a leitura cancela por um sinal, e não por tempo |
 | #764 | `13bbb8c` | Nada | Nada | Nada | O `secret-scan` roda em toda PR, também na que só muda documentação |
+| #766 | `fa64281` | Quem abre o painel passa a ler o comando do passo de banco, com o `CaptureSqlText` ligado | Nada no .NET. O painel mostra a tag `sql` que já existia | Nada | 11 testes novos no painel, um deles com um arquivo exportado pela `0.8.0` publicada |

@@ -1,11 +1,11 @@
 # Fase 84: o painel (D-430, quarta fase da `0.9.0`)
 
-**Estado (28/12/2026):** aberta (D-449). A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450). A 84.0 (#761), a 84.4 (#763) e a 84.5 (#764) estão entregues (D-452). Faltam a 84.1, a 84.3 e a 84.2, nesta ordem.
+**Estado (28/12/2026):** aberta (D-449). A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450). A 84.0 (#761), a 84.4 (#763) e a 84.5 (#764) estão entregues (D-452), e a 84.1 (#766) também (D-453). Faltam a 84.3 e a 84.2, nesta ordem.
 
 | Tarefa | Item | O que faz | Classe (D-142) |
 |---|---|---|---|
 | 84.0 | 98 | Os botões de limpar as traces e de marcar um deploy | Mecânica. **Entregue** (#761, D-452). O ponto de parada não foi atingido |
-| 84.1 | 106 | O texto do SQL nos detalhes do passo | Mecânica, com um ponto de parada |
+| 84.1 | 106 | O texto do SQL nos detalhes do passo | Mecânica. **Entregue** (#766, D-453). O ponto de parada não foi atingido |
 | 84.3 | 121 | A legenda do gráfico não cobre mais o primeiro passo | Mecânica, com um ponto de parada |
 | 84.4 | 122 | Um teste da 82.8 deixa de cancelar por tempo fixo | Mecânica, só teste. **Entregue** (#763, D-452) |
 | 84.5 | 125 | A varredura de segredos roda em toda PR | Mecânica, só o CI. **Entregue** (#764, D-452) |
