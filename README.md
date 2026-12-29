@@ -1511,6 +1511,10 @@ commands to repeat the measurement: [docs/benchmarks/0.7.0.md](docs/benchmarks/0
   follow an `IAsyncEnumerable<T>` return type. The step closes when the method hands back the
   enumerator, a fraction of a millisecond later, and is recorded as `Success`, even if the
   enumeration throws afterwards. Only the step above it is marked as failed.
+- Automatic tracking cannot wrap an interface with a method that takes or returns a `Span`, a `ReadOnlySpan` or another
+  `ref struct`, takes a pointer, returns by `ref`, or has a type parameter that `allows ref struct`. On .NET 8, an interface with a `static abstract` member cannot be
+  wrapped either. The service works, none of its methods records a step, and the host logs a warning that names it. Mark
+  the steps with `Flow.Step(...)` instead.
 - Automatic tracking does not work under Native AOT either. `AddFlowTracked`,
   `DecorateFlowTracked` and `TrackFlowByConvention` build their proxy with `DispatchProxy`, which
   emits a type at run time, and the last two also match implementation types by reflection. All

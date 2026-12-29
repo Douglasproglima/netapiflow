@@ -1531,6 +1531,10 @@ carga da máquina e os comandos para repetir a medição: [docs/benchmarks/0.7.0
   acompanha um retorno do tipo `IAsyncEnumerable<T>`. A etapa fecha quando o método devolve o
   enumerador, uma fração de milissegundo depois, e é gravada como `Success`, mesmo que a enumeração
   lance exceção em seguida. Só a etapa acima dela fica marcada como falha.
+- O rastreamento automático não envolve uma interface com um método que recebe ou devolve `Span`, `ReadOnlySpan` ou outro
+  `ref struct`, recebe ponteiro, devolve por `ref`, ou tem um parâmetro de tipo com `allows ref struct`. No .NET 8, também não envolve uma interface com membro
+  `static abstract`. O serviço funciona, nenhum método dele grava etapa, e o host registra um aviso com o nome dele. Nesse
+  caso, marque as etapas com `Flow.Step(...)`.
 - O rastreamento automático também não funciona sob Native AOT. `AddFlowTracked`,
   `DecorateFlowTracked` e `TrackFlowByConvention` montam o proxy com `DispatchProxy`, que gera um
   tipo em tempo de execução, e os dois últimos ainda casam tipos de implementação por reflexão. Os

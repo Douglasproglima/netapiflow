@@ -55,6 +55,16 @@ public sealed class PlaceOrderHandler : IRequestHandler<PlaceOrder, string>
     public Task<string> Handle(PlaceOrder request, CancellationToken cancellationToken) => Task.FromResult("placed");
 }
 
+public interface ISpanWriter
+{
+    int Write(Span<byte> buffer);
+}
+
+public sealed class SpanWriter : ISpanWriter
+{
+    public int Write(Span<byte> buffer) => buffer.Length;
+}
+
 public sealed class FlowConventionIntegrationTests
 {
     private static readonly System.Reflection.Assembly TestAssembly = typeof(PlacementService).Assembly;
@@ -139,6 +149,26 @@ public sealed class FlowConventionIntegrationTests
             line.Level == LogLevel.Warning
             && line.Message.Contains(typeof(IPlacementService).FullName!, StringComparison.Ordinal)
             && line.Message.Contains("AddFlowTracked", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AnInterfaceTheProxyCannotImplement_LogsOneWarningNamingItAndTheMethod()
+    {
+        var logs = new CapturingLogs();
+        await using var app = await ConventionHost.StartAsync(
+            services =>
+            {
+                RegisterTheApp(services);
+                services.AddFlowTracked<ISpanWriter, SpanWriter>(ComponentType.Service);
+                services.AddFlowTracked<ISpanWriter, SpanWriter>(ComponentType.Service);
+                services.DecorateFlowTracked(type => type == typeof(SpanWriter));
+            },
+            logs);
+
+        var warning = logs.Lines.Where(line => line.Message.Contains(typeof(ISpanWriter).FullName!, StringComparison.Ordinal)).ShouldHaveSingleItem();
+        warning.Level.ShouldBe(LogLevel.Warning);
+        warning.Message.ShouldContain("ISpanWriter.Write");
+        warning.Message.ShouldContain("Flow.Step");
     }
 
     [Fact]
