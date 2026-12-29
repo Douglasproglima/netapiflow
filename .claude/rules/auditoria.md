@@ -1,4 +1,4 @@
-# Como a auditoria trabalha: levantar tudo antes, testar combinações, publicar sem dívida
+# Como a auditoria trabalha: levantar tudo antes, testar combinações, publicar sem dívida (D-459)
 
 Regra do dono, de 29/12/2026. Vale para a `AUDITORIA` e para quem planeja ou implementa com ela.
 
