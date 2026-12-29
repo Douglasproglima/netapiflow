@@ -84,6 +84,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 153 | Uma conexão e uma transação por trace, sem lote | LIDO | Média | H |
 | 29 | O MediatR sem registro não avisa | MEDIDO | Média | B |
 | 18 | Os pisos nunca medidos | LIDO | Média | D |
+| 168 | O `.trx` do `net8.0` é sobrescrito pelo do `net10.0`, e o registro de guardas só vê o `net10.0` | MEDIDO pela DEV | Média | D |
 | 116 | A falha que o app tratou pinta a rota de vermelho | MEDIDO | Média | E, escolha do dono |
 | 120 | O erro na leitura não marca o comando | MEDIDO | Média | E, escolha do dono |
 | 135 | O gRPC que falhou aparece como sucesso | MEDIDO | Média | E, escolha do dono |
@@ -129,7 +130,7 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 
 | Lote | Quem | Itens | Começa quando |
 |---|---|---|---|
-| D, testes automáticos e CI | `DEV2-0.9.0` | D.1 (entregue), matriz, 18, 19 | Já começou. Não muda o que o usuário vê |
+| D, testes automáticos e CI | `DEV2-0.9.0` | D.1 (entregue), matriz, 18, 19, 168 | Já começou. Não muda o que o usuário vê |
 | F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Já pode começar (D-461). O 142 vem numa segunda PR, depois da P16, e o 167 numa terceira, que não espera a P16 |
 | A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161 | O lote F entrar |
 | C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141 | Já pode começar (D-461). A DEV2 o faz depois do D |
@@ -218,6 +219,23 @@ O PostgreSQL já roda com o EF Core 10 no CI. Falta o par com o SQL Server, em `
 O projeto novo leva a linha própria no `Directory.Packages.props`, sem `VersionOverride`.
 
 **Pronto quando:** os mesmos testes passam no EF Core 9 e no 10.
+
+### D.5. O registro de guardas cego para o `net8.0` (item 168)
+
+A DEV achou na #790. O `build-test` grava um `.trx` por projeto com nome fixo (`--logger "trx;LogFileName=$1.trx"`), e o do `net10.0`
+sobrescreve o do `net8.0`: o `dotnet test` avisa que sobrescreve. O passo `Check that every regression guard still exists and passes`
+(`scripts/check-regression-guards.mjs`) só vê os testes do `net10.0`. Dois efeitos. Um teste que só existe no `net8.0` não pode ganhar linha
+no `guards.json`, porque o passo não o acha. E um teste listado que passa no `net10.0` e falha no `net8.0` conta como verde no passo. O
+`build-test` ainda falha nesse caso, mas pelo `dotnet test`, e não pelo registro. O caso de agora é o teste do `url.full` do
+`HttpClientActivityTagBackfill`, que guarda o token do Telegram no export do .NET 8 e ficou sem linha.
+
+O conserto: um `.trx` por framework, com o nome do framework no arquivo, e o passo lendo todos. Uma guarda passa só se for achada e passar
+em cada framework em que existe. O passo falha também quando faltam arquivos: ele conta os `.trx` que esperava (cada projeto em cada
+um dos frameworks dele, porque alguns só têm o `net10.0`) e para se vier menos, para o mesmo nome repetido não voltar a esconder metade dos testes sem ninguém ver. O
+`check-regression-guards.test.mjs` ganha o caso com dois `.trx`, em que a guarda falha só no `net8.0` e o passo fica vermelho, visto
+falhando antes do conserto. A linha da guarda da #790 entra quando isto estiver no `develop`.
+
+**Pronto quando:** o passo lê os dois frameworks, e a guarda da #790 tem linha.
 
 ## Lote F: os graves
 
