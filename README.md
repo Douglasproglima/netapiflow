@@ -447,9 +447,10 @@ driver, so another client-side failure that happens after the client left, such 
 Cancelled. The number is read from `Exception.Data`, which is what the driver does today and not a promise of it. The trace
 of such a request ends as Cancelled too.
 
-The same seven states are listed in a fixed legend in the bottom-left corner of the canvas, so you
-never have to recall what an icon means. The bottom-right corner has zoom in, zoom out and "fit to
-screen" buttons plus the current zoom percentage. Wheel, drag and pinch keep working as before.
+The same seven states are always listed in a legend, a row at the bottom of the canvas, so you
+never have to recall what an icon means. The bottom-right corner (the top-right one in a window
+narrower than 768 px) has zoom in, zoom out and "fit to screen" buttons plus the current zoom
+percentage. Wheel, drag and pinch keep working as before.
 The buttons just make the same zoom reachable without a gesture.
 
 While a trace is still running, a "Pause live" button appears in the graph's header. Pausing

@@ -453,9 +453,10 @@ cliente no driver, então outra falha do lado do cliente que acontece depois de 
 termina como Cancelado. O número é lido de `Exception.Data`, que é o que o driver faz hoje e não uma promessa dele. O trace
 de uma requisição assim também termina como Cancelado.
 
-Esses sete estados aparecem numa legenda fixa no canto inferior esquerdo do canvas, para não
-precisar lembrar o que cada ícone quer dizer. No canto inferior direito ficam os botões de mais
-zoom, menos zoom e "ajustar à tela", com a porcentagem atual. Roda do mouse, arrastar e pinça
+Esses sete estados aparecem sempre numa legenda, uma linha na parte de baixo do canvas, para não
+precisar lembrar o que cada ícone quer dizer. No canto inferior direito (no superior direito, numa
+janela com menos de 768 px) ficam os botões de mais zoom, menos zoom e "ajustar à tela", com a
+porcentagem atual. Roda do mouse, arrastar e pinça
 continuam funcionando igual. Os botões só tornam o mesmo zoom alcançável sem gesto.
 
 Enquanto um trace ainda está rodando, aparece um botão "Pausar ao vivo" no cabeçalho do grafo.
