@@ -86,6 +86,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 18 | Os pisos nunca medidos | MEDIDO e entregue (#791) | Média | D |
 | 168 | O `.trx` do `net8.0` é sobrescrito pelo do `net10.0`, e o registro de guardas só vê o `net10.0` | Entregue (#795) | Média | D |
 | 172 | A spec de Componentes falha às vezes com o texto em inglês: o idioma vaza de outra spec | MEDIDO pela DEV2, uma falha em duas rodadas | Média | D |
+| 174 | Os testes de alocação falham às vezes: o zero e o limite fixo dependem de quando o JIT troca o código | MEDIDO no CI (run 52600010297) | Média | D, com o 28 |
 | 173 | Várias instâncias partindo juntas num banco vazio perdem gravações na criação do schema | MEDIDO pelo DEV3 no LocalDB | Média a alta, perda de dado, uma vez por banco | A |
 | 116 | A falha que o app tratou pinta a rota de vermelho | MEDIDO | Média | E, escolha do dono |
 | 120 | O erro na leitura não marca o comando | MEDIDO | Média | E, escolha do dono |
@@ -101,7 +102,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 26 | A rota do OpenAPI na lista da Arquitetura, do Runner e da Insights | MEDIDO na memória e no SQL Server | Baixa | B |
 | 25 | O painel sem o Angular construído dá uma mensagem que não ajuda | MEDIDO | Baixa | B |
 | 130 | O nome de um teste do OpenTelemetry engana | LIDO | Baixa | B |
-| 28 | Um teste de alocação instável | MEDIDO | Baixa | B |
+| 28 | Um teste de alocação instável | MEDIDO | Baixa | D, dentro do 174 |
 | 27 | O laço de espera repetido nos testes | LIDO | Baixa | B |
 | 124 | Quem só lê vê botões que recusam | MEDIDO | Baixa | B, escolha do dono |
 | 118 | O mesmo cancelamento pelo app tem dois status | MEDIDO | Baixa | E, escolha do dono |
@@ -135,12 +136,12 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 
 | Lote | Quem | Itens | Começa quando |
 |---|---|---|---|
-| D, testes automáticos e CI | `DEV2-0.9.0` | D.1, matriz, 18, 19, 168 (entregues), 172 | Falta o 172. Não muda o que o usuário vê |
+| D, testes automáticos e CI | `DEV2-0.9.0` | D.1, matriz, 18, 19, 168 (entregues), 172, 174 (com o 28) | Faltam o 172 e o 174. Não muda o que o usuário vê |
 | F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Já pode começar (D-461). O 142 vem numa segunda PR e o 167 numa terceira, as duas aprovadas pelo dono (D-464) |
 | A, gravação e storage | `DEV3-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161, 173 | Já começou, da branch `bugfix/stabilization-batch-a` (`6d6956a`, com o 132 e o 126 da DEV), em paralelo com o F (D-466) |
 | C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169, 170, 171 | Entregue na #794 (`833d167`), menos o 169, o 170 e o 171, que vêm numa PR pequena da DEV2 |
 | G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
-| B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 28, 27 | O lote F entrar, sem esperar o A (D-466). O 133 e o 26 vêm depois do 139, do lote A |
+| B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 27 | O lote F entrar, sem esperar o A (D-466). O 133 e o 26 vêm depois do 139, do lote A |
 | H, desempenho | `DEV2-0.9.0` | 151, 152, 153, 156, 157 | O desenho está fechado (D-466). Cada item começa quando os arquivos dele estiverem livres, pela tabela do lote |
 | E, mudança de comportamento | `DEV-0.9.0` | 135, 118, 116, 120 | O lote A entrar, porque os dois mexem no middleware. O dono já escolheu (D-461) |
 
@@ -275,6 +276,32 @@ A prova é a ordem que falhava passando, e a suíte com ordem aleatória passand
 linha no `guards.json`: o defeito é do teste, e a guarda é o passo comum do item 2. A PR diz isso, como pede o D-266.
 
 **Pronto quando:** a ordem que falhava passa, e nenhuma spec do painel depende do idioma deixado por outra.
+
+### D.7. Os testes de alocação que dependem do JIT (item 174, com o 28)
+
+A auditoria achou no CI da #804, que não mexe em C#. O `UserRequestDelegateEndpointTests.IsMappedWithAnHttpMethod_WhenCalledAgain_AllocatesNothing`
+falhou no `build-test` do Windows, no `net10.0` (run 52600010297): 816 B onde espera 0. No mesmo job, o `net8.0` passou, e os cinco runs
+anteriores do `develop` também. O teste aquece com 1000 chamadas e mede 10 mil. A causa provável é o JIT: o aquecimento não garante que o
+método já foi promovido ao código final, e a troca, que aloca na thread de quem chama, cai dentro do laço medido. O item 28 é o mesmo
+padrão com limite fixo: o `ActivityStopped_ComparedToASpanWithACustomTag_TheNoTagCaseAllocatesLess` deu 2320 B contra um limite abaixo de
+1920, no Windows e no `net8.0`. Os dois viram um item só, porque o defeito é do jeito de medir, e não de um teste.
+
+São seis lugares que medem com o `GC.GetAllocatedBytesForCurrentThread`: o `UserRequestDelegateEndpointTests`, o `FlowActivityListenerTests`
+(dois), o `OutboundUrlSanitizerTests` e o `StepTests`, no `NetApiFlow.Tests`, e o `StepRecordingAllocationTests`, no
+`NetApiFlow.IntegrationTests`.
+
+O conserto: uma medida só, usada pelos seis. Ela aquece, mede várias rodadas seguidas e devolve a menor.
+
+- **O teste do zero continua exigindo zero**, na menor rodada. Uma alocação de verdade no código aparece em toda rodada, e a menor não a
+  esconde. A troca do JIT acontece uma vez e some nas rodadas seguintes.
+- **A comparação entre dois casos** (o 28) compara as menores rodadas de cada um, e não um limite fixo de bytes.
+- Nenhum limite fica mais largo.
+
+A prova: a suíte de alocação em laço, num processo novo a cada vez, no Windows e no `net10.0`, antes e depois, com o número de rodadas e de
+falhas na PR. Se a falha não aparecer antes, a PR diz isso, e o conserto entra pela causa medida no run 52600010297. Sem linha no
+`guards.json`, porque o defeito é do teste, e a PR diz isso (D-266). O 172 e o 174 podem vir na mesma PR, porque os dois só mexem em teste.
+
+**Pronto quando:** os seis usam a mesma medida, e o laço no Windows não acha falha.
 
 ## Lote F: os graves
 
@@ -654,7 +681,7 @@ referência ao MediatR.
 
 **25, o painel sem o Angular construído.** A exceção diz a pasta e os dois comandos (`npm ci` e `npm run build`).
 
-**130, 28 e 27, os testes.** O nome do teste do OpenTelemetry diz o que ele prova. O teste de alocação mede várias rodadas e compara as medianas. O laço de espera vira um só por projeto de teste, sem mudar nenhum prazo.
+**130 e 27, os testes.** O nome do teste do OpenTelemetry diz o que ele prova. O 28, o teste de alocação, passou para o 174, no lote D. O laço de espera vira um só por projeto de teste, sem mudar nenhum prazo.
 
 ## Lote C: painel e demo
 
