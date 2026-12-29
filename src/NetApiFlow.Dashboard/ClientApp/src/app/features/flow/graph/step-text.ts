@@ -1,4 +1,5 @@
-import { Injectable, Signal, computed, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { Injectable, Signal, computed, inject, signal } from '@angular/core';
 import { ComponentType } from '../../../core/models';
 import { TRANSLATIONS } from '../../../core/i18n/translations';
 import {
@@ -6,7 +7,15 @@ import {
   NODE_STATE_PRESENTATION,
 } from '../../../shared/node-state-presentation';
 
-export type StepTextRole = 'component' | 'stateLine' | 'operation' | 'duration' | 'badge';
+export const STEP_TEXT_ROLES = [
+  'component',
+  'stateLine',
+  'operation',
+  'duration',
+  'badge',
+] as const;
+
+export type StepTextRole = (typeof STEP_TEXT_ROLES)[number];
 
 export type StepTextWidth = (text: string, role: StepTextRole) => number;
 
@@ -30,17 +39,6 @@ const BADGE_END_PADDING_PX = 7;
 const LETTERS_KEPT_BEFORE_THE_CUT = 3;
 const CUT_MARK = '…';
 const ROUNDING_ROOM_PX = 0.5;
-
-const UI_FONT = 'Inter, system-ui, sans-serif';
-const MONO_FONT = "'JetBrains Mono', ui-monospace, monospace";
-
-const FONT_OF_ROLE: Readonly<Record<StepTextRole, string>> = {
-  component: `600 12px ${UI_FONT}`,
-  stateLine: `500 11px ${UI_FONT}`,
-  operation: `400 11px ${MONO_FONT}`,
-  duration: `500 11px ${MONO_FONT}`,
-  badge: `600 11px ${MONO_FONT}`,
-};
 
 const AVERAGE_LETTER_WIDTH_PX: Readonly<Record<StepTextRole, number>> = {
   component: 6.8,
@@ -118,13 +116,16 @@ export function badgeWidthFor(label: string, width: StepTextWidth): number {
 
 @Injectable({ providedIn: 'root' })
 export class StepTextMeasure {
-  private readonly context = measuringContext();
+  private readonly document = inject(DOCUMENT);
+  private readonly context = canvasContextOf(this.document);
+  private readonly fontOfRole = signal<Readonly<Record<StepTextRole, string>> | null>(null);
   private readonly fontLoads = signal(0);
 
   readonly width: Signal<StepTextWidth> = computed(() => {
     this.fontLoads();
     const context = this.context;
-    if (context === null) {
+    const fontOfRole = this.fontOfRole();
+    if (context === null || fontOfRole === null) {
       return estimatedStepTextWidth;
     }
 
@@ -133,7 +134,7 @@ export class StepTextMeasure {
       const key = `${role}:${text}`;
       let textWidth = measured.get(key);
       if (textWidth === undefined) {
-        context.font = FONT_OF_ROLE[role];
+        context.font = fontOfRole[role];
         textWidth = context.measureText(text).width;
         measured.set(key, textWidth);
       }
@@ -142,16 +143,41 @@ export class StepTextMeasure {
     };
   });
 
-  constructor() {
-    const fonts = typeof document === 'undefined' ? undefined : document.fonts;
-    if (this.context !== null && fonts !== undefined) {
-      void Promise.allSettled(Object.values(FONT_OF_ROLE).map((font) => fonts.load(font))).then(
-        () => this.fontLoads.update((loads) => loads + 1),
-      );
+  readFontsFrom(textProbe: Element): void {
+    if (this.context === null || this.fontOfRole() !== null) {
+      return;
     }
+
+    const fontOfRole = fontsOfTheStepTexts(textProbe);
+    if (fontOfRole === null) {
+      return;
+    }
+
+    this.fontOfRole.set(fontOfRole);
+    const fonts = this.document.fonts;
+    void Promise.allSettled(Object.values(fontOfRole).map((font) => fonts.load(font))).then(() =>
+      this.fontLoads.update((loads) => loads + 1),
+    );
   }
 }
 
-function measuringContext(): OffscreenCanvasRenderingContext2D | null {
-  return typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(1, 1).getContext('2d') : null;
+function canvasContextOf(document: Document): CanvasRenderingContext2D | null {
+  return typeof CanvasRenderingContext2D === 'function'
+    ? document.createElement('canvas').getContext('2d')
+    : null;
+}
+
+function fontsOfTheStepTexts(textProbe: Element): Readonly<Record<StepTextRole, string>> | null {
+  const fonts: Partial<Record<StepTextRole, string>> = {};
+  for (const role of STEP_TEXT_ROLES) {
+    const text = textProbe.querySelector(`[data-step-text-role="${role}"]`);
+    if (text === null) {
+      return null;
+    }
+
+    const style = getComputedStyle(text);
+    fonts[role] = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  }
+
+  return fonts as Record<StepTextRole, string>;
 }

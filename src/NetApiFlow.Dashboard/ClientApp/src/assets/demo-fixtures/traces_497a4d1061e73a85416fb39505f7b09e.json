@@ -1,0 +1,88 @@
+{
+  "traceId": "497a4d1061e73a85416fb39505f7b09e",
+  "method": "GET",
+  "routeTemplate": "/api/orders/{id:int}/confirm",
+  "httpStatus": 500,
+  "status": "Error",
+  "startedAt": "2026-12-29T19:24:54.927659Z",
+  "endedAt": "2026-12-29T19:24:55.188681Z",
+  "durationMicros": 261022,
+  "spanCount": 4,
+  "truncated": false,
+  "errorMessage": null,
+  "tags": {
+    "w3c.trace_id": "19a261ff680ade06477bf3921896038b"
+  },
+  "spans": [
+    {
+      "spanId": "3fdaa54a77e30e2e",
+      "parentSpanId": null,
+      "sequence": 1,
+      "component": "OrdersController",
+      "operation": "Confirm",
+      "type": "Controller",
+      "startedAt": "2026-12-29T19:24:55.186865Z",
+      "endedAt": "2026-12-29T19:24:55.187789Z",
+      "durationMicros": 924,
+      "status": "Error",
+      "errorType": "System.InvalidOperationException",
+      "errorMessage": "Order 2 is not Pending (current status: Shipped).",
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    },
+    {
+      "spanId": "7f2708ed1d7af7c7",
+      "parentSpanId": "3fdaa54a77e30e2e",
+      "sequence": 2,
+      "component": "OrderService",
+      "operation": "GetWithBusinessRuleAsync",
+      "type": "Service",
+      "startedAt": "2026-12-29T19:24:55.186884Z",
+      "endedAt": "2026-12-29T19:24:55.187713Z",
+      "durationMicros": 828,
+      "status": "Error",
+      "errorType": "System.InvalidOperationException",
+      "errorMessage": "Order 2 is not Pending (current status: Shipped).",
+      "isErrorOrigin": true,
+      "tags": {},
+      "logs": []
+    },
+    {
+      "spanId": "b4b1e7ebb274cfec",
+      "parentSpanId": "7f2708ed1d7af7c7",
+      "sequence": 3,
+      "component": "OrderRepository",
+      "operation": "FindAsync",
+      "type": "Repository",
+      "startedAt": "2026-12-29T19:24:55.186889Z",
+      "endedAt": "2026-12-29T19:24:55.187603Z",
+      "durationMicros": 713,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    },
+    {
+      "spanId": "7a027ebe9453f096",
+      "parentSpanId": "b4b1e7ebb274cfec",
+      "sequence": 4,
+      "component": "EntityFrameworkCore",
+      "operation": "SELECT Orders",
+      "type": "Database",
+      "startedAt": "2026-12-29T19:24:55.187160Z",
+      "endedAt": "2026-12-29T19:24:55.187537Z",
+      "durationMicros": 376,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {
+        "sql": "SELECT o.\"Id\", o.\"Amount\", o.\"CustomerName\", o.\"Status\"\r\nFROM \"Orders\" AS o\r\nWHERE o.\"Id\" = @__id_0\r\nLIMIT 1"
+      },
+      "logs": []
+    }
+  ]
+}

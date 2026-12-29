@@ -3872,6 +3872,38 @@
     "job": "build-test"
   },
   {
+    "id": "flow-page-asks-for-the-openapi-document",
+    "defect": "The Flow page asked for the OpenAPI document on every load with the action drawer closed, so an app without the document showed a 404 in the browser console each time",
+    "fixedIn": "#804",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent asks for the OpenAPI document only when the action drawer opens"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "demo-records-only-the-first-history-page",
+    "defect": "The demo recorder kept only the first page of the history, so the demo History listed 50 traces while the metrics and Insights counted 113",
+    "fixedIn": "#804",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "history-lists-what-the-metrics-count"
+    },
+    "job": "built-demo"
+  },
+  {
+    "id": "built-demo-waits-for-a-request-of-the-previous-page",
+    "defect": "The built-demo watcher kept a request the previous document started before the navigation, which the browser never answers, so the overlay check at 1600x900 failed with no answer once the action form asked for the OpenAPI document on the resize",
+    "fixedIn": "#804",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/verify-built-demo.test.mjs",
+      "test": "createPageWatcher_WhenThePageNavigates_ForgetsTheRequestsOfThePreviousDocument"
+    },
+    "job": "build-test"
+  },
+  {
     "id": "secret-of-a-known-service-kept-whole",
     "defect": "The letters-only secret of a Slack webhook, the short secret of a Zapier catch hook and the token of a Discord webhook were recorded whole in the operation of an outbound step",
     "fixedIn": "#800",

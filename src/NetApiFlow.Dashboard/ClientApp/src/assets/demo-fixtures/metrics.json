@@ -3,7 +3,7 @@
   "errorCount": 3,
   "cancelledCount": 10,
   "errorRate": 0.02654867256637168,
-  "averageDurationMicros": 196048,
-  "p95DurationMicros": 569490,
-  "maxDurationMicros": 860827
+  "averageDurationMicros": 185280,
+  "p95DurationMicros": 480843,
+  "maxDurationMicros": 569960
 }
