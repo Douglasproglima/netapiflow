@@ -482,7 +482,8 @@ roadmap. Uma correção de código refaz o núcleo fixo com um pacote novo.
    (ADR-0029).
 2. **O teste com o pacote real, antes da branch** (D-176, D-186). Pacote `0.9.0-verify.<n>`, a receita de `tests/manual-verification/` e um `dotnet new
    webapi` novo com o README ao pé da letra, no `net10.0` e no `net8.0`.
-3. `git switch -c release/0.9.0`. No `CHANGELOG.md`, `## [Unreleased]` vira `## [0.9.0] - <data da tag>`, e um `## [Unreleased]` vazio fica em cima.
+3. `git switch -c release/0.9.0`. No `CHANGELOG.md`, `## [Unreleased]` vira `## [0.9.0] - <o dia combinado com o dono>`, e um `## [Unreleased]` vazio fica em cima.
+   **A data entra antes da tag,** porque o título já precisa estar na branch quando a PR vai para a `main`. O merge e a tag saem nesse mesmo dia, com o dono presente. Se o dia mudar antes do merge, um commit na `release/0.9.0` corrige a data.
 4. `<Version>` em `Directory.Build.props` para `0.9.0`, e no mesmo commit o `"version"` do `config.json` das fixtures da demo.
 5. `dotnet pack NetApiFlow.slnx -c Release`: 9 pacotes, com `.nupkg` e `.snupkg`.
 6. **O que não se mexe antes da tag:** o `previous-published-version.txt`, o `expected-differences.json`, os `PublicAPI.Unshipped.txt` e a supressão da
@@ -493,13 +494,13 @@ roadmap. Uma correção de código refaz o núcleo fixo com um pacote novo.
 
 8. **A coerência das docs, com a PR aberta e antes do merge** (D-363). Os dois READMEs, os dos nove pacotes, o `docs/architecture.md`, o guia do Datadog e o
    site, lidos contra a seção `[0.9.0]`. O README de um pacote vai dentro dele, e um erro só se corrige na versão seguinte.
-9. **O dono vê o conteúdo da PR e dá o ok** (D-363). Uma pergunta de status não é o ok. Depois, o merge em squash.
+9. **O dono vê o conteúdo da PR e dá o ok** (D-363). Uma pergunta de status não é o ok. Depois, o merge em squash, e só se a data do título do `CHANGELOG.md` for a do dia.
 10. O alerta do `domutils` fechou, e o CI da `main` está verde no squash.
 
 ### C. A tag e o `release.yml`
 
 11. O board da Miro conferido contra o commit do release.
-12. **O dono presente e confirmando** (D-361), e a tag `v0.9.0` no commit que a auditoria indicar.
+12. **O dono presente e confirmando** (D-361), no mesmo dia do merge, e a tag `v0.9.0` no commit que a auditoria indicar.
 13. O `release.yml` até o fim. Contar as linhas `Your package was pushed`: 3 por pacote, **27**.
 14. O publicado: os 9 pacotes em `0.9.0`, os 8 satélites pedindo `[0.9.0]` (D-231), o README e o ícone de cada página, e os símbolos.
 15. O pacote publicado num app novo, só com o nuget.org, no `net10.0` e no `net8.0`. Abrir o painel e **clicar num passo**.
