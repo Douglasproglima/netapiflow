@@ -136,7 +136,7 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 | D, testes automáticos e CI | `DEV2-0.9.0` | D.1 (entregue), matriz, 18, 19, 168 | Já começou. Não muda o que o usuário vê |
 | F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Já pode começar (D-461). O 142 vem numa segunda PR e o 167 numa terceira, as duas aprovadas pelo dono (D-464) |
 | A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161 | O lote F entrar |
-| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169, 170, 171 | Já pode começar (D-461). A DEV2 o faz depois do D |
+| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169, 170, 171 | Entregue na #794 (`833d167`), menos o 169, o 170 e o 171, que vêm numa PR pequena da DEV2 |
 | G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
 | B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 28, 27 | O lote A entrar |
 | H, desempenho, com desenho antes | `DEV2-0.9.0` | 151, 152, 153, 156, 157 | O desenho de cada item fechar com a Planejadora, e os lotes A e G entrarem |
@@ -283,8 +283,11 @@ termina antes do `SERVER`.
 
 1. **No núcleo, o `Sample` devolve `AllData`,** como no primeiro desenho. O núcleo nunca liga a marca de gravado. Sem o pacote, nenhum
    `-01` sai por causa do NetApiFlow.
-2. **O pacote decide a raiz só quando ninguém decidiu.** O `NetApiFlow.OpenTelemetry` registra um `ActivityListener` próprio na fonte
-   `NetApiFlow`, pelas duas entradas (`AddNetApiFlowOtlpExport` e `AddNetApiFlowSource`), uma vez por processo. No `Sample` de um passo, ele
+2. **O pacote decide a raiz só quando ninguém decidiu.** O `NetApiFlow.OpenTelemetry` registra um `ActivityListener` próprio nas fontes
+   que o núcleo rastreia (a `NetApiFlow` e as que o `ExternalSources` do app liga, `System.Net.Http` e `Npgsql`), pelas duas entradas (`AddNetApiFlowOtlpExport` e
+   `AddNetApiFlowSource`), uma vez por processo. A auditoria mediu na #798 o que acontece quando ele ouve só a `NetApiFlow`: sem a
+   instrumentação, a chamada de saída fora de um passo (um endpoint `RequestDelegate`) deixou de ser exportada (20 de 40, contra 40 da
+   `0.8.0`), e o serviço chamado perdeu os passos (40, contra 60). No `Sample` de um passo, ele
    olha a `Activity` do servidor da requisição. Se ela chegou com `traceparent`, o serviço anterior decidiu. Se algum ouvinte escuta a fonte
    `Microsoft.AspNetCore` (a instrumentação do ASP.NET Core do usuário, um `TracerProvider` separado, outro agente), quem decidiu foi ele.
    Nos dois casos o pacote não participa, e o passo segue a decisão. Só quando não há `traceparent` e ninguém ouve a fonte do servidor, o
@@ -316,6 +319,7 @@ O que se espera em cada montagem:
 | Só o `AddNetApiFlowOtlpExport` | 40 passos e 20 `HttpClient`, órfãos. Nada do painel, do `ExcludePaths` e do 404 | Igual |
 | O mesmo, com um `traceparent` `-00` chegando | Tudo exportado, e sai `-01` | Nada exportado, e sai `-00` |
 | `AddNetApiFlowSource()` sem a instrumentação | 40 passos, órfãos | Igual |
+| Chamada de saída fora de um passo (endpoint `RequestDelegate`), sem a instrumentação | 40 `HttpClient` exportados, e o serviço chamado grava 60 passos | Igual |
 | `AddNetApiFlowSource()` com a instrumentação e o amostrador a 10% | Todos os passos, e `-01` em toda requisição rastreada | Só as requisições que o amostrador escolheu, com o `SERVER` e nenhum órfão |
 | A receita do README: `AddNetApiFlowOtlpExport` com a instrumentação e o `Filter` | O `SERVER`, os passos e o `HttpClient` | Igual, e o amostrador passa a valer |
 | Um `TracerProvider` separado com a instrumentação | Cada exportador com o seu | Igual, e os passos seguem a decisão da raiz |
@@ -602,6 +606,9 @@ referência ao MediatR.
 **130, 28 e 27, os testes.** O nome do teste do OpenTelemetry diz o que ele prova. O teste de alocação mede várias rodadas e compara as medianas. O laço de espera vira um só por projeto de teste, sem mudar nenhum prazo.
 
 ## Lote C: painel e demo
+
+**Entregue** na #794 (squash `833d167`), testada pela auditoria com o pacote real (`audit.34` contra o `audit.32`). Faltam o 169, o 170 e
+o 171, numa PR pequena da DEV2.
 
 **107, o período que a tela não cobre.** Insights diz de quando é a execução mais antiga que entrou na conta, quando ela é mais nova que o período escolhido. A frase "sem execução" fala desse intervalo real. Vale também para as outras telas que somam por período, se tiverem o mesmo texto.
 
