@@ -3934,5 +3934,27 @@
       "scenario": "sampling:source-tracking-calls-out"
     },
     "job": "comparison"
+  },
+  {
+    "id": "sampling-log-failure-reaches-user-code",
+    "defect": "With AddNetApiFlowSource and no ASP.NET Core instrumentation, a log provider that threw on the sampling log made the exception leave Flow.Step in user code, and the request failed",
+    "fixedIn": "#798",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.OpenTelemetry.Tests",
+      "test": "NetApiFlow.OpenTelemetry.Tests.StepsFollowTheRootTests.AddNetApiFlowSource_WhenALogProviderThrowsOnTheSamplingLog_AnswersEveryRequest"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "call-out-outside-a-step-with-a-provider-built-outside-the-host",
+    "defect": "With AddNetApiFlowSource on a tracer provider built by Sdk.CreateTracerProviderBuilder, a call out that no step encloses was not recorded, because the processor read ExternalSources from the service provider of the SDK",
+    "fixedIn": "#798",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.OpenTelemetry.Tests",
+      "test": "NetApiFlow.OpenTelemetry.Tests.StepsFollowTheRootTests.AddNetApiFlowSource_OnATracerProviderBuiltOutsideTheHost_MarksACallOutThatNoStepEnclosesAsRecorded"
+    },
+    "job": "build-test"
   }
 ]

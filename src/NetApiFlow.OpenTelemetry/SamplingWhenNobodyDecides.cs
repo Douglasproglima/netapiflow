@@ -1,8 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using NetApiFlow.Instrumentation;
 using OpenTelemetry;
 using OpenTelemetry.Trace;
@@ -14,32 +12,21 @@ internal sealed partial class SamplingWhenNobodyDecides : BaseProcessor<Activity
     private const string ServerActivityName = "Microsoft.AspNetCore.Hosting.HttpRequestIn";
 
     private static readonly object Gate = new();
-    private static readonly List<SamplingWhenNobodyDecides> LiveProcessors = [];
     private static readonly ConditionalWeakTable<TracerProviderBuilder, object> ProvidersWithAProcessor = new();
+    private static readonly ConditionalWeakTable<ILoggerFactory, object> HostsToldOfTheDecision = new();
+    private static readonly ConditionalWeakTable<ILoggerFactory, object> HostsToldOfAFailure = new();
     private static ActivityListener? _listener;
-    private static volatile bool _anyLiveProcessor;
-    private static volatile ExternalActivitySource _externalSourcesOfLiveProcessors;
-    private static ILogger? _logger;
-    private static int _decisionLogged;
-    private static int _failureLogged;
+    private static int _liveProcessors;
 
-    private readonly ILogger? _ownLogger;
-    private readonly ExternalActivitySource _externalSources;
     private int _released;
 
-    private SamplingWhenNobodyDecides(ILoggerFactory? loggerFactory, ExternalActivitySource externalSources)
+    private SamplingWhenNobodyDecides()
     {
-        _ownLogger = loggerFactory?.CreateLogger<SamplingWhenNobodyDecides>();
-        _externalSources = externalSources;
         ListenOnce();
-        lock (Gate)
-        {
-            LiveProcessors.Add(this);
-            RefreshTheLiveState();
-        }
+        Interlocked.Increment(ref _liveProcessors);
     }
 
-    public static void AddOnce(IServiceProvider services, TracerProviderBuilder tracing)
+    public static void AddOnce(TracerProviderBuilder tracing)
     {
         lock (Gate)
         {
@@ -51,7 +38,7 @@ internal sealed partial class SamplingWhenNobodyDecides : BaseProcessor<Activity
             ProvidersWithAProcessor.Add(tracing, Gate);
         }
 
-        tracing.AddProcessor(new SamplingWhenNobodyDecides(services.GetService<ILoggerFactory>(), ExternalSourcesOfTheApp(services)));
+        tracing.AddProcessor(new SamplingWhenNobodyDecides());
     }
 
     protected override bool OnShutdown(int timeoutMilliseconds)
@@ -66,45 +53,12 @@ internal sealed partial class SamplingWhenNobodyDecides : BaseProcessor<Activity
         base.Dispose(disposing);
     }
 
-    private static ExternalActivitySource ExternalSourcesOfTheApp(IServiceProvider services)
-    {
-        try
-        {
-            return services.GetService<IOptions<NetApiFlowOptions>>()?.Value.ExternalSources ?? ExternalActivitySource.None;
-        }
-        catch (OptionsValidationException)
-        {
-            return ExternalActivitySource.None;
-        }
-    }
-
     private void Release()
     {
-        if (Interlocked.Exchange(ref _released, 1) == 1)
+        if (Interlocked.Exchange(ref _released, 1) == 0)
         {
-            return;
+            Interlocked.Decrement(ref _liveProcessors);
         }
-
-        lock (Gate)
-        {
-            LiveProcessors.Remove(this);
-            RefreshTheLiveState();
-        }
-    }
-
-    private static void RefreshTheLiveState()
-    {
-        var externalSources = ExternalActivitySource.None;
-        ILogger? logger = null;
-        foreach (var processor in LiveProcessors)
-        {
-            externalSources |= processor._externalSources;
-            logger = processor._ownLogger ?? logger;
-        }
-
-        _externalSourcesOfLiveProcessors = externalSources;
-        Volatile.Write(ref _logger, logger);
-        _anyLiveProcessor = LiveProcessors.Count > 0;
     }
 
     private static void ListenOnce()
@@ -133,7 +87,7 @@ internal sealed partial class SamplingWhenNobodyDecides : BaseProcessor<Activity
         }
         catch (Exception exception)
         {
-            LogOnce(ref _failureLogged, logger => SamplingFailed(logger, exception));
+            LogOnce(HostsToldOfAFailure, logger => SamplingFailed(logger, exception));
             return ActivitySamplingResult.None;
         }
     }
@@ -141,8 +95,8 @@ internal sealed partial class SamplingWhenNobodyDecides : BaseProcessor<Activity
     private static ActivitySamplingResult Sample(string sourceName, ActivityContext parent)
     {
         var enclosing = Activity.Current;
-        if (!_anyLiveProcessor
-            || !TrackedActivitySources.Includes(sourceName, _externalSourcesOfLiveProcessors)
+        if (Volatile.Read(ref _liveProcessors) == 0
+            || !TrackedActivitySources.Includes(sourceName, TrackedActivitySources.ExternalSourcesOfLiveHosts)
             || parent == default
             || !NobodyDecidedTheRequest(enclosing)
             || TrackedActivitySources.IsDriverCommandAlreadyRecorded(sourceName, enclosing)
@@ -151,7 +105,7 @@ internal sealed partial class SamplingWhenNobodyDecides : BaseProcessor<Activity
             return ActivitySamplingResult.None;
         }
 
-        LogOnce(ref _decisionLogged, ExportingEveryTracedRequest);
+        LogOnce(HostsToldOfTheDecision, ExportingEveryTracedRequest);
         return ActivitySamplingResult.AllDataAndRecorded;
     }
 
@@ -169,24 +123,29 @@ internal sealed partial class SamplingWhenNobodyDecides : BaseProcessor<Activity
             && request.ParentId is null;
     }
 
-    private static void LogOnce(ref int logged, Action<ILogger> log)
+    private static void LogOnce(ConditionalWeakTable<ILoggerFactory, object> hostsAlreadyTold, Action<ILogger> log)
     {
-        if (Volatile.Read(ref logged) == 1)
+        var loggerFactory = TrackedActivitySources.LoggerFactoryOfTheLatestHost;
+        if (loggerFactory is null || hostsAlreadyTold.TryGetValue(loggerFactory, out _))
         {
             return;
         }
 
-        var logger = Volatile.Read(ref _logger);
-        if (logger is null || Interlocked.Exchange(ref logged, 1) == 1)
+        lock (Gate)
         {
-            return;
+            if (hostsAlreadyTold.TryGetValue(loggerFactory, out _))
+            {
+                return;
+            }
+
+            hostsAlreadyTold.Add(loggerFactory, Gate);
         }
 
         try
         {
-            log(logger);
+            log(loggerFactory.CreateLogger<SamplingWhenNobodyDecides>());
         }
-        catch (ObjectDisposedException)
+        catch (Exception)
         {
         }
     }

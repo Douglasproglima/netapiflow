@@ -1,9 +1,12 @@
 using System.Diagnostics;
+using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NetApiFlow.OpenTelemetry;
 using OpenTelemetry;
 using OpenTelemetry.Trace;
@@ -16,7 +19,9 @@ public class StepsFollowTheRootTests
     private const string OrdersRoute = "/orders";
     private const string ExcludedRoute = "/excluded";
     private const string CallOutOutsideAStepRoute = "/call-out-outside-a-step";
+    private const string StepWithNoEndpointStepRoute = "/step-with-no-endpoint-step";
     private const string StepSourceName = "NetApiFlow";
+    private const string SamplingLogCategory = "NetApiFlow.OpenTelemetry.SamplingWhenNobodyDecides";
 
     private static readonly ActivitySource HttpClientSource = new("System.Net.Http");
 
@@ -93,6 +98,38 @@ public class StepsFollowTheRootTests
     }
 
     [Fact]
+    public async Task AddNetApiFlowSource_OnATracerProviderBuiltOutsideTheHost_MarksACallOutThatNoStepEnclosesAsRecorded()
+    {
+        using var tracerProvider = Sdk.CreateTracerProviderBuilder().AddNetApiFlowSource().AddSource(HttpClientSource.Name).Build();
+        await using var app = await StartAsync(builder =>
+            builder.Services.Configure<NetApiFlowOptions>(options => options.ExternalSources = ExternalActivitySource.HttpClient));
+
+        (await app.GetTestClient().GetStringAsync(CallOutOutsideAStepRoute)).ShouldBe(bool.TrueString);
+    }
+
+    [Fact]
+    public async Task AddNetApiFlowSource_WhenALogProviderThrowsOnTheSamplingLog_AnswersEveryRequest()
+    {
+        var logProvider = new LoggerProviderThatThrowsFor(SamplingLogCategory);
+        await using var app = await StartAsync(builder =>
+        {
+            builder.Logging.AddProvider(logProvider);
+            builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing.AddNetApiFlowSource());
+        });
+        var client = app.GetTestClient();
+
+        var statusCodes = new List<HttpStatusCode>();
+        for (var request = 0; request < 3; request++)
+        {
+            using var response = await client.GetAsync(StepWithNoEndpointStepRoute);
+            statusCodes.Add(response.StatusCode);
+        }
+
+        logProvider.FailedLogs.ShouldBeGreaterThan(0);
+        statusCodes.ShouldAllBe(statusCode => statusCode == HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task AddNetApiFlowSource_CalledAgainNextToAddNetApiFlowOtlpExport_ExportsEachStepOnceAndLeavesNothingBehind()
     {
         var exported = new List<Activity>();
@@ -122,6 +159,7 @@ public class StepsFollowTheRootTests
         app.MapGet(OrdersRoute, FindOrders);
         app.MapGet(ExcludedRoute, FindOrders);
         app.Map(CallOutOutsideAStepRoute, CallOutOutsideAStep);
+        app.Map(StepWithNoEndpointStepRoute, FindOrdersWithNoEndpointStep);
         await app.StartAsync();
         return app;
     }
@@ -131,6 +169,8 @@ public class StepsFollowTheRootTests
         using var step = Flow.Step("OrderRepository", "Find");
         return Activity.Current?.Recorded.ToString() ?? "no activity";
     }
+
+    private static Task FindOrdersWithNoEndpointStep(HttpContext context) => context.Response.WriteAsync(FindOrders());
 
     private static Task CallOutOutsideAStep(HttpContext context)
     {
@@ -149,5 +189,32 @@ public class StepsFollowTheRootTests
         using var response = await app.GetTestClient().SendAsync(request);
         app.Services.GetRequiredService<TracerProvider>().ForceFlush();
         return await response.Content.ReadAsStringAsync();
+    }
+
+    private sealed class LoggerProviderThatThrowsFor(string failingCategory) : ILoggerProvider
+    {
+        private int _failedLogs;
+
+        public int FailedLogs => Volatile.Read(ref _failedLogs);
+
+        public ILogger CreateLogger(string categoryName) => categoryName == failingCategory ? new LoggerThatThrows(this) : NullLogger.Instance;
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class LoggerThatThrows(LoggerProviderThatThrowsFor provider) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state)
+                where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                Interlocked.Increment(ref provider._failedLogs);
+                throw new InvalidOperationException("The log provider failed.");
+            }
+        }
     }
 }

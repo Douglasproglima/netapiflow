@@ -23,7 +23,7 @@ public static class NetApiFlowTracerProviderBuilderExtensions
         builder.AddSource(NetApiFlowSourceName);
         if (builder is IDeferredTracerProviderBuilder deferred)
         {
-            deferred.Configure(SamplingWhenNobodyDecides.AddOnce);
+            deferred.Configure((_, tracing) => SamplingWhenNobodyDecides.AddOnce(tracing));
         }
 
         return builder;

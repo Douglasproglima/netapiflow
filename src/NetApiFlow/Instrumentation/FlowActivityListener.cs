@@ -8,11 +8,6 @@ using NetApiFlow.Storage;
 
 namespace NetApiFlow.Instrumentation;
 
-/// <summary>
-/// Bridges <see cref="FlowActivitySource"/> activities into the <see cref="FlowRecorder"/>. Decides
-/// sampling eagerly: a span is only recorded when tracing is enabled and its trace is
-/// already tracked by the recorder.
-/// </summary>
 internal sealed partial class FlowActivityListener : IDisposable
 {
     private readonly FlowRecorder _recorder;
@@ -22,6 +17,7 @@ internal sealed partial class FlowActivityListener : IDisposable
     private readonly bool _registeredAsEnabled;
     private readonly ILogger<FlowActivityListener> _logger;
     private readonly IntervalLogLimiter _failureLog = new(TimeSpan.FromSeconds(30));
+    private readonly IDisposable _liveHost;
     private int _disposed;
 #if NET8_0
     private readonly HttpClientActivityTagBackfill _httpClientActivityTagBackfill;
@@ -48,6 +44,7 @@ internal sealed partial class FlowActivityListener : IDisposable
         };
 
         ActivitySource.AddActivityListener(_listener);
+        _liveHost = TrackedActivitySources.RegisterLiveHost(options.Value.ExternalSources, loggerFactory);
 #if NET8_0
         _httpClientActivityTagBackfill = new HttpClientActivityTagBackfill(options, loggerFactory.CreateLogger<HttpClientActivityTagBackfill>());
 #endif
@@ -63,6 +60,7 @@ internal sealed partial class FlowActivityListener : IDisposable
         NullStepArgumentLog.Detach(_logger);
         FlowActivitySource.UnregisterListener(_registeredAsEnabled);
         _listener.Dispose();
+        _liveHost.Dispose();
 #if NET8_0
         _httpClientActivityTagBackfill.Dispose();
 #endif
