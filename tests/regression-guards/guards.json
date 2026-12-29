@@ -3673,5 +3673,49 @@
       "test": "NetApiFlow.Tests.Storage.PersistenceWriterFailureTests.ExecuteAsync_WhenTheStoreRejectsTheDataOfThreeTracesInARow_KeepsTheCircuitClosedAndSavesTheNext"
     },
     "job": "build-test"
+  },
+  {
+    "id": "refused-data-warns-on-every-trace",
+    "defect": "A warning was logged for every trace whose data the store refused, with no limit, so one bad input on every request flooded the log",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Storage.PersistenceWriterFailureTests.ExecuteAsync_WhenTheStoreRejectsTheDataOfEveryTrace_WarnsOncePerIntervalWithTheCountOfTheSilencedOnes"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "accented-path-masked-as-a-secret",
+    "defect": "An outbound path segment with accents, such as promoção, was measured in its escaped form and masked as a secret",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Sanitization.OutboundUrlSanitizerTests.SanitizeHostAndPath_MasksEachPathSegmentThatLooksLikeASecret"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "column-cut-splits-an-emoji-postgresql",
+    "defect": "Cutting a text to its column could leave half of an emoji, and the PostgreSQL storage failed the whole save with an EncoderFallbackException",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlStoredTextTests.SaveAsync_ACutThatWouldSplitAnEmojiInTwo_SavesTheTextUpToTheCharacterBeforeTheEmoji"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "column-cut-splits-an-emoji-sqlserver",
+    "defect": "Cutting a text to its column could leave half of an emoji, saved by SQL Server as a question mark",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerStoredTextTests.SaveAsync_ACutThatWouldSplitAnEmojiInTwo_SavesTheTextUpToTheCharacterBeforeTheEmoji"
+    },
+    "job": "build-test"
   }
 ]
