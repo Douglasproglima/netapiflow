@@ -84,7 +84,7 @@ internal sealed class FlowRecorder
             Method = method,
             RouteTemplate = routeTemplate,
             Status = FlowStatus.Running,
-            StartedAt = startedAtUtc,
+            StartedAt = trace.StartedAtUtc,
             Tags = trace.Tags,
         });
 
