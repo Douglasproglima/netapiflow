@@ -1,12 +1,14 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatCardModule } from '@angular/material/card';
-import { Subject, catchError, forkJoin, of, switchMap } from 'rxjs';
+import { Subject, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { ConfigService } from '../../core/config.service';
 import { EndpointDescriptor, RouteStat } from '../../core/models';
 import { formatDurationMicros } from '../../shared/duration-format';
 import { PeriodPreset, periodPresetFrom } from '../../shared/period-preset';
+import { formatStartedAtShort } from '../../shared/started-at-format';
+import { oldestStoredSince, startOfTheCoveredPart } from '../../shared/window-coverage';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { TranslationKey } from '../../core/i18n/translations';
 
@@ -67,6 +69,13 @@ export class InsightsComponent {
     );
   });
 
+  readonly coveredSince = signal<string | null>(null);
+
+  readonly coveredSinceLabel = computed(() => {
+    const since = this.coveredSince();
+    return since ? formatStartedAtShort(new Date(since)) : null;
+  });
+
   private readonly windowTrigger$ = new Subject<string>();
 
   constructor() {
@@ -80,7 +89,13 @@ export class InsightsComponent {
     this.windowTrigger$
       .pipe(
         switchMap((from) =>
-          forkJoin([this.api.getRouteMetrics({ from }), this.api.getEndpoints()]).pipe(
+          forkJoin([
+            this.api.getRouteMetrics({ from }),
+            this.api.getEndpoints(),
+            oldestStoredSince(this.api, from).pipe(
+              map((oldest) => startOfTheCoveredPart(from, oldest, Date.now())),
+            ),
+          ]).pipe(
             catchError(() => {
               this.error.set('insights.error');
               return of(null);
@@ -91,9 +106,10 @@ export class InsightsComponent {
       )
       .subscribe((result) => {
         if (result) {
-          const [routeStats, endpoints] = result;
+          const [routeStats, endpoints, coveredSince] = result;
           this.routeStats.set(routeStats);
           this.endpoints.set(endpoints);
+          this.coveredSince.set(coveredSince);
         }
         this.loading.set(false);
       });

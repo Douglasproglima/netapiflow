@@ -5,6 +5,7 @@ import {
   N_PLUS_ONE_THRESHOLD,
 } from './graph-builder';
 import { ComponentType, FlowSpan, FlowStatus } from '../../../core/models';
+import { STATE_LINE_SEPARATOR, StepTextWidth, estimatedStepTextWidth } from './step-text';
 
 const SLOW_THRESHOLD_MICROS = 250_000;
 
@@ -33,15 +34,59 @@ function input(
   return {
     traceStatus: 'Success',
     slowThresholdMicros: SLOW_THRESHOLD_MICROS,
+    stepTextWidth: estimatedStepTextWidth,
     ...overrides,
   };
 }
 
 describe('buildGraph', () => {
-  it('makes a node wide enough for the longest state name beside its component type', () => {
-    const textStartPx = 63;
-    const narrowestCharPx = 5.3;
+  describe('makes a node wide enough for the longest state name beside its component type', () => {
+    const stateLineStartPx = 63;
     const rightMarginPx = 10;
+    const measuredStateLinePx = 190;
+
+    function widthOfARepositoryStep(stepTextWidth: StepTextWidth): number {
+      return buildGraph(
+        input({
+          spans: [
+            span({
+              spanId: 'root',
+              parentSpanId: null,
+              sequence: 0,
+              component: 'C',
+              operation: 'Op',
+              type: 'Repository' as ComponentType,
+            }),
+          ],
+          stepTextWidth,
+        }),
+      ).nodes[0].width;
+    }
+
+    function measuring(stateLine: string): StepTextWidth {
+      return (text, role) =>
+        text === stateLine ? measuredStateLinePx : estimatedStepTextWidth(text, role);
+    }
+
+    it('in Portuguese, as in Não executado · Repository', () => {
+      expect(
+        widthOfARepositoryStep(measuring(`Não executado${STATE_LINE_SEPARATOR}Repository`)),
+      ).toBeGreaterThanOrEqual(stateLineStartPx + measuredStateLinePx + rightMarginPx);
+    });
+
+    it('in English, as in Completed · Repository', () => {
+      expect(
+        widthOfARepositoryStep(measuring(`Completed${STATE_LINE_SEPARATOR}Repository`)),
+      ).toBeGreaterThanOrEqual(stateLineStartPx + measuredStateLinePx + rightMarginPx);
+    });
+  });
+
+  it('makes a node wide enough for the measured operation and its duration', () => {
+    const operationStartPx = 48;
+    const gapPx = 8;
+    const rightMarginPx = 10;
+    const stepTextWidth: StepTextWidth = (text, role) =>
+      role === 'operation' ? 150 : role === 'duration' ? 60 : estimatedStepTextWidth(text, role);
 
     const [node] = buildGraph(
       input({
@@ -51,16 +96,14 @@ describe('buildGraph', () => {
             parentSpanId: null,
             sequence: 0,
             component: 'C',
-            operation: 'Op',
-            type: 'Repository' as ComponentType,
+            operation: 'GetShippingStatus',
           }),
         ],
+        stepTextWidth,
       }),
     ).nodes;
 
-    expect(node.width).toBeGreaterThanOrEqual(
-      textStartPx + 'Não executado · Repository'.length * narrowestCharPx + rightMarginPx,
-    );
+    expect(node.width).toBeGreaterThanOrEqual(operationStartPx + 150 + gapPx + 60 + rightMarginPx);
   });
 
   it('returns an empty graph when there are no spans and no blueprint', () => {
