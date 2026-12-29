@@ -1270,20 +1270,31 @@ ignorado, com um aviso que diz o nome da variável. Um exportador que você mesm
 > escreve é o runtime, e o caminho vai como o runtime escreveu. Outra versão do runtime pode se
 > comportar de outro jeito, então o padrão continua `false`.
 
-> **A exportação pode mandar mais do que o dashboard mostra.** Com `Enabled = false`, ou para um caminho
-> que o `ExcludePaths` deixa de fora, nada é exportado. O exportador lê todas as outras etapas
-> por conta própria, então o que limita o dashboard não limita a exportação. Isto também chega ao seu backend:
+> **A exportação pode mandar mais do que o dashboard mostra.** Com `Enabled = false`, nada é exportado. O
+> exportador lê todas as outras etapas por conta própria, então o que limita o dashboard não limita a
+> exportação. Isto também chega ao seu backend:
 >
 > - **Os traces que a amostragem deixa de fora.** A [amostragem tail-based](#amostragem-tail-based) escolhe o
 >   que vai para o histórico do dashboard. Ela não diminui o que o seu backend recebe.
 > - As etapas acima de `Limits.MaxSpansPerTrace`, que o dashboard descarta.
 > - Um `Flow.Step` aberto fora de uma requisição, num serviço em segundo plano por exemplo, que o dashboard
 >   não mostra.
+> - Uma requisição num caminho que o `ExcludePaths` deixa de fora, quando algo a amostra. Com a instrumentação
+>   do ASP.NET Core, o seu amostrador decide essa requisição como qualquer outra, e o span `SERVER` dela, as
+>   etapas do `Flow.Step` e as chamadas de saída são exportados. Sem provedor de log, as etapas do `Flow.Step`
+>   são exportadas. Sem nenhum dos dois, nada dela é exportado.
 >
 > Sem a instrumentação do ASP.NET Core, nada amostra a requisição, e o seu amostrador não vale para as etapas
-> do NetApiFlow: elas são exportadas em toda requisição rastreada, e uma linha de log `Information` diz isso. Com
-> a instrumentação, mostrada abaixo, as etapas seguem o seu amostrador. Um cabeçalho `traceparent` que chega com a
-> marca de não gravado é respeitado nos dois casos.
+> do NetApiFlow: elas são exportadas em toda requisição rastreada, e as chamadas de saída que o NetApiFlow
+> rastreia também, quando você acrescenta a fonte delas. Uma linha de log `Information` diz isso. Com a
+> instrumentação, mostrada abaixo, as etapas seguem o seu amostrador. Nos dois casos, um cabeçalho `traceparent`
+> que chega com a marca de não gravado é respeitado, desde que o ASP.NET Core abra uma `Activity` para a
+> requisição (veja o parágrafo do `ClearProviders` abaixo) e o seu amostrador siga o pai, como o `ParentBased`
+> padrão faz.
+>
+> Se você lê a exportação como trilha de auditoria, saiba que um cliente consegue tirar as próprias requisições
+> dela: as etapas de uma requisição que chega com a marca de não gravado não são exportadas. É assim que o
+> OpenTelemetry funciona. Até a 0.8.0, o NetApiFlow exportava toda requisição rastreada.
 
 **O trace exportado não tem o span `SERVER`.** O NetApiFlow exporta as próprias etapas. A requisição
 em si, o span `SERVER` que o ASP.NET Core abre, não está entre elas, então a primeira etapa de cada
@@ -1313,9 +1324,12 @@ dashboard fora da exportação. No .NET 8, não use a versão mais nova do pacot
 puxa o `System.Diagnostics.DiagnosticSource` 11.0.0, o build avisa que ele não suporta `net8.0`, e junto com um
 SDK 1.20.1 a aplicação para de responder com uma `MissingMethodException`.
 
-Numa aplicação sem provedor de log (`builder.Logging.ClearProviders()`), o ASP.NET Core não abre `Activity` para
-a requisição. Aí ninguém lê o `traceparent` que chega, e a primeira etapa da requisição é a raiz, que o seu
-amostrador decide.
+Numa aplicação sem provedor de log (`builder.Logging.ClearProviders()`), o ASP.NET Core só abre uma `Activity`
+para a requisição quando alguém a escuta: a instrumentação do ASP.NET Core, ou o próprio NetApiFlow com o
+`CapturePrePipelineSteps` ligado. Com um deles, o `traceparent` que chega é lido e respeitado como numa aplicação
+com log. Sem nenhum dos dois, ninguém o lê, e a primeira etapa da requisição é a raiz, que o seu amostrador
+decide: o `AddNetApiFlowOtlpExport` sozinho exporta então todas as etapas, também as de uma requisição que chegou
+com a marca de não gravado.
 
 **Dê um nome ao serviço.** Sem nada configurado, o backend mostra a sua aplicação como
 `unknown_service:<nome do processo>`, por exemplo `unknown_service:dotnet`. Defina a variável de

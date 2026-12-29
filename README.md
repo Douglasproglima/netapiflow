@@ -1257,19 +1257,29 @@ ignored with a warning that names the variable. An exporter you add yourself wit
 > it, and the path goes as the runtime wrote it. Another runtime version may behave differently, so the
 > default stays `false`.
 
-> **The export can send more than the dashboard shows.** With `Enabled = false`, or for a path that
-> `ExcludePaths` leaves out, nothing is exported. The exporter reads every other step on its
-> own, so what limits the dashboard does not limit the export. These reach your backend too:
+> **The export can send more than the dashboard shows.** With `Enabled = false`, nothing is exported. The
+> exporter reads every other step on its own, so what limits the dashboard does not limit the export. These
+> reach your backend too:
 >
 > - **The traces that tail sampling leaves out.** [Tail sampling](#tail-sampling) chooses what goes to the
 >   history of the dashboard. It does not reduce what your backend receives.
 > - The steps above `Limits.MaxSpansPerTrace`, which the dashboard drops.
 > - A `Flow.Step` opened outside a request, in a background job for example, which the dashboard does not show.
+> - A request on a path that `ExcludePaths` leaves out, when something samples it. With the ASP.NET Core
+>   instrumentation, your sampler decides it like any other request, and its `SERVER` span, its `Flow.Step` steps
+>   and its calls out are exported. With no log provider, its `Flow.Step` steps are exported. With neither,
+>   nothing of it is exported.
 >
 > Without the ASP.NET Core instrumentation, nothing samples the request, so your sampler does not apply to the
-> NetApiFlow steps: they are exported for every traced request, and one `Information` log line says so. With the
-> instrumentation, shown below, the steps follow your sampler. A `traceparent` header that comes in with the
-> not-recorded flag is respected in both cases.
+> NetApiFlow steps: they are exported for every traced request, and so are the calls out that NetApiFlow tracks,
+> when you add their source. One `Information` log line says so. With the instrumentation, shown below, the steps
+> follow your sampler. In both cases a `traceparent` header that comes in with the not-recorded flag is
+> respected, as long as ASP.NET Core opens an `Activity` for the request (see the paragraph on
+> `ClearProviders` below) and your sampler follows the parent, as the default `ParentBased` one does.
+>
+> If you read the export as an audit trail, know that a client can take its own requests out of it: the steps of
+> a request that comes in with the not-recorded flag are not exported. That is how OpenTelemetry works. Up to
+> 0.8.0, NetApiFlow exported every traced request.
 
 **The exported trace has no `SERVER` span.** NetApiFlow exports its own steps. The request itself, the
 `SERVER` span that ASP.NET Core opens, is not one of them, so the first step of each trace points at a
@@ -1299,9 +1309,12 @@ the latest version of the instrumentation package on .NET 8: version 1.21.0 pull
 `System.Diagnostics.DiagnosticSource` 11.0.0, the build warns that it does not support `net8.0`, and next to an
 SDK 1.20.1 the app stops answering with a `MissingMethodException`.
 
-In an app with no log provider (`builder.Logging.ClearProviders()`), ASP.NET Core opens no `Activity` for the
-request. Nothing then reads the `traceparent` that comes in, and the first step of the request is the root, which
-your sampler decides.
+In an app with no log provider (`builder.Logging.ClearProviders()`), ASP.NET Core opens an `Activity` for the
+request only when something listens to it: the ASP.NET Core instrumentation, or NetApiFlow itself with
+`CapturePrePipelineSteps` on. With one of them, the `traceparent` that comes in is read and respected as in an app
+with logging. With neither, nothing reads it, and the first step of the request is the root, which your sampler
+decides: `AddNetApiFlowOtlpExport` alone then exports every step, also of a request that came in with the
+not-recorded flag.
 
 **Name the service.** With nothing set, the backend shows your app as `unknown_service:<process name>`,
 for example `unknown_service:dotnet`. Set the `OTEL_SERVICE_NAME` environment variable, for example
