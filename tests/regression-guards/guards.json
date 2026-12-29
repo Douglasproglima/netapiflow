@@ -4091,7 +4091,7 @@
   {
     "id": "mediatr-nested-requests-share-a-name",
     "defect": "The MediatR step used Type.Name, so two nested requests such as CreateOrder.Command and CancelOrder.Command were both recorded as Command",
-    "fixedIn": "#PR",
+    "fixedIn": "#813",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Tests",
@@ -4102,7 +4102,7 @@
   {
     "id": "generic-step-named-with-its-arity",
     "defect": "The proxy named the step of a generic implementation with Type.Name, as Repo`1 instead of Repo<Order>",
-    "fixedIn": "#PR",
+    "fixedIn": "#813",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Tests",
@@ -4113,7 +4113,7 @@
   {
     "id": "proxy-keeps-only-the-first-exception-of-a-task",
     "defect": "A method tracked by DecorateFlowTracked returned a Task that kept only the first exception of a Task.WhenAll, and the step recorded System.AggregateException instead of the type the await receives",
-    "fixedIn": "#PR",
+    "fixedIn": "#813",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Tests",
@@ -4124,7 +4124,7 @@
   {
     "id": "proxy-null-task-leaves-the-step-running",
     "defect": "A method tracked by DecorateFlowTracked that returned a null Task left its step Running forever, and the caller got a NullReferenceException thrown inside NetApiFlow instead of the one of its own await",
-    "fixedIn": "#PR",
+    "fixedIn": "#813",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Tests",
@@ -4135,7 +4135,7 @@
   {
     "id": "another-listener-that-throws-breaks-the-call",
     "defect": "An ActivityListener of another package that threw when a NetApiFlow step started or stopped made the call of the user fail with its exception, left Activity.Current on the step and, when it ran before NetApiFlow, left the step out of the trace or running forever",
-    "fixedIn": "#PR",
+    "fixedIn": "#813",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Tests",
