@@ -71,6 +71,7 @@ internal static class SqlServerSchemaInitializer
             END;
 
             IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_{SafeIndexName(spansTable)}_trace_id' AND object_id = OBJECT_ID('{spansTable}'))
+                AND HAS_PERMS_BY_NAME(N'{spansTable}', 'OBJECT', 'ALTER') = 1
             BEGIN
                 DROP INDEX ix_{SafeIndexName(spansTable)}_trace_id ON {spansTable};
             END;
