@@ -409,8 +409,6 @@ board da Miro não são afetados.
 **Pronto quando:** a linha tem a aparência da lista de "Execuções recentes" nos dois temas e nos dois tamanhos; o clique e o Enter abrem o trace; o foco é visível; o detector não traz achado que bloqueia; o gate do front está limpo; e a PR diz o tamanho do
 pacote inicial, antes e depois.
 
----
-
 ## Tarefa 84.2: a demo com uma requisição que falhou (itens 100 e 110)
 
 A demo é a vitrine, e a origem do erro é o recurso principal. Hoje ela tem 108 traces e nenhuma com erro: são 98 com sucesso e 10 canceladas.
