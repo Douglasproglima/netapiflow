@@ -58,8 +58,10 @@ This repository follows a classic Gitflow with SemVer, documented in
 
 1. Push your branch and open a PR against `develop`.
 2. Make sure CI is green: build and test on Linux and Windows (with the build of the dashboard), `dotnet format`
-   with no pending changes, the real package and its comparison with the last release, the built demo, the visual
-   quality check, the secret scan and the PR title. If the dashboard changed, run its lint, format check and tests too.
+   with no pending changes, the same tests on the .NET 11 runtime and the native AOT publishes (`net11-aot`), the
+   real package, its comparison with the last release and the matrix of eight app setups opened in a browser
+   (`matrix`), the built demo, the visual quality check, the secret scan and the PR title. If the dashboard changed,
+   run its lint, format check and tests too.
 3. Fill in the PR template: what changed, why, and how to verify it.
 
 ## Code style

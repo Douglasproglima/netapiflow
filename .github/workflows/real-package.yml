@@ -113,3 +113,59 @@ jobs:
       - name: Stop any app left running
         if: always()
         run: pkill -f ComparisonApp.dll || true
+
+  matrix:
+    name: matrix
+    if: inputs.run
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only-postgres
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: Ci-only-sql-1
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P $MSSQL_SA_PASSWORD -Q 'SELECT 1'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/pack-packages
+
+      - name: Build the matrix app against this build, for .NET 8 and .NET 10
+        run: node scripts/build-matrix-app.mjs --out "$MATRIX_APP" --feed "$FEED" --version "$PACKAGE_VERSION"
+        env:
+          MATRIX_APP: ${{ runner.temp }}/matrix
+
+      - name: Open the dashboard of the eight combinations in a browser, all at once
+        run: >
+          node scripts/verify-matrix.mjs
+          --app "$MATRIX_APP"
+          --postgres "Host=127.0.0.1;Port=5432;Username=postgres;Password=ci-only-postgres;Database=app"
+          --sqlserver "Server=127.0.0.1,1433;Database=master;User Id=sa;Password=Ci-only-sql-1;TrustServerCertificate=True;Encrypt=True"
+        env:
+          MATRIX_APP: ${{ runner.temp }}/matrix
+
+      - name: Stop any app left running
+        if: always()
+        run: pkill -f MatrixApp.dll || true
