@@ -822,9 +822,10 @@ limite e o intervalo. O tamanho das filas é lido uma vez, quando a fila é cria
 
 O tamanho de uma URL de saída, 300 caracteres, não tem opção.
 
-Quando o app desliga, os traces que ainda esperam na fila de `Limits.PersistenceQueueCapacity` não são gravados, e
-nenhum log ou contador os registra. Com um banco que responde normalmente, a fila fica quase vazia. A perda é maior
-quando o app desliga logo depois de subir, ou quando o banco está lento.
+Quando o app desliga, o NetApiFlow grava os traces que ainda esperam na fila de `Limits.PersistenceQueueCapacity`,
+inclusive os das requisições que ainda estavam em andamento. Ele tem 5 segundos a partir do começo do desligamento, então
+o desligamento pode levar até 5 segundos a mais quando há traces na fila. Com o banco fora do ar, ele não espera. O que
+não for gravado a tempo é contado em `netapiflow.persistence.dropped` e sai num aviso, com o número.
 
 ### Métricas
 
@@ -841,7 +842,7 @@ ler os contadores com OpenTelemetry, acrescente o meter pelo nome: `metrics.AddM
 | `netapiflow.tags.dropped` | Tags descartadas porque a etapa chegou a `Limits.MaxTagsPerSpan` |
 | `netapiflow.traces.sampled_out` | Traces que o tail sampling escolheu não gravar |
 | `netapiflow.events.dropped` | Eventos que um listener perdeu porque a fila de `Limits.EventQueueCapacity` dele estava cheia |
-| `netapiflow.persistence.dropped` | Traces descartados porque a fila de `Limits.PersistenceQueueCapacity` esperando gravação estava cheia |
+| `netapiflow.persistence.dropped` | Traces descartados porque a fila de `Limits.PersistenceQueueCapacity` esperando gravação estava cheia, ou não gravados quando o app desligou |
 | `netapiflow.persistence.failures` | Traces que falharam ao gravar |
 | `netapiflow.sse.clients.refused` | Clientes do stream do painel recusados com 503 porque já havia `Limits.MaxSseClients` conectados |
 | `netapiflow.sse.events.dropped` | Eventos tirados da fila de um cliente do stream do painel que ficou para trás |
@@ -885,7 +886,9 @@ chamado no seu próprio código. O que não foi medido: o IIS completo.
 ### Rodando sem permissão de DDL
 
 Por padrão o storage cria e atualiza as próprias tabelas no primeiro uso, com um `CREATE TABLE`, um
-`ALTER TABLE` e um `UPDATE` no banco da sua aplicação. Se o usuário de banco da aplicação não pode
+`ALTER TABLE` e um `UPDATE` no banco da sua aplicação. Várias instâncias da sua app podem subir juntas contra um
+banco vazio, porque criam as tabelas uma de cada vez. Uma atualização apaga um índice da tabela de spans que repetia a
+chave primária. No SQL Server, um usuário sem permissão de alterar a tabela continua funcionando, e o índice fica até você rodar o script. Se o usuário de banco da aplicação não pode
 rodar DDL, desligue isso e crie as tabelas você mesmo (com o mesmo `using` de cima):
 
 ```csharp

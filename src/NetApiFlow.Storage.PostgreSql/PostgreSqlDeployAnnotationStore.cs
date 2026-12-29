@@ -46,7 +46,7 @@ internal sealed class PostgreSqlDeployAnnotationStore : IDeployAnnotationStore, 
             INSERT INTO {_deployAnnotationsTable} (id, timestamp, label) VALUES (@id, @timestamp, @label)
             """, connection);
         command.Parameters.AddWithValue("id", annotation.Id);
-        command.Parameters.AddWithValue("timestamp", NpgsqlDbType.TimestampTz, annotation.Timestamp);
+        command.Parameters.AddWithValue("timestamp", NpgsqlDbType.TimestampTz, StoredInstant.Of(annotation.Timestamp));
         command.Parameters.AddWithValue("label", annotation.Label);
 
         await command.ExecuteNonQueryAsync(cancellationToken);
@@ -61,8 +61,8 @@ internal sealed class PostgreSqlDeployAnnotationStore : IDeployAnnotationStore, 
             WHERE timestamp >= @from AND timestamp <= @until
             ORDER BY timestamp
             """, connection);
-        command.Parameters.AddWithValue("from", NpgsqlDbType.TimestampTz, from);
-        command.Parameters.AddWithValue("until", NpgsqlDbType.TimestampTz, until);
+        command.Parameters.AddWithValue("from", NpgsqlDbType.TimestampTz, StoredInstant.Of(from));
+        command.Parameters.AddWithValue("until", NpgsqlDbType.TimestampTz, StoredInstant.Of(until));
 
         var annotations = new List<DeployAnnotation>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);

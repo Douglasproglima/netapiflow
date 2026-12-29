@@ -54,6 +54,8 @@ internal sealed class InMemoryTraceStore(IOptions<NetApiFlowOptions> options) : 
 
     public ValueTask<PagedResult<FlowTraceSummary>> QueryAsync(TraceQuery query, CancellationToken cancellationToken)
     {
+        var from = StoredInstant.Of(query.From);
+        var to = StoredInstant.Of(query.To);
         var routeKey = query.RouteTemplate is null ? null : RouteTemplateNormalizer.NormalizeForComparison(query.RouteTemplate);
         var matching = _entries.Values
             .Select(e => e.Trace)
@@ -61,15 +63,15 @@ internal sealed class InMemoryTraceStore(IOptions<NetApiFlowOptions> options) : 
             .Where(trace => query.Method is null || string.Equals(trace.Method, query.Method, StringComparison.OrdinalIgnoreCase))
             .Where(trace => routeKey is null || RouteTemplateNormalizer.NormalizeForComparison(trace.RouteTemplate) == routeKey)
             .Where(trace => query.Tenant is null || trace.Tags.GetValueOrDefault("tenant") == query.Tenant)
-            .Where(trace => query.From is null || trace.StartedAt >= query.From)
-            .Where(trace => query.To is null || trace.StartedAt <= query.To)
+            .Where(trace => from is null || StoredInstant.Of(trace.StartedAt) >= from)
+            .Where(trace => to is null || StoredInstant.Of(trace.StartedAt) <= to)
             .Where(trace => query.MinDurationMicros is null || (trace.DurationMicros ?? 0) >= query.MinDurationMicros)
             .ToList();
 
         matching = ApplySort(matching, query);
 
         var page = matching
-            .Skip((Math.Max(query.Page, 1) - 1) * query.PageSize)
+            .Skip((int)Math.Min((Math.Max(query.Page, 1) - 1L) * query.PageSize, int.MaxValue))
             .Take(query.PageSize)
             .Select(trace => new FlowTraceSummary
             {
@@ -93,9 +95,11 @@ internal sealed class InMemoryTraceStore(IOptions<NetApiFlowOptions> options) : 
 
     public ValueTask<IReadOnlyList<ComponentStat>> GetComponentStatsAsync(StatsQuery query, CancellationToken cancellationToken)
     {
+        var from = StoredInstant.Of(query.From);
+        var to = StoredInstant.Of(query.To);
         var spans = _entries.Values
-            .Where(e => query.From is null || e.Trace.StartedAt >= query.From)
-            .Where(e => query.To is null || e.Trace.StartedAt <= query.To)
+            .Where(e => from is null || StoredInstant.Of(e.Trace.StartedAt) >= from)
+            .Where(e => to is null || StoredInstant.Of(e.Trace.StartedAt) <= to)
             .SelectMany(e => e.Spans)
             .GroupBy(span => (span.Component, span.Operation));
 
@@ -131,11 +135,12 @@ internal sealed class InMemoryTraceStore(IOptions<NetApiFlowOptions> options) : 
 
     private ValueTask<FlowTraceDetail?> FindLastSuccessful(string method, string routeKey, DateTime before)
     {
+        var startedBefore = StoredInstant.Of(before);
         var entry = _entries.Values
             .Where(e => string.Equals(e.Trace.Method, method, StringComparison.OrdinalIgnoreCase))
             .Where(e => RouteTemplateNormalizer.NormalizeForComparison(e.Trace.RouteTemplate) == routeKey)
             .Where(e => e.Trace.Status == FlowStatus.Success)
-            .Where(e => e.Trace.StartedAt < before)
+            .Where(e => StoredInstant.Of(e.Trace.StartedAt) < startedBefore)
             .OrderByDescending(e => e.Trace.StartedAt)
             .FirstOrDefault();
 
@@ -144,10 +149,12 @@ internal sealed class InMemoryTraceStore(IOptions<NetApiFlowOptions> options) : 
 
     public ValueTask<TraceStats> GetTraceStatsAsync(StatsQuery query, CancellationToken cancellationToken)
     {
+        var from = StoredInstant.Of(query.From);
+        var to = StoredInstant.Of(query.To);
         var traces = _entries.Values
             .Select(e => e.Trace)
-            .Where(trace => query.From is null || trace.StartedAt >= query.From)
-            .Where(trace => query.To is null || trace.StartedAt <= query.To)
+            .Where(trace => from is null || StoredInstant.Of(trace.StartedAt) >= from)
+            .Where(trace => to is null || StoredInstant.Of(trace.StartedAt) <= to)
             .ToList();
 
         var durations = traces
@@ -169,10 +176,12 @@ internal sealed class InMemoryTraceStore(IOptions<NetApiFlowOptions> options) : 
 
     public ValueTask<IReadOnlyList<RouteStat>> GetRouteStatsAsync(StatsQuery query, CancellationToken cancellationToken)
     {
+        var from = StoredInstant.Of(query.From);
+        var to = StoredInstant.Of(query.To);
         var traces = _entries.Values
             .Select(e => e.Trace)
-            .Where(trace => query.From is null || trace.StartedAt >= query.From)
-            .Where(trace => query.To is null || trace.StartedAt <= query.To)
+            .Where(trace => from is null || StoredInstant.Of(trace.StartedAt) >= from)
+            .Where(trace => to is null || StoredInstant.Of(trace.StartedAt) <= to)
             .GroupBy(trace => (Method: trace.Method.ToUpperInvariant(), trace.RouteTemplate));
 
         var stats = traces.Select(group =>
@@ -201,11 +210,13 @@ internal sealed class InMemoryTraceStore(IOptions<NetApiFlowOptions> options) : 
 
     public ValueTask<ArchitectureMap> GetArchitectureMapAsync(string method, string routeKey, StatsQuery query, CancellationToken cancellationToken)
     {
+        var from = StoredInstant.Of(query.From);
+        var to = StoredInstant.Of(query.To);
         var entries = _entries.Values
             .Where(e => string.Equals(e.Trace.Method, method, StringComparison.OrdinalIgnoreCase))
             .Where(e => RouteTemplateNormalizer.NormalizeForComparison(e.Trace.RouteTemplate) == routeKey)
-            .Where(e => query.From is null || e.Trace.StartedAt >= query.From)
-            .Where(e => query.To is null || e.Trace.StartedAt <= query.To)
+            .Where(e => from is null || StoredInstant.Of(e.Trace.StartedAt) >= from)
+            .Where(e => to is null || StoredInstant.Of(e.Trace.StartedAt) <= to)
             .ToList();
 
         var nodeTypes = new Dictionary<(string Component, string Operation), ComponentType>();

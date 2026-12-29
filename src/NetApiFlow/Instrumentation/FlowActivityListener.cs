@@ -332,11 +332,14 @@ internal sealed partial class FlowActivityListener : IDisposable
         (string?)activity.GetTagItem(FlowTagNames.ErrorIsCancellation) == bool.TrueString
         && FlowTraceResolver.ForActivity(activity)?.ClientAbortedTheRequest == true;
 
+    private static bool ErrorStaysInTheStep(Activity activity) =>
+        (string?)activity.GetTagItem(FlowTagNames.ErrorStaysInTheStep) == bool.TrueString;
+
     private (FlowSpan Span, bool IsErrorOrigin) CompleteFlowSpan(Activity activity, FlowSpan existing)
     {
         var isErrorOrigin = (string?)activity.GetTagItem(FlowTagNames.ErrorOrigin) == bool.TrueString
             && !IsCancellationByTheClient(activity);
-        var status = isErrorOrigin || existing.Status == FlowStatus.Error
+        var status = isErrorOrigin || existing.Status == FlowStatus.Error || ErrorStaysInTheStep(activity)
             ? FlowStatus.Error
             : IsCancellationByTheClient(activity) || existing.Status == FlowStatus.Cancelled
                 ? FlowStatus.Cancelled

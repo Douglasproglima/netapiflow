@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../../../environments/environment';
+import { LANGUAGE_STORAGE_KEY } from '../../../core/i18n/language.service';
 import { HistoryComponent } from '../history.component';
 
 const CONFIG = {
@@ -80,9 +81,10 @@ describe('History write actions', () => {
     await settle();
   }
 
-  beforeEach(() => localStorage.setItem('naf-lang', 'en'));
+  beforeEach(() => localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en'));
 
   afterEach(() => {
+    localStorage.removeItem(LANGUAGE_STORAGE_KEY);
     httpMock.verify();
     document.querySelectorAll('.cdk-overlay-container').forEach((overlay) => overlay.remove());
     environment.isDemoMode = false;

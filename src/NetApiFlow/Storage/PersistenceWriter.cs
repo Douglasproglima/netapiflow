@@ -8,11 +8,13 @@ using NetApiFlow.Recording;
 
 namespace NetApiFlow.Storage;
 
-internal sealed partial class PersistenceWriter : BackgroundService
+internal sealed partial class PersistenceWriter : BackgroundService, IHostedLifecycleService
 {
     private const int FailuresInARowBeforeTheCircuitOpens = 3;
 
     public static readonly TimeSpan RefusedDataWarningInterval = TimeSpan.FromSeconds(30);
+
+    public static readonly TimeSpan ShutdownSaveDeadline = TimeSpan.FromSeconds(5);
 
     private readonly Channel<(FlowTrace Trace, IReadOnlyList<FlowSpan> Spans)> _channel;
 
@@ -25,6 +27,11 @@ internal sealed partial class PersistenceWriter : BackgroundService
     private readonly TimeProvider _clock;
     private readonly FlowMetrics _metrics;
     private readonly IntervalLogLimiter _refusedDataWarning;
+    private readonly CancellationTokenSource _shutdownDeadlinePassed = new();
+    private readonly TimeSpan _shutdownSaveDeadline;
+    private int _shutdownBegan;
+    private int _stopped;
+    private long _droppedBeforeTheShutdown;
     private long _refusedWithoutWarning;
     private long _droppedCount;
     private long _failureCount;
@@ -39,7 +46,8 @@ internal sealed partial class PersistenceWriter : BackgroundService
         ILogger<PersistenceWriter> logger,
         PersistenceRetryInterval? retryInterval = null,
         TimeProvider? timeProvider = null,
-        FlowMetrics? metrics = null)
+        FlowMetrics? metrics = null,
+        TimeSpan? shutdownSaveDeadline = null)
     {
         _metrics = metrics ?? FlowMetrics.CreateWithoutFactory();
         _recorder = recorder;
@@ -56,6 +64,7 @@ internal sealed partial class PersistenceWriter : BackgroundService
         _retryInterval = (retryInterval ?? PersistenceRetryInterval.Default).Value;
         _clock = timeProvider ?? TimeProvider.System;
         _refusedDataWarning = new IntervalLogLimiter(RefusedDataWarningInterval, _clock);
+        _shutdownSaveDeadline = shutdownSaveDeadline ?? ShutdownSaveDeadline;
         _onTraceReady = Enqueue;
         _recorder.TraceReadyForPersistence += _onTraceReady;
     }
@@ -84,29 +93,122 @@ internal sealed partial class PersistenceWriter : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await foreach (var (trace, spans) in _channel.Reader.ReadAllAsync(stoppingToken))
+        var shutdownDeadline = _shutdownDeadlinePassed.Token;
+        using var shutdownBeginsWithTheStop = stoppingToken.Register(BeginShutdown);
+        while (await _channel.Reader.WaitToReadAsync(stoppingToken))
         {
-            if (IsWaitingToRetry())
+            while (!stoppingToken.IsCancellationRequested && _channel.Reader.TryRead(out var item))
             {
-                DiscardWhileWaiting();
-                continue;
-            }
+                if (IsWaitingToRetry())
+                {
+                    DiscardWhileWaiting();
+                    continue;
+                }
 
-            try
-            {
-                await _store.SaveAsync(trace, spans, stoppingToken);
-                TraceSaved?.Invoke(trace);
-                RecordSuccess();
-            }
-            catch (TraceStoreDataRejectedException ex) when (!stoppingToken.IsCancellationRequested)
-            {
-                RecordRejected(trace.TraceId, ex);
-            }
-            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
-            {
-                RecordFailure(trace.TraceId, ex);
+                await TrySaveAsync(item.Trace, item.Spans, shutdownDeadline);
             }
         }
+    }
+
+    public Task StartingAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task StartedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task StoppingAsync(CancellationToken cancellationToken)
+    {
+        BeginShutdown();
+        return Task.CompletedTask;
+    }
+
+    public async Task StoppedAsync(CancellationToken cancellationToken)
+    {
+        if (Interlocked.Exchange(ref _stopped, 1) == 1)
+        {
+            return;
+        }
+
+        BeginShutdown();
+        _channel.Writer.TryComplete();
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(_shutdownDeadlinePassed.Token, cancellationToken);
+        await SaveWhatIsLeftInTheQueueAsync(deadline.Token);
+
+        var notSaved = DroppedCount - Interlocked.Read(ref _droppedBeforeTheShutdown);
+        if (notSaved > 0)
+        {
+            Log.NotSavedAtShutdown(_logger, notSaved, _shutdownSaveDeadline.TotalSeconds);
+        }
+    }
+
+    private void BeginShutdown()
+    {
+        if (Interlocked.Exchange(ref _shutdownBegan, 1) == 1)
+        {
+            return;
+        }
+
+        Interlocked.Exchange(ref _droppedBeforeTheShutdown, DroppedCount);
+        _shutdownDeadlinePassed.CancelAfter(_shutdownSaveDeadline);
+    }
+
+    private async Task SaveWhatIsLeftInTheQueueAsync(CancellationToken deadline)
+    {
+        while (_channel.Reader.TryRead(out var item))
+        {
+            if (IsWaitingToRetry() || deadline.IsCancellationRequested)
+            {
+                CountAsDropped(1 + DiscardWhatIsLeftInTheQueue());
+                return;
+            }
+
+            if (!await TrySaveAsync(item.Trace, item.Spans, deadline))
+            {
+                CountAsDropped(DiscardWhatIsLeftInTheQueue());
+                return;
+            }
+        }
+    }
+
+    private async Task<bool> TrySaveAsync(FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _store.SaveAsync(trace, spans, cancellationToken);
+            TraceSaved?.Invoke(trace);
+            RecordSuccess();
+            return true;
+        }
+        catch (TraceStoreDataRejectedException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            RecordRejected(trace.TraceId, ex);
+            return true;
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            RecordFailure(trace.TraceId, ex);
+            return false;
+        }
+        catch (Exception)
+        {
+            CountAsDropped(1);
+            return false;
+        }
+    }
+
+    private int DiscardWhatIsLeftInTheQueue()
+    {
+        var discarded = 0;
+        while (_channel.Reader.TryRead(out _))
+        {
+            discarded++;
+        }
+
+        return discarded;
+    }
+
+    private void CountAsDropped(int traces)
+    {
+        Interlocked.Add(ref _droppedCount, traces);
+        _metrics.PersistenceDropped.Add(traces);
     }
 
     private bool IsWaitingToRetry() => _retryAfter is { } retryAfter && _clock.GetUtcNow() < retryAfter;
@@ -199,6 +301,13 @@ internal sealed partial class PersistenceWriter : BackgroundService
 
         [LoggerMessage(EventId = 1471619021, EventName = "PersistenceFailureDetail", Level = LogLevel.Debug, Message = "NetApiFlow: failed to persist trace {TraceId}")]
         public static partial void PersistenceFailureDetail(ILogger logger, string traceId, Exception exception);
+
+        [LoggerMessage(
+            EventId = 686044111,
+            EventName = "NotSavedAtShutdown",
+            Level = LogLevel.Warning,
+            Message = "NetApiFlow: {NotSavedTraces} traces were not saved when the app stopped. The store had {DeadlineSeconds} seconds from the start of the stop to save the traces still in the queue. The count is netapiflow.persistence.dropped.")]
+        public static partial void NotSavedAtShutdown(ILogger logger, long notSavedTraces, double deadlineSeconds);
 
         [LoggerMessage(EventId = 871829371, EventName = "PersistenceRecovered", Level = LogLevel.Information, Message = "NetApiFlow: the store saves traces again. {NotSavedTraces} traces were not saved while it was failing.")]
         public static partial void PersistenceRecovered(ILogger logger, long notSavedTraces);

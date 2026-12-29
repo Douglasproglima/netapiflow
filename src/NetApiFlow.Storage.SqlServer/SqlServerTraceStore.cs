@@ -11,9 +11,13 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
 {
     private const int MethodColumnLength = 16;
     private const int RouteColumnLength = 400;
+    private const int IdColumnLength = 64;
+    private const int StatusColumnLength = 16;
     private const int InvalidColumnLengthFromTheBulkCopy = 4815;
     private const int StringWouldBeTruncated = 8152;
     private const int StringWouldBeTruncatedNamingTheColumn = 2628;
+    private const int BulkCopyInterruptedByASchemaChange = 4891;
+    private const int ChosenAsDeadlockVictim = 1205;
 
     private readonly string _connectionString;
     private readonly string _tracesTable;
@@ -44,7 +48,7 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
         await using var connection = await OpenConnectionAsync(cancellationToken);
         try
         {
-            await WriteAsync(connection, trace, spans, cancellationToken);
+            await WriteRetryingOnceAsync(connection, trace, spans, cancellationToken);
         }
         catch (SqlException exception) when (IsDataTheDatabaseRefuses(exception))
         {
@@ -54,6 +58,22 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
 
     private static bool IsDataTheDatabaseRefuses(SqlException exception) =>
         exception.Number is InvalidColumnLengthFromTheBulkCopy or StringWouldBeTruncated or StringWouldBeTruncatedNamingTheColumn;
+
+    private async Task WriteRetryingOnceAsync(SqlConnection connection, FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await WriteAsync(connection, trace, spans, cancellationToken);
+        }
+        catch (Exception exception) when (LeftNothingWrittenAndMayPassNow(exception))
+        {
+            await WriteAsync(connection, trace, spans, cancellationToken);
+        }
+    }
+
+    private static bool LeftNothingWrittenAndMayPassNow(Exception exception) =>
+        (exception as SqlException ?? exception.InnerException as SqlException)?.Number
+            is BulkCopyInterruptedByASchemaChange or ChosenAsDeadlockVictim;
 
     private async Task WriteAsync(SqlConnection connection, FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
     {
@@ -108,7 +128,7 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY
             """;
         pageCommand.Parameters.AddWithValue("pageSize", query.PageSize);
-        pageCommand.Parameters.AddWithValue("offset", (page - 1) * query.PageSize);
+        pageCommand.Parameters.AddWithValue("offset", (page - 1L) * query.PageSize);
 
         var items = new List<FlowTraceSummary>();
         await using (var reader = await pageCommand.ExecuteReaderAsync(cancellationToken))
@@ -142,8 +162,8 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             JOIN {_tracesTable} t ON s.trace_id = t.trace_id
             WHERE (@from IS NULL OR t.started_at >= @from) AND (@to IS NULL OR t.started_at <= @to)
             """, connection);
-        command.Parameters.AddWithValue("from", (object?)query.From ?? DBNull.Value);
-        command.Parameters.AddWithValue("to", (object?)query.To ?? DBNull.Value);
+        AddInstant(command, "from", query.From);
+        AddInstant(command, "to", query.To);
 
         var rows = new List<(string Component, string Operation, FlowStatus Status, long? Duration)>();
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
@@ -186,8 +206,8 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             SELECT status, duration_micros FROM {_tracesTable}
             WHERE (@from IS NULL OR started_at >= @from) AND (@to IS NULL OR started_at <= @to)
             """, connection);
-        command.Parameters.AddWithValue("from", (object?)query.From ?? DBNull.Value);
-        command.Parameters.AddWithValue("to", (object?)query.To ?? DBNull.Value);
+        AddInstant(command, "from", query.From);
+        AddInstant(command, "to", query.To);
 
         var statuses = new List<FlowStatus>();
         var durations = new List<long>();
@@ -225,8 +245,8 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             FROM {_tracesTable}
             WHERE (@from IS NULL OR started_at >= @from) AND (@to IS NULL OR started_at <= @to)
             """, connection);
-        command.Parameters.AddWithValue("from", (object?)query.From ?? DBNull.Value);
-        command.Parameters.AddWithValue("to", (object?)query.To ?? DBNull.Value);
+        AddInstant(command, "from", query.From);
+        AddInstant(command, "to", query.To);
 
         var rows = new List<(string Method, string RouteTemplate, FlowStatus Status, long? Duration)>();
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
@@ -270,12 +290,10 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             WHERE method IN (@method, @methodUpper, @methodLower) AND route_key = @routeKey
               AND (@from IS NULL OR started_at >= @from) AND (@to IS NULL OR started_at <= @to)
             """, connection);
-        totalCommand.Parameters.AddWithValue("method", method);
-        totalCommand.Parameters.AddWithValue("methodUpper", method.ToUpperInvariant());
-        totalCommand.Parameters.AddWithValue("methodLower", method.ToLowerInvariant());
+        AddMethodInAnyCasing(totalCommand, method);
         totalCommand.Parameters.AddWithValue("routeKey", routeKey);
-        totalCommand.Parameters.AddWithValue("from", (object?)query.From ?? DBNull.Value);
-        totalCommand.Parameters.AddWithValue("to", (object?)query.To ?? DBNull.Value);
+        AddInstant(totalCommand, "from", query.From);
+        AddInstant(totalCommand, "to", query.To);
         var totalExecutions = (int)(await totalCommand.ExecuteScalarAsync(cancellationToken))!;
 
         await using var command = new SqlCommand($"""
@@ -286,12 +304,10 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             WHERE t.method IN (@method, @methodUpper, @methodLower) AND t.route_key = @routeKey
               AND (@from IS NULL OR t.started_at >= @from) AND (@to IS NULL OR t.started_at <= @to)
             """, connection);
-        command.Parameters.AddWithValue("method", method);
-        command.Parameters.AddWithValue("methodUpper", method.ToUpperInvariant());
-        command.Parameters.AddWithValue("methodLower", method.ToLowerInvariant());
+        AddMethodInAnyCasing(command, method);
         command.Parameters.AddWithValue("routeKey", routeKey);
-        command.Parameters.AddWithValue("from", (object?)query.From ?? DBNull.Value);
-        command.Parameters.AddWithValue("to", (object?)query.To ?? DBNull.Value);
+        AddInstant(command, "from", query.From);
+        AddInstant(command, "to", query.To);
 
         var rows = new List<(string TraceId, string Component, string Operation, ComponentType Type, string? ParentComponent, string? ParentOperation)>();
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
@@ -328,13 +344,11 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             WHERE method IN (@method, @methodUpper, @methodLower) AND route_key = @routeKey AND status = 'Success' {startedBefore}
             ORDER BY started_at DESC
             """, connection);
-        command.Parameters.AddWithValue("method", method);
-        command.Parameters.AddWithValue("methodUpper", method.ToUpperInvariant());
-        command.Parameters.AddWithValue("methodLower", method.ToLowerInvariant());
+        AddMethodInAnyCasing(command, method);
         command.Parameters.AddWithValue("routeKey", routeKey);
         if (before is not null)
         {
-            command.Parameters.Add("before", SqlDbType.DateTime2).Value = before.Value;
+            AddInstant(command, "before", before);
         }
 
         FlowTrace? trace;
@@ -370,10 +384,24 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             DELETE FROM {_tracesTable} WHERE trace_id IN (SELECT trace_id FROM doomed)
             """, connection);
         command.Parameters.AddWithValue("maxTraces", policy.MaxTraces);
-        command.Parameters.AddWithValue("cutoff", cutoff);
+        AddInstant(command, "cutoff", cutoff);
 
         return await command.ExecuteNonQueryAsync(cancellationToken);
     }
+
+    private static void AddMethodInAnyCasing(SqlCommand command, string method)
+    {
+        AddVarChar(command, "method", method, MethodColumnLength);
+        AddVarChar(command, "methodUpper", method.ToUpperInvariant(), MethodColumnLength);
+        AddVarChar(command, "methodLower", method.ToLowerInvariant(), MethodColumnLength);
+    }
+
+    private static void AddInstant(SqlCommand command, string name, DateTime? value) =>
+        command.Parameters.Add(name, SqlDbType.DateTimeOffset).Value =
+            value is { } instant ? new DateTimeOffset(StoredInstant.Of(instant)) : DBNull.Value;
+
+    private static void AddVarChar(SqlCommand command, string name, string value, int columnLength) =>
+        command.Parameters.Add(name, SqlDbType.VarChar, Math.Max(columnLength, value.Length)).Value = value;
 
     private static string AddFilterParameters(SqlCommand command, TraceQuery query)
     {
@@ -382,15 +410,13 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
         if (query.Status is not null)
         {
             conditions.Add("status = @status");
-            command.Parameters.AddWithValue("status", query.Status.Value.ToString());
+            AddVarChar(command, "status", query.Status.Value.ToString(), StatusColumnLength);
         }
 
         if (query.Method is not null)
         {
             conditions.Add("method IN (@method, @methodUpper, @methodLower)");
-            command.Parameters.AddWithValue("method", query.Method);
-            command.Parameters.AddWithValue("methodUpper", query.Method.ToUpperInvariant());
-            command.Parameters.AddWithValue("methodLower", query.Method.ToLowerInvariant());
+            AddMethodInAnyCasing(command, query.Method);
         }
 
         if (query.RouteTemplate is not null)
@@ -408,13 +434,13 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
         if (query.From is not null)
         {
             conditions.Add("started_at >= @from");
-            command.Parameters.AddWithValue("from", query.From.Value);
+            AddInstant(command, "from", query.From);
         }
 
         if (query.To is not null)
         {
             conditions.Add("started_at <= @to");
-            command.Parameters.AddWithValue("to", query.To.Value);
+            AddInstant(command, "to", query.To);
         }
 
         if (query.MinDurationMicros is not null)
@@ -502,7 +528,7 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             SELECT trace_id, method, route_template, http_status, status, started_at, ended_at, duration_micros, span_count, truncated, error_message, tags
             FROM {_tracesTable} WHERE trace_id = @traceId
             """, connection);
-        command.Parameters.AddWithValue("traceId", traceId);
+        AddVarChar(command, "traceId", traceId, IdColumnLength);
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken) ? MapTrace(reader) : null;
@@ -514,7 +540,7 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             SELECT trace_id, span_id, parent_span_id, sequence, component, operation, type, started_at, ended_at, duration_micros, status, error_type, error_message, is_error_origin, tags, logs
             FROM {_spansTable} WHERE trace_id = @traceId ORDER BY sequence
             """, connection);
-        command.Parameters.AddWithValue("traceId", traceId);
+        AddVarChar(command, "traceId", traceId, IdColumnLength);
 
         var spans = new List<FlowSpan>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -590,7 +616,7 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             ColumnText.CutTo(RouteTemplateNormalizer.NormalizeForComparison(routeTemplate), RouteColumnLength),
             (object?)trace.HttpStatus ?? DBNull.Value,
             trace.Status.ToString(),
-            new DateTimeOffset(DateTime.SpecifyKind(trace.StartedAt, DateTimeKind.Utc)),
+            new DateTimeOffset(StoredInstant.Of(trace.StartedAt)),
             trace.EndedAt is null ? DBNull.Value : new DateTimeOffset(DateTime.SpecifyKind(trace.EndedAt.Value, DateTimeKind.Utc)),
             (object?)trace.DurationMicros ?? DBNull.Value,
             trace.SpanCount,

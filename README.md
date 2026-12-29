@@ -812,9 +812,10 @@ names the limit and its range. The queue sizes are read once, when the queue is 
 
 The length of an outbound URL, 300 characters, has no option.
 
-When the app stops, the traces still waiting in the queue of `Limits.PersistenceQueueCapacity` are not saved, and no
-log entry or counter records them. With a database that answers normally the queue is almost empty. You lose more when
-the app stops right after it starts, or when the database is slow.
+When the app stops, NetApiFlow saves the traces still waiting in the queue of `Limits.PersistenceQueueCapacity`,
+including the ones of the requests that were still running. It has 5 seconds from the start of the stop, so the stop
+can take up to 5 seconds more when there are traces in the queue. With the database down, it does not wait. What is not
+saved in time is counted in `netapiflow.persistence.dropped` and reported in one warning, with the number.
 
 ### Metrics
 
@@ -831,7 +832,7 @@ measurements. To read them with OpenTelemetry, add the meter by its name: `metri
 | `netapiflow.tags.dropped` | Tags discarded because the span reached `Limits.MaxTagsPerSpan` |
 | `netapiflow.traces.sampled_out` | Traces that tail sampling chose not to persist |
 | `netapiflow.events.dropped` | Events a listener missed because its queue of `Limits.EventQueueCapacity` was full |
-| `netapiflow.persistence.dropped` | Traces dropped because the queue of `Limits.PersistenceQueueCapacity` waiting to be persisted was full |
+| `netapiflow.persistence.dropped` | Traces dropped because the queue of `Limits.PersistenceQueueCapacity` waiting to be persisted was full, or not saved when the app stopped |
 | `netapiflow.persistence.failures` | Traces that failed to persist |
 | `netapiflow.sse.clients.refused` | Dashboard stream clients refused with 503 because `Limits.MaxSseClients` were already connected |
 | `netapiflow.sse.events.dropped` | Events removed from the queue of a dashboard stream client that fell behind |
@@ -875,7 +876,9 @@ came from `UsePathBase` called in your own code. What was not measured: the full
 ### Running without DDL permission
 
 By default the storage creates and upgrades its tables on first use, with a `CREATE TABLE`, an
-`ALTER TABLE` and an `UPDATE` against your application's database. If the database user of your
+`ALTER TABLE` and an `UPDATE` against your application's database. Several instances of your app can start together against an empty database,
+because they create the tables one at a time. An upgrade drops an index of the spans table that repeated its primary key. In SQL Server, a user that
+cannot alter the table keeps working and the index stays, until you run the schema script. If the database user of your
 application cannot run DDL, turn that off and create the tables yourself (same `using` as above):
 
 ```csharp

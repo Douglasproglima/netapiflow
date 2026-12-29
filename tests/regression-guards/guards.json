@@ -4142,5 +4142,258 @@
       "test": "NetApiFlow.Tests.Instrumentation.AnotherListenerThatThrowsTests.Step_WhenAnotherListenerThrows_ReturnsWhatTheCallReturnsAndRecordsTheStep"
     },
     "job": "build-test"
+  },
+  {
+    "id": "traces-lost-at-shutdown",
+    "defect": "When the app stopped, the traces still in the persistence queue and the ones of the requests still running were lost with no log or count, in every way of setting up the host",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.ShutdownPersistenceTests.StopAsync_WithTracesInTheQueueAndRequestsInFlight_SavesAllOfThem"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "save-in-flight-cancelled-at-shutdown",
+    "defect": "The save running when the app stopped was cancelled by the stopping token, and its trace was lost",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Storage.PersistenceWriterShutdownTests.StopAsync_WithASaveInFlight_LetsTheSaveFinishInsteadOfCancellingIt"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "sqlclient-step-left-running",
+    "defect": "A SQL command step of the SqlClient driver stayed Running after its request ended when the driver reported the end of the command late or never",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.SqlClientCommandLeftOpenTests.Request_ThatEndsBeforeTheDriverReportsTheEndOfTheCommand_ClosesTheCommandStepAndIgnoresTheLateReport"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "sqlserver-save-lost-on-schema-change-or-deadlock",
+    "defect": "With several instances writing to a new SQL Server table, a save failed with error 4891 or 1205 and the trace was lost",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerRetriedSaveTests.SaveAsync_WhenTheBulkInsertIsTheVictimOfADeadlock_WritesTheTraceAgain"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "repeated-span-index-sqlserver",
+    "defect": "The spans table of SQL Server had an index on trace_id that repeated the first column of the primary key",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerSchemaScriptTests.Schema_OfAnEarlierVersionWithTheRepeatedIndexOfTheSpans_LosesThatIndex"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "repeated-span-index-postgresql",
+    "defect": "The spans table of PostgreSQL had an index on trace_id that repeated the first column of the primary key",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlSchemaScriptTests.Schema_OfAnEarlierVersionWithTheRepeatedIndexOfTheSpans_LosesThatIndex"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "concurrent-schema-creation-sqlserver",
+    "defect": "Instances starting together on an empty SQL Server database failed saves with errors 2714, 2705 or 1913 while creating the schema",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerConcurrentSchemaCreationTests.FirstUse_ByInstancesStartingTogetherOnAnEmptyDatabase_SucceedsInAllOfThem"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "concurrent-schema-creation-postgresql",
+    "defect": "Instances starting together on an empty PostgreSQL database failed saves with 23505 on pg_type while creating the schema",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlConcurrentSchemaCreationTests.FirstUse_ByInstancesStartingTogetherOnAnEmptyDatabase_SucceedsInAllOfThem"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "filter-bound-misses-the-trace-of-that-instant",
+    "defect": "A to or from equal to the start the API shows left the trace out, in the in-memory storage and in SQL Server",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerTraceStoreTests.Queries_BoundedByTheStartTheApiShows_TreatTheTraceAsStartingExactlyThen"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "memory-filter-misses-the-trace-of-that-instant",
+    "defect": "The in-memory storage left a trace out of a filter bounded by the start the API shows",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.InMemoryTraceStoreTests.Queries_BoundedByTheStartTheApiShows_TreatTheTraceAsStartingExactlyThen"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "sqlserver-very-old-date-500",
+    "defect": "A date before 1753 in a filter failed with SqlDateTime overflow in SQL Server",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerTraceStoreTests.Queries_BoundedByAVeryOldDate_Answer"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "sqlserver-deploy-annotation-bound",
+    "defect": "A deploy annotation was left out of a window bounded by its own timestamp as the API shows it",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerDeployAnnotationStoreTests.QueryAsync_BoundedByTheTimestampTheApiShows_FindsTheAnnotation"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "local-date-moves-the-window",
+    "defect": "A Local or Unspecified date in a storage query moved the window or threw, differently in each storage",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlTraceStoreTests.Queries_WithDatesOfEveryKind_ReadThemAsTheSameInstants"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "huge-page-overflows-the-offset",
+    "defect": "A large page number overflowed the int offset: 500 with a database and the first page with the in-memory storage",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerTraceStoreTests.QueryAsync_WithAPageFarBeyondTheEnd_ReturnsNoItemsAndTheRightTotal"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "schema-creation-lock-shared-across-schemas",
+    "defect": "The schema creation lock of PostgreSQL made apps in different schemas of one database wait for each other",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlConcurrentSchemaCreationTests.FirstUse_WhileTheSchemaOfAnotherAppIsBeingCreated_DoesNotWaitForIt"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "sqlserver-save-lost-on-deadlock-of-the-bulk-metadata",
+    "defect": "A deadlock in the metadata query of the bulk insert arrives as InvalidOperationException and the save was not tried again",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerRetriedSaveTests.SaveAsync_WhenTheMetadataOfTheBulkInsertIsTheVictimOfADeadlock_WritesTheTraceAgain"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "stop-after-disposal-throws",
+    "defect": "Stopping the host again after it was disposed threw ObjectDisposedException from the persistence writer",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Storage.PersistenceWriterShutdownTests.StoppedAsync_AfterTheWriterWasDisposed_DoesNotThrow"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "command-left-open-paints-the-endpoint",
+    "defect": "A command still running when a successful request ended marked the SQL step as the origin of an error and painted the endpoint",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.SqlClientCommandLeftOpenTests.CommandLeftOpen_InARequestThatSucceeded_FailsItsOwnStepWithoutPaintingTheStepsAbove"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "command-left-open-not-cancelled-with-the-client",
+    "defect": "A command step left open when the client gave up ended as Error instead of Cancelled",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.SqlClientCommandLeftOpenTests.CommandLeftOpen_WhenTheClientGaveUp_IsCancelledLikeTheEndpoint"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "sqlserver-drop-index-without-alter-permission",
+    "defect": "A database user without ALTER could not save or read after the upgrade, because the drop of the repeated index failed on every use",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerLeastPrivilegeTests.AnUpgradedSchema_WithAUserThatCannotAlterTables_StillSavesAndReads"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "second-stop-warns-again-about-unsaved-traces",
+    "defect": "A second StoppedAsync logged the unsaved traces again, and threw from StopAsync once the event log was disposed",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Storage.PersistenceWriterShutdownTests.StoppedAsync_CalledAgainWithTracesLeftByTheFirstStop_DoesNotWarnAgain"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "postgresql-schema-lock-waits-forever",
+    "defect": "The first use waited for the schema creation lock with no deadline of its own",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlConcurrentSchemaCreationTests.FirstUse_WhileAnotherSessionKeepsTheSchemaLock_FailsWithAMessageInsteadOfWaitingForever"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "postgresql-deploy-annotation-local-date",
+    "defect": "Saving a deploy annotation with a Local or Unspecified timestamp threw in PostgreSQL",
+    "fixedIn": "#807",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlDeployAnnotationStoreTests.SaveAsync_WithATimestampOfAnyKind_KeepsTheInstant"
+    },
+    "job": "build-test"
   }
 ]

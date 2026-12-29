@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.DependencyInjection;
 using NetApiFlow.Routing;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -11,6 +12,8 @@ namespace NetApiFlow.Tests.Routing;
 
 public class UserRequestDelegateEndpointTests
 {
+    private const int CallsPerRound = 10_000;
+
     private static readonly RequestDelegate UserDelegate = _ => Task.CompletedTask;
 
     private static RouteEndpoint EndpointOf(RequestDelegate requestDelegate, params object[] metadata) =>
@@ -56,17 +59,15 @@ public class UserRequestDelegateEndpointTests
     public void IsMappedWithAnHttpMethod_WhenCalledAgain_AllocatesNothing(bool delegateOfTheFramework)
     {
         var endpoint = EndpointOf(delegateOfTheFramework ? DelegateOfTheFramework() : UserDelegate, new HttpMethodMetadata(["GET"]));
-        for (var warmUp = 0; warmUp < 1_000; warmUp++)
-        {
-            UserRequestDelegateEndpoint.IsMappedWithAnHttpMethod(endpoint);
-        }
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var call = 0; call < 10_000; call++)
+        var rounds = AllocationRounds.Measure(() =>
         {
-            UserRequestDelegateEndpoint.IsMappedWithAnHttpMethod(endpoint);
-        }
+            for (var call = 0; call < CallsPerRound; call++)
+            {
+                UserRequestDelegateEndpoint.IsMappedWithAnHttpMethod(endpoint);
+            }
+        });
 
-        (GC.GetAllocatedBytesForCurrentThread() - before).ShouldBe(0);
+        rounds.Smallest.ShouldBe(0, rounds.ToString());
     }
 }

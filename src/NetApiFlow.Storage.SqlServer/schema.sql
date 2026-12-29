@@ -67,8 +67,12 @@ BEGIN
         CONSTRAINT fk_netapiflow_spans_trace FOREIGN KEY (trace_id)
             REFERENCES dbo.netapiflow_traces (trace_id) ON DELETE CASCADE
     );
+END;
+GO
 
-    CREATE INDEX ix_netapiflow_spans_trace_id ON dbo.netapiflow_spans (trace_id);
+IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_netapiflow_spans_trace_id' AND object_id = OBJECT_ID('dbo.netapiflow_spans'))
+BEGIN
+    DROP INDEX ix_netapiflow_spans_trace_id ON dbo.netapiflow_spans;
 END;
 GO
 
