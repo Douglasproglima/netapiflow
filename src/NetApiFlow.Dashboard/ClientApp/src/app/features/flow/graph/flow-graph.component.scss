@@ -291,34 +291,18 @@
   left: 12px;
   bottom: 12px;
   display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.625rem;
+  max-width: calc(100% - 24px);
   padding: 0.5rem 0.625rem;
   border-radius: var(--naf-radius-md);
   background: var(--naf-surface);
   border: 1px solid var(--naf-border);
   pointer-events: none;
 
-  // The six-item column needs more height than the shorter mobile canvas has to spare, so it
-  // wraps into rows there instead of risking the bottom entries falling outside the viewport.
-  @media (max-width: 767px) {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0.125rem 0.625rem;
-    max-width: calc(100% - 24px);
+  @media (min-width: 768px) {
+    max-width: calc(100% - 12rem);
   }
-}
-
-// Below a short canvas (flow-graph.component.ts decides the threshold from its own measured
-// height), the full column is taller than half the canvas, the point past which the auto-fit
-// margin gives up on fully clearing it and a real node can render behind it. Icons only, in a
-// wrapped row, cut the footprint enough to stay clear again; the label moves to .sr-only rather
-// than disappearing from assistive tech.
-.flow-graph__legend--compact {
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 0.125rem 0.625rem;
-  max-width: calc(100% - 24px);
 }
 
 .flow-graph__legend-item {
@@ -346,10 +330,6 @@
   background: var(--naf-surface);
   border: 1px solid var(--naf-border);
 
-  // The legend wraps into a wide row at this width (nearly the full canvas, see above) and can
-  // reach this far corner; moving to the opposite corner keeps the two overlays from ever
-  // competing for the same row, regardless of how many legend rows a given trace's states wrap
-  // into.
   @media (max-width: 767px) {
     top: 12px;
     bottom: auto;

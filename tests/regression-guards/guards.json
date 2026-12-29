@@ -3357,5 +3357,15 @@
       "test": "NetApiFlow.Npgsql.IntegrationTests.ErrorOriginOfADatabaseCommandTests.E5_AQueryThatFailsOnTheThousandthRow_HasItsOriginOnlyInTheCommand"
     },
     "job": "build-test"
+  },
+  {
+    "id": "D84-legend-covers-the-first-step",
+    "defect": "The column legend of the flow graph covered the first steps when the graph was between 280 and about 390 px tall",
+    "fixedIn": "#767",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "graph-overlays-clear-of-steps"
+    },
+    "job": "built-demo"
   }
 ]
