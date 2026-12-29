@@ -96,12 +96,18 @@ internal sealed partial class PersistenceWriter : BackgroundService, IHostedLife
     {
         var shutdownDeadline = _shutdownDeadlinePassed.Token;
         using var shutdownBeginsWithTheStop = stoppingToken.Register(BeginShutdown);
-        while (await _channel.Reader.WaitToReadAsync(stoppingToken))
+        try
         {
-            while (!stoppingToken.IsCancellationRequested && _channel.Reader.Count > 0)
+            while (await _channel.Reader.WaitToReadAsync(stoppingToken))
             {
-                await SaveTheNextInTheQueueAsync(shutdownDeadline, stoppingToken);
+                while (!stoppingToken.IsCancellationRequested && _channel.Reader.Count > 0)
+                {
+                    await SaveTheNextInTheQueueAsync(shutdownDeadline, stoppingToken);
+                }
             }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
         }
     }
 
@@ -307,6 +313,22 @@ internal sealed partial class PersistenceWriter : BackgroundService, IHostedLife
     {
         _recorder.TraceReadyForPersistence -= _onTraceReady;
         base.Dispose();
+        if (Volatile.Read(ref _stopped) == 0)
+        {
+            DiscardTheQueueOfAWriterThatWasNeverStopped();
+        }
+    }
+
+    private void DiscardTheQueueOfAWriterThatWasNeverStopped()
+    {
+        var discarded = DiscardWhatIsLeftInTheQueue();
+        if (discarded == 0)
+        {
+            return;
+        }
+
+        CountAsDropped(discarded);
+        Log.QueueDiscardedAtDisposal(_logger, discarded);
     }
 
     private static partial class Log
@@ -341,6 +363,13 @@ internal sealed partial class PersistenceWriter : BackgroundService, IHostedLife
             Level = LogLevel.Warning,
             Message = "NetApiFlow: {NotSavedTraces} traces were not saved when the app stopped. The store had {DeadlineSeconds} seconds from the start of the stop to save the traces still in the queue. The count is netapiflow.persistence.dropped.")]
         public static partial void NotSavedAtShutdown(ILogger logger, long notSavedTraces, double deadlineSeconds);
+
+        [LoggerMessage(
+            EventId = 552291421,
+            EventName = "QueueDiscardedAtDisposal",
+            Level = LogLevel.Warning,
+            Message = "NetApiFlow: the app was disposed without being stopped, so {DiscardedTraces} traces still waiting to be saved were discarded. The count is netapiflow.persistence.dropped.")]
+        public static partial void QueueDiscardedAtDisposal(ILogger logger, int discardedTraces);
 
         [LoggerMessage(EventId = 871829371, EventName = "PersistenceRecovered", Level = LogLevel.Information, Message = "NetApiFlow: the store saves traces again. {NotSavedTraces} traces were not saved while it was failing.")]
         public static partial void PersistenceRecovered(ILogger logger, long notSavedTraces);

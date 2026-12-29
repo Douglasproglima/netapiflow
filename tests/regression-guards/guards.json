@@ -4395,5 +4395,16 @@
       "test": "NetApiFlow.IntegrationTests.CancellationClassificationIntegrationTests.ClientGivingUpOnAResponseThatStarted_CompletesTraceAndStepsAsCancelled"
     },
     "job": "build-test"
+  },
+  {
+    "id": "dispose-without-stop-logs-a-failure",
+    "defect": "Disposing the app without StopAsync logged BackgroundService failed with an OperationCanceledException",
+    "fixedIn": "bugfix/stabilization-batch-a2",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DisposingWithoutStoppingTests.DisposingTheHostWithoutStoppingIt_LogsNoError"
+    },
+    "job": "build-test"
   }
 ]

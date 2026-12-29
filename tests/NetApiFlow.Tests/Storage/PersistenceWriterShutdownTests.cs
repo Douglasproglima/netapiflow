@@ -140,6 +140,22 @@ public class PersistenceWriterShutdownTests
         harness.Writer.DroppedCount.ShouldBe(2);
     }
 
+    [Fact]
+    public async Task Dispose_WithoutStopping_EndsTheLoopWithoutThrowingAndCountsWhatWasQueued()
+    {
+        await using var harness = new Harness((_, token) => Task.Delay(Timeout.InfiniteTimeSpan, token));
+        await harness.Writer.StartAsync(CancellationToken.None);
+        harness.Complete("in-flight", "queued-1", "queued-2");
+        await WaitUntilAsync(() => harness.SaveCalls == 1);
+
+        harness.Writer.Dispose();
+
+        await Task.WhenAny(harness.Writer.ExecuteTask!);
+        harness.Writer.ExecuteTask!.IsCompletedSuccessfully.ShouldBeTrue();
+        harness.Writer.DroppedCount.ShouldBe(3);
+        harness.Warnings.Single().ShouldContain("2 traces still waiting to be saved were discarded");
+    }
+
     private static async Task WaitUntilAsync(Func<bool> condition) =>
         (await Eventually.TrueAsync(condition, WaitLimit)).ShouldBeTrue();
 
