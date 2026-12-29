@@ -575,6 +575,13 @@ o sinal sozinho basta, e a trace é `Cancelled`. O HTTP gravado continua 200, qu
    desenho anterior deixa de existir, se a medição confirmar. É a pergunta P8.
 3. Os três casos da tabela, nos dois .NET, com controller e com Minimal API.
 
+**A condição que faltava, achada na revisão da #816.** O sinal sozinho não basta. A auditoria reproduziu um cliente que recebeu a
+resposta inteira e fechou a conexão enquanto um middleware ainda trabalhava depois do `next()`: 10 de 10 traces `Cancelled` na PR, e
+`Success` na `0.8.0`. Com a resposta já começada, a trace só fica `Cancelled` quando uma exceção de cancelamento passou pelo endpoint, ou
+quando o cliente saiu com o endpoint ainda rodando. O caso da auditoria vira um segundo controle, visto falhando na regra anterior: a
+resposta sai inteira, o cliente fecha, um middleware depois do `next()` ainda trabalha, e a trace fica `Success`. O parágrafo do
+`Cancelled` no `contratos.md` espera a regra final da PR.
+
 **139, o descarte que finge um sucesso.** Num app com `UsePathBase`, uma rota excluída do rastreamento é publicada como `(unmatched)` e descartada em seguida, e o descarte manda um `TraceCompleted` com `Success`. A tela de Fluxo recarrega tudo a cada chamada dessas,
 como a de um health check. A auditoria mediu em 29/12/2026, sob `/loja`, com
 uma chamada por vez: seis pedidos na tela de Fluxo, o mesmo que uma requisição gravada de verdade, e quatro deles leem o storage (`/metrics`, `/metrics/components` e dois `/traces`). As outras telas fazem um, o `/traces/live`. Na raiz, zero. O `contratos.md` descreve esse evento como de propósito, então o contrato muda junto:
