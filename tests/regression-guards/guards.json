@@ -4351,5 +4351,26 @@
       "test": "NetApiFlow.Tests.Instrumentation.FlowActivityListenerTests.ActivityStopped_WithAHugeNpgsqlCommand_CutsTheCapturedTextToTheTagLimit"
     },
     "job": "build-test"
+  },
+  {
+    "id": "discarded-trace-announced-as-success",
+    "defect": "A discarded trace was published as TraceCompleted with Success, and the dashboard reloaded from the storage",
+    "fixedIn": "bugfix/stabilization-batch-a2",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DiscardedTraceEventTests.ExcludedRouteUnderAPathBase_PublishesADiscardAndNeverACompletedTrace"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "discarded-trace-stays-in-the-live-list",
+    "defect": "The live list kept a discarded trace, or only dropped it by asking the server again",
+    "fixedIn": "bugfix/stabilization-batch-a2",
+    "guard": {
+      "kind": "vitest",
+      "test": "LiveTracesService takes a discarded trace out of the live list without asking the server again"
+    },
+    "job": "build-test"
   }
 ]

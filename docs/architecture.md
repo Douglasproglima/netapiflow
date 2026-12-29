@@ -66,6 +66,10 @@ sequenceDiagram
             RFL->>REC: PublishReserved(traceId, "(unmatched)")
             REC-->>EP: TraceStarted
         end
+        opt routing matches later, and the endpoint is not traced
+            EML->>REC: DiscardPublished(traceId)
+            REC-->>EP: TraceDiscarded
+        end
     end
     MW->>Code: next() reaches the endpoint
     loop each step

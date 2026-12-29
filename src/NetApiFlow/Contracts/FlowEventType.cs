@@ -20,4 +20,8 @@ public enum FlowEventType
 
     /// <summary>The writer persisted a trace to the configured trace store.</summary>
     TracePersisted,
+
+    /// <summary>A trace announced by <see cref="TraceStarted"/> was dropped because its endpoint is not traced. It is never
+    /// completed or persisted, and the event carries only the trace id.</summary>
+    TraceDiscarded,
 }

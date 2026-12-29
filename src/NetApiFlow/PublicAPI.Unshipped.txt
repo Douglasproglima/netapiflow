@@ -4,3 +4,4 @@
 NetApiFlow.IFlowAccessFilter.AuthorizeWriteAsync(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.ValueTask<bool>
 NetApiFlow.TraceStoreDataRejectedException
 NetApiFlow.TraceStoreDataRejectedException.TraceStoreDataRejectedException(System.Exception! inner) -> void
+NetApiFlow.FlowEventType.TraceDiscarded = 6 -> NetApiFlow.FlowEventType
