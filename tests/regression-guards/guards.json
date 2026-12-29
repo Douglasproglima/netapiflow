@@ -3721,7 +3721,7 @@
   {
     "id": "flow-page-asks-the-live-list-twice",
     "defect": "On the Flow page, each trace event sent two equal GET /traces/live, one for the in-progress count of the topbar and one for the live list",
-    "fixedIn": "#PR",
+    "fixedIn": "#794",
     "guard": {
       "kind": "vitest",
       "file": "src/app/app.live-traces.spec.ts",
@@ -3732,7 +3732,7 @@
   {
     "id": "flow-copy-trace-id-fails-silently",
     "defect": "The Copy trace ID button of the Flow page said nothing when the browser refused the copy or the page had no clipboard",
-    "fixedIn": "#PR",
+    "fixedIn": "#794",
     "guard": {
       "kind": "vitest",
       "file": "src/app/features/flow/flow-page.component.spec.ts",
@@ -3743,7 +3743,7 @@
   {
     "id": "history-copy-trace-id-fails-silently",
     "defect": "The Copy trace id button of the History said nothing when the browser refused the copy or the page had no clipboard",
-    "fixedIn": "#PR",
+    "fixedIn": "#794",
     "guard": {
       "kind": "vitest",
       "file": "src/app/features/history/history.component.spec.ts",
@@ -3754,7 +3754,7 @@
   {
     "id": "demo-ignores-the-history-filters",
     "defect": "The demo answered every filter of the History with the whole recorded list, so filtering by Error showed successes and the total did not change",
-    "fixedIn": "#PR",
+    "fixedIn": "#794",
     "guard": {
       "kind": "vitest",
       "file": "src/app/core/demo-fixture.interceptor.spec.ts",
@@ -3765,7 +3765,7 @@
   {
     "id": "insights-claims-a-window-the-storage-does-not-cover",
     "defect": "Insights spoke of the whole window, such as routes with no execution in 7 days, when the stored executions covered far less of it, as with the default retention of 24 hours",
-    "fixedIn": "#PR",
+    "fixedIn": "#794",
     "guard": {
       "kind": "vitest",
       "file": "src/app/features/insights/insights.component.spec.ts",
@@ -3776,7 +3776,7 @@
   {
     "id": "step-operation-cut-though-the-step-grew-for-it",
     "defect": "The graph sized a step by one count of letters and cut its operation by another, so a step grew for an operation and still cut it, as GetShippingStatus shown as GetShippingStat…",
-    "fixedIn": "#PR",
+    "fixedIn": "#794",
     "guard": {
       "kind": "vitest",
       "file": "src/app/features/flow/graph/flow-graph.component.spec.ts",
@@ -3787,7 +3787,7 @@
   {
     "id": "step-text-not-measured-in-the-real-font",
     "defect": "The width of a graph step came from a count of letters and not from the text in the real font, so the built demo cut 86 operations in steps that could still grow",
-    "fixedIn": "#PR",
+    "fixedIn": "#794",
     "guard": {
       "kind": "ci-scenario",
       "scenario": "graph-text-inside-its-step"
