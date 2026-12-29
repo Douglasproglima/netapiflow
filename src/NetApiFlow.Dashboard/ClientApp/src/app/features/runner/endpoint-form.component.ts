@@ -443,6 +443,7 @@ export class EndpointFormComponent {
       return;
     }
 
+    this.clearTheLastAnswer();
     const emptyPathField = form.fields.find(
       (field) => field.kind === 'path' && this.fieldValue(field.name).trim() === '',
     );
@@ -512,11 +513,16 @@ export class EndpointFormComponent {
     this.dispatch(this.api.callEndpoint(form.method, fullPath, body, headers));
   }
 
-  private dispatch(request: Observable<HttpResponse<string>>): void {
-    this.sending.set(true);
+  private clearTheLastAnswer(): void {
     this.sendError.set(null);
+    this.invalidFieldName.set(null);
+    this.lastTraceId.set(null);
     this.missingTrace.set(null);
     this.response.set(null);
+  }
+
+  private dispatch(request: Observable<HttpResponse<string>>): void {
+    this.sending.set(true);
     request.subscribe({
       next: (response) => {
         this.response.set(

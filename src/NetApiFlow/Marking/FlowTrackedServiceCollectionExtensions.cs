@@ -11,9 +11,12 @@ public static class FlowTrackedServiceCollectionExtensions
     /// Registers <typeparamref name="TImplementation"/> with <paramref name="lifetime"/>, and
     /// <typeparamref name="TInterface"/> resolving to a tracking proxy around it, with the same
     /// lifetime. The proxy is created by a service factory, not by registering the interface
-    /// separately, so DI does not create a second instance of the implementation.
+    /// separately, so DI does not create a second instance of the implementation. An interface with a
+    /// method the proxy cannot call, such as one that takes a <c>Span</c>, resolves to the
+    /// implementation itself, records no step, and the host logs a warning naming it.
     /// </summary>
     [RequiresDynamicCode("The tracking proxy is built with DispatchProxy, which emits a new type at run time and has no Native AOT equivalent. Under Native AOT, mark steps with Flow.Step instead, which publishes without warnings.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "TInterface keeps all of its members, which is what the signature check reads.")]
     public static IServiceCollection AddFlowTracked<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TInterface, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TImplementation>(
         this IServiceCollection services,
         ComponentType componentType,
@@ -22,10 +25,10 @@ public static class FlowTrackedServiceCollectionExtensions
         where TImplementation : class, TInterface
     {
         services.Add(new ServiceDescriptor(typeof(TImplementation), typeof(TImplementation), lifetime));
-        services.Add(FlowTrackedDescriptors.Remember(new ServiceDescriptor(
-            typeof(TInterface),
-            sp => FlowInterceptorProxy.Create<TInterface, TImplementation>(sp.GetRequiredService<TImplementation>(), componentType),
-            lifetime)));
+        Func<IServiceProvider, object> resolve = CanBeTracked(services, typeof(TInterface))
+            ? sp => FlowInterceptorProxy.Create<TInterface, TImplementation>(sp.GetRequiredService<TImplementation>(), componentType)
+            : sp => sp.GetRequiredService<TImplementation>();
+        services.Add(FlowTrackedDescriptors.Remember(new ServiceDescriptor(typeof(TInterface), resolve, lifetime)));
 
         return services;
     }
@@ -37,7 +40,8 @@ public static class FlowTrackedServiceCollectionExtensions
     /// type or by instance) can be matched; factory-based registrations are left untouched, since
     /// their concrete type is not known without invoking the factory. The original is registered
     /// with a private key, so the container owns and disposes it, and for that reason the
-    /// container has to support keyed services.
+    /// container has to support keyed services. An interface with a method the proxy cannot call, such
+    /// as one that takes a <c>Span</c>, is left as registered, and the host logs a warning naming it.
     /// </summary>
     [RequiresDynamicCode("The tracking proxy is built with DispatchProxy and closed over implementation types only known at run time, neither of which Native AOT can compile ahead of time. Under Native AOT, mark steps with Flow.Step instead, which publishes without warnings.")]
     [RequiresUnreferencedCode("Registered implementation types are matched by reflection, so trimming can remove a type that would otherwise be decorated, silently dropping its steps.")]
@@ -76,6 +80,12 @@ public static class FlowTrackedServiceCollectionExtensions
         foreach (var (original, implementationType) in toDecorate)
         {
             var interfaceType = original.ServiceType;
+            if (!CanBeTracked(services, interfaceType))
+            {
+                FlowTrackedDescriptors.Remember(original);
+                continue;
+            }
+
             var index = services.IndexOf(original);
             var createProxy = createProxyMethod.MakeGenericMethod(interfaceType, implementationType!);
             Func<IServiceProvider, object> resolveOriginal = original.ImplementationType is null
@@ -136,6 +146,20 @@ public static class FlowTrackedServiceCollectionExtensions
         }
 
         return services;
+    }
+
+    [RequiresDynamicCode("The signature check builds the tracking proxy in one case.")]
+    [RequiresUnreferencedCode("The members of the interface are read by reflection.")]
+    private static bool CanBeTracked(IServiceCollection services, Type interfaceType)
+    {
+        var member = FlowProxySupport.MemberTheProxyCannotCall(interfaceType);
+        if (member is null)
+        {
+            return true;
+        }
+
+        FlowConventionRegistry.For(services).NotTracked.TryAdd(interfaceType, member);
+        return false;
     }
 
     private static Type? GetImplementationType(ServiceDescriptor descriptor)

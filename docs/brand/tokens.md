@@ -10,9 +10,9 @@ comunicação que precise das cores, tipografia ou espaçamento oficiais do proj
 | `--naf-bg` | `#090B10` | Fundo |
 | `--naf-surface` | `#131722` | Superfície |
 | `--naf-border` | `#232B3E` | Divisórias |
-| `--naf-flow-600` | `#7C3AED` | Botão primário (texto branco) |
-| `--naf-flow-500` | `#8B5CF6` | Traço, gráficos, foco |
-| `--naf-flow-400` | `#A78BFA` | Texto/links sobre fundo escuro |
+| `--naf-flow-button` | `#7C3AED` | Botão primário (texto branco) |
+| `--naf-flow-fill` | `#8B5CF6` | Traço, gráficos, foco |
+| `--naf-flow-text` | `#A78BFA` | Texto/links sobre fundo escuro |
 | `--naf-success` | `#10B981` | Concluído |
 | `--naf-warning` | `#F59E0B` | Lento, retry |
 | `--naf-danger` | `#EF4444` | Erro, fallback |
@@ -105,7 +105,7 @@ de marca e de acessibilidade). Ícones em `docs/brand/node-states/`, 16×16, map
 | Estado | Arquivo | Cor |
 |---|---|---|
 | Aguardando | `waiting.svg` | `--naf-idle` |
-| Em execução | `running.svg` | `--naf-flow-400` |
+| Em execução | `running.svg` | `--naf-flow-text` |
 | Concluído | `completed.svg` | `--naf-success` |
 | Lento | `slow.svg` | `--naf-warning` |
 | Erro | `error.svg` | `--naf-danger` |

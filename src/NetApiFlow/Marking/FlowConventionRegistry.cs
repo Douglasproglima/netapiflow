@@ -11,6 +11,8 @@ internal sealed class FlowConventionRegistry(IServiceCollection services)
 
     public List<AppliedConvention> Applied { get; } = [];
 
+    public Dictionary<Type, string> NotTracked { get; } = [];
+
     public static FlowConventionRegistry For(IServiceCollection services)
     {
         var existing = services.FirstOrDefault(descriptor => descriptor.ServiceType == typeof(FlowConventionRegistry))?.ImplementationInstance;

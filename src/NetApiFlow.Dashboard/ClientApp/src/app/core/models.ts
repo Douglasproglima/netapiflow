@@ -5,7 +5,6 @@
 
 export type FlowStatus = 'Running' | 'Success' | 'Error' | 'Cancelled' | 'Timeout';
 
-/** The six visual states of a node. They live in `core/`, not under `features/flow`. */
 export type NodeVisualState =
   'waiting' | 'running' | 'completed' | 'slow' | 'error' | 'not-executed' | 'cancelled' | 'timeout';
 

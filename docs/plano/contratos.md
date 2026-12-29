@@ -315,6 +315,9 @@ public static class NetApiFlowEndpointConventionExtensions
 }
 ```
 
+**Interface que o proxy não sabe chamar (`0.9.0`).** Com um método que recebe ou devolve `Span` ou outro `ref struct`, recebe ponteiro ou devolve por `ref`, as três formas do rastreamento
+automático registram o serviço sem o proxy. Ele funciona, não grava etapa, e o host avisa no log. No `net8.0`, vale também para um membro `static abstract`.
+
 **Validação na partida.** Um limite, a retenção ou o `SlowThreshold` em zero ou negativo, o `SuccessSampleRate` fora de 0 a 1, o
 `MaxErrorMessageLength` fora de 1 a 300, o `OpenApiDocumentPath` sem a barra no começo e um padrão vazio em `IncludePaths` ou
 `ExcludePaths` derrubam o app na partida, com uma mensagem que diz a opção e o valor.

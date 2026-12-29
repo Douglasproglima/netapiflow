@@ -1,25 +1,30 @@
 import * as dagre from '@dagrejs/dagre';
-import { ArchitectureMap } from '../../core/models';
-import { GraphEdge, GraphNode, GraphResult } from '../flow/graph/graph-builder';
+import { ArchitectureMap, ComponentType } from '../../core/models';
+import {
+  GraphEdge,
+  GraphNode,
+  GraphResult,
+  stateAndTypeWidthFor,
+} from '../flow/graph/graph-builder';
 
 const NODE_WIDTH = 184;
 const NODE_MAX_WIDTH = 320;
 const NODE_HEIGHT = 60;
 const NODE_LEFT_INSET_PX = 48;
 const NODE_RIGHT_MARGIN_PX = 10;
-// Same per-character approximation as graph-builder.ts: the component name is proportional
-// sans-serif, the operation label is monospace, both rendered by the unmodified flow-graph
-// component (the SVG renderer is reused as-is).
 const COMPONENT_CHAR_WIDTH_PX = 6.8;
 const MONO_CHAR_WIDTH_PX = 6.3;
 
-function nodeWidthFor(component: string, operationLabel: string): number {
+function nodeWidthFor(component: string, operationLabel: string, type: ComponentType): number {
   const operationWidth =
     NODE_LEFT_INSET_PX + operationLabel.length * MONO_CHAR_WIDTH_PX + NODE_RIGHT_MARGIN_PX;
   const componentWidth =
     NODE_LEFT_INSET_PX + component.length * COMPONENT_CHAR_WIDTH_PX + NODE_RIGHT_MARGIN_PX;
 
-  return Math.min(NODE_MAX_WIDTH, Math.max(NODE_WIDTH, operationWidth, componentWidth));
+  return Math.min(
+    NODE_MAX_WIDTH,
+    Math.max(NODE_WIDTH, operationWidth, componentWidth, stateAndTypeWidthFor(type)),
+  );
 }
 
 function nodeId(component: string, operation: string): string {
@@ -76,7 +81,7 @@ export function buildArchitectureGraph(
     );
     operationLabelById.set(id, operationLabel);
     layoutGraph.setNode(id, {
-      width: nodeWidthFor(node.component, operationLabel),
+      width: nodeWidthFor(node.component, operationLabel, node.type),
       height: NODE_HEIGHT,
     });
   }

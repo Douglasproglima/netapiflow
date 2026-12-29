@@ -77,7 +77,7 @@ O que falta, nesta ordem:
 
 1. **As PRs do DEV no `develop`.** Cada uma com a linha no `CHANGELOG.md`, se muda o que o usuário vê, e a revisão da auditoria:
    - a #779, em que o `MapNetApiFlowDashboard` sem o registro dele falha na partida. **Já entrou,** no `c4c6d04`;
-   - a dos métodos que o `DispatchProxy` não sabe chamar, como os que recebem `Span`. O serviço respondia 500, e passa a ficar sem etapa, com um aviso no log;
+   - a #782, dos métodos que o `DispatchProxy` não sabe chamar, como os que recebem `Span`. O serviço respondia 500, e passa a ficar sem etapa, com um aviso no log. **Já entrou,** no `6b784b2`;
    - a das datas sem fuso, na REST e no MCP, e a do `/endpoints`, que listava rota nunca rastreada;
    - a #781, do painel e dos textos que ficam no código. **Já entrou,** no `96cee16`;
    - as Tarefas 84.7 e 84.8, que o dono pôs na versão em 29/12/2026: o menu que para depois do logout, e o 404 que o próprio painel grava num app com `PathBase`.
@@ -612,3 +612,4 @@ confere com sonda onde precisar. **A lista cresce a cada merge.** PR só de docu
 | #772 | `fb7b3be` | Nada | Nada. Só o estilo da linha de uma execução em andamento | Nada | Nada. Sem guarda, porque um teste de unidade não vê estilo |
 | #779 | `c4c6d04` | Nada | O `MapNetApiFlowDashboard` sem o `AddNetApiFlow` ou o `AddNetApiFlowDashboard` falha na partida, com a chamada que falta na mensagem. Antes, o app subia e respondia 500 em tudo | Nada | Testes novos da chamada que falta, com linha no `guards.json` |
 | #781 | `96cee16` | Nada | Nada no .NET, fora dois comentários XML: o do `FlowDbCommandInterceptor` e o do `AddNetApiFlowOtlpExport`. No painel, o texto e o selo do nó, o contraste de "Aguardando" e "Não executado", os cortes em janela menor, e a resposta antiga do Executor. As fixtures da demo foram regravadas | Nada | O `built-demo` passa a exigir o selo da consulta repetida. Guardas novas do nó, do selo e do Executor. O que é só estilo não tem guarda |
+| #782 | `6b784b2` | Nada | Uma interface com um método que o proxy não sabe chamar é registrada sem ele, pelas três formas do rastreamento automático. O serviço funciona, não grava etapa, e o host avisa no log. Antes, a chamada dava 500, também com `Enabled = false`. Com membro `static abstract`, só no `net8.0` | Nada | Testes novos que chamam cada caso de verdade. Guardas novas: `proxy-on-a-signature-it-cannot-call` e `proxy-on-a-static-abstract-interface` |
