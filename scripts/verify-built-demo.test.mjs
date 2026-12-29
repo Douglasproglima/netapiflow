@@ -65,6 +65,16 @@ test('createPageWatcher_WhenARequestNeverEnds_ReportsItAsWithoutAnAnswer', () =>
   assert.equal(watcher.quietFor(), 0);
 });
 
+test('createPageWatcher_WhenThePageNavigates_ForgetsTheRequestsOfThePreviousDocument', () => {
+  const watcher = createPageWatcher();
+
+  watcher.onEvent({ method: 'Network.requestWillBeSent', params: { requestId: '1', loaderId: 'old', request: { url: 'http://localhost/openapi.json' } } });
+  watcher.onEvent({ method: 'Page.frameNavigated', params: { frame: { id: 'main', loaderId: 'new' } } });
+  watcher.onEvent({ method: 'Network.requestWillBeSent', params: { requestId: '2', loaderId: 'new', request: { url: 'http://localhost/stream' } } });
+
+  assert.deepEqual(watcher.unanswered(), ['no answer: http://localhost/stream']);
+});
+
 test('createPageWatcher_IgnoresDataAndBlobUrls', () => {
   const watcher = createPageWatcher();
 

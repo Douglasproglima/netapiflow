@@ -235,3 +235,11 @@
   </button>
   <span class="flow-graph__zoom-level naf-mono">{{ zoomPercentage() }}%</span>
 </div>
+
+<svg #textProbe class="flow-graph__text-probe" aria-hidden="true" focusable="false">
+  <text class="flow-graph__node-component" data-step-text-role="component"></text>
+  <text class="flow-graph__node-state" data-step-text-role="stateLine"></text>
+  <text class="flow-graph__node-operation" data-step-text-role="operation"></text>
+  <text class="flow-graph__node-duration" data-step-text-role="duration"></text>
+  <text class="flow-graph__node-badge-text" data-step-text-role="badge"></text>
+</svg>

@@ -121,7 +121,6 @@ describe('FlowPageComponent', () => {
       maxDurationMicros: 0,
     });
     httpMock.expectOne('api/metrics/components').flush([]);
-    httpMock.expectOne('/openapi/v1.json').flush({ paths: {} });
     for (const request of httpMock.match((request) => request.url === 'api/traces')) {
       request.flush({ totalCount: 0, items: [] });
     }
@@ -1486,12 +1485,37 @@ describe('FlowPageComponent', () => {
       const { fixture } = await openAStepFromTheKeyboard();
       TestBed.inject(ActionDrawerService).isDrawer.set(true);
       TestBed.inject(ActionDrawerService).open.set(true);
+      await fixture.whenStable();
+      httpMock.expectOne('/openapi/v1.json').flush({ paths: {} });
 
       pressEscape();
       await fixture.whenStable();
 
       expect(fixture.componentInstance.selectedNodeId()).not.toBeNull();
     });
+  });
+
+  it('asks for the OpenAPI document only when the action drawer opens, and only once', async () => {
+    configure(null);
+    const fixture = TestBed.createComponent(FlowPageComponent);
+    await fixture.whenStable();
+    flushAllConfigRequests();
+    httpMock.expectOne('api/traces/live').flush([]);
+    flushWorkspaceChildRequests();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.isActionDrawer()).toBe(true);
+    httpMock.expectNone('/openapi/v1.json');
+
+    const drawer = TestBed.inject(ActionDrawerService);
+    drawer.open.set(true);
+    await fixture.whenStable();
+    httpMock.expectOne('/openapi/v1.json').flush({ paths: {} });
+    drawer.close();
+    await fixture.whenStable();
+    drawer.open.set(true);
+    await fixture.whenStable();
+
+    httpMock.expectNone('/openapi/v1.json');
   });
 
   it('shows an error and keeps the current view when the imported file is not valid JSON', async () => {

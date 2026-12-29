@@ -11,6 +11,7 @@ import {
   input,
   output,
   signal,
+  untracked,
   viewChild,
   viewChildren,
 } from '@angular/core';
@@ -222,12 +223,26 @@ export class EndpointFormComponent {
 
   private readonly hostPathBase = signal('');
 
+  private readonly shown = computed(() => !this.asDialog() || this.dialogOpen());
+
+  private readonly openApiDocumentPath = signal<string | null>(null);
+
+  private openApiDocumentRequested = false;
+
   constructor() {
     this.config.config$.subscribe((config) => {
       this.hostPathBase.set(config.hostPathBase ?? '');
-      this.loadOpenApiDocument(
+      this.openApiDocumentPath.set(
         resolveAgainstHostRoot(this.hostPathBase(), config.openApiDocumentPath),
       );
+    });
+
+    effect(() => {
+      const path = this.openApiDocumentPath();
+      if (path !== null && this.shown() && !this.openApiDocumentRequested) {
+        this.openApiDocumentRequested = true;
+        untracked(() => this.loadOpenApiDocument(path));
+      }
     });
 
     effect(() => {
