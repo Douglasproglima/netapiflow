@@ -88,6 +88,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 172 | A spec de Componentes falha às vezes com o texto em inglês: o idioma vaza de outra spec | MEDIDO pela DEV2, uma falha em duas rodadas | Média | D |
 | 174 | Os testes de alocação falham às vezes: o zero e o limite fixo dependem de quando o JIT troca o código | MEDIDO no CI (run 52600010297) | Média | D, com o 28 |
 | 173 | Várias instâncias partindo juntas num banco vazio perdem gravações na criação do schema | MEDIDO pelo DEV3 no LocalDB | Média a alta, perda de dado, uma vez por banco | A |
+| 175 | Descartar o app sem `StopAsync` registra `BackgroundService failed`, com o cancelamento do `PersistenceWriter` | MEDIDO pela auditoria, no `develop` e na `0.8.0` | Baixa | A |
 | 116 | A falha que o app tratou pinta a rota de vermelho | MEDIDO | Média | E, escolha do dono |
 | 120 | O erro na leitura não marca o comando | MEDIDO | Média | E, escolha do dono |
 | 135 | O gRPC que falhou aparece como sucesso | MEDIDO | Média | E, escolha do dono |
@@ -138,7 +139,7 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 |---|---|---|---|
 | D, testes automáticos e CI | `DEV2-0.9.0` | D.1, matriz, 18, 19, 168 (entregues), 172, 174 (com o 28) | Faltam o 172 e o 174. Não muda o que o usuário vê |
 | F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Entregue: o 143, o 144 e o 145 na #790 (`c7b6997`), o 167 na #800 (`0022e7d`) e o 142 na #798 (`60cfc49`) |
-| A, gravação e storage | `DEV3-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161, 173 | Já começou, da branch `bugfix/stabilization-batch-a` (`6d6956a`, com o 132 e o 126 da DEV), em paralelo com o F (D-466) |
+| A, gravação e storage | `DEV3-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161, 173, 175 | Já começou, da branch `bugfix/stabilization-batch-a` (`6d6956a`, com o 132 e o 126 da DEV), em paralelo com o F (D-466) |
 | C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169, 170, 171 | Entregue na #794 (`833d167`), e o 169, o 170 e o 171 na #804 (`d6a6768`) |
 | G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar, e ele já entrou (#804) |
 | B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 27 | O lote F entrar, sem esperar o A (D-466). O F já entrou (#798). O 133 e o 26 vêm depois do 139, do lote A |
@@ -528,11 +529,20 @@ Os testes, nas cinco montagens, com um storage lento: as traces das requisiçõe
 gravadas. Outro prova que um storage travado não segura a parada além do prazo, e outro, que um banco fora do ar não a atrasa. A sonda da
 DEV, com o LocalDB, vai no corpo da PR.
 
+**A prova com o pacote real**, da auditoria, na leitura da #807: com a parada logo depois da carga, a `0.8.0` gravou 0 de 2000 traces
+sem avisar, e a PR gravou ou avisou as 2000.
+
 **126, o comando que não fecha.** A DEV mediu com o driver `6.1.8`: de 2 a 5 passos `Running` em 9600 requisições. Com o `8.0.0`, nenhum. A
 duração que engolia código do app não se reproduziu, e saiu da lista. O conserto: uma requisição terminada nunca tem um passo do SqlClient
 `Running`. No fim da requisição, o passo de comando que ainda estiver aberto fecha, com a duração até ali, junto com os passos que o
-`CloseStepsLeftOpen` do middleware já fecha. O status segue a regra que ele já usa para os passos órfãos, e a PR diz qual. O aviso do driver
-que chega depois é ignorado. O teste força a ordem: termina a requisição antes de o `WriteCommandAfter` chegar.
+`CloseStepsLeftOpen` do middleware já fecha. O aviso do driver que chega depois é ignorado. O teste força a
+ordem: termina a requisição antes de o `WriteCommandAfter` chegar.
+
+**O status do comando que ficou aberto (D-467).** A auditoria decidiu na leitura da #807. O comando disparado sem `await` que ainda está
+aberto quando a requisição termina fecha `Error`, mas sem ser a origem do erro (`isErrorOrigin` falso). Assim ele não pinta o endpoint e
+não entra na taxa de erro de uma requisição que respondeu 200. Se o cliente desistiu, o passo segue o endpoint e fica `Cancelled`. O
+motivo é uma medida do REVISOR: com a regra dos passos órfãos, um `WAITFOR` sem `await`, que terminou bem 2 s depois, deixava o endpoint
+vermelho. A linha do `isErrorOrigin` no `contratos.md` ganha esse caso depois do merge.
 
 **123, o histórico que volta depois da limpeza.** O `DELETE` descarta o que está na fila da própria instância e espera a gravação em curso, antes de apagar. O teste usa um storage lento. A confirmação do botão e o README deixam de avisar disso e passam a
 falar só de outras instâncias.
@@ -647,6 +657,19 @@ esperam e encontram o schema pronto. No PostgreSQL, medir antes: dois `CREATE ..
 de tipos (`pg_type`) com o 23505. Se reproduzir, o inicializador usa o `pg_advisory_lock` do mesmo jeito. Se não reproduzir, a PR diz o
 número medido, e o PostgreSQL fica como está. O teste: N instâncias inicializando juntas num banco vazio, nos dois bancos, visto falhando
 antes, e nenhuma gravação perdida depois.
+
+**A prova com o pacote real**, da auditoria, na leitura da #807, no LocalDB: com quatro instâncias num banco vazio, a `0.8.0` perdeu de 4
+a 5 traces de 2000 por rodada, e a PR perdeu 0 em três rodadas.
+
+**175, a falha no log ao descartar o app sem parar.** A auditoria achou na leitura da #807, e não é da PR: acontece igual no `develop` e
+na `0.8.0`. Descartar o app sem o `StopAsync` registra `fail: Host[9] BackgroundService failed`, com a `OperationCanceledException` do
+`PersistenceWriter.ExecuteAsync`. No `develop`, ela nasce do `ReadAllAsync(stoppingToken)`. Quem usa o `WebApplicationFactory` sem parar o
+host, ou um teste, vê no log uma falha que não aconteceu.
+
+O conserto: o `ExecuteAsync` sai sem lançar quando o próprio `stoppingToken` foi cancelado. Uma `OperationCanceledException` com o
+`stoppingToken` ainda vivo continua sendo erro. O teste descarta o host sem `StopAsync` e confere que nenhum log de erro sai do host, e foi
+visto falhando antes. A PR diz também o que acontece com as traces que estavam na fila nesse caminho, porque o 132 promete que nenhuma
+some calada. Vem numa PR do lote A depois da #807, que mexe no mesmo `ExecuteAsync`.
 
 ## Lote B: rotas e registro
 
