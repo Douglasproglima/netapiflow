@@ -1,0 +1,35 @@
+<form (submit)="submit($event)">
+  <h2 mat-dialog-title>{{ 'history.mark.title' | t }}</h2>
+  <mat-dialog-content class="write-dialog__content">
+    <label class="write-dialog__label" for="mark-deploy-name">{{ 'history.mark.label' | t }}</label>
+    <input
+      id="mark-deploy-name"
+      class="naf-ctl naf-ctl--mono"
+      type="text"
+      autocomplete="off"
+      cdkFocusInitial
+      placeholder="v1.4.2"
+      [value]="label()"
+      (input)="onLabelInput($event)"
+    />
+    <p>{{ 'history.mark.serverTime' | t }}</p>
+    <p>{{ 'history.mark.permanent' | t }}</p>
+    @if (failure(); as failed) {
+      <p class="write-dialog__error" role="alert">
+        {{ failed.messageKey | t }} {{ failed.detail }}
+      </p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end" class="write-dialog__actions">
+    <button type="button" class="naf-btn" mat-dialog-close [disabled]="sending()">
+      {{ 'history.write.cancel' | t }}
+    </button>
+    <button
+      type="submit"
+      class="naf-btn naf-btn--primary"
+      [disabled]="sending() || !label().trim()"
+    >
+      {{ 'history.mark.confirm' | t }}
+    </button>
+  </mat-dialog-actions>
+</form>

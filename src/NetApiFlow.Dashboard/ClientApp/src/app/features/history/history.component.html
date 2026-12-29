@@ -325,6 +325,14 @@
             {{ 'history.compare.action' | t }}
           </button>
         }
+        @if (canWrite()) {
+          <button type="button" class="naf-btn" (click)="openMarkDeploy()">
+            {{ 'history.mark.open' | t }}
+          </button>
+          <button type="button" class="naf-btn" (click)="openClearTraces()">
+            {{ 'history.clear.open' | t }}
+          </button>
+        }
         <button
           type="button"
           class="naf-icon-btn"
@@ -345,6 +353,12 @@
           </svg>
         </button>
       </div>
+    </div>
+
+    <div role="status">
+      @if (writeNotice(); as notice) {
+        <p class="naf-banner history__selection-notice">{{ notice.key | t: notice.params }}</p>
+      }
     </div>
 
     @if (oldestSelectionDropped()) {
