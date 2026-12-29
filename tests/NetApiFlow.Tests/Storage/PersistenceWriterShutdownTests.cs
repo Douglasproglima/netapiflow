@@ -52,6 +52,22 @@ public class PersistenceWriterShutdownTests
     }
 
     [Fact]
+    public async Task StoppedAsync_CalledAgainWithTracesLeftByTheFirstStop_DoesNotWarnAgain()
+    {
+        await using var harness = new Harness((_, token) => Task.Delay(Timeout.InfiniteTimeSpan, token));
+        await harness.Writer.StartAsync(CancellationToken.None);
+        await harness.Writer.StoppingAsync(CancellationToken.None);
+        await harness.Writer.StopAsync(CancellationToken.None);
+        harness.Complete("t1", "t2");
+        await harness.Writer.StoppedAsync(CancellationToken.None);
+        harness.Writer.Dispose();
+
+        await harness.Writer.StoppedAsync(CancellationToken.None);
+
+        harness.Warnings.ShouldHaveSingleItem();
+    }
+
+    [Fact]
     public async Task StoppedAsync_WithTracesThatArrivedDuringTheStop_SavesThem()
     {
         await using var harness = new Harness((_, _) => Task.CompletedTask);

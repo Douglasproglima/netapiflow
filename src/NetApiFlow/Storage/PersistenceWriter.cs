@@ -30,6 +30,7 @@ internal sealed partial class PersistenceWriter : BackgroundService, IHostedLife
     private readonly CancellationTokenSource _shutdownDeadlinePassed = new();
     private readonly TimeSpan _shutdownSaveDeadline;
     private int _shutdownBegan;
+    private int _stopped;
     private long _droppedBeforeTheShutdown;
     private long _refusedWithoutWarning;
     private long _droppedCount;
@@ -121,6 +122,11 @@ internal sealed partial class PersistenceWriter : BackgroundService, IHostedLife
 
     public async Task StoppedAsync(CancellationToken cancellationToken)
     {
+        if (Interlocked.Exchange(ref _stopped, 1) == 1)
+        {
+            return;
+        }
+
         BeginShutdown();
         _channel.Writer.TryComplete();
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(_shutdownDeadlinePassed.Token, cancellationToken);
