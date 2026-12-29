@@ -545,8 +545,9 @@ while the list has executions and is sorted by date.
 
 "Clear traces", on the same screen, deletes every stored trace after a confirmation. The filters of
 the screen do not apply, and deploy markers are kept. It clears the whole tables, so if another
-application or another instance writes to them, its traces go too. A request that is still running
-is dropped and not saved. Traces that were still waiting to be saved are saved after the clearing and
+application or another instance writes to them, its traces go too. A request that is still running in
+the instance that receives the clearing is dropped and not saved. One that runs in another instance is
+saved. Traces that were still waiting to be saved are saved after the clearing and
 show up again. With a slow storage they can be many, and they keep arriving for a while.
 
 ## Dashboard preferences
@@ -860,14 +861,16 @@ exception is logged at `Debug`.
 >
 > There is no "partially open" default. If neither is configured, production always 404s.
 >
-> **The same rule covers the two routes that write.** `DELETE /flow/api/traces` deletes every stored
-> trace, and `POST /flow/api/deploys` adds a deploy marker. Whoever can open the dashboard can call both,
-> unless you name an authorization policy in `options.DashboardWritePolicy` (or in the key
+> **The same rule covers the two routes that write.** `DELETE /flow/api/traces` deletes every stored trace,
+> and `POST /flow/api/deploys` adds a deploy marker. Whoever can open the dashboard can call both, unless
+> you name an authorization policy in `options.DashboardWritePolicy` (or in the key
 > `NetApiFlow:DashboardWritePolicy`). Then those two routes also evaluate that policy, a user that fails it
 > gets a 403 with a `problem+json`, and `GET /flow/api/config` answers `writeAllowed: false` to that user.
-> Who cannot write does not see the two buttons.
-> Reading stays as open as before. A registered `IFlowAccessFilter` still decides alone and the policy is
-> not read, so in that case put the same decision in the filter, which sees the method of every request.
+> Someone who fails it does not see the two buttons. Reading stays as open as before. A registered
+> `IFlowAccessFilter` still decides alone and the policy is not read, so in that case put the same decision
+> in the filter, which sees the method of every request. The dashboard cannot ask the filter about a write
+> in advance, so someone the filter lets only read still sees the two buttons, and the click shows that the
+> server refused.
 >
 > **An app with a `FallbackPolicy` that requires an authenticated user** (common in JWT APIs) gets
 > the challenge of its authentication scheme on the dashboard instead, in every environment: a

@@ -351,7 +351,7 @@ const en = {
   'history.write.cancel': 'Cancel',
   'history.write.refused': 'The server refused the request.',
   'history.write.unconfirmed':
-    'Could not confirm the result. It may have happened on the server. The list was reloaded.',
+    'Could not confirm the result. It may have happened on the server. Check the list before you try again.',
   'history.clear.open': 'Clear traces',
   'history.clear.title': 'Clear all traces?',
   'history.clear.everything':
@@ -771,7 +771,7 @@ const ptBr: Record<keyof typeof en, string> = {
   'history.write.cancel': 'Cancelar',
   'history.write.refused': 'O servidor recusou o pedido.',
   'history.write.unconfirmed':
-    'Não deu para confirmar o resultado. A ação pode ter acontecido no servidor. A lista foi recarregada.',
+    'Não deu para confirmar o resultado. A ação pode ter acontecido no servidor. Confira a lista antes de tentar de novo.',
   'history.clear.open': 'Limpar traces',
   'history.clear.title': 'Limpar todas as traces?',
   'history.clear.everything':
