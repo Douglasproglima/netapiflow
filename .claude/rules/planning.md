@@ -96,7 +96,10 @@ sistema achou. Para cada minor:
    fase (`board-miro.md`, D-328). Desde 03/12/2026, entra também a coerência das docs com a versão (D-363): o README nos
    dois idiomas, os READMEs dos pacotes, o `docs/architecture.md`, o relatório de `docs/benchmarks/` da versão e o site,
    lidos contra a seção da versão no `CHANGELOG.md`, frase a frase nos trechos sobre o que mudou, antes do merge na
-   `main`. A receita está no passo 9 da skill `/release`.
+   `main`. A receita está no passo 9 da skill `/release`. Desde 29/12/2026, por decisão do dono, entram mais três testes:
+   a convivência (o mesmo app com e sem o NetApiFlow responde igual), as linhas esquecidas (cada registro ou mapeamento que
+   falta dá uma mensagem clara, ou não quebra nada) e a atualização com dados (o banco da versão publicada, aberto pela nova,
+   sem perda). O jeito de fazer a passada, e quando o release pode ser proposto, estão no `auditoria.md`.
 3. O inventário completo, o README frase a frase e o mapa inteiro, antes da `1.0` e sempre que uma minor
    mudar a API pública. Uma linha nova ou removida no `PublicAPI.Shipped.txt` ou no `PublicAPI.Unshipped.txt`
    já conta como mudança, e quem decide é a auditoria.
