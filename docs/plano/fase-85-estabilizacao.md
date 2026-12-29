@@ -607,7 +607,7 @@ linha 235), e o `tokens.md`, na linha 131, diz que abaixo de 40 px os anéis e o
 dois últimos, e a Planejadora, o primeiro. Foi ali que a #781 errou duas vezes. O texto passa a ser medido de verdade (`measureText` do canvas, com a fonte do nó), num
 lugar só, usado pelas duas telas. A fonte precisa estar carregada antes da medida. O teste usa os textos que já escaparam da caixa, em português e em inglês.
 
-**169, o documento OpenAPI pedido em toda tela.** A auditoria achou no teste da #794, e já estava no `audit.29`. Num app sem documento
+**169, o documento OpenAPI pedido em toda carga da tela de Fluxo.** A auditoria achou no teste da #794, e já estava no `audit.29`. Num app sem documento
 OpenAPI, o painel pede o `/openapi/v1.json` a cada carga da tela de Fluxo, e o navegador mostra um 404 no console. Quem pede é o formulário
 do Runner (`endpoint-form.component.ts`), que também mora na tela de Fluxo como diálogo e carrega o documento no construtor, com o diálogo
 fechado. O conserto: o formulário pede o documento só quando aparece, na tela do Runner ou com o diálogo aberto, e uma vez por carga da
