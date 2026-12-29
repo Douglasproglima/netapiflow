@@ -10,6 +10,8 @@ namespace NetApiFlow.IntegrationTests;
 
 public class DisposingWithoutStoppingTests
 {
+    private static readonly TimeSpan TimeForTheBackgroundServicesToStartRunning = TimeSpan.FromSeconds(1);
+
     [Fact]
     public async Task DisposingTheHostWithoutStoppingIt_LogsNoError()
     {
@@ -19,6 +21,7 @@ public class DisposingWithoutStoppingTests
             .ConfigureServices(services => services.AddNetApiFlow())
             .Build();
         await host.StartAsync();
+        await Task.Delay(TimeForTheBackgroundServicesToStartRunning);
 
         host.Dispose();
 

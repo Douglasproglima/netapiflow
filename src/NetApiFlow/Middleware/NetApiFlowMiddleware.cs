@@ -34,13 +34,32 @@ internal sealed partial class NetApiFlowMiddleware(
     {
     }
 
+    [ThreadStatic]
+    private static bool _notingAThrownCancellation;
+
     static NetApiFlowMiddleware() => AppDomain.CurrentDomain.FirstChanceException += NoteACancellationOfTheRequest;
 
     private static void NoteACancellationOfTheRequest(object? sender, FirstChanceExceptionEventArgs thrown)
     {
-        if (thrown.Exception is OperationCanceledException or IOException)
+        if (_notingAThrownCancellation)
         {
-            FlowTraceResolver.ForCurrentActivity()?.NoteACancellationThrownInTheRequest();
+            return;
+        }
+
+        _notingAThrownCancellation = true;
+        try
+        {
+            if (thrown.Exception is OperationCanceledException or IOException)
+            {
+                FlowTraceResolver.ForCurrentActivity()?.NoteACancellationThrownInTheRequest();
+            }
+        }
+        catch (Exception)
+        {
+        }
+        finally
+        {
+            _notingAThrownCancellation = false;
         }
     }
 

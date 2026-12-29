@@ -73,13 +73,9 @@ internal sealed class FlowRequestState
 
     public void NoteACancellationThrownInTheRequest()
     {
-        try
+        if (ClientAbortedTheRequest)
         {
-            ACancellationWasThrownAfterTheClientLeft |= ClientAbortedTheRequest;
-        }
-        catch (Exception exception)
-        {
-            _decider.LogFailure(exception);
+            ACancellationWasThrownAfterTheClientLeft = true;
         }
     }
 
