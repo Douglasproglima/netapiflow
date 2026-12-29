@@ -3837,5 +3837,16 @@
       "test": "FlowPageComponent copying the trace ID empties the notice before saying it again"
     },
     "job": "build-test"
+  },
+  {
+    "id": "demo-list-keeps-the-recorded-time",
+    "defect": "The demo filtered the History list by the shifted time but answered with the recorded one, so the last hour listed rows of the recording day and the coverage notice of Insights vanished a week after the recording",
+    "fixedIn": "#794",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/core/demo-fixture.interceptor.spec.ts",
+      "test": "demoFixtureInterceptor the trace list of the History gives each trace the time the period counts it at"
+    },
+    "job": "build-test"
   }
 ]

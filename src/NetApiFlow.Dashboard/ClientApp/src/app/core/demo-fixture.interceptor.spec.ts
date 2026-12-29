@@ -232,6 +232,14 @@ describe('demoFixtureInterceptor', () => {
 
   describe('the trace list of the History', () => {
     const RECORDED_AT = Date.parse('2026-01-01T12:00:00.000000Z');
+    const A_WEEK_AFTER_THE_RECORDING = RECORDED_AT + 7 * 24 * 60 * 60 * 1000;
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(A_WEEK_AFTER_THE_RECORDING);
+    });
+
+    afterEach(() => vi.useRealTimers());
 
     function recorded(
       traceId: string,
@@ -288,11 +296,22 @@ describe('demoFixtureInterceptor', () => {
     });
 
     it('takes the period as if the last recorded trace had just happened', async () => {
-      const twoSecondsAgo = new Date(Date.now() - 2_500).toISOString();
+      const twoSecondsAgo = new Date(A_WEEK_AFTER_THE_RECORDING - 2_500).toISOString();
 
       const page = await listOf({ from: twoSecondsAgo, page: 1, pageSize: 50 });
 
       expect(idsOf(page)).toEqual(['a', 'b', 'c']);
+    });
+
+    it('gives each trace the time the period counts it at, so the last hour shows times of the last hour', async () => {
+      const anHourAgo = new Date(A_WEEK_AFTER_THE_RECORDING - 60 * 60 * 1000).toISOString();
+
+      const page = await listOf({ from: anHourAgo, page: 1, pageSize: 2 });
+
+      expect(page.items.map((trace) => trace.startedAt)).toEqual([
+        new Date(A_WEEK_AFTER_THE_RECORDING).toISOString(),
+        new Date(A_WEEK_AFTER_THE_RECORDING - 1000).toISOString(),
+      ]);
     });
 
     it('sorts and pages the list, so the oldest trace can be asked for alone', async () => {

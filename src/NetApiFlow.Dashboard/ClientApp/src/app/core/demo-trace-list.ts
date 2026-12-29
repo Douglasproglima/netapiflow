@@ -11,9 +11,9 @@ export function filterTheRecordedList(
   now: number,
 ): PagedResult<FlowTraceSummary> {
   const sinceTheLastRecordedTrace = now - newestStart(recorded.items);
-  const matching = recorded.items.filter((trace) =>
-    matchesEveryFilter(trace, params, sinceTheLastRecordedTrace),
-  );
+  const matching = recorded.items
+    .map((trace) => startedAsIfNow(trace, sinceTheLastRecordedTrace))
+    .filter((trace) => matchesEveryFilter(trace, params));
   const sorted = [...matching].sort(comparisonFor(params));
   const pageSize = positiveNumber(params.get('pageSize')) ?? DEFAULT_PAGE_SIZE;
   const page = positiveNumber(params.get('page')) ?? 1;
@@ -24,25 +24,26 @@ export function filterTheRecordedList(
   };
 }
 
-function matchesEveryFilter(
-  trace: FlowTraceSummary,
-  params: HttpParams,
-  sinceTheLastRecordedTrace: number,
-): boolean {
+function startedAsIfNow(trace: FlowTraceSummary, sinceTheLastRecordedTrace: number) {
+  const startedAt = new Date(Date.parse(trace.startedAt) + sinceTheLastRecordedTrace);
+  return { ...trace, startedAt: startedAt.toISOString() };
+}
+
+function matchesEveryFilter(trace: FlowTraceSummary, params: HttpParams): boolean {
   const status = params.get('status');
   const method = params.get('method');
   const route = params.get('route');
   const from = params.get('from');
   const to = params.get('to');
   const minDurationMicros = params.get('minDurationMicros');
-  const startedAsIfNow = Date.parse(trace.startedAt) + sinceTheLastRecordedTrace;
+  const startedAt = Date.parse(trace.startedAt);
 
   return (
     (status === null || trace.status.toLowerCase() === status.toLowerCase()) &&
     (method === null || trace.method.toLowerCase() === method.toLowerCase()) &&
     (route === null || withoutConstraints(trace.routeTemplate) === withoutConstraints(route)) &&
-    (from === null || startedAsIfNow >= Date.parse(from)) &&
-    (to === null || startedAsIfNow <= Date.parse(to)) &&
+    (from === null || startedAt >= Date.parse(from)) &&
+    (to === null || startedAt <= Date.parse(to)) &&
     (minDurationMicros === null ||
       (trace.durationMicros !== null && trace.durationMicros >= Number(minDurationMicros)))
   );
