@@ -20,12 +20,11 @@ function readStoredLanguage(): SupportedLanguage {
   }
 }
 
-function rememberLanguageWhereStorageAllows(language: SupportedLanguage): boolean {
+function rememberLanguageWhereStorageAllows(language: SupportedLanguage): void {
   try {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
-    return true;
   } catch {
-    return false;
+    return;
   }
 }
 
