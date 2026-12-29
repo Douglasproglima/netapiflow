@@ -34,12 +34,20 @@ public static class Flow
             [FlowTagNames.ComponentType] = type.ToString(),
         };
 
-        var activity = FlowActivitySource.Source.StartActivity(
-            kind: ActivityKind.Internal,
-            tags: tags,
-            name: $"{component}.{operation}");
+        var parentOfTheStep = Activity.Current;
+        try
+        {
+            var activity = FlowActivitySource.Source.StartActivity(
+                kind: ActivityKind.Internal,
+                tags: tags,
+                name: $"{component}.{operation}");
 
-        return new FlowStep(activity);
+            return new FlowStep(activity);
+        }
+        catch (Exception exception)
+        {
+            return new FlowStep(FlowActivitySource.RecoverStartInterruptedByAnotherListener(parentOfTheStep, exception));
+        }
     }
 
     /// <summary>NetApiFlow id of the trace of the request currently executing, or <see langword="null"/> when that request has no trace in progress (tracing is disabled, the request is not traced, or there is no ambient request).

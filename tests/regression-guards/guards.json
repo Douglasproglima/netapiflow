@@ -4131,5 +4131,16 @@
       "test": "NetApiFlow.Tests.Marking.FlowInterceptorProxyTests.Invoke_WhenTheMethodReturnsANullTask_ReturnsTheNullAndClosesTheStep"
     },
     "job": "build-test"
+  },
+  {
+    "id": "another-listener-that-throws-breaks-the-call",
+    "defect": "An ActivityListener of another package that threw when a NetApiFlow step started or stopped made the call of the user fail with its exception, left Activity.Current on the step and, when it ran before NetApiFlow, left the step out of the trace or running forever",
+    "fixedIn": "#PR",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Instrumentation.AnotherListenerThatThrowsTests.Step_WhenAnotherListenerThrows_ReturnsWhatTheCallReturnsAndRecordsTheStep"
+    },
+    "job": "build-test"
   }
 ]

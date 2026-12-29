@@ -17,6 +17,7 @@ internal sealed partial class FlowActivityListener : IDisposable
     private readonly bool _registeredAsEnabled;
     private readonly ILogger<FlowActivityListener> _logger;
     private readonly IntervalLogLimiter _failureLog = new(TimeSpan.FromSeconds(30));
+    private readonly IntervalLogLimiter _anotherListenerFailureLog = new(TimeSpan.FromSeconds(30));
     private readonly IDisposable? _liveHost;
     private int _disposed;
 #if NET8_0
@@ -33,7 +34,7 @@ internal sealed partial class FlowActivityListener : IDisposable
         _logger = loggerFactory.CreateLogger<FlowActivityListener>();
         NullStepArgumentLog.Attach(_logger);
         _registeredAsEnabled = options.Value.Enabled;
-        FlowActivitySource.RegisterListener(_registeredAsEnabled);
+        FlowActivitySource.RegisterListener(this, _registeredAsEnabled);
 
         _listener = new ActivityListener
         {
@@ -61,7 +62,7 @@ internal sealed partial class FlowActivityListener : IDisposable
         }
 
         NullStepArgumentLog.Detach(_logger);
-        FlowActivitySource.UnregisterListener(_registeredAsEnabled);
+        FlowActivitySource.UnregisterListener(this, _registeredAsEnabled);
         _listener.Dispose();
         _liveHost?.Dispose();
 #if NET8_0
@@ -81,6 +82,35 @@ internal sealed partial class FlowActivityListener : IDisposable
 
         new FlowStep(step).MarkError(exception);
         SafeOnActivityStopped(step);
+    }
+
+    public void RecoverStartInterruptedByAnotherListener(Activity? startedStep, Exception exception)
+    {
+        LogAnotherListenerFailure(exception);
+        var startAlreadyRecorded = startedStep?.GetTagItem(FlowTagNames.TraceId) is not null;
+        if (startedStep is not null && !startAlreadyRecorded)
+        {
+            SafeOnActivityStarted(startedStep);
+        }
+    }
+
+    public void RecoverStopInterruptedByAnotherListener(Activity step, Exception exception)
+    {
+        LogAnotherListenerFailure(exception);
+        var traceId = FlowTraceResolver.ForActivity(step)?.TraceId;
+        var recorded = traceId is null ? null : _recorder.GetActiveTrace(traceId)?.FindSpan(step.SpanId.ToString());
+        if (recorded?.Status == FlowStatus.Running)
+        {
+            SafeOnActivityStopped(step);
+        }
+    }
+
+    private void LogAnotherListenerFailure(Exception exception)
+    {
+        if (_anotherListenerFailureLog.TryAcquire())
+        {
+            Log.AnotherListenerThrew(_logger, exception);
+        }
     }
 
     private bool SafeShouldListenTo(ActivitySource source)
@@ -500,5 +530,12 @@ internal sealed partial class FlowActivityListener : IDisposable
             Level = LogLevel.Error,
             Message = "NetApiFlow: recording a step failed, so the step may be missing from its trace. The request was not affected. This is logged at most once every 30 seconds.")]
         public static partial void RecordingFailed(ILogger logger, Exception exception);
+
+        [LoggerMessage(
+            EventId = 849780006,
+            EventName = "AnotherListenerThrew",
+            Level = LogLevel.Warning,
+            Message = "NetApiFlow: another ActivityListener threw while a NetApiFlow step started or stopped. NetApiFlow caught the exception, so the request was not affected, but that listener may have missed the step. This is logged at most once every 30 seconds.")]
+        public static partial void AnotherListenerThrew(ILogger logger, Exception exception);
     }
 }

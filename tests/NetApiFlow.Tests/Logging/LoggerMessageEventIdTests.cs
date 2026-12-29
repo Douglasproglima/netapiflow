@@ -13,6 +13,7 @@ public sealed class LoggerMessageEventIdTests
         new("FlowEventPublisher.cs", 585369333, "ListenerThrew"),
         new("EndpointMatchedListener.cs", 1506321729, "EventProcessingFailed"),
         new("FlowActivityListener.cs", 161965631, "RecordingFailed"),
+        new("FlowActivityListener.cs", 849780006, "AnotherListenerThrew"),
         new("FlowAuthorizationFilterListener.cs", 1506321729, "EventProcessingFailed"),
         new("HttpClientActivityTagBackfill.cs", 1057794506, "BackfillFailed"),
         new("NullStepArgumentLog.cs", 1153016751, "NullStepArgument"),

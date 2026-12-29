@@ -130,5 +130,20 @@ public readonly struct FlowStep : IDisposable
     }
 
     /// <summary>Closes the step.</summary>
-    public void Dispose() => _activity?.Dispose();
+    public void Dispose()
+    {
+        if (_activity is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _activity.Dispose();
+        }
+        catch (Exception exception)
+        {
+            FlowActivitySource.RecoverStopInterruptedByAnotherListener(_activity, exception);
+        }
+    }
 }
