@@ -24,7 +24,7 @@ Este texto não vai para a página pública.
 - **Dois botões no Histórico:** limpar todos os traces e marcar um deploy. Os dois pedem confirmação.
 - **A legenda do gráfico não cobre mais os primeiros passos.**
 - **O cliente que desiste não conta mais como erro,** com o EF Core no SQL Server. No PostgreSQL já era assim.
-- **(Pendente, 84.2) A demo do site** ganha uma requisição que falhou, com o comando SQL.
+- **A demo do site** ganha uma requisição que falhou, e o clique num passo passa a abrir os detalhes, com o comando SQL no passo do banco. Antes, o clique abria vazio. O site recebe a demo nova no dia do release.
 
 **2. O que pode surpreender quem atualiza**
 
@@ -52,13 +52,13 @@ Este texto não vai para a página pública.
 |---|---|
 | Mudanças de comportamento nos pacotes | 12 PRs, mais 3 que só atualizam dependências do painel |
 | API pública | Saem quatro linhas, das duas propriedades. Nada entra |
-| Defeitos com um teste que impede a volta | 309. Eram 293 na `0.8.0` |
+| Defeitos com um teste que impede a volta | 311. Eram 293 na `0.8.0` |
 | Testes no CI, em `net10.0` | 500 no núcleo, 759 de integração, 260 de storage e 251 do MCP, fora os pacotes menores |
 | Pacote real, no CI | 35 cenários, todos certos. Outros 23 comparados com a `0.8.0`, sem diferença |
-| Demo construída | 50 traces e 6 telas, sem erro |
-| Tamanho inicial do painel | 611 kB. O limite combinado é 650 |
+| Demo construída | 50 traces e 6 telas, sem erro, e um passo aberto em cada uma das 8 rotas |
+| Tamanho inicial do painel | 612 kB. O limite combinado é 650 |
 
-**O que falta antes da `main`:** a 84.2, as telas do painel e da demo conferidas pela auditoria, a conferência com o pacote do corte e a sua leitura da página abaixo.
+**O que falta antes da `main`:** a correção da linha em andamento (84.6), o fechamento da Fase 84, a conferência com o pacote do corte e a sua leitura da página abaixo.
 
 ---
 
