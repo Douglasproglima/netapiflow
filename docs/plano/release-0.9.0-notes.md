@@ -12,6 +12,56 @@ observabilidade, no envio em lote, e o aviso diz isso.
 
 ---
 
+## O resumo para o dono ler antes da `main`
+
+Este texto não vai para a página pública.
+
+**1. O que muda para quem usa**
+
+- **O painel aponta onde a falha nasceu.** Antes, um erro embrulhado por outro podia marcar dois ou três passos. Agora marca um só, o que falhou. Se o banco recusa um valor repetido num `SaveChangesAsync`, a origem é o comando SQL.
+- **O comando SQL aparece nos detalhes do passo,** com um botão de copiar. Só para quem liga o `CaptureSqlText`, que vem desligado.
+- **O painel continua útil quando o banco cai.** Os passos das requisições que ainda estão na memória abrem, só sem a comparação com o tempo de costume.
+- **Dois botões no Histórico:** limpar todos os traces e marcar um deploy. Os dois pedem confirmação.
+- **A legenda do gráfico não cobre mais os primeiros passos.**
+- **O cliente que desiste não conta mais como erro,** com o EF Core no SQL Server. No PostgreSQL já era assim.
+- **(Pendente, 84.2) A demo do site** ganha uma requisição que falhou, com o comando SQL.
+
+**2. O que pode surpreender quem atualiza**
+
+- **Duas mudanças não dão nenhum aviso.** No envio para ferramentas como o Datadog, o atributo `sql` sai, e fica só o `db.query.text`. E o contador `netapiflow.persistence.failures` deixa de contar a fila cheia. Uma busca ou um alerta antigo para de achar.
+- **O código que lê o `IncludePatterns` ou o `ExcludePatterns` não compila mais.** A troca é de nome, e a página mostra o antes e o depois.
+- **Quem abre o painel passa a ler os comandos SQL,** se a opção estiver ligada. O valor de um parâmetro não aparece. Um valor escrito dentro do comando aparece.
+- **A mensagem do banco pode trazer um dado, mesmo com a opção desligada.** No SQL Server, a chave repetida mostra o valor. O filtro tira um e-mail, e não um nome. Você decidiu manter a mensagem inteira e avisar.
+- **As contagens de erro mudam.** Sobem onde a falha ficava escondida, e descem onde o cliente desistiu.
+- **As variáveis de ambiente do OpenTelemetry só para traces passam a valer.** Quem as tinha configurado, sem efeito, pode ver os traces irem para outro endereço.
+- **No Datadog e parecidos, a marca de origem do erro some em dois casos:** a chamada HTTP que não teve resposta, e o comando mandado direto pelo Npgsql. No painel, a origem continua.
+
+**3. O que ficou de fora, e por quê**
+
+- **O erro que o banco manda durante a leitura, sem o EF Core** (item 120). O passo do comando continua verde. É antigo, e o README avisa.
+- **O passo do SQL Server direto que às vezes não fecha** (item 126). É raro, já era assim na `0.8.0`, e o conserto pede desenho.
+- **O cancelamento feito pela própria aplicação,** que sai como tempo esgotado ou como erro, conforme o banco e o app (item 118). A falha aparece nos dois casos.
+- **Limpar os traces não esvazia a fila de gravação** (item 123). Alguns voltam a aparecer. A confirmação do botão avisa.
+- **Quem usa um filtro de acesso próprio vê os botões mesmo sem poder usá-los** (item 124). O clique é recusado, e nada se apaga.
+- **O resumo por rota e por hora** (ADR-0032). Espera a sua leitura, depois do release.
+- **À espera da sua resposta:** a linha da requisição em andamento, sem estilo na tela de Fluxo (item 127). A Planejadora recomenda que entre.
+
+**4. Os números, em 28/12/2026**
+
+| O que | Quanto |
+|---|---|
+| Mudanças de comportamento nos pacotes | 11 PRs, mais 3 que só atualizam dependências do painel |
+| API pública | Saem quatro linhas, das duas propriedades. Nada entra |
+| Defeitos com um teste que impede a volta | 309. Eram 293 na `0.8.0` |
+| Testes no CI, em `net10.0` | 500 no núcleo, 759 de integração, 260 de storage e 251 do MCP, fora os pacotes menores |
+| Pacote real, no CI | 35 cenários, todos certos. Outros 23 comparados com a `0.8.0`, sem diferença |
+| Demo construída | 50 traces e 6 telas, sem erro |
+| Tamanho inicial do painel | 611 kB. O limite combinado é 650 |
+
+**O que falta antes da `main`:** a 84.2, as telas do painel e da demo conferidas pela auditoria, a conferência com o pacote do corte e a sua leitura da página abaixo.
+
+---
+
 ## O texto da página
 
 NetApiFlow 0.9.0 is about finding the failure. The dashboard now points at the step where the error started, also when your code or EF Core wraps the exception on the way up. With `CaptureSqlText` on, the details of a SQL step show the command. When the database is the one that is failing, you can still open the steps of the requests that are in memory. This version also removes what 0.8.0 had marked as going away.
