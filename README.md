@@ -1511,9 +1511,10 @@ commands to repeat the measurement: [docs/benchmarks/0.7.0.md](docs/benchmarks/0
   follow an `IAsyncEnumerable<T>` return type. The step closes when the method hands back the
   enumerator, a fraction of a millisecond later, and is recorded as `Success`, even if the
   enumeration throws afterwards. Only the step above it is marked as failed.
-- gRPC calls are recorded, but a call that fails can still show as `Success`. gRPC answers HTTP 200
-  and sends the error in the `grpc-status` trailer, which NetApiFlow does not read. This includes an
-  `RpcException`, an unhandled exception and an exceeded deadline.
+- gRPC calls are recorded, but a request whose call fails still shows as `Success`. gRPC answers
+  HTTP 200 and sends the error in the `grpc-status` trailer, which NetApiFlow does not read. This
+  includes an `RpcException`, an unhandled exception and an exceeded deadline. A tracked step that
+  fails inside the call shows as an error.
 - Automatic tracking does not work under Native AOT either. `AddFlowTracked`,
   `DecorateFlowTracked` and `TrackFlowByConvention` build their proxy with `DispatchProxy`, which
   emits a type at run time, and the last two also match implementation types by reflection. All
