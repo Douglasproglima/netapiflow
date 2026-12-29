@@ -78,9 +78,9 @@ O que falta, nesta ordem:
 1. **As PRs do DEV no `develop`.** Cada uma com a linha no `CHANGELOG.md`, se muda o que o usuário vê, e a revisão da auditoria:
    - a #779, em que o `MapNetApiFlowDashboard` sem o registro dele falha na partida. **Já entrou,** no `c4c6d04`;
    - a #782, dos métodos que o `DispatchProxy` não sabe chamar, como os que recebem `Span`. O serviço respondia 500, e passa a ficar sem etapa, com um aviso no log. **Já entrou,** no `6b784b2`;
-   - a #783, das datas sem fuso, na REST e no MCP, e do `/endpoints`, que listava rota nunca rastreada. Traz também a 84.8;
+   - a #783, das datas sem fuso, na REST e no MCP, e do `/endpoints`, que listava rota nunca rastreada. Traz também a 84.8 e a 84.9, da tela de Fluxo que se atualiza sem parar sob `UsePathBase`;
    - a #781, do painel e dos textos que ficam no código. **Já entrou,** no `96cee16`;
-   - as Tarefas 84.7 e 84.8, que o dono pôs na versão em 29/12/2026: o menu que para depois do logout, numa PR própria, e o 404 que o próprio painel grava num app com `PathBase`, na #783.
+   - as Tarefas 84.7 e 84.8, que o dono pôs na versão em 29/12/2026: o menu que para depois do logout, na #784, que **já entrou,** no `b2a8378`, e o 404 que o próprio painel grava num app com `PathBase`, na #783.
 2. **A segunda passada da `REVISOR-0.9.0`,** sobre o que entrou depois da primeira. Um achado dela é decidido antes de seguir: conserto agora, ou roadmap com o motivo.
 3. **O `develop` dentro da `release/0.9.0`,** por merge, sem reescrever a branch. Conferir que as linhas novas do `CHANGELOG.md` caíram na seção `[0.9.0]`,
    e que o `[Unreleased]` ficou vazio. A #781 regravou as fixtures da demo, com a versão `0.8.0` do `develop`: conferir que
@@ -223,6 +223,13 @@ três linhas com o pacote do código final. Não faz parte do núcleo fixo de ho
 **O painel com login, no navegador,** pela auditoria, com o `0.9.0-audit.21`: cookie, uma política de leitura e uma de escrita, o `PathBase` `/loja` e o SQL Server, em
 `net8.0`, em português e no tema claro. Quem não entrou vai para o login, com o endereço de volta. Quem só lê não vê "Marcar deploy" nem "Limpar traces", e quem é admin
 vê os dois. O "Erros" sobe ao vivo, sem recarregar. **Limite:** falta o `net10.0`, que ela refaz com o pacote final. Dois achados baixos e antigos saíram daí, os itens 136 e 137, e o dono os pôs na `0.9.0`. Depois do conserto, essa prova se refaz.
+
+**O menu depois do conserto (84.7),** pela auditoria, no navegador, com o pacote real, o login por cookie e o SQL Server, em `net10.0` e `net8.0`, sob `/loja` e na raiz:
+
+- Sessão encerrada: o menu leva ao login com o `ReturnUrl` da tela pedida, e o login volta para ela.
+- App parado: a página fica com as mesmas linhas e mostra "Offline". De volta, o mesmo clique abre a tela.
+- App trocado por outra versão com a aba aberta: abre a tela da versão nova.
+- Sessão válida: troca de tela sem recarregar.
 
 **O envio real ao Datadog,** pela auditoria, em 29/12/2026, com o `0.9.0-audit.22` e um app novo feito pelo guia, com o EF Core sobre o SQLite e o `CaptureSqlText` ligado. Ela conferiu na tela do Datadog:
 
@@ -625,3 +632,4 @@ confere com sonda onde precisar. **A lista cresce a cada merge.** PR só de docu
 | #779 | `c4c6d04` | Nada | O `MapNetApiFlowDashboard` sem o `AddNetApiFlow` ou o `AddNetApiFlowDashboard` falha na partida, com a chamada que falta na mensagem. Antes, o app subia e respondia 500 em tudo | Nada | Testes novos da chamada que falta, com linha no `guards.json` |
 | #781 | `96cee16` | Nada | Nada no .NET, fora dois comentários XML: o do `FlowDbCommandInterceptor` e o do `AddNetApiFlowOtlpExport`. No painel, o texto e o selo do nó, o contraste de "Aguardando" e "Não executado", os cortes em janela menor, e a resposta antiga do Executor. As fixtures da demo foram regravadas | Nada | O `built-demo` passa a exigir o selo da consulta repetida. Guardas novas do nó, do selo e do Executor. O que é só estilo não tem guarda |
 | #782 | `6b784b2` | Nada | Uma interface com um método que o proxy não sabe chamar é registrada sem ele, pelas três formas do rastreamento automático. O serviço funciona, não grava etapa, e o host avisa no log. Antes, a chamada dava 500, também com `Enabled = false`. Com membro `static abstract`, só no `net8.0` | Nada | Testes novos que chamam cada caso de verdade. Guardas novas: `proxy-on-a-signature-it-cannot-call` e `proxy-on-a-static-abstract-interface` |
+| #784 | `b2a8378` | Com a sessão encerrada, o clique no menu leva ao login, e o servidor continua decidindo | Nada no .NET. O painel faz um pedido a mais, só quando uma tela não carrega | O destino leva o caminho base. Medido sob `/loja` e na raiz | Testes novos do tratador, pelo roteador de verdade. Guarda nova: `menu-stops-after-the-session-ends`. O navegador com login é manual |
