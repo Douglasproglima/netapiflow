@@ -52,7 +52,7 @@ Conferida contra o `develop` em `b2a8378`, em 29/12/2026, e acertada depois da #
 
 **Como se sabe:** MEDIDO quer dizer que alguém rodou e viu. LIDO quer dizer só leitura do código, e a auditoria mede antes de o lote
 começar. Do 155 ao 164, menos o 158 e o 159, o registro do REVISOR não diz se ele rodou, então ficam como lidos até a auditoria medir. Nos
-itens de estrutura (160, 161, 163 e 164), a leitura do código é a prova, e a auditoria confere no código.
+itens de estrutura (160, 161, 163 e 164), a leitura do código é a prova, e a auditoria confere no código ou no catálogo do banco.
 
 **Gravidade:** alta põe a API do usuário em risco, grava um segredo, muda o que sai do NetApiFlow para outros sistemas ou deixa qualquer
 um na internet calar o histórico. Média é um dado errado ou perdido dentro do NetApiFlow, na tela ou no banco, ou um custo medido grande.
@@ -61,7 +61,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | Item | O que | Como se sabe | Gravidade | Lote |
 |---|---|---|---|---|
 | 142 | O NetApiFlow anula a amostragem do OpenTelemetry do usuário | MEDIDO, e confirmado pela auditoria | Alta | F |
-| 143 | Um método HTTP comprido cala o histórico por 30 s | MEDIDO no SQL Server, LIDO no PostgreSQL | Alta | F |
+| 143 | Um método HTTP comprido cala o histórico por 30 s | MEDIDO no SQL Server e no PostgreSQL | Alta | F |
 | 144 | O storage em memória cresce sem teto entre as passadas da retenção | MEDIDO | Alta | F |
 | 145 | Um segredo no caminho da URL de saída é gravado | MEDIDO | Alta (o REVISOR pôs média) | F |
 | 132 | As traces em andamento e na fila se perdem no desligamento, nas cinco montagens | MEDIDO | Média | A |
@@ -69,9 +69,8 @@ Baixa é ruído, aparência ou custo pequeno.
 | 123 | O histórico volta depois da limpeza | MEDIDO | Média | A |
 | 139 | O descarte de uma trace finge um `TraceCompleted` com sucesso | MEDIDO | Média | A |
 | 146 | Parâmetro `nvarchar` contra coluna `varchar` no SQL Server | MEDIDO | Média | A |
-| 147 | O filtro `to` perde a trace do próprio instante, no SQL Server e na memória | MEDIDO no SQL Server e na memória, LIDO no PostgreSQL | Média | A |
-| 148 | Uma página grande estoura o `int` | MEDIDO no SQL Server e na memória, LIDO no PostgreSQL | Média | A |
-| 166 | Os storages tratam o `Kind` da data cada um de um jeito, e uma data local dá zero resultado, calado | MEDIDO na memória e no SQL Server, LIDO no PostgreSQL | Média | A |
+| 147 | O filtro `to` perde a trace do próprio instante, no SQL Server e na memória | MEDIDO nos três. No PostgreSQL não acontece | Média | A |
+| 148 | Uma página grande estoura o `int` | MEDIDO nos três | Média | A |
 | 107 | Insights fala de um período que os dados não cobrem | MEDIDO | Média | C |
 | 108 | Os filtros da demo não filtram | MEDIDO | Média | C |
 | 149 | Commands aninhados do MediatR e tipos genéricos com nomes confusos | MEDIDO | Média | G |
@@ -89,8 +88,9 @@ Baixa é ruído, aparência ou custo pequeno.
 | 93 | O cliente que desiste no meio da resposta fica `Success` | MEDIDO | Baixa | A |
 | 117 | O SQL Server recusa a gravação de várias instâncias numa tabela nova | MEDIDO | Baixa | A |
 | 111 | O SQL do Npgsql sem limite de tamanho | LIDO | Baixa | A |
-| 165 | Uma data muito antiga no `from` dá 500 no SQL Server e erro sem explicação no MCP | MEDIDO no SQL Server, na memória e no MCP | Baixa | A |
-| 160 | Um índice repetido nos dois bancos | LIDO | Baixa | A |
+| 166 | Os storages tratam o `Kind` da data cada um de um jeito: dois aceitam tudo como UTC, calados, e o PostgreSQL lança | MEDIDO nos três | Baixa | A |
+| 165 | Uma data muito antiga no `from` dá 500 no SQL Server e erro sem explicação no MCP | MEDIDO nos três e no MCP. Só acontece no SQL Server | Baixa | A |
+| 160 | Um índice repetido nos dois bancos | CONFERIDO no catálogo do PostgreSQL, LIDO no SQL Server | Baixa | A |
 | 161 | O DDL em dois lugares em cada storage | LIDO | Baixa | A |
 | 133 | O painel dentro de um `MapGroup` perde o script | MEDIDO | Baixa | B |
 | 134 | O caminho do painel sem a barra no começo | MEDIDO | Baixa | B |
@@ -263,7 +263,8 @@ O teste: a tabela da medição vira teste no job do pacote real, com o controle 
 **143, o método HTTP comprido que cala o histórico.** A coluna `method` é `varchar(16)` no `schema.sql` dos dois bancos e no
 `SqlServerSchemaInitializer`. O REVISOR mediu no LocalDB: três requisições anônimas com um método de 20 letras fazem três gravações
 falharem, e três falhas seguidas abrem o circuito do `PersistenceWriter`. Nada é gravado por 30 s, e qualquer um na internet repete isso.
-No PostgreSQL é igual, pela leitura. São dois defeitos.
+No PostgreSQL é igual, medido pela auditoria no 16.16: cada gravação falha com o `22001`, "value too long for type character
+varying(16)", o circuito abre na terceira, e 100 requisições comuns nos 6 s seguintes não gravam nenhuma trace. São dois defeitos.
 
 1. **O tamanho.** Cada storage corta cada texto ao tamanho da coluna antes de gravar, e não só o método. Hoje são o `method` (16) nos dois
    bancos, e o `route_template` e o `route_key` (400) no SQL Server. O teste percorre as colunas de texto de cada banco e grava em cada uma
@@ -384,22 +385,26 @@ API mostra, a trace volta em 20 de 40 vezes no SQL Server e em 5 de 40 na memór
 
 O conserto precisa das duas. O horário de início é cortado em microssegundos já na gravação, então os três storages guardam o mesmo valor
 que a API mostra. E os parâmetros de data do `SqlServerTraceStore` passam a `DateTimeOffset` em UTC, como a gravação já faz (o REVISOR
-citou as linhas 124, 168, 207, 256, 272, 390 e 396). O parâmetro `before`, que hoje é `DateTime2`, segue o mesmo tipo. O DEV mede o PostgreSQL também, que ninguém mediu. O teste, nos três
+citou as linhas 124, 168, 207, 256, 272, 390 e 396). O parâmetro `before`, que hoje é `DateTime2`, segue o mesmo tipo. No PostgreSQL não acontece: a auditoria mediu 40 de 40, com o `to` e com o `from`, porque o
+`timestamptz` guarda microssegundos, a mesma precisão do texto da API. O corte na gravação não muda nada para ele. O teste, nos três
 storages, grava uma trace e a busca com o `to` igual ao `startedAt` que a API devolve.
 
 **165, a data muito antiga no `from`.** O REVISOR mediu no `b56315d`: `from=1700-01-01` e `from=0001-01-01` dão 500 no SQL Server, pelo
 estouro do `SqlDateTime`, e 200 na memória. É a mesma raiz do 147, o parâmetro `datetime`. O `datetime2` aceita essas datas, então o conserto
 do 147 deve resolver este também, e o resultado certo é o 200 dos outros storages. Pelo MCP, no SQL Server, o `get_component_stats` com
 essas datas, ou com `to=1700-01-01`, volta `isError` só com "An error occurred invoking 'get_component_stats'.", e o log tem o estouro: o
-cliente não sabe o que está errado. Na memória funciona. O teste pede as datas nos três storages e pelo MCP.
+cliente não sabe o que está errado. Na memória funciona. No PostgreSQL também funciona, medido pela auditoria: as três datas dão 200, o
+`to=1700` dá a lista vazia, e o MCP responde. O 165 é só do SQL Server. O teste pede as datas nos três storages e pelo MCP.
 
-**166, o `Kind` da data.** O REVISOR mediu no `b56315d`, na memória e no SQL Server, numa máquina em UTC-3: os dois storages leem todo
-`DateTime` como UTC, sem olhar o `Kind`. O mesmo instante em quatro formas: `Utc`, e `Unspecified` com o relógio em UTC, acham as 10
-traces. `Local`, e `Unspecified` com o relógio local, dão zero, sem erro, porque a janela anda 3 horas. Foi igual nos seis métodos com data
-(`QueryAsync`, `GetTraceStatsAsync`, `GetComponentStatsAsync`, `GetRouteStatsAsync`, o `before` do `GetLastSuccessfulAsync` e o
-`QueryAsync` do `IDeployAnnotationStore`). O resumo XML do `ITraceStore` diz que um storage pode recusar a data que não é `Utc`, e que o
-PostgreSQL recusa. A linha da 78.0 no `contratos.md` diz "`Kind` conferido pelo storage". Os três storages divergem. A auditoria mede o
-PostgreSQL.
+**166, o `Kind` da data.** Medido nos três storages, nos seis métodos com data (`QueryAsync`, `GetTraceStatsAsync`,
+`GetComponentStatsAsync`, `GetRouteStatsAsync`, o `before` do `GetLastSuccessfulAsync` e o `QueryAsync` do `IDeployAnnotationStore`),
+numa máquina em UTC-3. A memória e o SQL Server leem todo `DateTime` como UTC, sem olhar o `Kind`: `Utc`, e `Unspecified` com o relógio em
+UTC, acham as 10 traces, e `Local`, e `Unspecified` com o relógio local, dão zero, sem erro, porque a janela anda 3 horas (o REVISOR
+mediu). O PostgreSQL recusa todo `Kind` que não é `Utc`, até um `Unspecified` que já está em UTC: o Npgsql lança `ArgumentException`,
+"Cannot write DateTime with Kind=Local/Unspecified" (a auditoria mediu). O resumo XML do `ITraceStore` diz que um storage pode recusar, e
+a linha da 78.0 no `contratos.md` diz "`Kind` conferido pelo storage". A API REST não passa por isso, porque a #783 já marca o `Kind`
+como `Utc` antes do storage, e a ferramenta do MCP converte. Quem cai nisso é quem chama o `ITraceStore` direto, e por isso a gravidade é
+baixa.
 
 O conserto: os três storages seguem a regra que a ferramenta `get_component_stats` do MCP já usa. `Local` é convertido para UTC, e
 `Unspecified` é lido como UTC, porque o contrato é UTC. Ninguém que funciona hoje passa a receber erro, e a data local passa a achar as
@@ -408,13 +413,14 @@ mesmos casos roda nos três, nos seis métodos. O resumo XML do `ITraceStore` e 
 acerta a linha do `contratos.md` depois do merge.
 
 **148, a página que estoura o `int`.** A conta `(page - 1) * pageSize` passa do `int` com uma página grande. O REVISOR mediu no `b56315d`:
-`page=50000000` e `page=2147483647` dão 500 no SQL Server e a página 1 na memória. O `PostgreSqlTraceStore` faz a mesma conta, na linha
-145, pela leitura. A rota não tem teto para a página, pela leitura do `DashboardQuery`. O conserto: a conta é feita em `long` nos três
+`page=50000000` e `page=2147483647` dão 500 no SQL Server e a página 1 na memória. No PostgreSQL também, medido pela auditoria: 500, com o `2201X`,
+"OFFSET must not be negative", porque a conta estoura e fica negativa. A rota não tem teto para a página, pela leitura do `DashboardQuery`. O conserto: a conta é feita em `long` nos três
 storages, e uma página além do fim devolve a lista vazia com o total certo. O contrato da rota não muda. O teste, nos três storages, pede a
 página `int.MaxValue`. O MCP não tem página: o REVISOR mediu que o `limit` do `list_recent_traces` já recusa o que fica fora de 1 a 200.
 
-**160, o índice repetido.** Os dois bancos criam um índice que repete outro. O DEV confere qual, nos dois `schema.sql` e nos dois
-inicializadores. O conserto: a instalação nova não cria o repetido. Na que já existe, com `AutoCreateSchema = true`, o inicializador o
+**160, o índice repetido.** O `ix_netapiflow_spans_trace_id`, só com o `trace_id`, repete a primeira coluna da chave primária da
+tabela de passos, que é (`trace_id`, `span_id`), e não acrescenta nada. A auditoria conferiu no catálogo do PostgreSQL, e o `schema.sql` do
+SQL Server tem o mesmo par, pela leitura. Os outros índices não se repetem. O conserto: a instalação nova não cria o repetido. Na que já existe, com `AutoCreateSchema = true`, o inicializador o
 apaga na partida, pelo nome, do mesmo jeito que já acrescenta o `route_key` a uma tabela antiga. Com `AutoCreateSchema = false`, o
 `schema.sql` traz o `DROP` condicional, e o README do storage diz isso.
 
@@ -599,9 +605,16 @@ D-231). O do `NetApiFlow.EntityFrameworkCore` nunca foi registrado em decisão n
 usa do núcleo. Se for pouco, segue o desenho do ADR-0030 para os storages; se não, fica pelo mesmo motivo do painel, registrado. O senhor
 concorda?
 
-**P12. 164, o namespace das extensões.** O costume do .NET é pôr os `AddX` no namespace `Microsoft.Extensions.DependencyInjection`, para
-ninguém precisar de `using`. O projeto escolheu o namespace plano `NetApiFlow` (regra do `dotnet-core.md`). Mudar quebra o binário e muda os
-blocos do README. Recomendação: manter como está, registrado como escolha. O senhor aceita pelo nome?
+**P12. 164, o namespace das extensões.** O costume do .NET é pôr os `AddX` no namespace `Microsoft.Extensions.DependencyInjection`, e
+os `MapX` e `UseX` no `Microsoft.AspNetCore.Builder`, para ninguém precisar de `using`. Aqui, cada pacote tem o seu: `NetApiFlow.Dashboard`,
+`NetApiFlow.Dashboard.Endpoints` (o `MapNetApiFlowDashboard`), `NetApiFlow.EntityFrameworkCore`, `NetApiFlow.Mcp`, `NetApiFlow.MediatR`,
+`NetApiFlow.OpenTelemetry`, `NetApiFlow.Storage.PostgreSql` e `NetApiFlow.Storage.SqlServer`. O núcleo espalha as dele em três: o
+`AddNetApiFlow` em `NetApiFlow`, as de opções em `NetApiFlow.Configuration`, e o `AddFlowTracked` e o `TrackFlowByConvention` em
+`NetApiFlow.Marking`. Por isso o quick start do README abre com quatro `using`. A auditoria conferiu no código do `b56315d`.
+
+Manter quer dizer manter esses vários `using`, e não um só. Mudar quebra o binário e muda os blocos de código do README, nos dois idiomas.
+Recomendação: fora da `0.9.0`, no mesmo ADR da P10, antes da `1.0`, para a API pública quebrar uma vez só, e não duas. O senhor aceita como
+dívida com prazo, pelo nome?
 
 **P13. As funções novas.** Os 11 itens de função nova ou ideia (2, 4, 5, 6, 7, 10, 13, 14, 30, 58 e 109) ficam para depois da `0.9.0`,
 porque nenhum é defeito. Recomendação: sim.
