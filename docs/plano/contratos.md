@@ -4,6 +4,10 @@ Definidos antes da implementação (seção 15.4 do `netapiflow-prompt.md`). A E
 destes contratos sem avisar a Planejadora. Mudança aqui depois de uma fase começar é decisão da
 Planejadora, não ajuste silencioso durante a implementação.
 
+**Conferido inteiro contra o código em 29/12/2026,** no `ae2b13f` do `develop`, antes do release da `0.9.0`. As seções 1 a 3 dizem o que o
+código faz hoje. A seção 4 é o registro do que se decidiu para a `0.8.0`. A lista exata dos membros públicos é a dos arquivos
+`PublicAPI.Shipped.txt` e `PublicAPI.Unshipped.txt` de cada pacote, que o build confere.
+
 ## 1. Núcleo: superfície pública
 
 Tudo que não está nesta lista nasce `internal`. `FlowTrace` e `FlowSpan` ficam num namespace sem
@@ -32,12 +36,6 @@ public static class Flow
     /// <see cref="ITraceStore"/>: <c>null</c> if the trace already aged out of it.</summary>
     public static FlowTraceDetail? GetRecentTrace(IServiceProvider services, string traceId);
 }
-
-// O nome antigo da classe, de antes da Fase 67 (D-237): [Obsolete] e escondido do IntelliSense. Tem os mesmos três
-// membros de Flow, com as mesmas assinaturas, e encaminha cada um para ela.
-[Obsolete("Use NetApiFlow.Flow.")]
-[EditorBrowsable(EditorBrowsableState.Never)]
-public static class NetApiFlow { }
 
 public readonly struct FlowStep : IDisposable
 {
@@ -98,7 +96,20 @@ public interface IDeployAnnotationStore
 }
 
 public interface IFlowTenantResolver { string? Resolve(HttpContext context); }
+
+/// <summary>Thrown by a store when its tables do not exist. A third-party store can throw it to get the same 503 and
+/// the same MCP error as the official ones (ADR-0030).</summary>
+public sealed class TraceStoreSchemaMissingException : Exception
+{
+    public const string DataKey = "netapiflow.schema-missing";
+    public const string ProblemType = "urn:netapiflow:problem:storage-schema-missing";
+    public const string MessageForTheUser = "The trace storage has no tables yet. ...";
+    public TraceStoreSchemaMissingException(Exception inner);
+}
 ```
+
+A classe estática `NetApiFlow.NetApiFlow`, o nome antigo de `Flow`, saiu na `0.8.0`. O `GetLastSuccessfulAsync` com o `before` é
+membro de interface com implementação padrão, e os outros do `ITraceStore` não são.
 
 `IDeployAnnotationStore` (Fase 28, D-60) é irmã de `ITraceStore`, não extensão dela: marca um
 deploy na timeline do histórico, compartilhado entre todo mundo que abre o dashboard, nunca só no
@@ -130,9 +141,13 @@ public sealed class NetApiFlowOptions
 
     /// <summary>Writes <c>X-NetApiFlow-TraceId</c> on the response of every traced request, so a
     /// caller can find the trace and <c>NetApiFlow.Testing</c> can read it. Default:
-    /// <see langword="true"/>. Set it to <see langword="false"/> to keep the trace id out of
-    /// responses.</summary>
-    public bool EmitTraceIdHeader { get; set; } = true;
+    /// <see langword="true"/> in Development and <see langword="false"/> everywhere else.</summary>
+    public bool EmitTraceIdHeader { get; set; }
+
+    /// <summary>The name of a policy that <c>DELETE /traces</c> and <c>POST /deploys</c> must also satisfy.
+    /// Default: <see langword="null"/>, the same access as the reads. A registered
+    /// <see cref="IFlowAccessFilter"/> decides alone, and this is not read.</summary>
+    public string? DashboardWritePolicy { get; set; }
 
     /// <summary>Opens an <see cref="ComponentType.Endpoint"/> step for every Minimal API endpoint,
     /// without <c>WithNetApiFlowTracking()</c>. Default: <see langword="true"/>. An endpoint that is
@@ -223,6 +238,18 @@ public sealed class LimitsOptions
 
     /// <summary>Maximum length of a single tag value, before it is truncated. Default: 4000.</summary>
     public int MaxTagValueLength { get; set; } = 4000;
+
+    public int MaxActiveTraces { get; set; } = 500;
+    public int MaxRecentlyCompletedTraces { get; set; } = 500;
+    public int PersistenceQueueCapacity { get; set; } = 1000;
+    public int EventQueueCapacity { get; set; } = 5000;
+
+    /// <summary>From 1 to 300: the option only shortens (D-407).</summary>
+    public int MaxErrorMessageLength { get; set; } = 300;
+
+    public int MaxSseClients { get; set; } = 50;
+    public int SseReplayBufferCapacity { get; set; } = 1000;
+    public int SseClientQueueCapacity { get; set; } = 5000;
 }
 
 public static class NetApiFlowServiceCollectionExtensions
@@ -230,6 +257,9 @@ public static class NetApiFlowServiceCollectionExtensions
     public static IServiceCollection AddNetApiFlow(this IServiceCollection services,
                                                     Action<NetApiFlowOptions>? configure = null);
 }
+
+// Os dois tipos abaixo ficam em NetApiFlow.Marking, e não em NetApiFlow.
+namespace NetApiFlow.Marking;
 
 public static class FlowTrackedServiceCollectionExtensions
 {
@@ -263,6 +293,8 @@ public sealed class FlowConventionOptions
     public FlowConventionOptions IncludeNamespacePrefix(string prefix);
 }
 
+namespace NetApiFlow;
+
 public static class NetApiFlowEndpointFilterExtensions
 {
     public static TBuilder WithNetApiFlowTracking<TBuilder>(this TBuilder builder)
@@ -283,11 +315,16 @@ public static class NetApiFlowEndpointConventionExtensions
 }
 ```
 
+**Validação na partida.** Um limite, a retenção ou o `SlowThreshold` em zero ou negativo, o `SuccessSampleRate` fora de 0 a 1, o
+`MaxErrorMessageLength` fora de 1 a 300, o `OpenApiDocumentPath` sem a barra no começo e um padrão vazio em `IncludePaths` ou
+`ExcludePaths` derrubam o app na partida, com uma mensagem que diz a opção e o valor.
+
 `NetApiFlow.MediatR` expõe `AddNetApiFlowMediatR(this IServiceCollection)` (registra o
 `IPipelineBehavior<,>` que gera span `UseCase`, além do `AddMediatR(...)` do próprio MediatR).
 `NetApiFlow.EntityFrameworkCore` expõe `AddNetApiFlowEntityFrameworkCore(this IServiceCollection)`
 (registra o interceptor; ainda precisa de `optionsBuilder.AddInterceptors(...)` no `DbContext`,
-porque o EF Core não tem registro global de interceptor). Formalizado na revisão da Fase 2.
+porque o EF Core não tem registro global de interceptor). Formalizado na revisão da Fase 2. São públicos também os dois tipos que
+fazem o trabalho: o `FlowTrackingBehavior<TRequest, TResponse>`, no MediatR, e o `FlowDbCommandInterceptor`, no EF Core.
 
 **Chamadas repetidas (Fase 66, D-276).** `AddNetApiFlow`, `AddNetApiFlowDashboard`, `AddNetApiFlowMediatR` e
 `AddNetApiFlowOtlpExport` são seguros de chamar mais de uma vez. O `configure` de cada chamada vale, na ordem das chamadas, sobre
@@ -336,14 +373,30 @@ public static class NetApiFlowDashboardEndpointRouteBuilderExtensions
 {
     public static IEndpointConventionBuilder MapNetApiFlowDashboard(
         this IEndpointRouteBuilder endpoints, string basePath = "/flow");
+}
 
-    [Obsolete("Use MapNetApiFlowDashboard.")]
-    public static IEndpointConventionBuilder UseNetApiFlowDashboard(
-        this IEndpointRouteBuilder endpoints, string basePath = "/flow");
+namespace NetApiFlow.Dashboard;
+
+// O cookie curto do painel para um app só com JWT (ADR-0031). Sem esta chamada, a rota de troca não existe.
+public static class NetApiFlowDashboardAuthenticationBuilderExtensions
+{
+    public static AuthenticationBuilder AddNetApiFlowDashboardCookie(
+        this AuthenticationBuilder builder, Action<NetApiFlowDashboardCookieOptions>? configure = null);
+}
+
+public sealed class NetApiFlowDashboardCookieOptions
+{
+    /// <summary>Must be greater than zero.</summary>
+    public TimeSpan MaxLifetime { get; set; } = TimeSpan.FromMinutes(30);
+}
+
+public static class NetApiFlowDashboardCookieDefaults
+{
+    public const string AuthenticationScheme = "NetApiFlow.Dashboard";
 }
 ```
 
-`MapNetApiFlowDashboard` (e o `UseNetApiFlowDashboard`, obsoleto, que encaminha) monta a API REST/SSE sob `{basePath}/api` e a UI Angular embutida sob
+`MapNetApiFlowDashboard` (o nome antigo, `UseNetApiFlowDashboard`, saiu na `0.8.0`) monta a API REST/SSE sob `{basePath}/api` e a UI Angular embutida sob
 `basePath`, com fallback de SPA. Devolve um `IEndpointConventionBuilder` para encadear
 `RequireAuthorization(...)`, que vale para as duas partes juntas (ADR-0006). Fora de
 `IHostEnvironment.IsDevelopment()`, sem `RequireAuthorization` nem `IFlowAccessFilter` (núcleo,
@@ -368,10 +421,6 @@ namespace NetApiFlow.Mcp.Endpoints;
 public static class NetApiFlowMcpEndpointRouteBuilderExtensions
 {
     public static IEndpointConventionBuilder MapNetApiFlowMcp(
-        this IEndpointRouteBuilder endpoints, string basePath = "/flow/mcp");
-
-    [Obsolete("Use MapNetApiFlowMcp.")]
-    public static IEndpointConventionBuilder UseNetApiFlowMcp(
         this IEndpointRouteBuilder endpoints, string basePath = "/flow/mcp");
 }
 ```
@@ -410,18 +459,23 @@ public static class FlowTestingHttpResponseExtensions
 }
 ```
 
-`MapNetApiFlowMcp` (e o `UseNetApiFlowMcp`, obsoleto, que encaminha) monta o servidor MCP (transporte HTTP, `ModelContextProtocol.AspNetCore`) sob
+`MapNetApiFlowMcp` (o nome antigo, `UseNetApiFlowMcp`, saiu na `0.8.0`) monta o servidor MCP (transporte HTTP, `ModelContextProtocol.AspNetCore`) sob
 `basePath`. Mesma régua da Dashboard (ADR-0006/ADR-0013), com o filtro compartilhado do núcleo
 (ADR-0015): fora de `IHostEnvironment.IsDevelopment()`, sem `RequireAuthorization(...)` nem
 `IFlowAccessFilter` registrado no DI, toda rota do MCP responde `404`. Três tools na v1, todas só
-leitura, implementadas sobre `ITraceStore`: listar traces recentes (filtro por status, método,
-rota, limite), obter uma trace por id, obter estatísticas por componente. Não depende de
+leitura, implementadas sobre `ITraceStore`: `list_recent_traces` (filtro por `status`, `method`,
+`route`, e `limit` de 1 a 200, padrão 50), `get_trace` (por `traceId`) e `get_component_stats` (`from` e `to`). As três leem só o
+storage, então uma requisição em andamento não aparece no MCP. Não depende de
 `NetApiFlow.Dashboard`: os dois dependem só de `NetApiFlow` (núcleo) para `IFlowAccessFilter`.
 Formalizado na revisão da Fase 10.
 
 **O que a Fase 67 mudou no MCP (D-277).** As três tools e o `TraceLookupResult` são `internal`: o `tools/list` e o `tools/call` seguem iguais, e a mudança está nas linhas `*REMOVED*` do `PublicAPI.Unshipped.txt` e no `CompatibilitySuppressions.xml`, que o passo 13 do `/release` apaga. O `??=` do `serverInfo.name`, que a Fase 67 pôs, foi trocado na Fase 71 (D-282): veja o parágrafo seguinte.
 
 **O que a Fase 71 mudou no MCP (D-282).** As tools do NetApiFlow existem só no `/flow/mcp`, e o endpoint MCP de um app que hospeda o próprio servidor não as serve. O `/flow/mcp` responde só `initialize`, `server/discover`, `ping`, `tools/list`, `tools/call` e `logging/setLevel`, mais as notificações `initialized`, `cancelled` e `progress`: o resto recebe `-32601`, e a notificação fora da lista é descartada. Os prompts, os resources e as completions do app não passam pelo `/flow/mcp`, e o `initialize` dele ainda anuncia as capabilities do app, sem nada por trás (resíduo aceito). A decisão é da marca que o gate liga depois de liberar o acesso, e não do `HttpContext`. O `tools/call` é decidido pelo método que o executaria, e não pelo nome: uma tool do app com o nome de uma do NetApiFlow não atravessa o `/flow/mcp`, e na partida sai um aviso. O `/flow/mcp` responde `NetApiFlow` como `serverInfo.name`, e o endpoint do app mantém o nome dele. Com `PerSessionExecutionContext = true` e sessões, o `/flow/mcp` responde `404`, as tools ficam fora de todo endpoint e um aviso sai na partida. Sem API pública nova.
+
+**O que mudou no MCP depois disso.** Desde a `0.8.0`, o schema do `list_recent_traces` traz os cinco status num `enum` e os limites do
+`limit`, um status em número ou em lista dá erro com os valores aceitos, e quem só tem o cookie do painel recebe `401` (ADR-0031).
+Desde a `0.9.0`, um `GET` sem sessão responde `405` com `Allow: POST` (82.4).
 
 ### `NetApiFlow.OpenTelemetry`: superfície pública
 
@@ -459,6 +513,9 @@ configura o OpenTelemetry, e os spans do NetApiFlow vão só para os exportadore
 endpoint do NetApiFlow, e o README avisa disso. Ele usa `AddNetApiFlowSource` para a fonte `"NetApiFlow"`, e
 `IncludeHttpClientSource` passa a ser lido quando o provider é montado, não na chamada.
 
+Desde a `0.9.0`, o `AddNetApiFlowOtlpExport` lê também as cinco variáveis `OTEL_EXPORTER_OTLP_TRACES_*` (`ENDPOINT`, `PROTOCOL`,
+`HEADERS`, `TIMEOUT` e `COMPRESSION`). Elas vencem as gerais e perdem para o código do app (82.3).
+
 ### `NetApiFlow.Storage.PostgreSql` e `NetApiFlow.Storage.SqlServer`: superfície pública
 
 ```csharp
@@ -469,6 +526,16 @@ public static class NetApiFlowPostgreSqlServiceCollectionExtensions
     public static IServiceCollection AddNetApiFlowPostgreSqlStorage(
         this IServiceCollection services, string connectionString,
         Action<PostgreSqlStorageOptions>? configure = null);
+
+    // Divide o pool do app e nunca descarta o data source.
+    public static IServiceCollection AddNetApiFlowPostgreSqlStorage(
+        this IServiceCollection services, NpgsqlDataSource dataSource,
+        Action<PostgreSqlStorageOptions>? configure = null);
+
+    // Pega o NpgsqlDataSource do DI, e diz o que registrar se não houver.
+    public static IServiceCollection AddNetApiFlowPostgreSqlStorage(
+        this IServiceCollection services,
+        Action<PostgreSqlStorageOptions>? configure = null);
 }
 
 public sealed class PostgreSqlStorageOptions
@@ -478,32 +545,32 @@ public sealed class PostgreSqlStorageOptions
     /// <summary>Creates and upgrades the tables on first use, with a <c>CREATE TABLE</c>, an
     /// <c>ALTER TABLE</c> and an <c>UPDATE</c> against the application's database. Default:
     /// <see langword="true"/>. With <see langword="false"/> nothing is created or changed and the
-    /// tables must already exist; <c>schema.sql</c> in the package's repository folder creates them.</summary>
+    /// tables must already exist; <see cref="GetSchemaScript"/> returns the script that creates them.</summary>
     public bool AutoCreateSchema { get; set; } = true;
+
+    /// <summary>The <c>schema.sql</c> embedded in the package, with the <c>TablePrefix</c> in place.</summary>
+    public string GetSchemaScript();
 }
 
-// NetApiFlow.Storage.SqlServer espelha a mesma forma: AddNetApiFlowSqlServerStorage(
+// NetApiFlow.Storage.SqlServer tem só a forma da connection string: AddNetApiFlowSqlServerStorage(
 // this IServiceCollection, string connectionString, Action<SqlServerStorageOptions>?)
-// e SqlServerStorageOptions com o mesmo TablePrefix e o mesmo AutoCreateSchema.
+// e SqlServerStorageOptions com o mesmo TablePrefix, o mesmo AutoCreateSchema e o mesmo GetSchemaScript().
 ```
 
 Chamar depois de `AddNetApiFlow(...)`: substitui o `ITraceStore` em memória pelo storage
 persistente (`services.Replace(...)`, singleton). `TablePrefix` é validado contra
 `^[A-Za-z_][A-Za-z0-9_]*$` antes de compor nome de tabela (identificador não é parametrizável em
-SQL); prefixo inválido lança `ArgumentException` na chamada de `Add...Storage`, não em tempo de
-query. Tudo que não está nesta lista (`PostgreSqlTraceStore`, `SqlServerTraceStore`,
+SQL); prefixo inválido derruba o app na partida, com uma mensagem que diz a opção e o valor. Desde a `0.8.0`, as opções vêm também de
+`services.Configure<...StorageOptions>` e das seções `NetApiFlow:Storage:PostgreSql` e `NetApiFlow:Storage:SqlServer`. Tudo que não está nesta lista (`PostgreSqlTraceStore`, `SqlServerTraceStore`,
 `*SchemaInitializer`, `*TableNames`) é `internal`. Formalizado na revisão da Fase 6.
 
-### DTOs de apoio de `ITraceStore` (provisórios até a Fase 3)
+### DTOs de apoio de `ITraceStore`
 
 `PagedResult<T>`, `FlowTraceSummary`, `TraceQuery`, `ComponentStat`, `StatsQuery` e
-`RetentionPolicy` existem desde a Fase 1 com a forma implementada em `src/NetApiFlow/*.cs`,
+`RetentionPolicy` existem desde a Fase 1 com a forma implementada em `src/NetApiFlow/Contracts/*.cs`,
 cobrindo os filtros da seção 7.1 item 3 (status, método, rota, tenant, período, duração mínima,
 paginação) e as métricas da seção 7.1 item 4 (execuções, erros, mediana, média, p95, máximo).
-Cada um traz `/// <remarks>Provisional shape...</remarks>` no comentário XML. O contrato
-definitivo (campo a campo, JSON de exemplo) continua sendo responsabilidade da tarefa 3.1.
-A Fase 3 pode renomear ou reformar esses tipos sem que isso seja uma quebra de contrato desta
-seção, só uma substituição do que era provisório.
+Nasceram provisórios e são contrato desde a Fase 3: mudar um deles é mudança de API pública.
 
 `GetTraceStatsAsync` e `TraceStats` foram acrescentados a `ITraceStore` durante a tarefa 3.2
 (D-18 em `docs/plano/decisoes.md`): o contrato de `/metrics` precisa de agregado por trace
@@ -516,6 +583,10 @@ public sealed record TraceStats
 {
     public required int TotalTraces { get; init; }
     public required int ErrorCount { get; init; }
+
+    /// <summary><see langword="null"/> when the store does not report it, 0 when there are none.</summary>
+    public int? CancelledCount { get; init; }
+
     public required long AverageDurationMicros { get; init; }
     public required long P95DurationMicros { get; init; }
     public required long MaxDurationMicros { get; init; }
@@ -563,9 +634,9 @@ interna adicional (`route_key`, nunca exposta em nenhum DTO público), computada
 que normaliza a barra; o chamador (`NetApiFlow.Dashboard`) normaliza o valor recebido antes de
 repassar. **Um `ITraceStore` próprio** (fora dos dois pacotes oficiais) precisa replicar esse
 comportamento nesses dois métodos especificamente: comparar ignorando restrição de parâmetro, não
-assumir igualdade de string com `RouteTemplate`. Os outros métodos da interface (`QueryAsync`,
-`GetRouteStatsAsync`, etc.) continuam recebendo `routeTemplate` e comparando pelo valor gravado
-como está, sem essa segunda normalização.
+assumir igualdade de string com `RouteTemplate`. O `QueryAsync` recebe o `RouteTemplate` como foi escrito, e os três storages
+oficiais o comparam pela mesma chave sem restrição, então `/api/orders/{id}` acha o que foi gravado como `/api/orders/{id:int}`
+(medido em memória e no PostgreSQL em 29/12/2026). O `GetRouteStatsAsync` agrupa pelo template gravado, com a restrição.
 
 `GetArchitectureMapAsync` e `ArchitectureMap` foram acrescentados a `ITraceStore` na Fase 16
 (D-83): grafo estático da rota (`method`, `routeTemplate`), união de todas as execuções
@@ -666,14 +737,15 @@ Corpo do `data`, JSON camelCase:
     "endedAt": "2026-10-19T13:42:11.123456Z",
     "durationMicros": 1832,
     "status": "Success",
-    "errorType": null,
-    "errorMessage": null,
     "isErrorOrigin": false,
     "tags": {},
     "logs": []
   }
 }
 ```
+
+**No stream, um campo nulo não vai no evento.** Um passo que deu certo não traz `errorType` nem `errorMessage`, a raiz não traz
+`parentSpanId`, e um passo em andamento não traz `endedAt` nem `durationMicros`. A API REST faz o contrário: manda o campo com `null`.
 
 Eventos de `TraceStarted` e `TraceCompleted` trazem a chave `trace` (forma de `FlowTrace`) em vez
 de `span`. Os seis tipos de evento são os da seção 6.5 do prompt: `TraceStarted`, `SpanStarted`,
@@ -737,7 +809,9 @@ Regras do stream:
   que a conexão abre; sem ele, nada chega ao cliente até o primeiro evento real ou o primeiro
   heartbeat de 15s, o que inclui os próprios headers da resposta. O cliente deve tratá-lo como
   qualquer evento `ping`: ignorar.
-- Buffer de replay circular de 1000 eventos (seção 6.7 da tabela de limites): reconexão com
+- Até `Limits.MaxSseClients` clientes ao mesmo tempo, 50 por padrão. O seguinte recebe `503` com `problem+json`.
+- A fila de cada cliente guarda `Limits.SseClientQueueCapacity` eventos, 5000 por padrão. De um cliente que fica para trás saem os mais antigos.
+- Buffer de replay circular de `Limits.SseReplayBufferCapacity` eventos, 1000 por padrão: reconexão com
   `Last-Event-ID` dentro da janela recebe o que perdeu; fora da janela, recebe só os eventos
   novos a partir da reconexão (sem erro, sem garantia de completude total, documentado como
   limitação conhecida).
@@ -748,7 +822,8 @@ Base configurável, padrão `/flow/api`. Só DTO, JSON camelCase. Todo campo de 
 `*Micros` (`long`, microssegundos). Todo timestamp é UTC, formato ISO 8601
 (`yyyy-MM-ddTHH:mm:ss.ffffffZ`). Parâmetro de query ausente = sem filtro naquele campo.
 Erro de validação de entrada (ex.: `page < 1`) responde `400` com
-`application/problem+json` (`ProblemDetails` padrão do ASP.NET Core), sem corpo customizado.
+`application/problem+json` (`ProblemDetails` padrão do ASP.NET Core). Desde a `0.8.0`, o `detail` diz o que está errado e como
+corrigir, também no `404` de trace e de passo. Um caminho que não existe sob `/flow/api/` responde `404`, e não a página do painel.
 O storage sem tabelas responde `503`, com um `type` próprio ("O storage sem tabelas: `503`", no fim desta seção).
 
 As rotas do próprio NetApiFlow nunca são rastreadas (nunca aparecem como span `Endpoint` ou
@@ -763,9 +838,9 @@ Query string:
 
 | Parâmetro | Tipo | Obrigatório | Filtra |
 |---|---|---|---|
-| `status` | `Running` \| `Success` \| `Error` | não | `FlowTrace.Status` |
-| `method` | string | não | `FlowTrace.Method`, exato |
-| `route` | string | não | `FlowTrace.RouteTemplate`, exato (não é glob), normalizado antes de comparar (D-124) |
+| `status` | `Running` \| `Success` \| `Error` \| `Cancelled` \| `Timeout`, em qualquer caixa | não | `FlowTrace.Status`. Número ou lista responde `400` |
+| `method` | string | não | `FlowTrace.Method`, sem diferenciar maiúscula de minúscula |
+| `route` | string | não | `FlowTrace.RouteTemplate`, inteiro (não é glob), com a barra normalizada (D-124) e sem a restrição do parâmetro: `{id}` acha `{id:int}`. A caixa conta |
 | `tenant` | string | não | tag `tenant` do trace (seção 6.9 do prompt) |
 | `from` | ISO 8601 | não | `StartedAt >= from` |
 | `to` | ISO 8601 | não | `StartedAt <= to` |
@@ -776,8 +851,8 @@ Query string:
 | `order` | `asc` \| `desc` | não | direção da ordenação (D-41) |
 
 `sort`/`order` mapeiam para `TraceQuery.SortBy`/`TraceQuery.SortDirection`
-(`TraceSortField`/`SortDirection`, ambos opcionais, aditivos à tarefa 3.1). Sem `sort`, o
-comportamento é o de hoje: `StartedAt` decrescente. Valor fora da lista em `sort` ou `order`
+(`TraceSortField`/`SortDirection`, ambos opcionais, aditivos à tarefa 3.1). Sem `sort`, a ordem é
+por `StartedAt`, e sem `order`, decrescente. Só `order=asc` devolve as mais antigas primeiro. Valor fora da lista em `sort` ou `order`
 responde `400` (`ProblemDetails` citando os valores aceitos), nunca ignora em silêncio.
 
 Regra igual nos três `ITraceStore` (`InMemoryTraceStore`, PostgreSQL, SQL Server), provada por
@@ -937,19 +1012,19 @@ houver execução bem-sucedida anterior daquele método/rota (e, com `before`, a
 
 ### GET `/endpoints`
 
-Endpoints rastreáveis da própria API hospedeira, via `EndpointDataSource` e, quando disponível,
-o documento OpenAPI (`/openapi/v1.json` por padrão, caminho configurável).
+Endpoints da própria API hospedeira, via `EndpointDataSource`. O documento OpenAPI não é lido. Ficam de fora os endpoints sem método HTTP, os que estão sob o caminho do painel,
+o `OpenApiDocumentPath` e o que o `ExcludePaths` e o `IncludePaths` tiram. A decisão é só pelo caminho: um endpoint com
+`WithoutNetApiFlowTracking()` aparece na lista, e o do MCP também, se for montado fora do caminho do painel.
 
 Resposta `200`:
 
 ```json
 [
-  { "method": "GET", "routeTemplate": "/api/orders/{id}", "displayName": "GetOrder" }
+  { "method": "GET", "routeTemplate": "/api/orders/{id}", "displayName": "HTTP: GET /api/orders/{id}" }
 ]
 ```
 
-`displayName` vem do `summary`/`operationId` do OpenAPI quando existir; senão, do nome do
-método/endpoint. Lista ordenada por `routeTemplate`, depois `method`.
+`displayName` é o `DisplayName` que o ASP.NET Core dá ao endpoint. Lista ordenada por `routeTemplate`, depois `method`.
 
 ### GET `/metrics`
 
@@ -963,12 +1038,15 @@ Resposta `200`:
 {
   "totalTraces": 1842,
   "errorCount": 63,
+  "cancelledCount": 4,
   "errorRate": 0.034,
   "averageDurationMicros": 21500,
   "p95DurationMicros": 88200,
   "maxDurationMicros": 412000
 }
 ```
+
+`cancelledCount` (`0.8.0`) é `null` quando o storage não informa quantas foram canceladas, e `0` quando não há nenhuma.
 
 `errorCount` é a contagem bruta (D-30): `TraceStats.ErrorCount` já existe em `ITraceStore` desde a
 tarefa 3.2 (D-18), a API só não o repassava no payload, obrigando quem consome `/metrics` a
@@ -1068,9 +1146,9 @@ tratamento de `errorRate` em `/metrics`.
 
 ### DELETE `/traces`
 
-Limpa todos os dados do `ITraceStore` e os traces em andamento do `FlowRecorder`. Só em
-`IHostEnvironment.IsDevelopment()`, ou com `RequireAuthorization`/`IDashboardAuthorizationFilter`
-configurado (ADR-0006). `204` sem corpo em caso de sucesso. `404` fora de Development sem
+Limpa todas as traces do `ITraceStore`, as em andamento e as recém-concluídas que estão em memória. Os marcos de deploy ficam. Só em
+`IHostEnvironment.IsDevelopment()`, ou com `RequireAuthorization`/`IFlowAccessFilter`
+configurado (ADR-0006). Com a `DashboardWritePolicy`, quem não a cumpre recebe `403` com `problem+json`. `204` sem corpo em caso de sucesso. `404` fora de Development sem
 autorização configurada (mesma regra do resto do dashboard, risco R-09).
 
 ### GET `/stream`
@@ -1080,7 +1158,7 @@ Server-Sent Events, contrato completo na seção 2 deste arquivo.
 ### GET `/config`
 
 Acrescentada na Fase 4 (D-24): expõe ao frontend valores de `NetApiFlowOptions` que afetam
-apresentação, hoje só `SlowThreshold`. Sem query string, sem corpo.
+apresentação. Sem query string, sem corpo.
 
 ```json
 {
@@ -1089,9 +1167,14 @@ apresentação, hoje só `SlowThreshold`. Sem query string, sem corpo.
   "tailSamplingEnabled": false,
   "successSampleRate": 0.1,
   "openApiDocumentPath": "/openapi/v1.json",
-  "hostPathBase": ""
+  "hostPathBase": "",
+  "writeAllowed": true
 }
 ```
+
+`writeAllowed` (`0.8.0`) diz se quem fez esta requisição pode usar as duas rotas que escrevem. É calculado a cada requisição. É
+`true` sem a `DashboardWritePolicy`, e também com um `IFlowAccessFilter` registrado, que decide sozinho. O painel esconde os dois botões do
+Histórico quando é `false`.
 
 `version` (D-33) é lido de `AssemblyInformationalVersionAttribute` do assembly `NetApiFlow`, o
 mesmo valor de `<Version>` em `Directory.Build.props`. Usado pela sidebar do dashboard (tarefa
@@ -1119,7 +1202,16 @@ dashboard foi montado.
 Acrescentada na Fase 28 (D-60): cria um marco de deploy. Corpo `{ "label": string }`, `400` sem
 `label` (vazio ou só espaço). `timestamp` sempre `DateTime.UtcNow` gerado no servidor, nunca
 recebido do cliente, para um relógio de cliente divergente não contaminar a posição do marco na
-timeline. `201` com o `DeployAnnotation` criado no corpo.
+timeline. `201` com o `DeployAnnotation` criado no corpo. Um corpo que não é JSON responde `415`, e um JSON inválido, `400`. A
+`DashboardWritePolicy` vale aqui como no `DELETE /traces`.
+
+### POST `/session`
+
+Só existe com o `AddNetApiFlowDashboardCookie()` (`0.8.0`, ADR-0031). Troca um bearer válido, no cabeçalho `Authorization`, por um
+cookie, e responde `204` com o `Set-Cookie`. O nome dele é `__Secure-NetApiFlow.Dashboard`. É `HttpOnly`, `Secure` e
+`SameSite=Strict`, vale só no caminho do painel e não se renova. Expira no menor entre o `MaxLifetime` e o `exp` do token. Sem o
+bearer no cabeçalho, `400`. Com um token que não foi aceito ou já venceu, `401`. Com a troca ligada, a página do painel abre sem
+credencial, e a API continua pedindo.
 
 ### GET `/deploys`
 
@@ -1139,7 +1231,7 @@ são estes:
   "type": "urn:netapiflow:problem:storage-schema-missing",
   "title": "The trace storage has no tables",
   "status": 503,
-  "detail": "The trace storage has no tables yet. Run the schema.sql of the storage package against the database, or leave AutoCreateSchema on."
+  "detail": "The trace storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README of the storage explains."
 }
 ```
 
@@ -1153,8 +1245,11 @@ são estes:
   segundo plano, e ele loga a falha. A retenção passa desde a #595, e o serviço de retenção registra a falha a cada ciclo,
   com um aviso, e continua rodando.
 - **O OpenAPI do app.** O documento OpenAPI do app do usuário não muda, porque o grupo segue fora da descrição.
-- **Como se detecta.** Um decorator interno do núcleo envolve o store dos dois pacotes de storage e traduz o `42P01` do
-  PostgreSQL (`undefined_table`) e o `208` do SQL Server (`Invalid object name`). Nenhum membro público é novo.
+- **Como se detecta.** Um decorator interno, compilado dentro de cada pacote de storage, traduz o `42P01` do
+  PostgreSQL (`undefined_table`) e o `208` do SQL Server (`Invalid object name`) para a `TraceStoreSchemaMissingException`. Ela é
+  pública desde a `0.8.0`, e um storage de terceiro que a lança ganha o mesmo `503`.
+- **O passo de uma trace em memória.** Desde a `0.9.0`, `GET /traces/{traceId}/spans/{spanId}` responde `200` sem as tabelas quando a
+  trace ainda está em memória, só que sem a mediana (82.2).
 - **Sem estado.** Cada consulta decide de novo. Depois de aplicar o `schema.sql`, a mesma rota responde `200`, sem reiniciar
   o host.
 - **A autorização vem antes.** O filtro do `503` roda depois do controle de acesso do painel, então o `404` e o `403` do fim
@@ -1167,14 +1262,22 @@ são estes:
 
 ---
 
-Autorização vale para as quinze rotas acima, sem exceção (ADR-0006): fora de
+Autorização vale para as quinze rotas de sempre e para a `/session`, sem exceção (ADR-0006): fora de
 `IHostEnvironment.IsDevelopment()`, sem `RequireAuthorization` nem
-`IDashboardAuthorizationFilter` configurado, toda rota responde `404`. Com um dos dois
-configurado e o usuário sem a claim exigida, `403` (risco R-09, mitigação na Fase 5).
+`IFlowAccessFilter` configurado, toda rota responde `404`. Com um dos dois
+configurado e o usuário sem a claim exigida, `403` (risco R-09, mitigação na Fase 5). Sem credencial, a política do app responde
+antes, com `401` ou o redirecionamento do esquema dela.
+
+**O `Host` e a `Origin` vêm antes da autorização do NetApiFlow,** no painel e no MCP, e a recusa é um `403` em texto. O `Host` só se
+confere em `Development`: vale um nome de loopback ou um declarado em `AllowedHosts`, e o `*` não conta. A `Origin`, quando vem, tem de
+bater com o `Host` em todo ambiente.
 
 ---
 
 ## 4. A folha da API da `0.8.0`
+
+**É registro do que se decidiu para a `0.8.0`, e não o estado de hoje.** Três coisas mudaram na `0.9.0`: os nomes antigos do 32 saíram, o painel
+ganhou os dois botões que o 41 dizia não ter (84.0), e o `sql` saiu do export OTLP.
 
 Decidida na Fase 78 (D-381 a D-387), e lida inteira pela auditoria em 19/12/2026, contra os sete relatórios da Executora na PR #645. As Fases 79 e 80 implementam cada linha, e uma linha nova do `PublicAPI` que não esteja aqui é motivo para parar e relatar. Cada membro novo, renomeado, depreciado ou removido segue o ADR-0029: o nome novo entra ao lado, o antigo ganha `[Obsolete]` com mensagem que cita o substituto e a `0.9.0`, e sai na `0.9.0`.
 

@@ -1,7 +1,8 @@
 # O release da `0.9.0`: a checklist, passo a passo
 
 **Estado em 28/12/2026: aprovada pela auditoria (D-434).** Escrita cedo, com só uma PR de código da versão aberta. As partes que
-dependem das Fases 81, 82 e 84 dizem isso. **As quatro fases fecharam até 29/12/2026 (D-456),** e a #772 é a última mudança de código prevista. A PR do release é a #776 (D-457).
+dependem das Fases 81, 82 e 84 dizem isso. **As quatro fases fecharam até 29/12/2026 (D-456).** A PR do release é a #776 (D-457). Depois do corte, a condição do dono abriu mais
+mudanças de código, e o que falta está em "O que mudou depois do corte", abaixo.
 
 Quem segue é a auditoria, com a `DEV-0.9.0` como `EXECUTORA-RELEASE` nos passos de código (D-272, D-429). Esta página junta a skill `/release` com o
 que é próprio da `0.9.0`. Em conflito, vale a skill para o passo e esta página para o que a versão muda. O molde é o `release-0.8.0.md`, e o que não
@@ -65,7 +66,26 @@ nuget.org contra o `0.9.0-audit.19`:
 
 **Só a alocação foi medida, e não o tempo.** O custo da 82.8 (#760) no EF Core foi medido pelo DEV, no corpo da PR: de 58 a 167 bytes a mais por operação, com o comando e a leitura.
 
-**O `0.9.0-audit.19`** tem a mesma árvore do `develop` em `fb7b3be`, comparada pelo hash. Se outra mudança de código entrar antes do corte, o que ele provou se refaz.
+**O `0.9.0-audit.19`** tem a mesma árvore do `develop` em `fb7b3be`, comparada pelo hash. Outras mudanças de código entraram depois, então o que ele provou se confere de novo, como diz "O que mudou depois do corte".
+
+### O que mudou depois do corte, em 29/12/2026
+
+**A condição do dono para o merge e a tag (D-457):** tudo em dia, a limpeza feita e nenhum achado pendente. Por causa dela, os achados da última
+leitura entram antes do merge, e a #772 deixou de ser a última mudança de código.
+
+O que falta, nesta ordem:
+
+1. **As PRs do DEV no `develop`.** A #779, em que o `MapNetApiFlowDashboard` sem o registro dele falha na partida, e depois a do painel e dos textos que
+   ficam no código. Cada uma com a linha no `CHANGELOG.md`, se muda o que o usuário vê, e a revisão da auditoria.
+2. **A segunda passada da `REVISOR-0.9.0`,** sobre o que entrou depois da primeira. Um achado dela é decidido antes de seguir: conserto agora, ou roadmap com o motivo.
+3. **O `develop` dentro da `release/0.9.0`,** por merge, sem reescrever a branch. Conferir que as linhas novas do `CHANGELOG.md` caíram na seção `[0.9.0]`,
+   e que o `[Unreleased]` ficou vazio.
+4. **O gif novo do README,** na mesma branch. **O dono vê o gif antes do merge.** O atual mostra a `0.3.0`.
+5. **O pacote novo e o que ele refaz.** O que o `0.9.0-audit.19` provou vale para a árvore do `fb7b3be`, e não para a do release. A auditoria decide o que
+   se refaz, conforme o que as PRs tocaram: o núcleo fixo (portão 3), as três medições (portão 5) e os portões 7, 8, 9 e 11.
+6. **O board da Miro** já cita o `ae2b13f`, da #778, nos dois idiomas. Se uma PR do DEV mudar o `docs/architecture.md`, a Planejadora sincroniza de novo antes da tag.
+7. **A limpeza** de worktrees, contêineres, sondas e branches, das três sessões, com o que sobrou dito no relato.
+8. **O dono lê o conteúdo da #776 e o texto da página de Release (#746), e dá o ok.**
 
 ## O que a versão fecha quando chega à `main`
 
@@ -184,7 +204,7 @@ As sete telas do painel no host vivo e as mesmas na demo construída, nos dois t
 | 2, o comando SQL (84.1) | 39 rotas nos dois bancos, com a tela igual à tag guardada. Conferidos também: o comando longo, o cortado pelo limite, o passo em andamento, o banco travado, o storage que falha, o teclado, a cópia em `localhost`, por HTTP e com a permissão negada, e os arquivos exportados pela `0.8.0` e pela `0.9.0` |
 | 2, quem não pode ler | Em `Production`, sem política dá 404, sem login dá 401 e com o papel errado dá 403. São 100 de 100 em cada caso, sem corpo |
 | 2, a legenda (84.3) e a linha em andamento (84.6) | 35 de 35, e 4 de 4 |
-| 6, o board da Miro | Aberto sem login em 29/12/2026. Os dois subtítulos citam o `8d6a87d`, e o `docs/architecture.md` não mudou desde ele. Nos dois idiomas, 18 nós e 22 setas no fluxograma, 11 participantes e 24 mensagens na sequência, iguais aos do Mermaid. **Limite:** no zoom usado, os rótulos das setas da direita da sequência não se leem. As setas foram contadas, e esses rótulos não foram relidos |
+| 6, o board da Miro | Aberto sem login em 29/12/2026. Os dois subtítulos citam o `8d6a87d`, e o `docs/architecture.md` não mudou desde ele. Nos dois idiomas, 18 nós e 22 setas no fluxograma, 11 participantes e 24 mensagens na sequência, iguais aos do Mermaid. **Limite:** no zoom usado, os rótulos das setas da direita da sequência não se leem. As setas foram contadas, e esses rótulos não foram relidos. **Depois disso,** a #778 mudou só a seção "Components", e os subtítulos passaram a citar o `ae2b13f` |
 
 ### 5. A comparação com a `0.8.0`
 
@@ -494,7 +514,7 @@ roadmap. Uma correção de código refaz o núcleo fixo com um pacote novo.
 
 8. **A coerência das docs, com a PR aberta e antes do merge** (D-363). Os dois READMEs, os dos nove pacotes, o `docs/architecture.md`, o guia do Datadog e o
    site, lidos contra a seção `[0.9.0]`. O README de um pacote vai dentro dele, e um erro só se corrige na versão seguinte.
-9. **O dono vê o conteúdo da PR e dá o ok** (D-363). Uma pergunta de status não é o ok. Depois, o merge em squash, e só se a data do título do `CHANGELOG.md` for a do dia.
+9. **O dono vê o conteúdo da PR, com o gif novo, e dá o ok** (D-363). A autorização da D-457 é condicional: antes de pedir o ok, a auditoria diz a ele, item por item, que a condição está cumprida. Uma pergunta de status não é o ok. Depois, o merge em squash, e só se a data do título do `CHANGELOG.md` for a do dia.
 10. O alerta do `domutils` fechou, e o CI da `main` está verde no squash.
 
 ### C. A tag e o `release.yml`
@@ -515,18 +535,22 @@ roadmap. Uma correção de código refaz o núcleo fixo com um pacote novo.
     3. o `IncludePatterns` e o `ExcludePatterns`, que não compilam mais;
     4. as variáveis `OTEL_EXPORTER_OTLP_TRACES_*`: quem já as tem definidas pode passar a mandar os dados para outro lugar;
     5. o texto do SQL na tela, para quem já usa o `CaptureSqlText`: quem abre o painel lê os comandos.
+
+    Entra também o app que não sobe mais porque chama o `MapNetApiFlowDashboard` sem o registro (#779). Ele já respondia 500 em tudo.
 18. **O site, no mesmo dia,** numa PR no `netapiflow-site` que a auditoria mergeia: a versão, as citações do `sql` e dos nomes removidos, se houver, e a demo
-    refeita das fixtures da tag. A demo construída com `--base-href /netapiflow-site/demo/` passa no `verify-built-demo.mjs`, com o `--base-path`. Os dois comandos estão no passo 14 da skill `/release`, com o `MSYS_NO_PATHCONV=1`. Depois
+    refeita das fixtures da tag. A PR dos textos já existe, a `netapiflow-site#7`, aprovada e parada à espera deste dia. Ela entra junto da demo e do gif novos, para o site mudar uma vez só. A demo construída com `--base-href /netapiflow-site/demo/` passa no `verify-built-demo.mjs`, com o `--base-path`. Os dois comandos estão no passo 14 da skill `/release`, com o `MSYS_NO_PATHCONV=1`. Depois
     do Pages no ar, abrir a demo publicada e **clicar num passo de cada rota.**
 19. O back-merge da `main` no `develop`, com "Create a merge commit". O título do `CHANGELOG.md` fica com a versão da `main` (D-316).
 20. **A PR de `chore/*` no `develop`,** depois do back-merge e do passo 15: o `previous-published-version.txt` em `0.9.0`, o `expected-differences.json` em
     `[]`, o `PublicAPI` movido, com as duas linhas removidas saindo do `Shipped`, e o `CompatibilitySuppressions.xml` do núcleo apagado. Tudo na mesma PR, porque
-    uma parte sem a outra quebra o `pack` (D-402). Entre o corte e o back-merge, nenhuma PR que mexa no `CHANGELOG.md` entra no `develop`.
-21. A Planejadora registra o release e acerta o roadmap com o que saiu.
+    uma parte sem a outra quebra o `pack` (D-402). Entre o corte e o back-merge, uma PR que mexe no `CHANGELOG.md` só entra no `develop` se o `develop` for levado
+    para a `release/0.9.0` antes do merge na `main`. Foi o caso da #778 e da #779. Depois do merge na `main`, nenhuma entra até o back-merge.
+21. A Planejadora registra o release na D-460 e acerta o roadmap com o que saiu.
+22. **A ordem dos passos 17 a 21:** a página de Release e o site no mesmo dia da tag, depois o back-merge, depois a PR do passo 20, e por último o registro.
 
 ## O que espera o dono
 
-- Ver o conteúdo da PR do passo 9 e dar o ok.
+- Ver o gif novo e o conteúdo da PR do passo 9, e dar o ok.
 - Estar presente e confirmar a tag, no passo 12.
 - O texto da página de Release, no passo 17.
 - A divulgação: se, onde e por quem (D-329).
