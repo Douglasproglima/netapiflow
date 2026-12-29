@@ -52,14 +52,14 @@ Este texto não vai para a página pública.
 | O que | Quanto |
 |---|---|
 | Mudanças de comportamento nos pacotes | 13 PRs, mais 3 que só atualizam dependências do painel |
-| API pública | Saem quatro linhas, das duas propriedades. Nada entra |
+| API pública | Saem duas propriedades, `IncludePatterns` e `ExcludePatterns`. Nada entra |
 | Defeitos com um teste que impede a volta | 311. Eram 293 na `0.8.0` |
 | Testes no CI, em `net10.0` | 500 no núcleo, 759 de integração, 260 de storage e 251 do MCP, fora os pacotes menores |
 | Pacote real, no CI | 35 cenários, todos certos. Outros 23 comparados com a `0.8.0`, sem diferença |
 | Demo construída | 50 traces e 6 telas, sem erro, e um passo aberto em cada uma das 8 rotas |
 | Tamanho inicial do painel | 612 kB. O limite combinado é 650 |
 
-**O que falta antes da `main`:** a auditoria terminar a conferência com o pacote do corte, e a sua leitura da página abaixo. O código está pronto.
+**O que falta antes da `main`:** a sua leitura da página abaixo e o seu ok. O código está pronto, e a auditoria terminou a conferência com o pacote feito dele. No dia do release, ela só repete as checagens curtas, como o CI, o CHANGELOG e os alertas de segurança.
 
 ---
 
