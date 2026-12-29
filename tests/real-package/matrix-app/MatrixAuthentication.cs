@@ -20,6 +20,7 @@ public static class MatrixAuthentication
         switch (row.Access)
         {
             case Access.Cookie:
+            case Access.CookieWriter:
             case Access.CookieReadOnly:
                 services
                     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

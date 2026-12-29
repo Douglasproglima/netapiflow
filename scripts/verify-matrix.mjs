@@ -44,7 +44,7 @@ const SCREENS = [
 
 export const ROWS = [
   { id: 1, address: 'Root', access: 'Open', storage: 'Memory', framework: 'net10.0' },
-  { id: 2, address: 'PathBase', access: 'Cookie', storage: 'PostgreSql', framework: 'net10.0' },
+  { id: 2, address: 'PathBase', access: 'CookieWriter', storage: 'PostgreSql', framework: 'net10.0' },
   { id: 3, address: 'PathBase', access: 'Open', storage: 'Memory', framework: 'net8.0' },
   { id: 4, address: 'RoutingThenPathBase', access: 'Cookie', storage: 'SqlServer', framework: 'net8.0' },
   { id: 5, address: 'PathBaseThenRouting', access: 'CookieReadOnly', storage: 'PostgreSql', framework: 'net8.0' },
@@ -55,7 +55,10 @@ export const ROWS = [
     access: 'Open',
     storage: 'Memory',
     framework: 'net10.0',
-    knownFailure: 'item 133 of the roadmap: inside a MapGroup the page of the dashboard opens and its script answers 404',
+    knownFailure: {
+      defect: 'inside a MapGroup the page of the dashboard keeps the base /flow/, so its script and styles answer 404',
+      signal: /^HTTP 404: https?:\/\/[^/]+\/flow\/[^/?\s]+\.(?:js|css)$/,
+    },
   },
   {
     id: 8,
@@ -85,11 +88,15 @@ export function pathsOf(row) {
 }
 
 export function signsInWithCookie(row) {
-  return row.access === 'Cookie' || row.access === 'CookieReadOnly';
+  return ['Cookie', 'CookieWriter', 'CookieReadOnly'].includes(row.access);
 }
 
 export function onlyReads(row) {
   return row.access === 'CookieReadOnly' || row.access === 'JwtReadOnly';
+}
+
+export function hasWritePolicy(row) {
+  return onlyReads(row) || row.access === 'CookieWriter';
 }
 
 export function isStream(url) {
@@ -100,13 +107,35 @@ export function requestsThatCount(urls) {
   return urls.filter((url) => !url.startsWith('data:') && !url.startsWith('blob:'));
 }
 
-export function verdictOf(row, results) {
+export function verdictOf(row, results, browserProblems = []) {
   const passed = results.length > 0 && results.every((result) => result.passed);
   if (row.knownFailure === undefined) {
     return passed ? 'passed' : 'failed';
   }
 
-  return passed ? 'known-failure-passed' : 'known-failure';
+  if (passed) {
+    return 'known-failure-passed';
+  }
+
+  return browserProblems.some((problem) => row.knownFailure.signal.test(problem)) ? 'known-failure' : 'failed';
+}
+
+export function selectRows(requestedIds, parallel) {
+  const unknown = (requestedIds ?? []).filter((id) => !ROWS.some((row) => row.id === id));
+  if (unknown.length > 0) {
+    throw new Error(`--rows names rows that do not exist: ${unknown.join(', ')}. The rows are 1 to ${ROWS.length}.`);
+  }
+
+  if (!Number.isInteger(parallel) || parallel < 1) {
+    throw new Error(`--parallel must be a whole number of 1 or more, and it was ${parallel}.`);
+  }
+
+  const rows = ROWS.filter((row) => requestedIds === undefined || requestedIds.includes(row.id));
+  if (rows.length === 0) {
+    throw new Error('No row was selected, so nothing would be checked.');
+  }
+
+  return rows;
 }
 
 export function signedToken(key, claims) {
@@ -122,6 +151,7 @@ function isMissingOnPurpose(row, url) {
 function watchPage(browser, row) {
   const fresh = () => ({ problems: [], pending: new Map(), requests: [], lastActivityAt: Date.now() });
   let log = fresh();
+  const everyProblem = [];
 
   browser.onEvent((message) => {
     const { method, params } = message;
@@ -147,6 +177,7 @@ function watchPage(browser, row) {
     const problem = describeEvent(message);
     if (problem !== undefined) {
       log.problems.push(problem);
+      everyProblem.push(problem);
     }
   });
 
@@ -155,6 +186,7 @@ function watchPage(browser, row) {
       log = fresh();
     },
     problems: () => [...log.problems],
+    everyProblem: () => [...everyProblem],
     requestsSince: (time) => requestsThatCount(log.requests.filter((request) => request.at >= time).map((request) => request.url)),
     quietFor: () => (log.pending.size === 0 ? Date.now() - log.lastActivityAt : 0),
     pendingUrls: () => [...log.pending.values()].map((request) => request.url),
@@ -342,6 +374,8 @@ async function runRow(row, options) {
   let application = startApplication(dll, { environment, variables }, appPort);
   let proxy;
   let browser;
+  let page;
+  let setupFailure;
 
   try {
     proxy = row.address === 'Proxy' ? await startPrefixProxy(appPort, PATH_PREFIX) : undefined;
@@ -351,7 +385,7 @@ async function runRow(row, options) {
     const dashboardUrl = `${browserOrigin}${dashboardPath}`;
 
     await untilReady(appClient, application, '/ready');
-    const traces = await sendTraffic(appUrl);
+    let traces = await sendTraffic(appUrl);
 
     browser = await openBrowser({ executablePath: options.browser, port: await freePort(), sandbox: options.sandbox });
     for (const domain of ['Runtime', 'Log', 'Page', 'Network']) {
@@ -360,7 +394,7 @@ async function runRow(row, options) {
 
     await browser.send('Network.setCacheDisabled', { cacheDisabled: true });
     await browser.send('Emulation.setDeviceMetricsOverride', { ...VIEWPORT, deviceScaleFactor: 1, mobile: false });
-    const page = watchPage(browser, row);
+    page = watchPage(browser, row);
     const token = signedToken(jwtKey, { sub: 'reader', role: 'Reader', exp: Math.floor(Date.now() / 1000) + 3600 });
     await signIn(row, browser, dashboardUrl, dashboardPath, token);
 
@@ -368,10 +402,7 @@ async function runRow(row, options) {
     const screenProblems = [];
     const idleRequests = [];
     await check(CHECKS.screens, 'the seven screens open with no console error and no unexpected error status', async () => {
-      await until('the traffic sent to the app was not stored', async () => {
-        const stored = await storedTraces(browser, dashboardUrl);
-        return traces.all.every((traceId) => stored.items.some((item) => item.traceId === traceId));
-      });
+      await untilStored(browser, dashboardUrl, traces);
       screensStartedAt = new Date().toISOString();
 
       for (const screen of SCREENS) {
@@ -438,7 +469,7 @@ async function runRow(row, options) {
       }
     });
 
-    await check(CHECKS.writes, onlyReads(row) ? 'a user who only reads sees no write button and the API refuses the write' : 'a user who may write sees the two write buttons', async () => {
+    await check(CHECKS.writes, writesTitleOf(row), async () => {
       const mayWrite = !onlyReads(row);
       const problems = [];
       const config = JSON.parse((await fetchInPage(browser, `${dashboardUrl}/api/config`)).text);
@@ -453,17 +484,24 @@ async function runRow(row, options) {
         problems.push(`the History shows these write buttons: ${shown.join(', ') || 'none'}`);
       }
 
-      if (!mayWrite) {
-        const deleted = await fetchInPage(browser, `${dashboardUrl}/api/traces`, { method: 'DELETE' });
+      if (hasWritePolicy(row)) {
         const marked = await fetchInPage(browser, `${dashboardUrl}/api/deploys`, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ label: 'matrix' }),
         });
-        for (const [name, answer] of [['DELETE /api/traces', deleted], ['POST /api/deploys', marked]]) {
-          if (answer.status !== 403 || !answer.type.includes('application/problem+json')) {
+        const deleted = await fetchInPage(browser, `${dashboardUrl}/api/traces`, { method: 'DELETE' });
+        for (const [name, answer] of [['POST /api/deploys', marked], ['DELETE /api/traces', deleted]]) {
+          const refused = answer.status === 403 && answer.type.includes('application/problem+json');
+          const took = answer.status >= 200 && answer.status < 300;
+          if (mayWrite ? !took : !refused) {
             problems.push(`${name} answered ${answer.status} ${answer.type}`);
           }
+        }
+
+        if (mayWrite) {
+          traces = await sendTraffic(appUrl);
+          await untilStored(browser, dashboardUrl, traces);
         }
       }
 
@@ -502,29 +540,69 @@ async function runRow(row, options) {
     });
   } catch (error) {
     results.push({ id: 'setup', passed: false });
-    const logTail = row.knownFailure === undefined ? `\n${application.logTail()}` : '';
-    lines.push(`FAIL matrix:row-${row.id} could not run its checks: ${error.message}${logTail}`);
+    lines.push(`FAIL matrix:row-${row.id} could not run its checks: ${error.message}`);
+    setupFailure = { appLog: application.logTail() };
   } finally {
     await browser?.close();
     await proxy?.close();
     await application.stop();
   }
 
-  return { row, results, lines };
+  return { row, results, lines, browserProblems: page?.everyProblem() ?? [], setupFailure };
 }
 
-async function runRows(rows, parallel, run) {
+function writesTitleOf(row) {
+  if (onlyReads(row)) {
+    return 'a user who only reads sees no write button and the API refuses the write';
+  }
+
+  return hasWritePolicy(row)
+    ? 'a user the write policy lets in sees the two write buttons and the API takes the write'
+    : 'with no write policy, the user sees the two write buttons';
+}
+
+async function untilStored(browser, dashboardUrl, traces) {
+  await until('the traffic sent to the app was not stored', async () => {
+    const stored = await storedTraces(browser, dashboardUrl);
+    return traces.all.every((traceId) => stored.items.some((item) => item.traceId === traceId));
+  });
+}
+
+async function runRows(rows, parallel, run, report) {
   const queue = [...rows];
   const outcomes = [];
   const worker = async () => {
     for (let row = queue.shift(); row !== undefined; row = queue.shift()) {
       const started = Date.now();
-      const outcome = await run(row);
-      outcomes.push({ ...outcome, seconds: Math.round((Date.now() - started) / 1000) });
+      const outcome = { ...(await run(row)), seconds: Math.round((Date.now() - started) / 1000) };
+      outcomes.push(outcome);
+      report(outcome);
     }
   };
   await Promise.all(Array.from({ length: Math.min(parallel, rows.length) }, worker));
-  return outcomes.sort((first, second) => first.row.id - second.row.id);
+  return outcomes;
+}
+
+function reportRow({ row, results, lines, browserProblems, setupFailure, seconds }) {
+  const verdict = verdictOf(row, results, browserProblems);
+  const output = [`\n${describeRow(row)}, ${seconds} s`, ...lines.map((line) => `  ${line}`)];
+  if (setupFailure !== undefined) {
+    output.push(`     browser: ${browserProblems.slice(-10).join('\n              ') || 'no error'}`);
+  }
+
+  if (verdict === 'known-failure') {
+    output.push(`  KNOWN FAILURE matrix:row-${row.id}: ${row.knownFailure.defect}`);
+  } else if (verdict === 'known-failure-passed') {
+    output.push(`  FAIL matrix:row-${row.id} passes now, so take its known failure out of ROWS: ${row.knownFailure.defect}`);
+  } else if (verdict === 'failed' && row.knownFailure !== undefined) {
+    output.push(`  FAIL matrix:row-${row.id} failed, but not with the known failure: ${row.knownFailure.defect}`);
+  }
+
+  if (verdict === 'failed' && setupFailure !== undefined) {
+    output.push(`     app log:\n${setupFailure.appLog}`);
+  }
+
+  console.log(output.join('\n'));
 }
 
 function describeRow(row) {
@@ -534,27 +612,12 @@ function describeRow(row) {
 async function main() {
   const options = parseArguments(process.argv.slice(2));
   options.browser ??= await findBrowser();
-  const rows = ROWS.filter((row) => options.rows === undefined || options.rows.includes(row.id));
-  const outcomes = await runRows(rows, options.parallel, (row) => runRow(row, options));
-
-  let failed = false;
-  for (const { row, results, lines, seconds } of outcomes) {
-    console.log(`\n${describeRow(row)}, ${seconds} s`);
-    lines.forEach((line) => console.log(`  ${line}`));
-    const verdict = verdictOf(row, results);
-    if (verdict === 'known-failure') {
-      console.log(`  KNOWN FAILURE matrix:row-${row.id}: ${row.knownFailure}`);
-    } else if (verdict === 'known-failure-passed') {
-      console.log(`  FAIL matrix:row-${row.id} passes now, so take its known failure out of ROWS: ${row.knownFailure}`);
-    }
-
-    failed ||= verdict === 'failed' || verdict === 'known-failure-passed';
-  }
-
-  const passed = outcomes.filter((outcome) => verdictOf(outcome.row, outcome.results) === 'passed').length;
-  const known = outcomes.filter((outcome) => verdictOf(outcome.row, outcome.results) === 'known-failure').length;
-  console.log(`\nSUMMARY matrix passed=${passed} known-failures=${known} of ${outcomes.length} rows`);
-  process.exit(failed ? 1 : 0);
+  const rows = selectRows(options.rows, options.parallel);
+  const outcomes = await runRows(rows, options.parallel, (row) => runRow(row, options), reportRow);
+  const verdicts = outcomes.map((outcome) => verdictOf(outcome.row, outcome.results, outcome.browserProblems));
+  const count = (verdict) => verdicts.filter((each) => each === verdict).length;
+  console.log(`\nSUMMARY matrix passed=${count('passed')} known-failures=${count('known-failure')} of ${outcomes.length} rows`);
+  process.exit(count('failed') + count('known-failure-passed') > 0 ? 1 : 0);
 }
 
 function parseArguments(argumentList) {

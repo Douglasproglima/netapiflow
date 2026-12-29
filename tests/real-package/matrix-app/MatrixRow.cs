@@ -12,6 +12,7 @@ public enum Access
 {
     Open,
     Cookie,
+    CookieWriter,
     CookieReadOnly,
     JwtReadOnly,
 }
@@ -28,9 +29,11 @@ public sealed record MatrixRow(Address Address, Access Access, Storage Storage, 
     public const string PathPrefix = "/shop";
     public const string GroupPrefix = "/tools";
 
-    public bool SignsInWithCookie => Access is Access.Cookie or Access.CookieReadOnly;
+    public bool SignsInWithCookie => Access is Access.Cookie or Access.CookieWriter or Access.CookieReadOnly;
 
     public bool OnlyReads => Access is Access.CookieReadOnly or Access.JwtReadOnly;
+
+    public bool HasWritePolicy => OnlyReads || Access is Access.CookieWriter;
 
     public static MatrixRow FromEnvironment() => new(
         Enum.Parse<Address>(Read("MATRIX_ADDRESS")),

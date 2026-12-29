@@ -16,7 +16,7 @@ builder.Services.AddNetApiFlow(options =>
     options.OpenApiDocumentPath = OpenApiDocument.Path;
     options.EmitTraceIdHeader = true;
     options.ExcludePaths("/ready");
-    if (row.OnlyReads)
+    if (row.HasWritePolicy)
     {
         options.DashboardWritePolicy = MatrixAuthentication.WritePolicy;
     }

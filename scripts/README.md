@@ -153,13 +153,13 @@ what changes between the rows is in plain sight there.
 | Row | Address | Access | Storage | .NET |
 |---|---|---|---|---|
 | 1 | root | no sign in | memory | 10 |
-| 2 | `UsePathBase` alone | cookie | PostgreSQL | 10 |
+| 2 | `UsePathBase` alone | cookie, with a write policy the user meets | PostgreSQL | 10 |
 | 3 | `UsePathBase` alone | no sign in | memory | 8 |
 | 4 | `UseRouting` before `UsePathBase` | cookie | SQL Server | 8 |
-| 5 | `UsePathBase` before `UseRouting` | read without write | PostgreSQL | 8 |
+| 5 | `UsePathBase` before `UseRouting` | cookie, with a write policy the user does not meet | PostgreSQL | 8 |
 | 6 | a proxy that cuts the prefix | cookie | SQL Server | 10 |
 | 7 | `MapGroup` | no sign in | memory | 10 |
-| 8 | root, `Production`, JWT | read without write | SQL Server | 8 |
+| 8 | root, `Production`, JWT | a write policy the user does not meet | SQL Server | 8 |
 
 `verify-matrix.mjs` runs the eight apps at once. Each app gets its own browser with a single tab, because the
 tabs of one browser share its connections, and the live stream of each tab holds one of them. For each row it
@@ -172,8 +172,10 @@ checks that:
   counts;
 - the requests of the dashboard are not recorded, and one 404 of the app is;
 - `from` and `to` without a time zone answer 200;
-- whoever may write sees the two write buttons of the History. Whoever only reads, in rows 5 and 8, sees none,
-  and the API answers the write with a 403 `problem+json`;
+- the write buttons of the History follow the write policy. In row 2 the user meets the policy: they see the two
+  buttons, and marking a deploy and clearing the traces answer 2xx (the script then sends its traffic again). In
+  rows 5 and 8 the user does not meet it: they see no button, and the API answers both writes with a 403
+  `problem+json`. The other rows have no write policy, and the user sees the two buttons;
 - in the cookie rows, a click on the menu after the session ended leads to the login page. The app has its own
   `/login` and `/session/end`, so nothing waits for a clock;
 - after the app restarts with the tab open, a click on the menu opens the screen.
@@ -182,8 +184,14 @@ Row 6 goes through a proxy of a few lines of `node:http` that cuts `/shop`, send
 the live stream through. Row 8 signs in with a JWT that the script signs and pastes into the token screen, and it
 opens the dashboard by `localhost`, because the cookie of that exchange is `Secure`.
 
-A row can carry a known failure, with its reason. It fails without failing the job, and it stops at its first
-failed check. Once it passes, the job fails, so the mark comes out together with the fix. Row 7 carries one.
+A row can carry a known failure: the defect, and the browser error that shows it. The row stops at its first
+failed check, and it fails without failing the job only when that browser error was seen. Row 7 carries one: under
+`/tools/flow` the page keeps the base `/flow/`, so its script and styles answer 404 outside the group. If the row fails any other way, the job fails and prints
+the app log. Once the row passes, the job fails too, so the mark comes out together with the fix.
+
+Each row prints its checks as soon as it ends, so a job that runs out of time still shows which row did not
+finish. When a row cannot run its checks, it prints the last browser errors too. `--rows` with a row that does not
+exist, or `--parallel` below 1, stops with an error instead of passing with nothing checked.
 
 `app-builder.mjs` is what the three build scripts share. It copies an app outside the repository, adds the
 packages with an exact version and builds it with warnings as errors, except the advisory ones.
