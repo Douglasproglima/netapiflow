@@ -4002,5 +4002,16 @@
       "test": "NetApiFlow.Storage.Tests.SqlServerDeployAnnotationStoreTests.QueryAsync_BoundedByTheTimestampTheApiShows_FindsTheAnnotation"
     },
     "job": "build-test"
+  },
+  {
+    "id": "local-date-moves-the-window",
+    "defect": "A Local or Unspecified date in a storage query moved the window or threw, differently in each storage",
+    "fixedIn": "bugfix/stabilization-batch-a",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlTraceStoreTests.Queries_WithDatesOfEveryKind_ReadThemAsTheSameInstants"
+    },
+    "job": "build-test"
   }
 ]

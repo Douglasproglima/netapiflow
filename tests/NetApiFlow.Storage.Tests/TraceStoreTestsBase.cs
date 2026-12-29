@@ -650,6 +650,34 @@ public abstract class TraceStoreTestsBase
         (await store.GetLastSuccessfulAsync("GET", "/api/orders/{id}", veryOld, CancellationToken.None)).ShouldBeNull();
     }
 
+    [Theory]
+    [InlineData(DateTimeKind.Utc)]
+    [InlineData(DateTimeKind.Local)]
+    [InlineData(DateTimeKind.Unspecified)]
+    public async Task Queries_WithDatesOfEveryKind_ReadThemAsTheSameInstants(DateTimeKind kind)
+    {
+        var store = CreateStore();
+        var startedAt = new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc);
+        await store.SaveAsync(MakeTrace("kind-1", startedAt: startedAt), [MakeSpan("kind-1", "span-root", null, 0)], CancellationToken.None);
+        var from = AsKind(startedAt.AddMinutes(-1), kind);
+        var to = AsKind(startedAt.AddMinutes(1), kind);
+        var window = new StatsQuery { From = from, To = to };
+
+        (await store.QueryAsync(new TraceQuery { From = from, To = to }, CancellationToken.None)).TotalCount.ShouldBe(1);
+        (await store.GetTraceStatsAsync(window, CancellationToken.None)).TotalTraces.ShouldBe(1);
+        (await store.GetComponentStatsAsync(window, CancellationToken.None)).ShouldHaveSingleItem();
+        (await store.GetRouteStatsAsync(window, CancellationToken.None)).ShouldHaveSingleItem();
+        (await store.GetArchitectureMapAsync("GET", "/api/orders/{id}", window, CancellationToken.None)).TotalExecutions.ShouldBe(1);
+        (await store.GetLastSuccessfulAsync("GET", "/api/orders/{id}", to, CancellationToken.None)).ShouldNotBeNull();
+        (await store.GetLastSuccessfulAsync("GET", "/api/orders/{id}", from, CancellationToken.None)).ShouldBeNull();
+    }
+
+    private static DateTime AsKind(DateTime utc, DateTimeKind kind) => kind switch
+    {
+        DateTimeKind.Local => utc.ToLocalTime(),
+        _ => DateTime.SpecifyKind(utc, kind),
+    };
+
     private static FlowTrace MakeRawTrace(string traceId, DateTime startedAt, string method = "GET", string route = "/api/orders/{id}", int? httpStatus = 200, long? durationMicros = 1_000) => new()
     {
         TraceId = traceId,
