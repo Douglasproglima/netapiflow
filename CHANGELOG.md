@@ -24,6 +24,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `NetApiFlow.Dashboard`: on the Flow screen, the rows of the requests still running follow the theme of the dashboard, instead of showing as plain browser buttons.
 - `NetApiFlow.Dashboard`: the legend of the flow graph no longer covers the first steps. It is a row at the bottom of the graph in every window size, always with the names of the states.
 - `NetApiFlow.Mcp`: with no MCP session, which is the default, and the dashboard mounted at `/flow`, a `GET` on `/flow/mcp` answered `200` with the HTML of the dashboard. It now answers `405` with `Allow: POST`, as the MCP specification asks. A `GET` from someone without access gets the same answer as the `POST`: `404`, or the answer of your authorization policy.
 - `NetApiFlow`: the error origin now is the step where the exception was thrown. A wrapped exception (your own wrapper, the `DbUpdateException` of `SaveChangesAsync`, an `AggregateException`), an `HttpClient` call that got no response and a failed Npgsql command had two or three origins, and now have one per failure, in `isErrorOrigin` of the REST API, the SSE stream, the MCP and the storages.
