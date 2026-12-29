@@ -7,6 +7,7 @@ namespace NetApiFlow.Storage.PostgreSql;
 internal static class PostgreSqlSchemaInitializer
 {
     private const int NetApiFlowAdvisoryLockClass = 0x4E_41_50_49;
+    private const int SchemaCreationLockTimeoutSeconds = 25;
 
     public static async Task EnsureCreatedAsync(NpgsqlConnection connection, string tracesTable, string spansTable, CancellationToken cancellationToken)
     {
@@ -63,17 +64,30 @@ internal static class PostgreSqlSchemaInitializer
     private static async Task CreateOneInstanceAtATimeAsync(NpgsqlConnection connection, string sql, CancellationToken cancellationToken)
     {
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        await using (var lockCommand = new NpgsqlCommand($"SELECT pg_advisory_xact_lock({NetApiFlowAdvisoryLockClass}, hashtext(current_schema()))", connection, transaction))
-        {
-            await lockCommand.ExecuteNonQueryAsync(cancellationToken);
-        }
-
+        await TakeTheSchemaCreationLockAsync(connection, transaction, cancellationToken);
         await using (var command = new NpgsqlCommand(sql, connection, transaction))
         {
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
+    }
+
+    private static async Task TakeTheSchemaCreationLockAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken cancellationToken)
+    {
+        await using var command = new NpgsqlCommand($"""
+            SET LOCAL lock_timeout = '{SchemaCreationLockTimeoutSeconds}s';
+            SELECT pg_advisory_xact_lock({NetApiFlowAdvisoryLockClass}, hashtext(current_schema()));
+            SET LOCAL lock_timeout TO DEFAULT;
+            """, connection, transaction);
+        try
+        {
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.LockNotAvailable)
+        {
+            throw new InvalidOperationException("NetApiFlow: another instance is still creating the schema. The next use tries again.", exception);
+        }
     }
 
     /// <summary>

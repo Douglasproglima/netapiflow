@@ -58,6 +58,26 @@ public sealed class PostgreSqlConcurrentSchemaCreationTests(PostgreSqlContainerF
         await blockedStart;
     }
 
+    [Fact]
+    public async Task FirstUse_WhileAnotherSessionKeepsTheSchemaLock_FailsWithAMessageInsteadOfWaitingForever()
+    {
+        var schema = await CreateSchemaAsync();
+        await using var rival = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(fixture.ConnectionString) { SearchPath = schema }.ConnectionString);
+        await rival.OpenAsync();
+        await ExecuteAsync(rival, "SELECT pg_advisory_lock(1312903241, hashtext(current_schema()))");
+        var waitingForever = new NpgsqlConnectionStringBuilder(fixture.ConnectionString) { SearchPath = schema, CommandTimeout = 0 };
+        var store = new ServiceCollection()
+            .AddNetApiFlowPostgreSqlStorage(waitingForever.ConnectionString)
+            .BuildServiceProvider()
+            .GetRequiredService<ITraceStore>();
+
+        var firstUse = store.GetAsync("warm-up", CancellationToken.None).AsTask();
+
+        var failure = await Should.ThrowAsync<InvalidOperationException>(() => firstUse.WaitAsync(TimeSpan.FromSeconds(45)));
+        failure.Message.ShouldContain("another instance is still creating the schema");
+        await ExecuteAsync(rival, "SELECT pg_advisory_unlock_all()");
+    }
+
     private ITraceStore StoreIn(string schema) =>
         new ServiceCollection()
             .AddNetApiFlowPostgreSqlStorage(new NpgsqlConnectionStringBuilder(fixture.ConnectionString) { SearchPath = schema }.ConnectionString)
