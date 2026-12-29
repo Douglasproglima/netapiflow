@@ -4076,5 +4076,16 @@
       "test": "NetApiFlow.IntegrationTests.DashboardEmbeddedFilesTests.CreateFileProvider_ForAnAssemblyBuiltWithoutTheAngularClient_SaysTheFolderAndTheTwoCommandsThatBuildIt"
     },
     "job": "build-test"
+  },
+  {
+    "id": "throwing-write-check-takes-down-the-config",
+    "defect": "An IFlowAccessFilter whose AuthorizeWriteAsync threw made GET /flow/api/config answer 500, so the dashboard fell back to its default configuration, although the route only reads",
+    "fixedIn": "#809",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardWritePolicyTests.WithAnAccessFilterWhoseWriteCheckThrows_TheConfigStillAnswersAndTheWritingRoutesAnswer403"
+    },
+    "job": "build-test"
   }
 ]

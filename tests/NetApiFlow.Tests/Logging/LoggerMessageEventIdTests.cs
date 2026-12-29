@@ -37,6 +37,7 @@ public sealed class LoggerMessageEventIdTests
         new("PersistenceWriter.cs", 1287364519, "PersistenceRejected"),
         new("RetentionService.cs", 222983440, "RetentionFailed"),
         new("DashboardWriteAccess.cs", 1893451027, "WritePolicyNotDeclared"),
+        new("DashboardWriteAccess.cs", 1368204917, "WriteCheckFailed"),
         new("SpanMedianReader.cs", 2061384529, "SpanMedianUnavailable"),
         new("DashboardFallbackPolicyWarning.cs", 1166760198, "DashboardWouldBeChallenged"),
         new("DashboardFallbackPolicyWarning.cs", 1104412306, "CheckFailed"),

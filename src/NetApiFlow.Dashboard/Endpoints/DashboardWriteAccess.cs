@@ -21,7 +21,15 @@ internal static partial class DashboardWriteAccess
         var services = httpContext.RequestServices;
         if (services.GetService<IFlowAccessFilter>() is { } accessFilter)
         {
-            return await accessFilter.AuthorizeWriteAsync(httpContext);
+            try
+            {
+                return await accessFilter.AuthorizeWriteAsync(httpContext);
+            }
+            catch (Exception exception)
+            {
+                Log.WriteCheckFailed(LoggerOf(services), exception, accessFilter.GetType().FullName);
+                return false;
+            }
         }
 
         var policy = services.GetRequiredService<IOptions<NetApiFlowOptions>>().Value.DashboardWritePolicy;
@@ -64,5 +72,12 @@ internal static partial class DashboardWriteAccess
             Level = LogLevel.Warning,
             Message = "NetApiFlow.Dashboard: DashboardWritePolicy names the policy '{Policy}', but the application has no such policy or no authorization services, so the routes that write answer 403 to everyone. Declare the policy with AddAuthorization or fix the name.")]
         public static partial void PolicyNotDeclared(ILogger logger, string policy);
+
+        [LoggerMessage(
+            EventId = 1368204917,
+            EventName = "WriteCheckFailed",
+            Level = LogLevel.Warning,
+            Message = "NetApiFlow.Dashboard: the access filter {Filter} threw in AuthorizeWriteAsync, so this request is treated as read only: the routes that write answer 403 and the dashboard hides their buttons. Fix the filter so AuthorizeWriteAsync answers true or false.")]
+        public static partial void WriteCheckFailed(ILogger logger, Exception exception, string? filter);
     }
 }
