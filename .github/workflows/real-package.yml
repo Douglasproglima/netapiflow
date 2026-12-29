@@ -110,9 +110,26 @@ jobs:
           --new-dll "$COMPARISON_APPS/new/bin/Release/net10.0/ComparisonApp.dll"
           --old-dll "$COMPARISON_APPS/old/bin/Release/net10.0/ComparisonApp.dll"
 
+      - name: Build the sampling app against this build and against the last published package, for .NET 8 and .NET 10
+        run: node scripts/build-sampling-apps.mjs --out "$SAMPLING_APPS" --feed "$FEED" --version "$PACKAGE_VERSION"
+        env:
+          SAMPLING_APPS: ${{ runner.temp }}/sampling
+
+      - name: Add .NET 11, to run the sampling app on that runtime too
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Run the OpenTelemetry setups against both, on .NET 8, .NET 10 and runtime 11
+        run: node scripts/verify-sampling.mjs --new-app "$SAMPLING_APPS/new" --old-app "$SAMPLING_APPS/old"
+        env:
+          SAMPLING_APPS: ${{ runner.temp }}/sampling
+
       - name: Stop any app left running
         if: always()
-        run: pkill -f ComparisonApp.dll || true
+        run: |
+          pkill -f ComparisonApp.dll || true
+          pkill -f SamplingApp.dll || true
 
   matrix:
     name: matrix

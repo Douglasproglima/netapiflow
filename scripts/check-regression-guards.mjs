@@ -207,6 +207,7 @@ async function loadScenarios() {
   const livePanel = await import('./verify-live-panel.mjs');
   const focusRing = await import('./focus-ring.mjs');
   const databaseScenarios = await import('./package-database-scenarios.mjs');
+  const sampling = await import('./verify-sampling.mjs');
   const snapshotFiles = (await readdir(join(repoRoot, 'tests/nuspec-snapshot'))).filter((file) => file.endsWith('.txt'));
 
   return {
@@ -218,7 +219,7 @@ async function loadScenarios() {
       ...databaseScenarios.CHECK_IDS,
       ...snapshotFiles.map((file) => `nuspec:${basename(file, '.txt')}`),
     ]),
-    comparison: new Set(comparison.SCENARIOS.map((scenario) => scenario.id)),
+    comparison: new Set([...comparison.SCENARIOS.map((scenario) => scenario.id), ...sampling.CHECK_IDS]),
     'built-demo': new Set(demo.CHECK_IDS),
   };
 }
