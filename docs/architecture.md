@@ -120,7 +120,8 @@ it was drawn from. When the two disagree, this file is right.
   `Flow.Step(...)` call becomes an `Activity`; this listener decides, per span, whether NetApiFlow
   records it (`ActivityListener.Sample`). It answers `AllData` and never sets the `Recorded` bit, so the
   sampling of the request decides what an exporter receives. The sources it observes come from
-  `TrackedActivitySources`, which `NetApiFlow.OpenTelemetry` also reads. It takes no OpenTelemetry SDK
+  `TrackedActivitySources`, where each live listener also registers its host: the `ExternalSources` and the
+  `ILoggerFactory` of the app, which `NetApiFlow.OpenTelemetry` reads. It takes no OpenTelemetry SDK
   dependency (see [ADR-0002](adr/0002-activitysource-nativo-sem-otel-sdk.md)). When
   `ExternalSources` is enabled, it also observes `HttpClient`'s own `ActivitySource` and maps
   outbound calls to a sanitized `Http` span (see [ADR-0012](adr/0012-ingestao-httpclient-via-activitysource-externo.md)).
@@ -172,7 +173,8 @@ it was drawn from. When the two disagree, this file is right.
   observes the `"NetApiFlow"` `ActivitySource` (and `"System.Net.Http"` when asked) and exports it
   over OTLP. `AddNetApiFlowSource` adds only the source to a tracing the app already has. Both add, once per
   tracer provider, `SamplingWhenNobodyDecides`: a processor with one `ActivityListener` per process, over the
-  sources the core tracks (`"NetApiFlow"` and the ones `ExternalSources` turns on). When no listener of
+  sources the core tracks (`"NetApiFlow"` and the ones the `ExternalSources` of a live host turns on, read from
+  `TrackedActivitySources`, so it works on a tracer provider built outside the host too). When no listener of
   `"Microsoft.AspNetCore"` created the request `Activity` and no `traceparent` came in, it answers
   `AllDataAndRecorded`, so the steps and the calls out of every traced request are exported, as before. In any
   other case it stays out, and they follow the sampling of the request. The exporter reads each `Activity` on its
