@@ -96,6 +96,10 @@ const MIME_TYPES = {
   '.txt': 'text/plain',
 };
 
+export function architectureRoutesOfManifest(manifest) {
+  return Object.keys(manifest.routes).filter((key) => key.startsWith('api/architecture?')).length;
+}
+
 export function tracesOfManifest(manifest) {
   return Object.keys(manifest.routes)
     .map((key) => TRACE_ID_ROUTE.exec(key)?.[1])
@@ -307,13 +311,21 @@ async function useLanguage(browser, demoUrl, language) {
   await browser.evaluate(`localStorage.setItem(${JSON.stringify(LANGUAGE_STORAGE_KEY)}, ${JSON.stringify(language)})`);
 }
 
-async function stepTextOfTrace(browser, url) {
-  const problems = await visit(browser, url, TRACE_READY);
-  return [...problems, ...stepTextProblems(await browser.evaluate(READ_STEP_TEXT_LAYOUT))];
+async function languageProblems(browser, language) {
+  const shown = await browser.evaluate('document.documentElement.lang');
+  return shown === language ? [] : [`the page is in ${shown}, not in ${language}`];
 }
 
-async function stepTextOfEachArchitectureRoute(browser, url) {
-  const problems = await visit(browser, url, "document.querySelectorAll('app-architecture option').length > 1");
+async function stepTextOfTrace(browser, url, language) {
+  const problems = await visit(browser, url, TRACE_READY);
+  return [...problems, ...(await languageProblems(browser, language)), ...stepTextProblems(await browser.evaluate(READ_STEP_TEXT_LAYOUT))];
+}
+
+async function stepTextOfEachArchitectureRoute(browser, url, language) {
+  const problems = [
+    ...(await visit(browser, url, "document.querySelectorAll('app-architecture option').length > 1")),
+    ...(await languageProblems(browser, language)),
+  ];
   const routeCount = await browser.evaluate(ARCHITECTURE_ROUTE_COUNT);
   const results = [];
   for (let index = 1; index <= routeCount; index++) {
@@ -430,10 +442,10 @@ async function main() {
       await useLanguage(browser, demoUrl, language);
       const results = [];
       for (const traceId of traceIds) {
-        results.push({ name: `trace ${traceId}`, problems: await stepTextOfTrace(browser, `${demoUrl}/?trace=${traceId}`) });
+        results.push({ name: `trace ${traceId}`, problems: await stepTextOfTrace(browser, `${demoUrl}/?trace=${traceId}`, language) });
       }
 
-      results.push(...(await stepTextOfEachArchitectureRoute(browser, `${demoUrl}/architecture`)));
+      results.push(...(await stepTextOfEachArchitectureRoute(browser, `${demoUrl}/architecture`, language)));
       for (const result of results) {
         const name = `step text in ${language}, ${result.name}`;
         stepText.push({ name, problems: result.problems });
@@ -450,9 +462,10 @@ async function main() {
   console.log(`${CHECKS.overlays}: ${summarize(overlays, OVERLAY_VIEWPORTS.length)}`);
   console.log(`${CHECKS.steps}: ${summarize(steps, routes.size)}`);
   console.log(`${CHECKS.repeated}: ${summarize(repeated, 1)}`);
-  console.log(`${CHECKS.text}: ${summarize(stepText, stepText.length)}`);
+  const expectedStepText = LANGUAGES.length * (traceIds.length + architectureRoutesOfManifest(manifest));
+  console.log(`${CHECKS.text}: ${summarize(stepText, expectedStepText)}`);
 
-  const visitedEveryTrace = traces.length === traceIds.length;
+  const visitedEveryTrace = traces.length === traceIds.length && stepText.length === expectedStepText;
   const failed = [...traces, ...screens, ...overlays, ...steps, ...repeated, ...stepText].some((result) => result.problems.length > 0);
   if (!visitedEveryTrace || failed) {
     process.exit(1);
