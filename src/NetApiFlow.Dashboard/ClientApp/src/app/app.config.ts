@@ -4,8 +4,9 @@ import {
   provideZonelessChangeDetection,
 } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withNavigationErrorHandler } from '@angular/router';
 import { routes } from './app.routes';
+import { loadTheWholePageWhenAScreenFailsToLoad } from './core/screen-load-failure';
 import { demoFixtureInterceptor } from './core/demo-fixture.interceptor';
 import { sessionGateInterceptor } from './core/session-gate.interceptor';
 import { storageStatusInterceptor } from './core/storage-status.interceptor';
@@ -22,6 +23,6 @@ export const appConfig: ApplicationConfig = {
         ...(environment.isDemoMode ? [demoFixtureInterceptor] : []),
       ]),
     ),
-    provideRouter(routes),
+    provideRouter(routes, withNavigationErrorHandler(loadTheWholePageWhenAScreenFailsToLoad)),
   ],
 };

@@ -28,6 +28,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `NetApiFlow.Mcp`: `get_component_stats` reads a date without a time zone as UTC and converts one with a time zone. It failed with PostgreSQL storage, failed with SQL Server when the date had an offset, and filtered by the wrong hour in memory.
 - `NetApiFlow.Dashboard`: `GET /flow/api/endpoints` no longer lists routes that are never traced, such as the ones marked with `WithoutNetApiFlowTracking()` and an MCP server mounted outside the dashboard path. They stayed as dead routes forever.
 - `NetApiFlow`: under `UsePathBase`, opening the dashboard of an app with no OpenAPI document no longer records its own 404.
+- `NetApiFlow.Dashboard`: after the session ends, a click on the menu goes to the login page. The click did nothing, because the file of the screen came back as the login page.
 - `NetApiFlow`: a tracked interface with a method the proxy cannot call (`Span`, `ReadOnlySpan` or another `ref struct`, a pointer, a `ref` return, or a `static abstract` member on .NET 8) no longer makes the calls fail, which happened even with tracing off. The service is registered without the proxy, records no step, and the host logs a warning naming it.
 - `NetApiFlow.Dashboard`: the Runner no longer keeps the previous answer on the screen beside the message of an empty path parameter or an invalid body.
 - `NetApiFlow.Dashboard`: the text of a graph node stays inside the node, and the badge of a repeated query is as wide as its number.

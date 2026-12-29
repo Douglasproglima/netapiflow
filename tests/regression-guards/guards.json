@@ -3488,6 +3488,17 @@
     "job": "build-test"
   },
   {
+    "id": "menu-stops-after-the-session-ends",
+    "defect": "After the session ended, a click on the menu did nothing, because the screen's file failed to load and nothing handled the error",
+    "fixedIn": "#784",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/core/screen-load-failure.spec.ts",
+      "test": "a screen that fails to load loads the whole destination, with the base path and the query"
+    },
+    "job": "build-test"
+  },
+  {
     "id": "date-without-zone-answers-500-on-postgresql",
     "defect": "A from date without a time zone answered 500 with PostgreSQL storage",
     "fixedIn": "#783",
