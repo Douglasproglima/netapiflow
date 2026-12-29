@@ -196,7 +196,7 @@ export class App implements OnInit, OnDestroy {
       this.version.set(config.version);
     });
 
-    this.liveTraces.traces$.subscribe((traces) => {
+    this.liveTraces.watch().subscribe((traces) => {
       if (traces) {
         this.inProgressCount.set(traces.length);
       }

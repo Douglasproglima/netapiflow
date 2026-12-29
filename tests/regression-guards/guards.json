@@ -3793,5 +3793,27 @@
       "scenario": "graph-text-inside-its-step"
     },
     "job": "built-demo"
+  },
+  {
+    "id": "flow-live-list-not-asked-again",
+    "defect": "The shared live list kept the last answer while the topbar listened, so the Flow page no longer asked for it when the list reappeared or after the event stream reconnected, and a finished request stayed in progress",
+    "fixedIn": "#794",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.live-traces.spec.ts",
+      "test": "the in-progress count of the topbar and the live list of the Flow page asks again"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "flow-live-list-keeps-a-failed-answer",
+    "defect": "A failed GET /traces/live on another screen stuck: the Flow page showed the error and leaving and coming back did not ask again",
+    "fixedIn": "#794",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.live-traces.spec.ts",
+      "test": "the in-progress count of the topbar and the live list of the Flow page does not keep a failed answer"
+    },
+    "job": "build-test"
   }
 ]

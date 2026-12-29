@@ -45,6 +45,7 @@ function fakeSseService() {
   return {
     state: signal<'connecting' | 'open' | 'closed'>('open'),
     events$: events.asObservable(),
+    reconnected$: new Subject<void>().asObservable(),
     emit: (event: FlowEvent) => events.next(event),
     connect: vi.fn(),
     disconnect: vi.fn(),

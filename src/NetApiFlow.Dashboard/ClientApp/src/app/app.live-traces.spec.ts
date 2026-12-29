@@ -20,13 +20,24 @@ const LIVE_TRACES = 'api/traces/live';
 describe('the in-progress count of the topbar and the live list of the Flow page', () => {
   let httpMock: HttpTestingController;
   let liveRequests: number;
+  let liveAnswerFails: boolean;
   const events = new Subject<FlowEvent>();
+  const reconnected = new Subject<void>();
 
   function answer(request: TestRequest): void {
     const url = request.request.url;
+    if (request.cancelled) {
+      return;
+    }
     if (url === LIVE_TRACES) {
       liveRequests++;
-      request.flush([]);
+      if (liveAnswerFails) {
+        request.flush(null, { status: 500, statusText: 'Server Error' });
+      } else {
+        request.flush([]);
+      }
+    } else if (url.startsWith('api/traces/')) {
+      request.flush(null, { status: 404, statusText: 'Not Found' });
     } else if (url === 'api/config') {
       request.flush({
         slowThresholdMicros: 250_000,
@@ -62,7 +73,15 @@ describe('the in-progress count of the topbar and the live list of the Flow page
     }
   }
 
-  async function openTheFlowPage() {
+  async function settle(fixture: { whenStable(): Promise<unknown> }): Promise<void> {
+    for (let round = 0; round < 5; round++) {
+      await fixture.whenStable();
+      await answerEverything();
+    }
+    await fixture.whenStable();
+  }
+
+  async function openTheApp(url = '/') {
     localStorage.clear();
     liveRequests = 0;
     TestBed.configureTestingModule({
@@ -80,7 +99,7 @@ describe('the in-progress count of the topbar and the live list of the Flow page
           useValue: {
             state: signal<'connecting' | 'open' | 'closed'>('open'),
             events$: events.asObservable(),
-            reconnected$: new Subject<void>().asObservable(),
+            reconnected$: reconnected.asObservable(),
             connect: vi.fn(),
             disconnect: vi.fn(),
           },
@@ -90,17 +109,17 @@ describe('the in-progress count of the topbar and the live list of the Flow page
     });
     httpMock = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(App);
-    await TestBed.inject(Router).navigateByUrl('/');
-    for (let round = 0; round < 5; round++) {
-      await fixture.whenStable();
-      await answerEverything();
-    }
-    await fixture.whenStable();
+    await TestBed.inject(Router).navigateByUrl(url);
+    await settle(fixture);
     return fixture;
   }
 
+  beforeEach(() => {
+    liveAnswerFails = false;
+  });
+
   it('share one GET /traces/live for each trace event', async () => {
-    const fixture = await openTheFlowPage();
+    const fixture = await openTheApp();
     expect(fixture.nativeElement.querySelector('app-flow-page')).not.toBeNull();
     liveRequests = 0;
 
@@ -114,6 +133,43 @@ describe('the in-progress count of the topbar and the live list of the Flow page
     vi.advanceTimersByTime(SSE_REFRESH_AUDIT_MS + 10);
     vi.useRealTimers();
     await answerEverything();
+
+    expect(liveRequests).toBe(1);
+  });
+
+  it('asks again each time the live list of the Flow page appears', async () => {
+    const fixture = await openTheApp();
+    await TestBed.inject(Router).navigateByUrl('/?trace=t1');
+    await settle(fixture);
+    liveRequests = 0;
+
+    await TestBed.inject(Router).navigateByUrl('/');
+    await settle(fixture);
+
+    expect(liveRequests).toBe(1);
+  });
+
+  it('does not keep a failed answer when the Flow page opens after it', async () => {
+    liveAnswerFails = true;
+    const fixture = await openTheApp('/history');
+    liveAnswerFails = false;
+    liveRequests = 0;
+
+    await TestBed.inject(Router).navigateByUrl('/');
+    await settle(fixture);
+
+    expect(liveRequests).toBe(1);
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'Falha ao carregar as requisições em andamento.',
+    );
+  });
+
+  it('asks again after the event stream reconnects', async () => {
+    const fixture = await openTheApp();
+    liveRequests = 0;
+
+    reconnected.next();
+    await settle(fixture);
 
     expect(liveRequests).toBe(1);
   });

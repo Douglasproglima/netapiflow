@@ -298,7 +298,7 @@ export class FlowPageComponent {
             this.liveTracesError.set(false);
           }
         }),
-        switchMap((listShown) => (listShown ? this.liveTracesSource.traces$ : EMPTY)),
+        switchMap((listShown) => (listShown ? this.liveTracesSource.watch() : EMPTY)),
         takeUntilDestroyed(),
       )
       .subscribe((traces) => {
