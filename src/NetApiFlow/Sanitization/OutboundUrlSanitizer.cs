@@ -25,7 +25,7 @@ internal static partial class OutboundUrlSanitizer
 
     internal static string MaskSecretsInPath(string host, string escapedPath)
     {
-        var knownService = KnownServiceSecrets.KeepsASecretInThePath(host);
+        var knownService = KnownServiceSecrets.PathKeepsASecret(host, escapedPath);
         if (!knownService && !PathHoldsASecret(escapedPath))
         {
             return escapedPath;
@@ -66,7 +66,8 @@ internal static partial class OutboundUrlSanitizer
     private static bool UrlMayHoldASecret(ReadOnlySpan<char> url)
     {
         var (authorityStart, authorityEnd, pathEnd) = PartsOf(url);
-        return KnownServiceSecrets.KeepsASecretInThePath(HostOf(url[authorityStart..authorityEnd])) || PathHoldsASecret(url[authorityEnd..pathEnd]);
+        var path = url[authorityEnd..pathEnd];
+        return KnownServiceSecrets.PathKeepsASecret(HostOf(url[authorityStart..authorityEnd]), path) || PathHoldsASecret(path);
     }
 
     private static string MaskSecretsInUrl(string url)
@@ -136,7 +137,7 @@ internal static partial class OutboundUrlSanitizer
         var runLength = 0;
         foreach (var character in escapedPath)
         {
-            runLength = IsPartOfARun(character) || character == '%' ? runLength + 1 : 0;
+            runLength = character != '/' && (IsPartOfARun(character) || character == '%') ? runLength + 1 : 0;
             if (runLength >= ShortestSecretLength)
             {
                 return true;
@@ -146,7 +147,9 @@ internal static partial class OutboundUrlSanitizer
         return false;
     }
 
-    private static bool LooksLikeASecret(ReadOnlySpan<char> segment)
+    private static bool LooksLikeASecret(ReadOnlySpan<char> segment) => KnownServiceSecrets.HasTheShapeOfAToken(segment) || HasASecretRun(segment);
+
+    private static bool HasASecretRun(ReadOnlySpan<char> segment)
     {
         var runStart = 0;
         for (var i = 0; i <= segment.Length; i++)
@@ -175,7 +178,7 @@ internal static partial class OutboundUrlSanitizer
         while (true)
         {
             var separator = run.IndexOfAny('-', '_');
-            if (MixesLettersAndDigits(separator < 0 ? run : run[..separator]))
+            if (!IsAWordOrANumber(separator < 0 ? run : run[..separator]))
             {
                 return false;
             }
@@ -188,6 +191,11 @@ internal static partial class OutboundUrlSanitizer
             run = run[(separator + 1)..];
         }
     }
+
+    private static bool IsAWordOrANumber(ReadOnlySpan<char> piece) => !MixesLettersAndDigits(piece) && IsWrittenAsAWord(piece);
+
+    private static bool IsWrittenAsAWord(ReadOnlySpan<char> piece) =>
+        piece.IndexOfAnyInRange('a', 'z') < 0 || piece.Length < 2 || piece[1..].IndexOfAnyInRange('A', 'Z') < 0;
 
     private static bool MixesLettersAndDigits(ReadOnlySpan<char> text)
     {
@@ -206,8 +214,8 @@ internal static partial class OutboundUrlSanitizer
         return false;
     }
 
-    private static bool IsPartOfARun(char character) => char.IsAsciiLetterOrDigit(character) || character is '-' or '_';
+    private static bool IsPartOfARun(char character) => char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '+' or '=' or '/';
 
-    [GeneratedRegex(@"https?://[^\s""'<>]*[^\s""'<>.,;:!?)\]]", RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
+    [GeneratedRegex(@"https?://[^\s""'<>\\`{}|^]*[^\s""'<>.,;:!?)\]\\`{}|^]", RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
     private static partial Regex UrlInText();
 }

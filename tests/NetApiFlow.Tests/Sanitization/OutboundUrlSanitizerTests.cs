@@ -8,6 +8,7 @@ public class OutboundUrlSanitizerTests
 {
     private const string LettersOnlySlackSecret = "ZxkQmNpLvRtYwBcJaHgFdSeQ";
     private const string TelegramToken = "123456:" + "ABC-DEF1234ghIkl-zyx57W2v1u123ew11";
+    private const string SlackBotToken = "xox" + "b-123456789012-1234567890123-" + "AbcdefGhijklMnopqrStuvwx";
 
     public static TheoryData<string, string> SecretsAndTheirMaskedPath => new()
     {
@@ -27,6 +28,14 @@ public class OutboundUrlSanitizerTests
         { "https://api.example.com/tokens/ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8", "api.example.com/tokens/*" },
         { "https://api.example.com/keys/sk_live_" + "a1B2c3D4e5F6g7H8i9J0k1L2", "api.example.com/keys/*" },
         { "https://api.example.com/orders/3f2504e0-4f89-11d3-9a0c-0305e82c3301", "api.example.com/orders/*" },
+        { "https://HOOKS.SLACK.COM/services/" + "TEAM/CHANNEL/" + LettersOnlySlackSecret, "hooks.slack.com/services/*/*/*" },
+        { "https://hooks.slack.com:8443/services/" + "TEAM/CHANNEL/" + LettersOnlySlackSecret, "hooks.slack.com:8443/services/*/*/*" },
+        { "https://hooks.slack.com./services/" + "TEAM/CHANNEL/" + LettersOnlySlackSecret, "hooks.slack.com./services/*/*/*" },
+        { "https://api.example.com/reset/q8Zr%2BHk2%2FLm9Ts4Vb7Xc1w%3D%3D", "api.example.com/reset/*" },
+        { "https://api.example.com/reset/q8Zr+Hk2Lm9T+s4Vb7Xc1w==", "api.example.com/reset/*" },
+        { "https://api.example.com/reset/AbCdEfGh-1234-IjKlMnOp", "api.example.com/reset/*" },
+        { "https://api.example.com/tokens/" + SlackBotToken, "api.example.com/tokens/*" },
+        { "https://bots.example.com/bot" + "123456:" + "AAHdqTcvCHvGWJxfSeofSAsKPALDsaw" + "/sendMessage", "bots.example.com/*/sendMessage" },
     };
 
     public static TheoryData<string, string> PathsThatHoldNoSecret => new()
@@ -38,6 +47,10 @@ public class OutboundUrlSanitizerTests
         { "https://shop.example.com:8443/api/orders/42?token=secret#fragment", "shop.example.com:8443/api/orders/42" },
         { "https://loja.example.com/produtos/promoção/configuração/atualização2024", "loja.example.com/produtos/promo%C3%A7%C3%A3o/configura%C3%A7%C3%A3o/atualiza%C3%A7%C3%A3o2024" },
         { "https://discord.com/api/channels/1234567890/messages", "discord.com/api/channels/1234567890/messages" },
+        { "https://discord.com/api/v10/channels/123/messages", "discord.com/api/v10/channels/123/messages" },
+        { "https://gitlab.example.com/api/v4/projects/group%2Fsubgroup%2Fproject-2024", "gitlab.example.com/api/v4/projects/group%2Fsubgroup%2Fproject-2024" },
+        { "https://api.example.com/users/user_profile_2024", "api.example.com/users/user_profile_2024" },
+        { "https://api.slack.com/docs/xoxb-tokens", "api.slack.com/docs/xoxb-tokens" },
     };
 
     [Theory]
@@ -54,11 +67,12 @@ public class OutboundUrlSanitizerTests
         OutboundUrlSanitizer.SanitizeHostAndPath(url).ShouldBe(expected);
     }
 
-    [Fact]
-    public void MaskSecretsInPath_APathWithNoLongRunOnAnUnknownHost_ReturnsTheSamePathWithoutAllocating()
+    [Theory]
+    [InlineData("api.example.com", "/api/orders/42/items")]
+    [InlineData("discord.com", "/api/v10/channels/123/messages")]
+    [InlineData("hooks.slack.com", "/api/chat.postMessage")]
+    public void MaskSecretsInPath_APathWithNoSecret_ReturnsTheSamePathWithoutAllocating(string host, string path)
     {
-        const string host = "api.example.com";
-        const string path = "/api/orders/42/items";
         OutboundUrlSanitizer.MaskSecretsInPath(host, path);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
@@ -69,10 +83,11 @@ public class OutboundUrlSanitizerTests
         masked.ShouldBeSameAs(path);
     }
 
-    [Fact]
-    public void MaskSecretsInUrlsOf_AMessageWithAUrlThatHoldsNoSecret_ReturnsTheSameMessageWithoutAllocating()
+    [Theory]
+    [InlineData("Sending HTTP request GET https://api.example.com/v1/customers/12345/invoices/2024-12")]
+    [InlineData("Sending HTTP request POST https://discord.com/api/v10/channels/123/messages")]
+    public void MaskSecretsInUrlsOf_AMessageWithAUrlThatHoldsNoSecret_ReturnsTheSameMessageWithoutAllocating(string message)
     {
-        const string message = "Sending HTTP request GET https://api.example.com/v1/customers/12345/invoices/2024-12";
         OutboundUrlSanitizer.MaskSecretsInUrlsOf(message);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
