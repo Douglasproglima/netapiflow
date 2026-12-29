@@ -3717,5 +3717,16 @@
       "test": "NetApiFlow.Storage.Tests.SqlServerStoredTextTests.SaveAsync_ACutThatWouldSplitAnEmojiInTwo_SavesTheTextUpToTheCharacterBeforeTheEmoji"
     },
     "job": "build-test"
+  },
+  {
+    "id": "flow-page-asks-the-live-list-twice",
+    "defect": "On the Flow page, each trace event sent two equal GET /traces/live, one for the in-progress count of the topbar and one for the live list",
+    "fixedIn": "#PR",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.live-traces.spec.ts",
+      "test": "the in-progress count of the topbar and the live list of the Flow page share one GET /traces/live for each trace event"
+    },
+    "job": "build-test"
   }
 ]

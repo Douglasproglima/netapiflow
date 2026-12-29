@@ -16,17 +16,7 @@ import {
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import {
-  Subject,
-  auditTime,
-  catchError,
-  distinctUntilChanged,
-  filter,
-  map,
-  merge,
-  of,
-  switchMap,
-} from 'rxjs';
+import { EMPTY, Subject, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { ActionDrawerService } from '../../core/action-drawer.service';
@@ -39,7 +29,7 @@ import {
   SpanDetail,
   UNMATCHED_ROUTE_TEMPLATE,
 } from '../../core/models';
-import { SSE_REFRESH_AUDIT_MS, SseService } from '../../core/sse.service';
+import { LiveTracesService } from '../../core/live-traces.service';
 import { LiveTracePlayerService } from './playback/live-trace-player.service';
 import { ReplayPlayerService } from './playback/replay-player.service';
 import { buildGraph, GraphResult, isGhostNodeId } from './graph/graph-builder';
@@ -111,7 +101,7 @@ export class FlowPageComponent {
   private readonly router = inject(Router);
   private readonly api = inject(ApiService);
   private readonly config = inject(ConfigService);
-  private readonly sse = inject(SseService);
+  private readonly liveTracesSource = inject(LiveTracesService);
   private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly language = inject(LanguageService);
   readonly livePlayer = inject(LiveTracePlayerService);
@@ -247,7 +237,6 @@ export class FlowPageComponent {
   });
 
   private readonly spanSelection$ = new Subject<{ traceId: string; nodeId: string }>();
-  private readonly liveTracesTrigger$ = new Subject<void>();
 
   constructor() {
     this.config.config$.subscribe((config) => {
@@ -287,35 +276,24 @@ export class FlowPageComponent {
         this.selectedSpanDetail.set(result.ok ? result.value : null);
       });
 
-    // Same `auditTime` coalescing as the topbar's in-progress count (M6): a burst of
-    // TraceStarted/TraceCompleted events refreshes the list at most once per window, only while
-    // it is the one actually shown (no trace selected).
-    merge(
-      this.liveTracesTrigger$,
-      this.sse.events$.pipe(
-        filter(
-          (event) =>
-            this.traceId() === null &&
-            (event.type === 'TraceStarted' || event.type === 'TraceCompleted'),
-        ),
-        auditTime(SSE_REFRESH_AUDIT_MS),
-      ),
-    )
+    toObservable(this.traceId)
       .pipe(
-        switchMap(() =>
-          this.api.getLiveTraces().pipe(
-            catchError(() => {
-              this.liveTracesError.set(true);
-              return of(null);
-            }),
-          ),
-        ),
+        map((traceId) => traceId === null),
+        distinctUntilChanged(),
+        tap((listShown) => {
+          if (listShown) {
+            this.liveTracesLoading.set(true);
+            this.liveTracesError.set(false);
+          }
+        }),
+        switchMap((listShown) => (listShown ? this.liveTracesSource.traces$ : EMPTY)),
         takeUntilDestroyed(),
       )
       .subscribe((traces) => {
         if (traces) {
           this.liveTraces.set(traces);
         }
+        this.liveTracesError.set(traces === null);
         this.liveTracesLoading.set(false);
       });
 
@@ -342,9 +320,6 @@ export class FlowPageComponent {
         this.livePlayer.track(traceId);
       } else {
         this.livePlayer.stop();
-        this.liveTracesLoading.set(true);
-        this.liveTracesError.set(false);
-        this.liveTracesTrigger$.next();
       }
     });
 

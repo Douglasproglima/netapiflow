@@ -21,14 +21,14 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatDialog } from '@angular/material/dialog';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { auditTime, catchError, filter, map, merge, of, startWith, switchMap } from 'rxjs';
+import { auditTime, filter, map, startWith } from 'rxjs';
 import { AboutDialogComponent } from './features/about/about-dialog.component';
 import { TokenGateComponent } from './features/session/token-gate.component';
 import { ActionDrawerService } from './core/action-drawer.service';
-import { ApiService } from './core/api.service';
 import { ConfigService } from './core/config.service';
 import { ImportedTraceService } from './core/imported-trace.service';
-import { SSE_REFRESH_AUDIT_MS, SseService } from './core/sse.service';
+import { LiveTracesService } from './core/live-traces.service';
+import { SseService } from './core/sse.service';
 import { SessionGateService } from './core/session-gate.service';
 import { StorageStatusService } from './core/storage-status.service';
 import { formatDurationMicros } from './shared/duration-format';
@@ -69,7 +69,7 @@ export class App implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly dialog = inject(MatDialog);
-  private readonly api = inject(ApiService);
+  private readonly liveTraces = inject(LiveTracesService);
   private readonly config = inject(ConfigService);
   private readonly sse = inject(SseService);
   private readonly language = inject(LanguageService);
@@ -196,19 +196,11 @@ export class App implements OnInit, OnDestroy {
       this.version.set(config.version);
     });
 
-    merge(
-      of(undefined),
-      this.sse.events$.pipe(
-        filter((event) => event.type === 'TraceStarted' || event.type === 'TraceCompleted'),
-        auditTime(SSE_REFRESH_AUDIT_MS),
-      ),
-    )
-      .pipe(switchMap(() => this.api.getLiveTraces().pipe(catchError(() => of(null)))))
-      .subscribe((traces) => {
-        if (traces) {
-          this.inProgressCount.set(traces.length);
-        }
-      });
+    this.liveTraces.traces$.subscribe((traces) => {
+      if (traces) {
+        this.inProgressCount.set(traces.length);
+      }
+    });
   }
 
   ngOnDestroy(): void {
