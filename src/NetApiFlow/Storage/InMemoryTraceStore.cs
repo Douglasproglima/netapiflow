@@ -72,7 +72,7 @@ internal sealed class InMemoryTraceStore(IOptions<NetApiFlowOptions> options) : 
         matching = ApplySort(matching, query);
 
         var page = matching
-            .Skip((Math.Max(query.Page, 1) - 1) * query.PageSize)
+            .Skip((int)Math.Min((Math.Max(query.Page, 1) - 1L) * query.PageSize, int.MaxValue))
             .Take(query.PageSize)
             .Select(trace => new FlowTraceSummary
             {

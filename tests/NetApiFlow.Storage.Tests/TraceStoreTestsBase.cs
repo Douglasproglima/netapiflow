@@ -678,6 +678,20 @@ public abstract class TraceStoreTestsBase
         _ => DateTime.SpecifyKind(utc, kind),
     };
 
+    [Theory]
+    [InlineData(50_000_000)]
+    [InlineData(int.MaxValue)]
+    public async Task QueryAsync_WithAPageFarBeyondTheEnd_ReturnsNoItemsAndTheRightTotal(int page)
+    {
+        var store = CreateStore();
+        await store.SaveAsync(MakeTrace("page-1"), [MakeSpan("page-1", "span-root", null, 0)], CancellationToken.None);
+
+        var result = await store.QueryAsync(new TraceQuery { Page = page, PageSize = 50 }, CancellationToken.None);
+
+        result.Items.ShouldBeEmpty();
+        result.TotalCount.ShouldBe(1);
+    }
+
     private static FlowTrace MakeRawTrace(string traceId, DateTime startedAt, string method = "GET", string route = "/api/orders/{id}", int? httpStatus = 200, long? durationMicros = 1_000) => new()
     {
         TraceId = traceId,

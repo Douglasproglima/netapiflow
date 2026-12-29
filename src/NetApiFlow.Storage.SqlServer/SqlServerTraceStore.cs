@@ -128,7 +128,7 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY
             """;
         pageCommand.Parameters.AddWithValue("pageSize", query.PageSize);
-        pageCommand.Parameters.AddWithValue("offset", (page - 1) * query.PageSize);
+        pageCommand.Parameters.AddWithValue("offset", (page - 1L) * query.PageSize);
 
         var items = new List<FlowTraceSummary>();
         await using (var reader = await pageCommand.ExecuteReaderAsync(cancellationToken))

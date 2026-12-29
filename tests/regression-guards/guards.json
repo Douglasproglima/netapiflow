@@ -4013,5 +4013,16 @@
       "test": "NetApiFlow.Storage.Tests.PostgreSqlTraceStoreTests.Queries_WithDatesOfEveryKind_ReadThemAsTheSameInstants"
     },
     "job": "build-test"
+  },
+  {
+    "id": "huge-page-overflows-the-offset",
+    "defect": "A large page number overflowed the int offset: 500 with a database and the first page with the in-memory storage",
+    "fixedIn": "bugfix/stabilization-batch-a",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerTraceStoreTests.QueryAsync_WithAPageFarBeyondTheEnd_ReturnsNoItemsAndTheRightTotal"
+    },
+    "job": "build-test"
   }
 ]
