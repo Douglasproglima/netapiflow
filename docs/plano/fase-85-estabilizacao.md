@@ -12,6 +12,8 @@ nada para quem usa.
 - Os desenhos do 93, do 126 e do 132 mudaram com as medições da DEV.
 - O D.1 está entregue.
 - As escolhas e as sobras viraram perguntas numeradas, no fim do arquivo.
+- Depois da primeira leitura da auditoria, a DEV mediu o 142 e o 132, e o REVISOR mediu o 154, o 158 e o 159. Os desenhos do 142 e do 132
+  mudaram de novo, e o 158 virou a pergunta P14.
 
 ## A triagem dos 138 itens do roadmap
 
@@ -49,7 +51,8 @@ Conferida contra o `develop` em `b2a8378`, em 29/12/2026, e acertada depois da #
 ## A lista única
 
 **Como se sabe:** MEDIDO quer dizer que alguém rodou e viu. LIDO quer dizer só leitura do código, e a auditoria mede antes de o lote
-começar. Do 154 ao 164, o registro do REVISOR não diz se ele rodou, então ficam como lidos até a auditoria medir.
+começar. Do 155 ao 164, menos o 158 e o 159, o registro do REVISOR não diz se ele rodou, então ficam como lidos até a auditoria medir. Nos
+itens de estrutura (160, 161, 163 e 164), a leitura do código é a prova, e a auditoria confere no código.
 
 **Gravidade:** alta põe a API do usuário em risco, grava um segredo, muda o que sai do NetApiFlow para outros sistemas ou deixa qualquer
 um na internet calar o histórico. Média é um dado errado ou perdido dentro do NetApiFlow, na tela ou no banco, ou um custo medido grande.
@@ -61,7 +64,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 143 | Um método HTTP comprido cala o histórico por 30 s | MEDIDO no SQL Server, LIDO no PostgreSQL | Alta | F |
 | 144 | O storage em memória cresce sem teto entre as passadas da retenção | MEDIDO | Alta | F |
 | 145 | Um segredo no caminho da URL de saída é gravado | MEDIDO | Alta (o REVISOR pôs média) | F |
-| 132 | As traces na fila se perdem no desligamento | MEDIDO | Média | A |
+| 132 | As traces em andamento e na fila se perdem no desligamento, nas cinco montagens | MEDIDO | Média | A |
 | 126 | O passo do SqlClient direto às vezes fica `Running` | MEDIDO | Média | A |
 | 123 | O histórico volta depois da limpeza | MEDIDO | Média | A |
 | 139 | O descarte de uma trace finge um `TraceCompleted` com sucesso | MEDIDO | Média | A |
@@ -73,8 +76,8 @@ Baixa é ruído, aparência ou custo pequeno.
 | 108 | Os filtros da demo não filtram | MEDIDO | Média | C |
 | 149 | Commands aninhados do MediatR e tipos genéricos com nomes confusos | MEDIDO | Média | G |
 | 150 | No `net8.0`, o `HttpClient` manda `traceparent` em trabalho de fundo, também com `Enabled = false` | MEDIDO | Média | G |
-| 154 | O proxy perde as `InnerExceptions` de um `Task.WhenAll` | LIDO | Média (o REVISOR pôs menor) | G |
-| 158 | O `StartStep` do interceptador do EF Core não tem `try/catch` | LIDO | Média (o REVISOR pôs menor) | G |
+| 154 | O proxy perde as `InnerExceptions` de um `Task.WhenAll` | MEDIDO | Média (o REVISOR pôs menor) | G |
+| 159 | O método que devolve `Task` nula deixa o passo aberto, e a exceção nasce no NetApiFlow | MEDIDO | Média (o REVISOR pôs menor) | G |
 | 151 | O proxy faz reflexão a cada chamada | MEDIDO | Média | H |
 | 152 | As estatísticas somam em C#, e cada clique num passo as pede | MEDIDO | Média | H |
 | 153 | Uma conexão e uma transação por trace, sem lote | LIDO | Média | H |
@@ -105,7 +108,6 @@ Baixa é ruído, aparência ou custo pequeno.
 | 140 | A largura do nó do grafo é uma conta pelo número de letras | LIDO | Baixa | C |
 | 141 | A tela de Fluxo pede o `/traces/live` duas vezes | MEDIDO | Baixa | C |
 | 155 | O `GeneratedRegex` com `NonBacktracking` não gera código | LIDO | Baixa | G |
-| 159 | O método que devolve `Task` nula deixa o passo aberto | LIDO | Baixa | G |
 | 156 | O `ConcurrentDictionary.Count` a cada requisição | LIDO | Baixa | H |
 | 157 | O `CompleteTrace` copia os passos três vezes | LIDO | Baixa | H |
 | 19 | O EF Core 10 com o SQL Server fora do CI | LIDO | Baixa | D |
@@ -113,10 +115,12 @@ Baixa é ruído, aparência ou custo pequeno.
 | 162 | `DateTime` e `LogEntry.Level` como texto na API pública | MEDIDO (a parte do `Kind` virou o 166) | Decisão | Fora, pergunta P10 |
 | 163 | `InternalsVisibleTo` do núcleo para o painel e o EF Core | LIDO | Decisão | Fora, pergunta P11 |
 | 164 | As extensões fora do namespace `Microsoft.Extensions.DependencyInjection` | LIDO | Decisão | Fora, pergunta P12 |
+| 158 | Um ouvinte de terceiro na fonte do NetApiFlow que lança faz a chamada do usuário falhar | MEDIDO, com o ouvinte de terceiro. O `StartStep` sozinho não lança | Decisão | Fora, pergunta P14 |
 
 **Onde o plano mudou a gravidade do REVISOR.** O 145 sobe para alta porque grava a chave de um serviço de terceiro no banco e na tela, e o
-ADR-0007 manda nunca gravar dado sensível. O 154 sobe para média porque muda o que o código do usuário vê. O 158 sobe para média porque fere a regra dura do
-`tracing.md`: nenhuma exceção da instrumentação chega ao código do usuário.
+ADR-0007 manda nunca gravar dado sensível. O 154 e o 159 sobem para média: o 154 muda o que o código do usuário vê, e o 159 grava um passo
+errado e faz nascer dentro do NetApiFlow a exceção que o usuário recebe. O 158 não se reproduziu como exceção do NetApiFlow e virou a
+pergunta P14.
 
 ## Como a fase anda
 
@@ -128,7 +132,7 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 | F, os graves | `DEV-0.9.0` | 142, 143, 144, 145 | O dono aprovar a lista |
 | A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161 | O lote F entrar |
 | C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141 | O dono aprovar a lista |
-| G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
+| G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 159 | O lote C entrar |
 | B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 28, 27 | O lote A entrar |
 | H, desempenho, com desenho antes | `DEV2-0.9.0` | 151, 152, 153, 156, 157 | O desenho de cada item fechar com a Planejadora, e os lotes A e G entrarem |
 | E, mudança de comportamento | `DEV-0.9.0` | 135, 118, 116, 120 | O dono escolher, e o lote A entrar, porque os dois mexem no middleware |
@@ -225,16 +229,36 @@ trace viva, e o .NET fica com a maior resposta entre os ouvintes. O REVISOR medi
 O que vale no fim: com e sem o pacote, o backend do usuário recebe o mesmo número de spans de `HttpClient` e de `Npgsql`, e o `traceparent`
 que sai tem a mesma marca.
 
-1. **Medir antes.** O DEV monta a tabela com o pacote real, nos dois .NET: o amostrador do usuário (10%, `AlwaysOff`, `AlwaysOn` e sem
-   OpenTelemetry) contra o `traceparent` que chega (`-00`, `-01` e nenhum). Em cada casa, os spans exportados e a marca que sai, com e sem o
-   pacote. A sonda não usa `ClearProviders()`, porque sem a `Activity` do servidor nada é gravado e o zero engana.
-2. **O caminho sugerido:** o `Sample` devolve `AllData`. O NetApiFlow continua recebendo os dados de que precisa, e a marca de gravado
-   (`Recorded`) passa a vir só do amostrador do usuário. Lido no código: nada no NetApiFlow lê essa marca. A tabela do passo 1 prova ou
-   derruba o caminho.
-3. **O que muda para quem usa.** Os passos do próprio NetApiFlow, que o `NetApiFlow.OpenTelemetry` exporta, passam a seguir o amostrador do
-   usuário. Hoje o README diz o contrário: com um `AlwaysOffSampler` no host, o passo do NetApiFlow ainda é exportado. A frase muda, e o
-   CHANGELOG diz em `### Changed`. É a pergunta P9. O painel não muda, porque continua gravando tudo.
-4. A tabela do passo 1 vira o teste, no job do pacote real, com o controle sem o pacote.
+A DEV mediu o caminho no `b56315d`, nos dois .NET, e ele tem duas partes:
+
+1. **No núcleo, o `Sample` devolve `AllData`.** O NetApiFlow continua recebendo os dados de que precisa e nunca liga a marca de gravado
+   (`Recorded`). Com o OpenTelemetry a 10%, o `HttpClient` exportado e o `traceparent` que sai com `-01` passaram a bater com os spans de
+   servidor que o amostrador escolheu: 93, contra 1000 hoje. Com `-00` chegando, nenhum, contra 200 de 200. Sem OpenTelemetry, nenhum `-01`
+   saindo, contra 1000 de 1000. Seguir a marca do pai deu o mesmo que o `AllData`. O painel não perdeu nada: 1000 de 1000 traces, com os
+   passos.
+2. **O `NetApiFlow.OpenTelemetry` passa a ouvir a fonte `Microsoft.AspNetCore`.** O pacote dependia da marca: com o `AllData` sozinho, 23
+   dos 62 testes dele falham nos dois .NET, e ele só exporta quando chega um `-01`. Ouvindo a fonte do servidor, o amostrador do usuário
+   decide na raiz, no span `SERVER`, e o resto segue o pai. Na sonda saíram 1000 spans de servidor, 1000 de `HttpClient` e 2000 passos,
+   sem nenhum órfão. Com `-00`, nenhum. Com `-01`, todos. Isso resolve também a trace sem o span `SERVER`, que o README descreve hoje como
+   limite.
+
+O desenho cobre também o que a DEV não mediu:
+
+- **As rotas do próprio painel.** O span `SERVER` de `/flow` e da API do painel não vai para o backend do usuário, do mesmo jeito que essas
+  rotas nunca são gravadas.
+- **O que o span `SERVER` carrega.** A partir do ASP.NET Core 11, ele traz `url.query` e `url.path` (ADR-0025 e `tracing.md`). O DEV mede
+  no runtime 11 o que sai, e o pacote não exporta o que o ADR-0007 proíbe gravar.
+- **O app que já tem o próprio `TracerProvider`,** com ou sem a instrumentação do ASP.NET Core. Nenhum span sai em dobro, e o `Filter`
+  dela continua valendo.
+- **Os testes do `NetApiFlow.OpenTelemetry` que fixam a regra antiga** mudam na mesma PR, e o corpo dela diz quais e por quê.
+
+**O que muda para quem usa** é a pergunta P9: o amostrador do usuário passa a valer para os passos do NetApiFlow, e o pacote passa a
+exportar também o span `SERVER` de cada requisição amostrada. Os textos que mudam juntos: o `README.md` (linhas 1241 e 1242), o
+`README.pt-BR.md` (linha 1254), o `src/NetApiFlow.OpenTelemetry/README.md` (linhas 32 e 33), o XML do `AddNetApiFlowOtlpExport`, o
+`docs/architecture.md` (perto da linha 170) e o `Program.cs` da sonda em `tests/manual-verification/Fase59ReadmeVerdadeiroVerification/ProbeApp`
+(linha 77). O board da Miro fica **afetado**. O CHANGELOG diz em `### Changed`.
+
+O teste: a tabela da medição vira teste no job do pacote real, com o controle sem o pacote, nos dois .NET.
 
 **143, o método HTTP comprido que cala o histórico.** A coluna `method` é `varchar(16)` no `schema.sql` dos dois bancos e no
 `SqlServerSchemaInitializer`. O REVISOR mediu no LocalDB: três requisições anônimas com um método de 20 letras fazem três gravações
@@ -271,24 +295,37 @@ não muda. O CHANGELOG diz em `### Changed` que o caminho de uma chamada de saí
 
 ## Lote A: gravação e storage
 
-**132, as traces perdidas no desligamento.** O `PersistenceWriter.ExecuteAsync` lê a fila com o `stoppingToken`, então o que espera na
-fila não é gravado quando o app para. A DEV mediu a ordem de parada: com o `host.ConfigureServices` chamado depois do
-`ConfigureWebHostDefaults`, o gravador para **antes** do servidor HTTP, porque o host para os serviços na ordem inversa do registro. Fechar
-a fila no `StopAsync`, como o desenho anterior dizia, ainda perde as traces das requisições que terminam depois. O conserto:
+**132, as traces perdidas no desligamento.** A DEV mediu com um banco de verdade (LocalDB), nos dois .NET, em cinco montagens: o
+`WebApplication`, a classe `Startup`, o `web.ConfigureServices` e o `host.ConfigureServices` antes e depois do `ConfigureWebHostDefaults`.
+Nas cinco, as requisições em andamento na parada respondem 200, e só de 0 a 2 das 5 traces delas chegam ao banco. A causa vale para todas:
+o `ExecuteAsync` passa o `stoppingToken` ao `SaveAsync`, a gravação em curso é cancelada, e o resto da fila fica sem leitor. Na montagem
+com o `host.ConfigureServices` depois, o gravador ainda para antes do servidor HTTP.
 
-1. A fila é esvaziada no `StoppedAsync` do `IHostedLifecycleService`, que o host chama depois de parar todos os serviços, o servidor HTTP
-   incluído, em qualquer ordem de registro. A interface existe no .NET 8 e no 10. É sugestão da DEV, ainda sem teste: o DEV prova primeiro
-   que o `StoppedAsync` vem depois da parada do servidor nas duas montagens, e também com o `ServicesStopConcurrently`.
-2. O laço de leitura para no `stoppingToken`, como hoje, e o que ficou na fila espera o `StoppedAsync`.
-3. No `StoppedAsync`, a fila fecha para escrita, e o que está nela é gravado por até 5 s, ou menos, se o token do host vencer antes. O prazo
-   é uma constante, sem opção nova. A gravação usa esse prazo, e não o `stoppingToken`.
-4. O que sobrar, e a trace que chega com a fila já fechada, contam no `netapiflow.persistence.dropped` e saem numa linha de log, com o
+O conserto precisa de duas mudanças. A DEV mediu cada uma sozinha e as duas juntas:
+
+| Mudança | Traces das requisições em andamento salvas |
+|---|---|
+| Só esvaziar a fila no `StoppedAsync` | 4 de 5 em quatro montagens, 5 de 5 na do `host.ConfigureServices` depois |
+| Só não cancelar a gravação em curso | 5 de 5 em quatro montagens, 0 de 5 na do `host.ConfigureServices` depois |
+| As duas | 5 de 5, e 10 de 10, em dez execuções |
+
+1. **A gravação em curso não usa o `stoppingToken`.** Usa um token próprio, que vence no prazo da parada.
+2. **O resto da fila é gravado no `StoppedAsync`** do `IHostedLifecycleService`, que o host chama depois de parar todos os serviços, o
+   servidor HTTP incluído, em qualquer ordem de registro. A interface existe no .NET 8 e no 10. Falta medir com o
+   `ServicesStopConcurrently`.
+3. **Um prazo só para as duas:** 5 s a partir do começo da parada, ou menos, se o token do `StoppedAsync` vencer antes. O prazo é uma
+   constante, sem opção nova.
+4. **Com o banco fora do ar, não espera.** Com o circuito aberto, conta, registra e sai. Se uma gravação falha durante a parada, o resto
+   não é tentado. A DEV não mediu esse caso, e o teste o cobre.
+5. O que sobrar, e a trace que chega com a fila já fechada, contam no `netapiflow.persistence.dropped` e saem numa linha de log, com o
    número. Nenhuma some calada.
-5. Com o circuito aberto, não espera: conta, registra e sai.
 
-Os testes, nas duas montagens (`WebApplication` e `Host.CreateDefaultBuilder` com o `ConfigureServices` depois do
-`ConfigureWebHostDefaults`), com um storage lento: param dez requisições na fila, e as dez são gravadas. Outro prova que um storage travado
-não segura o desligamento além do prazo.
+O custo medido: a parada passou de 0,6 s para até 1,9 s no LocalDB, e para 4 s com um storage lento. O README diz que a parada pode levar
+até 5 s a mais quando há traces na fila.
+
+Os testes, nas cinco montagens, com um storage lento: as traces das requisições em andamento na parada e as que esperam na fila são
+gravadas. Outro prova que um storage travado não segura a parada além do prazo, e outro, que um banco fora do ar não a atrasa. A sonda da
+DEV, com o LocalDB, vai no corpo da PR.
 
 **126, o comando que não fecha.** A DEV mediu com o driver `6.1.8`: de 2 a 5 passos `Running` em 9600 requisições. Com o `8.0.0`, nenhum. A
 duração que engolia código do app não se reproduziu, e saiu da lista. O conserto: uma requisição terminada nunca tem um passo do SqlClient
@@ -445,22 +482,22 @@ O conserto: sem o `Enabled` ou sem a fonte do `HttpClient`, o pacote não assina
 criar a `Activity` quando a chamada está fora de uma trace do NetApiFlow. Um OpenTelemetry do usuário que assine o mesmo ouvinte continua
 decidindo por ele mesmo. O teste, no `net8.0`: uma chamada de `HttpClient` num `BackgroundService`, sem `traceparent`, com e sem o pacote.
 
-**154, o `Task.WhenAll` que perde exceções.** Quando o método rastreado devolve uma `Task` que falha com várias exceções, o proxy devolve
-outra `Task`, e quem chama vê só a primeira em `InnerExceptions`, pela leitura. O conserto: o proxy devolve uma `Task` que falha com as
-mesmas exceções da original. O teste compara as `InnerExceptions` com e sem o proxy.
+**154, o `Task.WhenAll` que perde exceções.** O REVISOR mediu, 9 de 9. Sem o NetApiFlow, as `InnerExceptions` da `Task` têm 2 itens.
+Com ele, têm 1, e a outra exceção some. O `catch` de um `await` recebe o mesmo tipo nos dois casos, então o NetApiFlow não troca a
+exceção: ele perde as outras. O passo grava `System.AggregateException` como tipo do erro. O conserto: o proxy devolve uma `Task` que falha
+com as mesmas exceções da original, e o passo grava o tipo que o `await` de quem chama recebe. O teste compara as `InnerExceptions` com e
+sem o proxy.
 
 **155, o `GeneratedRegex` que não gera código.** Com o `RegexOptions.NonBacktracking`, o gerador não escreve o código e só cria o `Regex`
 em tempo de execução. São 15 casos, pela leitura. O atributo promete o que não faz. O conserto: manter o `NonBacktracking`, porque o texto
 vem de fora (a mensagem de erro, a URL), e trocar o atributo por um campo `static readonly`. Nada muda para quem usa, e o item não tem
 guarda de teste.
 
-**158, a exceção do interceptador do EF Core.** O `StartStep` do `FlowDbCommandInterceptor` não tem `try/catch`, e uma exceção dele
-chegaria ao comando do usuário, pela leitura. O conserto: o mesmo `try/catch` com log que os outros pontos de instrumentação têm. O teste
-força uma falha dentro do `StartStep` e confere que o comando roda. Se não houver como forçar sem mudar o código só para o teste, a PR diz
-isso, e o item fica sem guarda (D-266).
-
-**159, o método que devolve `Task` nula.** O proxy espera a `Task` para fechar o passo. Se o método devolve `null`, o passo fica `Running`,
-pela leitura. O conserto: o proxy fecha o passo na hora e devolve o `null` do jeito que veio.
+**159, o método que devolve `Task` nula.** O REVISOR mediu, 2 de 2. O passo fica `Running` para sempre, sem `EndedAt`, também depois de
+gravado, e a trace fecha como `Success`. E a `NullReferenceException` que quem chama recebe nasce dentro do NetApiFlow: o `WrapTask` faz
+`await` de `null`, e o `finally` chama o `CloseSpan(null, step)`, que lança de novo antes do `step.Dispose()`. O conserto: quando o método
+devolve `null`, o proxy fecha o passo na hora e devolve o `null` como veio, sem embrulhar. A exceção que quem chama recebe passa a ser a do
+próprio `await` dele, como sem o NetApiFlow. O teste confere o passo fechado e a exceção igual à do controle.
 
 ## Lote H: desempenho, com desenho antes
 
@@ -545,8 +582,12 @@ app. Recomendação: fica fora, e o README continua explicando a linha que falta
 desenho anterior some. Se a medição do DEV mostrar um caso em que o sinal falha, esse caso fica como `Success`, e a PR diz qual. O senhor
 aceita essa sobra, se ela aparecer?
 
-**P9. 142, a amostragem.** Para respeitar a amostragem do usuário, os passos do próprio NetApiFlow que vão para o backend passam a seguir o
-amostrador dele. Hoje o README promete o contrário. Recomendação: sim, porque sem isso o defeito grave continua. O painel não muda.
+**P9. 142, a amostragem.** Para respeitar a amostragem do usuário, duas coisas mudam no `NetApiFlow.OpenTelemetry`. Os passos do
+NetApiFlow passam a seguir o amostrador dele, e hoje o README promete o contrário. E o pacote passa a exportar também o span `SERVER` de cada
+requisição amostrada, que hoje o README manda acrescentar à mão, com a instrumentação do ASP.NET Core. Para quem usa o pacote, o backend
+recebe um span a mais por requisição amostrada, e a trace deixa de começar num passo sem pai. Para quem amostra menos de 100%, o backend
+passa a receber menos do que hoje, porque a amostragem volta a valer. Recomendação: sim, porque sem isso o defeito grave continua. O painel
+não muda.
 
 **P10. 162, `DateTime` e `LogEntry.Level` na API pública.** A parte que é defeito, o `Kind` da data, virou o item 166, no lote A. A
 pergunta fica só com a mudança de API. Trocar por `DateTimeOffset` e por um tipo próprio de nível quebra a API e muda
@@ -564,6 +605,18 @@ blocos do README. Recomendação: manter como está, registrado como escolha. O 
 
 **P13. As funções novas.** Os 11 itens de função nova ou ideia (2, 4, 5, 6, 7, 10, 13, 14, 30, 58 e 109) ficam para depois da `0.9.0`,
 porque nenhum é defeito. Recomendação: sim.
+
+**P14. 158, um ouvinte de terceiro na fonte do NetApiFlow.** O REVISOR mediu, com o EF Core 9 e o SQLite: o `StartStep` não lança sozinho,
+porque o comando sem texto não chega até ele e o nosso ouvinte já tem `try/catch`. Mas um `ActivityListener` de terceiro que escuta a fonte
+`NetApiFlow` e lança no `ActivityStarted` faz a consulta do usuário falhar com a exceção dele. Sem o NetApiFlow, a consulta passa. Vale para
+todo passo que o NetApiFlow abre, e não só para o do EF Core, porque o .NET não protege um ouvinte do outro. A regra de hoje, no
+`tracing.md`, fala da exceção da própria instrumentação.
+
+Recomendação: sim, a regra cobre também esse caso, porque a falha só chega ao código do usuário pelo passo que o NetApiFlow abriu. A
+proteção fica onde o passo abre e fecha (o `Flow.Step` e os outros pontos que abrem uma atividade da fonte), com log limitado, o
+`Activity.Current` devolvido ao que era, e sem deixar para trás a entrada do passo que o `StartStep` já tinha posto na lista. O custo de um
+`try` que não lança é quase nenhum, e a PR mede pela alocação. Se o senhor disser sim, o item volta ao lote G, e a frase do `tracing.md` muda
+com o seu ok.
 
 ## Pronto quando
 
