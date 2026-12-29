@@ -2,7 +2,8 @@
 
 **Estado em 28/12/2026: aprovada pela auditoria (D-434).** Escrita cedo, com só uma PR de código da versão aberta. As partes que
 dependem das Fases 81, 82 e 84 dizem isso. **As quatro fases fecharam até 29/12/2026 (D-456).** A PR do release é a #776 (D-457). Depois do corte, a condição do dono abriu mais
-mudanças de código, e o que falta está em "O que mudou depois do corte", abaixo.
+mudanças de código, e o que falta está em "O que mudou depois do corte", abaixo. **No mesmo dia, o dono tirou a data da versão:** ela só sai sem defeito nem dívida
+técnica conhecida, e a #776 voltou a rascunho. A lista do que ainda entra espera o ok dele.
 
 Quem segue é a auditoria, com a `DEV-0.9.0` como `EXECUTORA-RELEASE` nos passos de código (D-272, D-429). Esta página junta a skill `/release` com o
 que é próprio da `0.9.0`. Em conflito, vale a skill para o passo e esta página para o que a versão muda. O molde é o `release-0.8.0.md`, e o que não
@@ -78,9 +79,10 @@ O que falta, nesta ordem:
 1. **As PRs do DEV no `develop`.** Cada uma com a linha no `CHANGELOG.md`, se muda o que o usuário vê, e a revisão da auditoria:
    - a #779, em que o `MapNetApiFlowDashboard` sem o registro dele falha na partida. **Já entrou,** no `c4c6d04`;
    - a #782, dos métodos que o `DispatchProxy` não sabe chamar, como os que recebem `Span`. O serviço respondia 500, e passa a ficar sem etapa, com um aviso no log. **Já entrou,** no `6b784b2`;
-   - a #783, das datas sem fuso, na REST e no MCP, e do `/endpoints`, que listava rota nunca rastreada. Traz também a 84.8 e a 84.9, da tela de Fluxo que se atualiza sem parar sob `UsePathBase`;
+   - a #783, das datas sem fuso, na REST e no MCP, e do `/endpoints`, que listava rota nunca rastreada. Traz também a 84.8 e a 84.9, da tela de Fluxo que se atualiza sem parar sob `UsePathBase`. **Já entrou,** no `7ee7cc5`;
    - a #781, do painel e dos textos que ficam no código. **Já entrou,** no `96cee16`;
-   - as Tarefas 84.7 e 84.8, que o dono pôs na versão em 29/12/2026: o menu que para depois do logout, na #784, que **já entrou,** no `b2a8378`, e o 404 que o próprio painel grava num app com `PathBase`, na #783.
+   - as Tarefas 84.7 e 84.8, que o dono pôs na versão em 29/12/2026: o menu que para depois do logout, na #784, que **já entrou,** no `b2a8378`, e o 404 que o próprio painel grava num app com `PathBase`, na #783, que também **já entrou**;
+   - as PRs da fase de estabilização, depois que o dono aprovar a lista.
 2. **A segunda passada da `REVISOR-0.9.0`,** sobre o que entrou depois da primeira. Um achado dela é decidido antes de seguir: conserto agora, ou roadmap com o motivo.
 3. **O `develop` dentro da `release/0.9.0`,** por merge, sem reescrever a branch. Conferir que as linhas novas do `CHANGELOG.md` caíram na seção `[0.9.0]`,
    e que o `[Unreleased]` ficou vazio. A #781 regravou as fixtures da demo, com a versão `0.8.0` do `develop`: conferir que
@@ -633,3 +635,4 @@ confere com sonda onde precisar. **A lista cresce a cada merge.** PR só de docu
 | #781 | `96cee16` | Nada | Nada no .NET, fora dois comentários XML: o do `FlowDbCommandInterceptor` e o do `AddNetApiFlowOtlpExport`. No painel, o texto e o selo do nó, o contraste de "Aguardando" e "Não executado", os cortes em janela menor, e a resposta antiga do Executor. As fixtures da demo foram regravadas | Nada | O `built-demo` passa a exigir o selo da consulta repetida. Guardas novas do nó, do selo e do Executor. O que é só estilo não tem guarda |
 | #782 | `6b784b2` | Nada | Uma interface com um método que o proxy não sabe chamar é registrada sem ele, pelas três formas do rastreamento automático. O serviço funciona, não grava etapa, e o host avisa no log. Antes, a chamada dava 500, também com `Enabled = false`. Com membro `static abstract`, só no `net8.0` | Nada | Testes novos que chamam cada caso de verdade. Guardas novas: `proxy-on-a-signature-it-cannot-call` e `proxy-on-a-static-abstract-interface` |
 | #784 | `b2a8378` | Com a sessão encerrada, o clique no menu leva ao login, e o servidor continua decidindo | Nada no .NET. O painel faz um pedido a mais, só quando uma tela não carrega | O destino leva o caminho base. Medido sob `/loja` e na raiz | Testes novos do tratador, pelo roteador de verdade. Guarda nova: `menu-stops-after-the-session-ends`. O navegador com login é manual |
+| #783 | `7ee7cc5` | As rotas do painel continuam com o mesmo acesso | O `from`, o `to` e o `before` sem fuso são lidos como UTC, na REST e no MCP. O `/endpoints` não lista rota nunca rastreada. Nada novo na API pública | Sob `UsePathBase`, nas seis montagens e nos dois .NET: o painel não grava o próprio 404, e a tela de Fluxo faz zero pedidos com o app parado. As rotas parecidas do app continuam gravadas | Seis guardas novas. As datas contra um PostgreSQL de verdade. A contagem de pedidos com o app parado é manual até a matriz de combinações existir |
