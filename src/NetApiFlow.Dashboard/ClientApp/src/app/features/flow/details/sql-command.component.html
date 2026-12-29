@@ -1,0 +1,16 @@
+<p class="sql-command__label">{{ 'details.sql.title' | t }}</p>
+<pre
+  class="sql-command__text"
+  tabindex="0"
+  role="region"
+  [attr.aria-label]="'details.sql.title' | t"
+  >{{ command() }}</pre>
+<p class="sql-command__note">{{ 'details.sql.length' | t: { count: command().length } }}</p>
+<div class="sql-command__actions">
+  <button type="button" class="naf-btn" (click)="copy()">{{ 'details.sql.copy' | t }}</button>
+  <span class="sql-command__outcome" role="status">
+    @if (copyOutcome(); as outcome) {
+      {{ outcome | t }}
+    }
+  </span>
+</div>

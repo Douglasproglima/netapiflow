@@ -547,11 +547,11 @@ do `/history`, que usa a hora de agora, a do servidor. O comando acima continua 
 jeito, porque ninguém precisa lembrar. Não dá para editar nem apagar um marco já salvo. As linhas
 de marco só aparecem quando a lista tem execuções e está ordenada pela data.
 
-O "Limpar traces", na mesma tela, apaga todas as traces guardadas depois de uma confirmação. Os
+O "Limpar traces", na mesma tela, apaga todos os traces guardados depois de uma confirmação. Os
 filtros da tela não valem, e os marcos de deploy ficam. A limpeza vale para as tabelas inteiras, e
-se outra aplicação ou outra instância grava nelas, as traces dela também somem. Uma requisição em
+se outra aplicação ou outra instância grava nelas, os traces dela também somem. Uma requisição em
 andamento na instância que recebe a limpeza é descartada e não é gravada. A que roda em outra
-instância é gravada. As traces que ainda esperavam para ser gravadas são gravadas depois da limpeza
+instância é gravada. Os traces que ainda esperavam para ser gravados são gravados depois da limpeza
 e aparecem de novo. Com um storage lento podem ser muitas, e continuam chegando por um tempo.
 
 ## Preferências do dashboard
@@ -621,6 +621,13 @@ builder.Services.AddNetApiFlow(options =>
 O `Retention.MaxAge` é aplicado por uma passada em segundo plano que roda a cada 5 minutos, e a
 primeira passada vem 5 minutos depois de a aplicação subir. Até lá, um trace mais velho que o
 `MaxAge` ainda aparece na lista.
+
+Com o `CaptureSqlText` ligado, o painel mostra o comando nos detalhes de um passo de banco, e quem abre
+o painel lê esse comando. Um valor escrito dentro do próprio comando aparece junto: um SQL montado
+juntando texto, ou uma consulta do EF Core que usa uma `const` ou um `static readonly`, que o EF Core
+escreve direto no comando. O filtro que tira senha, token e e-mail das mensagens de erro não passa pelo
+texto do comando. Desligar a opção não apaga o que já foi gravado: os traces antigos continuam mostrando
+o comando até a retenção os apagar ou alguém limpar.
 
 `OpenApiDocumentPath` diz ao painel "Testar um endpoint" do dashboard onde a sua aplicação serve
 o documento OpenAPI. O padrão é o que o `MapOpenApi()` serve. Aponte para
@@ -1145,8 +1152,8 @@ NetApiFlow para a requisição.
 Com o `CaptureSqlText` ligado, uma etapa de SQL que o NetApiFlow abre (EF Core e `Microsoft.Data.SqlClient`)
 exporta o texto do comando em `db.query.text`, o nome das convenções semânticas do OpenTelemetry. Desde a
 0.9.0, a exportação não manda mais o texto em `sql`. Se você consulta ou cria alerta pelo `sql` no seu
-backend, troque por `db.query.text`. A API REST, o stream ao vivo, o MCP, os storages e o arquivo de trace
-exportado continuam com a tag `sql`.
+backend, troque por `db.query.text`. O painel, a API REST, o stream ao vivo, o MCP, os storages e o arquivo de
+trace exportado continuam com a tag `sql`.
 
 Alguns erros do banco só chegam depois que o comando terminou, e o NetApiFlow então marca a etapa que
 já tinha fechado. O envio em lote, que é o padrão, leva esse erro. Um exportador que manda cada span
@@ -1318,7 +1325,8 @@ O NetApiFlow nunca captura, em nenhuma configuração:
 - Header ou query string (rota é sempre gravada como template, ex.: `/api/orders/{id}`, nunca a
   URI resolvida).
 - Valor de parâmetro SQL, mesmo com `CaptureSqlText = true` (essa flag só captura o texto do
-  comando e a tabela principal envolvida).
+  comando e a tabela principal envolvida). Um valor escrito dentro do próprio comando é capturado
+  junto com ele, e quem abre o painel o lê.
 - Query string ou fragment de URL de saída, quando `ExternalSources` está habilitado (a chamada é
   gravada como `GET host[:porta]/path`).
 - String de conexão, usuário do banco ou endereço do servidor, quando
