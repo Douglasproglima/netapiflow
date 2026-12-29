@@ -10,7 +10,7 @@
   // instead of every child cramming into whatever's left of a fixed viewport. Above the floor
   // (the common case), `max()` still resolves to exactly 100%, so the percentage contract above
   // stays intact.
-  height: max(100%, 732px);
+  min-height: max(100%, 732px);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -19,7 +19,7 @@
   // Once the footer below is already down to one tab (seção 6.9), its own height need drops, so
   // the floor that used to account for two side-by-side footer cards drops with it.
   @media (max-height: 799px) {
-    height: max(100%, 652px);
+    min-height: max(100%, 652px);
   }
 }
 
@@ -38,10 +38,14 @@
 }
 
 .flow-workspace__body {
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 1 0 0;
+  min-height: 440px;
   display: flex;
   gap: 1rem;
+
+  &:has(.flow-workspace__replay) {
+    min-height: 530px;
+  }
 
   // Below 1024px, center/details stack with their own fixed heights instead of sharing the row's
   // height (guide seção 5.2). They can't shrink, so this container must stop being shrinkable too
@@ -136,6 +140,10 @@
 
   @media (max-width: 767px) {
     height: 520px;
+
+    &:has(.flow-workspace__replay) {
+      height: 540px;
+    }
   }
 }
 
@@ -158,9 +166,10 @@
   min-width: 0;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.625rem;
   min-height: 52px;
-  padding: 0 1rem;
+  padding: 0.375rem 1rem;
   border-bottom: 1px solid var(--naf-border);
 
   // This title never disappears, however little room is left; the actions on the other end of

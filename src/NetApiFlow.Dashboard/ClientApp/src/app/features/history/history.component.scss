@@ -243,13 +243,20 @@
 // copy button; below 768px (card mode) the whole cell becomes another full-width grid item
 // instead, same pattern the route and started-at cells already use.
 .history__col-trace {
-  width: 120px;
-  overflow: visible;
-  text-overflow: clip;
+  width: 128px;
   white-space: nowrap;
 
   @media (max-width: 1365px) and (min-width: 768px) {
-    width: 40px;
+    width: 52px;
+  }
+}
+
+.history__table td.history__col-trace {
+  overflow: visible;
+  text-overflow: clip;
+
+  @media (max-width: 1365px) and (min-width: 768px) {
+    padding: 0 0.5rem;
   }
 }
 

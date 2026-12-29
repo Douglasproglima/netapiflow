@@ -53,6 +53,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  @media (max-width: 767px) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 
 .diff-page__trace-state {

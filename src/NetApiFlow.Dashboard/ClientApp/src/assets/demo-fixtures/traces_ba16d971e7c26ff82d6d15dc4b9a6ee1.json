@@ -1,0 +1,52 @@
+{
+  "traceId": "ba16d971e7c26ff82d6d15dc4b9a6ee1",
+  "method": "GET",
+  "routeTemplate": "/api/orders/{id:int}/export",
+  "httpStatus": 499,
+  "status": "Cancelled",
+  "startedAt": "2026-12-29T11:59:40.688473Z",
+  "endedAt": "2026-12-29T11:59:41.090935Z",
+  "durationMicros": 402462,
+  "spanCount": 2,
+  "truncated": false,
+  "errorMessage": null,
+  "tags": {
+    "w3c.trace_id": "be289ca337e6d03d5f639f2813e52620"
+  },
+  "spans": [
+    {
+      "spanId": "005152442be6e679",
+      "parentSpanId": null,
+      "sequence": 1,
+      "component": "OrdersController",
+      "operation": "Export",
+      "type": "Controller",
+      "startedAt": "2026-12-29T11:59:40.951561Z",
+      "endedAt": "2026-12-29T11:59:41.090792Z",
+      "durationMicros": 139230,
+      "status": "Cancelled",
+      "errorType": "System.Threading.Tasks.TaskCanceledException",
+      "errorMessage": "A task was canceled.",
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    },
+    {
+      "spanId": "f2553bce5782c175",
+      "parentSpanId": "005152442be6e679",
+      "sequence": 2,
+      "component": "OrderService",
+      "operation": "ExportAsync",
+      "type": "Service",
+      "startedAt": "2026-12-29T11:59:40.951588Z",
+      "endedAt": "2026-12-29T11:59:41.090635Z",
+      "durationMicros": 139047,
+      "status": "Cancelled",
+      "errorType": "System.Threading.Tasks.TaskCanceledException",
+      "errorMessage": "A task was canceled.",
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    }
+  ]
+}
