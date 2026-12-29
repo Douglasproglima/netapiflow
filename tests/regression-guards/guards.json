@@ -3552,5 +3552,16 @@
       "test": "NetApiFlow.IntegrationTests.OpenApiDocumentUnderWebApplicationTests.TheMissingDocument_IsNeverTraced_AndAnotherMissingPathIs"
     },
     "job": "build-test"
+  },
+  {
+    "id": "flow-page-requests-itself-under-a-path-base",
+    "defect": "Under UsePathBase, the dashboard's own requests were published before the exclusion, so the Flow page kept requesting its API",
+    "fixedIn": "#783",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.OpenApiDocumentUnderWebApplicationTests.TheRequestsOfTheDashboard_NeverEnterTheLiveList"
+    },
+    "job": "build-test"
   }
 ]

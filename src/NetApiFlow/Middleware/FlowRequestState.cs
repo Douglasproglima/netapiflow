@@ -81,24 +81,25 @@ internal sealed class FlowRequestState
 
     public void OpenWhenRoutingFailed(FlowRecorder recorder)
     {
-        if (!RecordsTo(recorder) || _finished || !_traceByFullPath)
+        if (!RecordsTo(recorder) || _decided || _finished || !_traceByFullPath)
         {
             return;
         }
 
-        if (_decided)
+        var path = _response.HttpContext.Request.Path;
+        if (IsTheOpenApiDocument(path))
         {
-            DiscardTheOpenApiDocumentPublishedBeforeThePathBase(_response.HttpContext);
-            return;
-        }
-
-        _decided = true;
-        if (IsTheOpenApiDocument(_response.HttpContext.Request.Path))
-        {
+            _decided = true;
             ReleaseReservation();
             return;
         }
 
+        if (MayBeOursUnderAPathBaseNotYetApplied(path))
+        {
+            return;
+        }
+
+        _decided = true;
         try
         {
             Open(_response.HttpContext, NetApiFlowMiddleware.UnmatchedRouteTemplate);
@@ -110,33 +111,18 @@ internal sealed class FlowRequestState
         }
     }
 
-    private void DiscardTheOpenApiDocumentPublishedBeforeThePathBase(HttpContext context)
-    {
-        if (!_publishedWhenRoutingFailed || _routeSettled || !IsTheOpenApiDocument(context.Request.Path) || IsReExecution(context))
-        {
-            return;
-        }
-
-        try
-        {
-            DiscardThePublishedTrace(context);
-        }
-        catch (Exception exception)
-        {
-            _decider.LogFailure(exception);
-        }
-    }
-
-    private void DiscardThePublishedTrace(HttpContext context)
-    {
-        _routeSettled = true;
-        Discarded = true;
-        context.Items.Remove(FlowHttpContextItems.TraceStarted);
-        _recorder.DiscardPublished(TraceId);
-    }
-
     private bool IsTheOpenApiDocument(PathString pathRelativeToPathBase) =>
         string.Equals(pathRelativeToPathBase.Value, _options.OpenApiDocumentPath, StringComparison.OrdinalIgnoreCase);
+
+    private bool MayBeOursUnderAPathBaseNotYetApplied(PathString fullPath)
+    {
+        var path = fullPath.Value ?? string.Empty;
+        var dashboard = _options.DashboardBasePath.TrimEnd('/');
+        return path.EndsWith(_options.OpenApiDocumentPath, StringComparison.OrdinalIgnoreCase)
+            || (dashboard.Length > 0
+                && (path.EndsWith(dashboard, StringComparison.OrdinalIgnoreCase)
+                    || path.Contains(dashboard + "/", StringComparison.OrdinalIgnoreCase)));
+    }
 
     public void OpenForTheMatchedEndpoint(HttpContext context)
     {
@@ -182,7 +168,9 @@ internal sealed class FlowRequestState
         {
             if (!_decider.ShouldTraceMatchedEndpoint(context.GetEndpoint(), context.Request.Path.Value ?? "/"))
             {
-                DiscardThePublishedTrace(context);
+                Discarded = true;
+                context.Items.Remove(FlowHttpContextItems.TraceStarted);
+                _recorder.DiscardPublished(TraceId);
                 return;
             }
 

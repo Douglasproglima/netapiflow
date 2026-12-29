@@ -24,6 +24,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `NetApiFlow.Dashboard`: under `UsePathBase`, the Flow page of an idle app no longer requests its own API over and over.
 - `NetApiFlow.Dashboard`: a `from`, `to` or `before` date without a time zone is read as UTC. With PostgreSQL storage it answered 500.
 - `NetApiFlow.Mcp`: `get_component_stats` reads a date without a time zone as UTC and converts one with a time zone. It failed with PostgreSQL storage, failed with SQL Server when the date had an offset, and filtered by the wrong hour in memory.
 - `NetApiFlow.Dashboard`: `GET /flow/api/endpoints` no longer lists routes that are never traced, such as the ones marked with `WithoutNetApiFlowTracking()` and an MCP server mounted outside the dashboard path. They stayed as dead routes forever.
