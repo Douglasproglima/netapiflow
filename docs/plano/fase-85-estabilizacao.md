@@ -60,11 +60,11 @@ Baixa é ruído, aparência ou custo pequeno.
 
 | Item | O que | Como se sabe | Gravidade | Lote |
 |---|---|---|---|---|
-| 142 | O NetApiFlow anula a amostragem do OpenTelemetry do usuário | MEDIDO, e confirmado pela auditoria | Alta | F |
-| 143 | Um método HTTP comprido cala o histórico por 30 s | MEDIDO no SQL Server e no PostgreSQL | Alta | F |
-| 144 | O storage em memória cresce sem teto entre as passadas da retenção | MEDIDO | Alta | F |
-| 145 | Um segredo no caminho da URL de saída é gravado | MEDIDO | Alta (o REVISOR pôs média) | F |
-| 167 | O que a máscara do 145 não pega: segredo só de letras, curto, no subdomínio ou numa mensagem, e o que ela mascara sem ser segredo | MEDIDO pela auditoria com o pacote real | Alta | F |
+| 142 | O NetApiFlow anula a amostragem do OpenTelemetry do usuário | Entregue (#798) | Alta | F |
+| 143 | Um método HTTP comprido cala o histórico por 30 s | Entregue (#790) | Alta | F |
+| 144 | O storage em memória cresce sem teto entre as passadas da retenção | Entregue (#790) | Alta | F |
+| 145 | Um segredo no caminho da URL de saída é gravado | Entregue (#790) | Alta (o REVISOR pôs média) | F |
+| 167 | O que a máscara do 145 não pega: segredo só de letras, curto, no subdomínio ou numa mensagem, e o que ela mascara sem ser segredo | Entregue (#800) | Alta | F |
 | 132 | As traces em andamento e na fila se perdem no desligamento, nas cinco montagens | MEDIDO | Média | A |
 | 126 | O passo do SqlClient direto às vezes fica `Running` | MEDIDO | Média | A |
 | 123 | O histórico volta depois da limpeza | MEDIDO | Média | A |
@@ -112,9 +112,9 @@ Baixa é ruído, aparência ou custo pequeno.
 | 129 | O código da demo vai no pacote | MEDIDO | Baixa | C |
 | 140 | A largura do nó do grafo é uma conta pelo número de letras | CONFERIDO no código | Baixa | C |
 | 141 | A tela de Fluxo pede o `/traces/live` duas vezes | MEDIDO | Baixa | C |
-| 169 | Num app sem documento OpenAPI, o painel pede o `/openapi/v1.json` em toda carga da tela de Fluxo, e o navegador mostra um 404 | MEDIDO pela auditoria | Baixa | C |
-| 170 | A demo grava só a primeira página da lista: o Histórico mostra 50 traces, e as métricas dizem 113 | MEDIDO pela auditoria | Baixa | C |
-| 171 | A medida do texto do nó copia à mão as fontes do estilo e só foi provada no Chromium | LIDO pela auditoria, na revisão da #794 | Baixa | C |
+| 169 | Num app sem documento OpenAPI, o painel pede o `/openapi/v1.json` em toda carga da tela de Fluxo, e o navegador mostra um 404 | Entregue (#804) | Baixa | C |
+| 170 | A demo grava só a primeira página da lista: o Histórico mostra 50 traces, e as métricas dizem 113 | Entregue (#804) | Baixa | C |
+| 171 | A medida do texto do nó copia à mão as fontes do estilo e só foi provada no Chromium | Entregue (#804) | Baixa | C |
 | 155 | O `GeneratedRegex` com `NonBacktracking` não gera código | MEDIDO pela auditoria | Baixa | G |
 | 156 | O `ConcurrentDictionary.Count` a cada requisição | LIDO | Baixa | H |
 | 157 | O `CompleteTrace` copia os passos três vezes | LIDO | Baixa | H |
@@ -137,11 +137,11 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 | Lote | Quem | Itens | Começa quando |
 |---|---|---|---|
 | D, testes automáticos e CI | `DEV2-0.9.0` | D.1, matriz, 18, 19, 168 (entregues), 172, 174 (com o 28) | Faltam o 172 e o 174. Não muda o que o usuário vê |
-| F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Já pode começar (D-461). O 142 vem numa segunda PR e o 167 numa terceira, as duas aprovadas pelo dono (D-464) |
+| F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Entregue: o 143, o 144 e o 145 na #790 (`c7b6997`), o 167 na #800 (`0022e7d`) e o 142 na #798 (`60cfc49`) |
 | A, gravação e storage | `DEV3-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161, 173 | Já começou, da branch `bugfix/stabilization-batch-a` (`6d6956a`, com o 132 e o 126 da DEV), em paralelo com o F (D-466) |
-| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169, 170, 171 | Entregue na #794 (`833d167`), menos o 169, o 170 e o 171, que vêm numa PR pequena da DEV2 |
-| G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
-| B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 27 | O lote F entrar, sem esperar o A (D-466). O 133 e o 26 vêm depois do 139, do lote A |
+| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169, 170, 171 | Entregue na #794 (`833d167`), e o 169, o 170 e o 171 na #804 (`d6a6768`) |
+| G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar, e ele já entrou (#804) |
+| B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 27 | O lote F entrar, sem esperar o A (D-466). O F já entrou (#798). O 133 e o 26 vêm depois do 139, do lote A |
 | H, desempenho | `DEV2-0.9.0` | 151, 152, 153, 156, 157 | O desenho está fechado (D-466). Cada item começa quando os arquivos dele estiverem livres, pela tabela do lote |
 | E, mudança de comportamento | `DEV-0.9.0` | 135, 118, 116, 120 | O lote A entrar, porque os dois mexem no middleware. O dono já escolheu (D-461) |
 
@@ -306,6 +306,9 @@ falhas na PR. Se a falha não aparecer antes, a PR diz isso, e o conserto entra 
 **Pronto quando:** os seis usam a mesma medida, e o laço no Windows não acha falha.
 
 ## Lote F: os graves
+
+**Entregue.** O 143, o 144 e o 145 entraram na #790 (squash `c7b6997`), o 167 na #800 (`0022e7d`) e o 142 na #798
+(`60cfc49`). A #798 mudou a seção "Components" do `docs/architecture.md`, e por isso o board da Miro se sincroniza com o `60cfc49`.
 
 **142, a amostragem do usuário anulada.** O `Sample` do `FlowActivityListener` devolve `AllDataAndRecorded` para toda atividade de uma
 trace viva, e o .NET fica com a maior resposta entre os ouvintes. O REVISOR mediu com o OpenTelemetry a 10% (`ParentBased` com
@@ -687,8 +690,8 @@ referência ao MediatR.
 
 ## Lote C: painel e demo
 
-**Entregue** na #794 (squash `833d167`), testada pela auditoria com o pacote real (`audit.34` contra o `audit.32`). Faltam o 169, o 170 e
-o 171, numa PR pequena da DEV2.
+**Entregue** na #794 (squash `833d167`), testada pela auditoria com o pacote real (`audit.34` contra o `audit.32`). O 169, o 170 e
+o 171 entraram depois, na #804 (squash `d6a6768`).
 
 **107, o período que a tela não cobre.** Insights diz de quando é a execução mais antiga que entrou na conta, quando ela é mais nova que o período escolhido. A frase "sem execução" fala desse intervalo real. Vale também para as outras telas que somam por período, se tiverem o mesmo texto.
 
@@ -729,7 +732,7 @@ calculado de um elemento com a mesma classe do texto do nó, e mede com um canva
 não há o que comparar. A estimativa por letra fica para quando não há canvas, como nos testes do `jsdom`. A prova é a do 140, que mede o
 texto no navegador e continua passando.
 
-O 169, o 170 e o 171 vêm juntos numa PR pequena da DEV2, depois do merge da #794, que a auditoria quis revisar sem crescer.
+O 169, o 170 e o 171 vieram juntos na #804 (squash `d6a6768`), depois do merge da #794, que a auditoria quis revisar sem crescer.
 
 **141, o pedido em dobro.** Na tela de Fluxo, cada evento faz sair dois `/traces/live` iguais, com 1 ms de diferença, um do `app.ts` e outro do `flow-page.component.ts`. Os dois passam a usar uma fonte só, compartilhada. O teste conta um pedido por evento.
 
