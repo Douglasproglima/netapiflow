@@ -84,7 +84,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 153 | Uma conexão e uma transação por trace, sem lote | LIDO | Média | H |
 | 29 | O MediatR sem registro não avisa | MEDIDO | Média | B |
 | 18 | Os pisos nunca medidos | MEDIDO e entregue (#791) | Média | D |
-| 168 | O `.trx` do `net8.0` é sobrescrito pelo do `net10.0`, e o registro de guardas só vê o `net10.0` | MEDIDO pela DEV | Média | D |
+| 168 | O `.trx` do `net8.0` é sobrescrito pelo do `net10.0`, e o registro de guardas só vê o `net10.0` | Entregue (#795) | Média | D |
 | 116 | A falha que o app tratou pinta a rota de vermelho | MEDIDO | Média | E, escolha do dono |
 | 120 | O erro na leitura não marca o comando | MEDIDO | Média | E, escolha do dono |
 | 135 | O gRPC que falhou aparece como sucesso | MEDIDO | Média | E, escolha do dono |
@@ -231,6 +231,9 @@ O projeto novo leva a linha própria no `Directory.Packages.props`, sem `Version
 **Pronto quando:** os mesmos testes passam no EF Core 9 e no 10.
 
 ### D.5. O registro de guardas cego para o `net8.0` (item 168)
+
+**Entregue** (#795, squash `d96369b`): o passo espera 22 `.trx` e acha as 343 guardas, e a do `url.full` do .NET 8, da #790, passa no
+`.trx` do `net8.0`.
 
 A DEV achou na #790. O `build-test` grava um `.trx` por projeto com nome fixo (`--logger "trx;LogFileName=$1.trx"`), e o do `net10.0`
 sobrescreve o do `net8.0`: o `dotnet test` avisa que sobrescreve. O passo `Check that every regression guard still exists and passes`
@@ -630,8 +633,7 @@ calculado de um elemento com a mesma classe do texto do nó, e mede com um canva
 não há o que comparar. A estimativa por letra fica para quando não há canvas, como nos testes do `jsdom`. A prova é a do 140, que mede o
 texto no navegador e continua passando.
 
-O 170 e o 171 cabem na própria #794, que voltou para a DEV2. Se ela já estiver pronta sem eles, vêm numa PR pequena depois, junto do 169. A
-auditoria decide.
+O 169, o 170 e o 171 vêm juntos numa PR pequena da DEV2, depois do merge da #794, que a auditoria quis revisar sem crescer.
 
 **141, o pedido em dobro.** Na tela de Fluxo, cada evento faz sair dois `/traces/live` iguais, com 1 ms de diferença, um do `app.ts` e outro do `flow-page.component.ts`. Os dois passam a usar uma fonte só, compartilhada. O teste conta um pedido por evento.
 
