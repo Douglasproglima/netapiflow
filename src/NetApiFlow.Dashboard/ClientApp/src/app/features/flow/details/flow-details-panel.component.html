@@ -1,5 +1,5 @@
 @if (selectedSpan(); as detail) {
-  <section class="flow-details" aria-label="Span details">
+  <section class="flow-details" [attr.aria-label]="'details.span.aria' | t">
     <div class="flow-details__block">
       <button type="button" class="flow-details__back" (click)="backToSummary.emit()">
         <svg
@@ -81,6 +81,10 @@
         </div>
       }
 
+      @if (sqlCommand(); as command) {
+        <app-sql-command [command]="command" [spanId]="detail.span.spanId" />
+      }
+
       @if (detail.ancestors.length > 0) {
         <p class="flow-details__section-label">{{ 'details.span.ancestors' | t }}</p>
         <ol class="flow-details__refs">
@@ -145,7 +149,7 @@
     </div>
   </section>
 } @else if (spanFailure(); as failure) {
-  <section class="flow-details" aria-label="Span details">
+  <section class="flow-details" [attr.aria-label]="'details.span.aria' | t">
     <div class="flow-details__block">
       <button type="button" class="flow-details__back" (click)="backToSummary.emit()">
         <svg

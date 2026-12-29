@@ -26,8 +26,10 @@ import { TranslationKey } from '../../../core/i18n/translations';
 import { formatStartedAtShort } from '../../../shared/started-at-format';
 import { statusLabelKey } from '../../../shared/status-label';
 import { SpanFailure } from '../span-failure';
+import { SqlCommandComponent } from './sql-command.component';
 
 const W3C_TRACE_ID_TAG = 'w3c.trace_id';
+const SQL_TAG = 'sql';
 
 /**
  * No span selected: request summary + waterfall. A span selected: its full
@@ -38,7 +40,7 @@ const W3C_TRACE_ID_TAG = 'w3c.trace_id';
   selector: 'app-flow-details-panel',
   templateUrl: './flow-details-panel.component.html',
   styleUrl: './flow-details-panel.component.scss',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, SqlCommandComponent, TranslatePipe],
 })
 export class FlowDetailsPanelComponent {
   readonly trace = input.required<FlowTraceDetail>();
@@ -184,6 +186,12 @@ export class FlowDetailsPanelComponent {
   readonly nPlusOneGroup = computed(() => {
     const selected = this.selectedSpan();
     return selected ? findNPlusOneGroup(this.trace().spans, selected.span.spanId) : [];
+  });
+
+  readonly sqlCommand = computed(() => {
+    const span = this.selectedSpan()?.span;
+    const command = span?.type === 'Database' ? span.tags[SQL_TAG] : undefined;
+    return command?.trim() ? command : null;
   });
 
   jumpToFirstNPlusOne(): void {

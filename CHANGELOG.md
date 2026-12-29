@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `NetApiFlow.Dashboard`: with `CaptureSqlText` on, the details of a database step show the SQL command, with a button to copy it. Everyone who opens the dashboard reads it, including a value written inside the command itself (SQL built by joining strings, or a `const` in an EF Core query).
 - `NetApiFlow.Dashboard`: two buttons on the History screen, to clear all traces and to mark a deploy. Both ask first, and are hidden from someone the `DashboardWritePolicy` refuses. The demo does not show them.
 
 ### Changed

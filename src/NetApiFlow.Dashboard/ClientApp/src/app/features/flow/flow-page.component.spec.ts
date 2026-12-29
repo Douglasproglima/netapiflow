@@ -708,7 +708,7 @@ describe('FlowPageComponent', () => {
     expect(fixture.componentInstance.trace()).toBeNull();
     expect(fixture.componentInstance.traceNotFound()).toBe(true);
     // pt-BR is the default language; must not show the generic empty-list state instead.
-    expect(fixture.nativeElement.textContent).toContain('Trace não encontrada.');
+    expect(fixture.nativeElement.textContent).toContain('Trace não encontrado.');
     expect(fixture.nativeElement.textContent).not.toContain('Nenhuma requisição em andamento');
   });
 
