@@ -520,6 +520,59 @@ describe('FlowDetailsPanelComponent', () => {
     });
   });
 
+  describe('a gRPC call, which always answers HTTP 200', () => {
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    async function renderGrpcCall(
+      status: FlowTraceDetail['status'],
+      grpcStatusCode: string,
+      language: 'pt-BR' | 'en',
+    ) {
+      TestBed.inject(LanguageService).setLanguage(language);
+      const trace = makeTrace();
+      trace.status = status;
+      trace.tags = { 'rpc.grpc.status_code': grpcStatusCode };
+      const fixture = TestBed.createComponent(FlowDetailsPanelComponent);
+      fixture.componentRef.setInput('trace', trace);
+      fixture.componentRef.setInput('slowThresholdMicros', 250_000);
+      await fixture.whenStable();
+
+      const element = fixture.nativeElement as HTMLElement;
+      return {
+        chips: Array.from(element.querySelectorAll('.flow-details__chip')).map((chip) => ({
+          text: chip.textContent?.trim() ?? '',
+          danger: chip.classList.contains('flow-details__chip--danger'),
+        })),
+        note: element.querySelector('.flow-details__grpc-note')?.textContent?.trim() ?? null,
+      };
+    }
+
+    it.each([
+      ['en', 'gRPC answers HTTP 200 even when the call fails.'],
+      ['pt-BR', 'O gRPC responde HTTP 200 mesmo quando a chamada falha.'],
+    ] as const)(
+      'explains a failed call next to its HTTP 200 with the gRPC status, in %s',
+      async (language, noteStart) => {
+        const { chips, note } = await renderGrpcCall('Error', '13', language);
+
+        expect(chips).toEqual([
+          { text: 'HTTP 200', danger: true },
+          { text: 'gRPC 13 INTERNAL', danger: true },
+        ]);
+        expect(note).toContain(noteStart);
+      },
+    );
+
+    it('shows the gRPC status of a successful call without the note of a failure', async () => {
+      const { chips, note } = await renderGrpcCall('Success', '0', 'en');
+
+      expect(chips.map((chip) => chip.text)).toEqual(['HTTP 200', 'gRPC 0 OK']);
+      expect(note).toBeNull();
+    });
+  });
+
   describe('the explanation of a slow trace', () => {
     afterEach(() => {
       localStorage.clear();

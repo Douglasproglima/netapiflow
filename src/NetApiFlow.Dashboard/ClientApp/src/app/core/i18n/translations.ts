@@ -211,6 +211,9 @@ const en = {
   'details.summary.started': 'Started',
   'details.summary.finished': 'Finished',
   'details.httpStatus': 'HTTP {status}',
+  'details.grpc.status': 'gRPC {code} {name}',
+  'details.grpc.note':
+    'gRPC answers HTTP 200 even when the call fails. The result is in the gRPC status, and its message is not recorded.',
   'details.steps.sectionLabel': 'Steps',
   'details.steps.sectionHint': 'select one to inspect',
   'details.steps.skipped': 'skipped',
@@ -645,6 +648,9 @@ const ptBr: Record<keyof typeof en, string> = {
   'details.summary.started': 'Iniciado',
   'details.summary.finished': 'Concluído',
   'details.httpStatus': 'HTTP {status}',
+  'details.grpc.status': 'gRPC {code} {name}',
+  'details.grpc.note':
+    'O gRPC responde HTTP 200 mesmo quando a chamada falha. O resultado está no status gRPC, e a mensagem dele não é gravada.',
   'details.steps.sectionLabel': 'Etapas',
   'details.steps.sectionHint': 'selecione uma para inspecionar',
   'details.steps.skipped': 'ignorada',

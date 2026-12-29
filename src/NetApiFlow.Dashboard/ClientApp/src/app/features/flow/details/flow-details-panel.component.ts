@@ -29,6 +29,26 @@ import { SpanFailure } from '../span-failure';
 import { SqlCommandComponent } from './sql-command.component';
 
 const W3C_TRACE_ID_TAG = 'w3c.trace_id';
+const GRPC_STATUS_CODE_TAG = 'rpc.grpc.status_code';
+const GRPC_STATUS_NAMES: readonly string[] = [
+  'OK',
+  'CANCELLED',
+  'UNKNOWN',
+  'INVALID_ARGUMENT',
+  'DEADLINE_EXCEEDED',
+  'NOT_FOUND',
+  'ALREADY_EXISTS',
+  'PERMISSION_DENIED',
+  'RESOURCE_EXHAUSTED',
+  'FAILED_PRECONDITION',
+  'ABORTED',
+  'OUT_OF_RANGE',
+  'UNIMPLEMENTED',
+  'INTERNAL',
+  'UNAVAILABLE',
+  'DATA_LOSS',
+  'UNAUTHENTICATED',
+];
 const SQL_TAG = 'sql';
 
 /**
@@ -163,6 +183,11 @@ export class FlowDetailsPanelComponent {
   });
 
   readonly w3cTraceId = computed(() => this.trace().tags[W3C_TRACE_ID_TAG] ?? null);
+
+  readonly grpcStatus = computed(() => {
+    const code = this.trace().tags[GRPC_STATUS_CODE_TAG];
+    return code === undefined ? null : { code, name: GRPC_STATUS_NAMES[Number(code)] ?? '' };
+  });
 
   readonly unexplainedTimeValues = computed(() => {
     const unexplained = computeUnexplainedTime(this.trace());

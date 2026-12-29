@@ -93,6 +93,13 @@
   color: var(--naf-danger-on-tint);
 }
 
+.flow-details__grpc-note {
+  margin: 0.625rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--naf-text-muted);
+}
+
 .flow-details__reference {
   margin: 0.625rem 0 0;
   font-size: 0.75rem;
