@@ -1,7 +1,9 @@
 # O release da `0.9.0`: a checklist, passo a passo
 
 **Estado em 28/12/2026: aprovada pela auditoria (D-434).** Escrita cedo, com só uma PR de código da versão aberta. As partes que
-dependem das Fases 81, 82 e 84 dizem isso. **As quatro fases fecharam até 29/12/2026 (D-456),** e a #772 é a última mudança de código prevista. A PR do release é a #776 (D-457).
+dependem das Fases 81, 82 e 84 dizem isso. **As quatro fases fecharam até 29/12/2026 (D-456).** A PR do release é a #776 (D-457). Depois do corte, a condição do dono abriu mais
+mudanças de código, e o que falta está em "O que mudou depois do corte", abaixo. **No mesmo dia, o dono tirou a data da versão:** ela só sai sem defeito nem dívida
+técnica conhecida, e a #776 voltou a rascunho. A lista do que ainda entra espera o ok dele.
 
 Quem segue é a auditoria, com a `DEV-0.9.0` como `EXECUTORA-RELEASE` nos passos de código (D-272, D-429). Esta página junta a skill `/release` com o
 que é próprio da `0.9.0`. Em conflito, vale a skill para o passo e esta página para o que a versão muda. O molde é o `release-0.8.0.md`, e o que não
@@ -65,7 +67,32 @@ nuget.org contra o `0.9.0-audit.19`:
 
 **Só a alocação foi medida, e não o tempo.** O custo da 82.8 (#760) no EF Core foi medido pelo DEV, no corpo da PR: de 58 a 167 bytes a mais por operação, com o comando e a leitura.
 
-**O `0.9.0-audit.19`** tem a mesma árvore do `develop` em `fb7b3be`, comparada pelo hash. Se outra mudança de código entrar antes do corte, o que ele provou se refaz.
+**O `0.9.0-audit.19`** tem a mesma árvore do `develop` em `fb7b3be`, comparada pelo hash. Outras mudanças de código entraram depois, então o que ele provou se confere de novo, como diz "O que mudou depois do corte".
+
+### O que mudou depois do corte, em 29/12/2026
+
+**A condição do dono para o merge e a tag (D-457):** tudo em dia, a limpeza feita e nenhum achado pendente. Por causa dela, os achados da última
+leitura entram antes do merge, e a #772 deixou de ser a última mudança de código.
+
+O que falta, nesta ordem:
+
+1. **As PRs do DEV no `develop`.** Cada uma com a linha no `CHANGELOG.md`, se muda o que o usuário vê, e a revisão da auditoria:
+   - a #779, em que o `MapNetApiFlowDashboard` sem o registro dele falha na partida. **Já entrou,** no `c4c6d04`;
+   - a #782, dos métodos que o `DispatchProxy` não sabe chamar, como os que recebem `Span`. O serviço respondia 500, e passa a ficar sem etapa, com um aviso no log. **Já entrou,** no `6b784b2`;
+   - a #783, das datas sem fuso, na REST e no MCP, e do `/endpoints`, que listava rota nunca rastreada. Traz também a 84.8 e a 84.9, da tela de Fluxo que se atualiza sem parar sob `UsePathBase`. **Já entrou,** no `7ee7cc5`;
+   - a #781, do painel e dos textos que ficam no código. **Já entrou,** no `96cee16`;
+   - as Tarefas 84.7 e 84.8, que o dono pôs na versão em 29/12/2026: o menu que para depois do logout, na #784, que **já entrou,** no `b2a8378`, e o 404 que o próprio painel grava num app com `PathBase`, na #783, que também **já entrou**;
+   - as PRs da fase de estabilização, depois que o dono aprovar a lista.
+2. **A segunda passada da `REVISOR-0.9.0`,** sobre o que entrou depois da primeira. Um achado dela é decidido antes de seguir: conserto agora, ou roadmap com o motivo.
+3. **O `develop` dentro da `release/0.9.0`,** por merge, sem reescrever a branch. Conferir que as linhas novas do `CHANGELOG.md` caíram na seção `[0.9.0]`,
+   e que o `[Unreleased]` ficou vazio. A #781 regravou as fixtures da demo, com a versão `0.8.0` do `develop`: conferir que
+   as da `release/0.9.0` dizem `0.9.0`.
+4. **O gif novo do README,** na mesma branch. **O dono vê o gif antes do merge.** O atual mostra a `0.3.0`.
+5. **O pacote novo e o que ele refaz.** O que o `0.9.0-audit.19` provou vale para a árvore do `fb7b3be`, e não para a do release. A auditoria decide o que
+   se refaz, conforme o que as PRs tocaram: o núcleo fixo (portão 3), as três medições (portão 5) e os portões 7, 8, 9 e 11.
+6. **O board da Miro** já cita o `ae2b13f`, da #778, nos dois idiomas. Se uma PR do DEV mudar o `docs/architecture.md`, a Planejadora sincroniza de novo antes da tag.
+7. **A limpeza** de worktrees, contêineres, sondas e branches, das três sessões, com o que sobrou dito no relato.
+8. **O dono lê o conteúdo da #776 e o texto da página de Release (#746), e dá o ok.**
 
 ## O que a versão fecha quando chega à `main`
 
@@ -184,7 +211,39 @@ As sete telas do painel no host vivo e as mesmas na demo construída, nos dois t
 | 2, o comando SQL (84.1) | 39 rotas nos dois bancos, com a tela igual à tag guardada. Conferidos também: o comando longo, o cortado pelo limite, o passo em andamento, o banco travado, o storage que falha, o teclado, a cópia em `localhost`, por HTTP e com a permissão negada, e os arquivos exportados pela `0.8.0` e pela `0.9.0` |
 | 2, quem não pode ler | Em `Production`, sem política dá 404, sem login dá 401 e com o papel errado dá 403. São 100 de 100 em cada caso, sem corpo |
 | 2, a legenda (84.3) e a linha em andamento (84.6) | 35 de 35, e 4 de 4 |
-| 6, o board da Miro | Aberto sem login em 29/12/2026. Os dois subtítulos citam o `8d6a87d`, e o `docs/architecture.md` não mudou desde ele. Nos dois idiomas, 18 nós e 22 setas no fluxograma, 11 participantes e 24 mensagens na sequência, iguais aos do Mermaid. **Limite:** no zoom usado, os rótulos das setas da direita da sequência não se leem. As setas foram contadas, e esses rótulos não foram relidos |
+| 6, o board da Miro | Aberto sem login em 29/12/2026. Os dois subtítulos citam o `8d6a87d`, e o `docs/architecture.md` não mudou desde ele. Nos dois idiomas, 18 nós e 22 setas no fluxograma, 11 participantes e 24 mensagens na sequência, iguais aos do Mermaid. As 24 setas da sequência foram lidas com os rótulos, nos dois idiomas, e batem com o Mermaid. **Depois disso,** a #778 mudou só a seção "Components", e os subtítulos passaram a citar o `ae2b13f` |
+
+**O que ninguém tinha medido antes,** pela auditoria, com o `0.9.0-audit.19`. Na convivência, o painel era o do `0.9.0-audit.20`. Ela refaz as
+três linhas com o pacote do código final. Não faz parte do núcleo fixo de hoje:
+
+| O que | Resultado |
+|---|---|
+| Convivência: o mesmo app, com e sem o NetApiFlow | As mesmas 37 respostas, em status, corpo e cabeçalhos, no `net10.0` e no `net8.0`. Cobre Razor Pages, controller, arquivos estáticos, envio contínuo, compressão, cache de saída, limite de taxa, prazo da requisição, CORS, upload, range, 304, HEAD, falha no meio da resposta, conexão abortada, WebSocket e SignalR nos três transportes. Mais seis chamadas gRPC, também iguais, menos o cabeçalho `X-NetApiFlow-TraceId`, que é nosso e só sai em `Development`: a simples, o envio contínuo do servidor, a bidirecional, a `RpcException`, a exceção não tratada e o prazo estourado. O painel mostra as seis como `Success`, também as que falharam: está nas limitações do README, e é o item 135 |
+| Linhas de configuração esquecidas ou fora de ordem | 17 combinações no `net10.0`, e as seis principais também no `net8.0`. Só o `MapNetApiFlowDashboard` sem o registro dele derrubava a API, e a #779 corrigiu |
+| Atualização com dados | Da `0.8.0` para a `0.9.0`, de volta e de novo para a frente, sem perder trace, no PostgreSQL e no SQL Server |
+
+**O painel com login, no navegador,** pela auditoria, com o `0.9.0-audit.21`: cookie, uma política de leitura e uma de escrita, o `PathBase` `/loja` e o SQL Server, em
+`net8.0`, em português e no tema claro. Quem não entrou vai para o login, com o endereço de volta. Quem só lê não vê "Marcar deploy" nem "Limpar traces", e quem é admin
+vê os dois. O "Erros" sobe ao vivo, sem recarregar. **Limite:** falta o `net10.0`, que ela refaz com o pacote final. Dois achados baixos e antigos saíram daí, os itens 136 e 137, e o dono os pôs na `0.9.0`. Depois do conserto, essa prova se refaz.
+
+**O menu depois do conserto (84.7),** pela auditoria, no navegador, com o pacote real, o login por cookie e o SQL Server, em `net10.0` e `net8.0`, sob `/loja` e na raiz:
+
+- Sessão encerrada: o menu leva ao login com o `ReturnUrl` da tela pedida, e o login volta para ela.
+- App parado: a página fica com as mesmas linhas e mostra "Offline". De volta, o mesmo clique abre a tela.
+- App trocado por outra versão com a aba aberta: abre a tela da versão nova.
+- Sessão válida: troca de tela sem recarregar.
+
+**O envio real ao Datadog,** pela auditoria, em 29/12/2026, com o `0.9.0-audit.22` e um app novo feito pelo guia, com o EF Core sobre o SQLite e o `CaptureSqlText` ligado. Ela conferiu na tela do Datadog:
+
+- `net10.0` e `net8.0` com as quatro variáveis gerais, e `net10.0` só com as `OTEL_EXPORTER_OTLP_TRACES_*`. Os três chegaram.
+- 44 spans, iguais aos enviados: 36 certos e 8 com erro, em quatro serviços. A etapa que falhou leva a mensagem, o tipo da exceção e a marca de origem.
+- A busca por `@netapiflow.trace_id` acha os três passos da requisição.
+- A métrica `netapiflow.spans.dropped`, com o limite em 2, dá um ponto de valor 3, o esperado.
+- O controle: com a chave errada, o Datadog responde 403, e nada daquele serviço aparece.
+
+O código da exportação não muda mais nesta versão, e por isso a auditoria decidiu que vale para o pacote final.
+
+**A limpeza desse teste está feita,** com o ok do dono, pelo relato da auditoria: a chave usada foi cancelada e responde 403 na validação, e a variável do Windows foi apagada.
 
 ### 5. A comparação com a `0.8.0`
 
@@ -232,7 +291,7 @@ new webapi`, com o pacote `0.9.0-audit.<N>`. Cada frase se confere nos dois idio
 | F2 | "The traces that were not saved are counted in `netapiflow.persistence.failures`" | O que falha e o que se descarta na espera de 30 segundos somam nele | O storage sem tabelas, três requisições, e mais duas dentro dos 30 segundos | O `failures` conta as cinco |
 | F3 | OTLP, "exports the command text under `db.query.text`" e "no longer sends it under `sql`" | O export manda um atributo só | Um receptor OTLP/HTTP, `CaptureSqlText` ligado, um comando do EF Core e um do SqlClient direto | Os dois passos têm `db.query.text`, e nenhum tem `sql` |
 | F4 | OTLP, "keep the tag `sql`" | O REST, o SSE, o MCP, os storages e o arquivo exportado continuam com `sql` | `GET /flow/api/traces/{id}`, `curl -N /flow/api/stream`, o `get_trace` com o cliente oficial, a linha gravada no banco e o botão de exportar | Os cinco têm `sql`, e nenhum mostra `db.query.text` |
-| F5 | O guia do Datadog, o passo 5 | O texto sai em `db.query.text`, e o Datadog o mostra com outro nome | A primeira metade é a F3. A segunda pede uma conta: a de teste vai até 02/01/2027, e a chave foi revogada | A F3 passa. Sem conta, a segunda metade vale pela medição da 80.9, e o registro diz isso |
+| F5 | O guia do Datadog, o passo 5 | O texto sai em `db.query.text`, e o Datadog o mostra com outro nome | A primeira metade é a F3. A segunda pede uma conta: a de teste vai até 02/01/2027 | A F3 passa, e o texto aparece no Datadog como `db.statement.text` |
 | F6 | O guia do Datadog, "What it sends to Datadog" | O comando sai num atributo só, o `db.query.text`. A frase antiga, "under the two attributes above", saiu na 82.3 | A F3 | A frase e o que o receptor viu batem |
 | F7 | "Performance and overhead", o contador das traces descartadas | O contador é o `failures` na versão medida, e o `dropped` hoje | Leitura do código da versão medida, e a F1 | Os dois nomes batem |
 | F8 | "While the tables are missing", "a finished trace that has already left memory" | A trace em memória abre sem as tabelas, e a que saiu da memória dá 503 | PostgreSQL sem `AutoCreateSchema`, `Limits.MaxRecentlyCompletedTraces` igual a 1, e duas requisições | A segunda trace dá 200, e a primeira, 503 com o `type` do schema |
@@ -274,7 +333,7 @@ Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.15`, do `develop` em `0a
 | O Quick start num app novo, nos dois TFMs, num navegador | Três camadas, ao vivo, o Runner com as rotas, nenhum erro no console e nenhuma rota nossa no OpenAPI |
 | F1 e F2 | 34 traces no `persistence.dropped` e nenhuma no `failures`. Com o storage falhando, as cinco no `failures` |
 | F3, F4 e F6 | Com o EF Core e com o `SqlClient` direto: o REST, o stream, o MCP, o banco e o arquivo exportado têm `sql` e não têm `db.query.text`. O OTLP tem o contrário |
-| F5 | A primeira metade é a F3. A segunda, o nome `db.statement.text` no Datadog, vale pela medição da 80.9: as imagens do guia mostram o texto em `db`, `statement`, `text`. Não foi refeita, porque a chave da conta foi revogada |
+| F5 | A primeira metade é a F3. A segunda, o nome `db.statement.text` no Datadog, foi conferida na tela do Datadog em 29/12/2026, com uma chave nova do dono. O SQL chega em `db.statement.text`, com `@id` no lugar do valor e sem o atributo `sql` |
 | F7 | Os nomes batem. Na `v0.7.0`, que é a versão medida, o `PersistenceWriter.cs` soma no `PersistenceFailures` quando a fila está cheia (linha 73), e o `persistence.dropped` ainda não existia. Hoje a F1 mostra que só o `dropped` soma |
 | F8, F9 e F11 | Como cada linha diz, por HTTP. O clique na tela da F9, sem as tabelas, mostra "—" |
 | F10 | 2,02 s com o banco travado, 4 ms na segunda vez, a mediana de volta depois, e um aviso só |
@@ -494,7 +553,7 @@ roadmap. Uma correção de código refaz o núcleo fixo com um pacote novo.
 
 8. **A coerência das docs, com a PR aberta e antes do merge** (D-363). Os dois READMEs, os dos nove pacotes, o `docs/architecture.md`, o guia do Datadog e o
    site, lidos contra a seção `[0.9.0]`. O README de um pacote vai dentro dele, e um erro só se corrige na versão seguinte.
-9. **O dono vê o conteúdo da PR e dá o ok** (D-363). Uma pergunta de status não é o ok. Depois, o merge em squash, e só se a data do título do `CHANGELOG.md` for a do dia.
+9. **O dono vê o conteúdo da PR, com o gif novo, e dá o ok** (D-363). A autorização da D-457 é condicional: antes de pedir o ok, a auditoria diz a ele, item por item, que a condição está cumprida. Uma pergunta de status não é o ok. Depois, o merge em squash, e só se a data do título do `CHANGELOG.md` for a do dia.
 10. O alerta do `domutils` fechou, e o CI da `main` está verde no squash.
 
 ### C. A tag e o `release.yml`
@@ -515,18 +574,22 @@ roadmap. Uma correção de código refaz o núcleo fixo com um pacote novo.
     3. o `IncludePatterns` e o `ExcludePatterns`, que não compilam mais;
     4. as variáveis `OTEL_EXPORTER_OTLP_TRACES_*`: quem já as tem definidas pode passar a mandar os dados para outro lugar;
     5. o texto do SQL na tela, para quem já usa o `CaptureSqlText`: quem abre o painel lê os comandos.
+
+    Entra também o app que não sobe mais porque chama o `MapNetApiFlowDashboard` sem o registro (#779). Ele já respondia 500 em tudo.
 18. **O site, no mesmo dia,** numa PR no `netapiflow-site` que a auditoria mergeia: a versão, as citações do `sql` e dos nomes removidos, se houver, e a demo
-    refeita das fixtures da tag. A demo construída com `--base-href /netapiflow-site/demo/` passa no `verify-built-demo.mjs`, com o `--base-path`. Os dois comandos estão no passo 14 da skill `/release`, com o `MSYS_NO_PATHCONV=1`. Depois
+    refeita das fixtures da tag. A PR dos textos já existe, a `netapiflow-site#7`, aprovada e parada à espera deste dia. Ela entra junto da demo e do gif novos, para o site mudar uma vez só. A demo construída com `--base-href /netapiflow-site/demo/` passa no `verify-built-demo.mjs`, com o `--base-path`. Os dois comandos estão no passo 14 da skill `/release`, com o `MSYS_NO_PATHCONV=1`. Depois
     do Pages no ar, abrir a demo publicada e **clicar num passo de cada rota.**
 19. O back-merge da `main` no `develop`, com "Create a merge commit". O título do `CHANGELOG.md` fica com a versão da `main` (D-316).
 20. **A PR de `chore/*` no `develop`,** depois do back-merge e do passo 15: o `previous-published-version.txt` em `0.9.0`, o `expected-differences.json` em
     `[]`, o `PublicAPI` movido, com as duas linhas removidas saindo do `Shipped`, e o `CompatibilitySuppressions.xml` do núcleo apagado. Tudo na mesma PR, porque
-    uma parte sem a outra quebra o `pack` (D-402). Entre o corte e o back-merge, nenhuma PR que mexa no `CHANGELOG.md` entra no `develop`.
-21. A Planejadora registra o release e acerta o roadmap com o que saiu.
+    uma parte sem a outra quebra o `pack` (D-402). Entre o corte e o back-merge, uma PR que mexe no `CHANGELOG.md` só entra no `develop` se o `develop` for levado
+    para a `release/0.9.0` antes do merge na `main`. Foi o caso da #778 e da #779. Depois do merge na `main`, nenhuma entra até o back-merge.
+21. A Planejadora registra o release na D-460 e acerta o roadmap com o que saiu.
+22. **A ordem dos passos 17 a 21:** a página de Release e o site no mesmo dia da tag, depois o back-merge, depois a PR do passo 20, e por último o registro.
 
 ## O que espera o dono
 
-- Ver o conteúdo da PR do passo 9 e dar o ok.
+- Ver o gif novo e o conteúdo da PR do passo 9, e dar o ok.
 - Estar presente e confirmar a tag, no passo 12.
 - O texto da página de Release, no passo 17.
 - A divulgação: se, onde e por quem (D-329).
@@ -568,3 +631,8 @@ confere com sonda onde precisar. **A lista cresce a cada merge.** PR só de docu
 | #767 | `f910737` | Nada | Nada | Nada | O cenário `graph-overlays-clear-of-steps`, no `built-demo`, com a linha no `guards.json` |
 | #771 | `35e8648` | Nada | Nada no .NET. A demo ganha uma requisição que falhou, o comando SQL e os detalhes do passo. O código do interceptador vai também no pacote do painel, sem ser ligado: 0,82 kB | Nada | O cenário `a-step-of-each-route-opens`, no `built-demo`, e os testes das fixtures. Guardas novas: `D84-demo-without-a-failed-request` e `D84-demo-step-opens-empty` |
 | #772 | `fb7b3be` | Nada | Nada. Só o estilo da linha de uma execução em andamento | Nada | Nada. Sem guarda, porque um teste de unidade não vê estilo |
+| #779 | `c4c6d04` | Nada | O `MapNetApiFlowDashboard` sem o `AddNetApiFlow` ou o `AddNetApiFlowDashboard` falha na partida, com a chamada que falta na mensagem. Antes, o app subia e respondia 500 em tudo | Nada | Testes novos da chamada que falta, com linha no `guards.json` |
+| #781 | `96cee16` | Nada | Nada no .NET, fora dois comentários XML: o do `FlowDbCommandInterceptor` e o do `AddNetApiFlowOtlpExport`. No painel, o texto e o selo do nó, o contraste de "Aguardando" e "Não executado", os cortes em janela menor, e a resposta antiga do Executor. As fixtures da demo foram regravadas | Nada | O `built-demo` passa a exigir o selo da consulta repetida. Guardas novas do nó, do selo e do Executor. O que é só estilo não tem guarda |
+| #782 | `6b784b2` | Nada | Uma interface com um método que o proxy não sabe chamar é registrada sem ele, pelas três formas do rastreamento automático. O serviço funciona, não grava etapa, e o host avisa no log. Antes, a chamada dava 500, também com `Enabled = false`. Com membro `static abstract`, só no `net8.0` | Nada | Testes novos que chamam cada caso de verdade. Guardas novas: `proxy-on-a-signature-it-cannot-call` e `proxy-on-a-static-abstract-interface` |
+| #784 | `b2a8378` | Com a sessão encerrada, o clique no menu leva ao login, e o servidor continua decidindo | Nada no .NET. O painel faz um pedido a mais, só quando uma tela não carrega | O destino leva o caminho base. Medido sob `/loja` e na raiz | Testes novos do tratador, pelo roteador de verdade. Guarda nova: `menu-stops-after-the-session-ends`. O navegador com login é manual |
+| #783 | `7ee7cc5` | As rotas do painel continuam com o mesmo acesso | O `from`, o `to` e o `before` sem fuso são lidos como UTC, na REST e no MCP. O `/endpoints` não lista rota nunca rastreada. Nada novo na API pública | Sob `UsePathBase`, nas seis montagens e nos dois .NET: o painel não grava o próprio 404, e a tela de Fluxo faz zero pedidos com o app parado. As rotas parecidas do app continuam gravadas | Seis guardas novas. As datas contra um PostgreSQL de verdade. A contagem de pedidos com o app parado é manual até a matriz de combinações existir |
