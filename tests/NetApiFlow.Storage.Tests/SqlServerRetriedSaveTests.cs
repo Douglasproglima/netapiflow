@@ -12,10 +12,15 @@ public sealed class SqlServerRetriedSaveTests(MsSqlContainerFixture fixture)
 {
     private static readonly TimeSpan BlockedSessionDeadline = TimeSpan.FromSeconds(30);
 
-    [Theory]
-    [InlineData("SELECT COUNT(*) FROM {0} WITH (TABLOCKX, HOLDLOCK);")]
-    [InlineData("ALTER TABLE {0} ADD rival_column int NULL;")]
-    public async Task SaveAsync_WhenTheWriteIsTheVictimOfADeadlock_WritesTheTraceAgain(string lockOfTheSpansTable)
+    [Fact]
+    public Task SaveAsync_WhenTheBulkInsertIsTheVictimOfADeadlock_WritesTheTraceAgain() =>
+        SaveAgainstADeadlockAsync("SELECT COUNT(*) FROM {0} WITH (TABLOCKX, HOLDLOCK);");
+
+    [Fact]
+    public Task SaveAsync_WhenTheMetadataOfTheBulkInsertIsTheVictimOfADeadlock_WritesTheTraceAgain() =>
+        SaveAgainstADeadlockAsync("ALTER TABLE {0} ADD rival_column int NULL;");
+
+    private async Task SaveAgainstADeadlockAsync(string lockOfTheSpansTable)
     {
         var prefix = $"t{Guid.NewGuid():N}_";
         var store = CreateStore(prefix);
