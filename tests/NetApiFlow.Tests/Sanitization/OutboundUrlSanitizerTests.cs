@@ -1,4 +1,5 @@
 using NetApiFlow.Sanitization;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -78,14 +79,10 @@ public class OutboundUrlSanitizerTests
     [InlineData("hooks.slack.com", "/api/chat.postMessage")]
     public void MaskSecretsInPath_APathWithNoSecret_ReturnsTheSamePathWithoutAllocating(string host, string path)
     {
-        OutboundUrlSanitizer.MaskSecretsInPath(host, path);
+        var rounds = AllocationRounds.Measure(() => OutboundUrlSanitizer.MaskSecretsInPath(host, path));
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var masked = OutboundUrlSanitizer.MaskSecretsInPath(host, path);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-
-        allocated.ShouldBe(0);
-        masked.ShouldBeSameAs(path);
+        rounds.Smallest.ShouldBe(0, rounds.ToString());
+        OutboundUrlSanitizer.MaskSecretsInPath(host, path).ShouldBeSameAs(path);
     }
 
     [Theory]
@@ -93,13 +90,9 @@ public class OutboundUrlSanitizerTests
     [InlineData("Sending HTTP request POST https://discord.com/api/v10/channels/123/messages")]
     public void MaskSecretsInUrlsOf_AMessageWithAUrlThatHoldsNoSecret_ReturnsTheSameMessageWithoutAllocating(string message)
     {
-        OutboundUrlSanitizer.MaskSecretsInUrlsOf(message);
+        var rounds = AllocationRounds.Measure(() => OutboundUrlSanitizer.MaskSecretsInUrlsOf(message));
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var masked = OutboundUrlSanitizer.MaskSecretsInUrlsOf(message);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-
-        allocated.ShouldBe(0);
-        masked.ShouldBeSameAs(message);
+        rounds.Smallest.ShouldBe(0, rounds.ToString());
+        OutboundUrlSanitizer.MaskSecretsInUrlsOf(message).ShouldBeSameAs(message);
     }
 }

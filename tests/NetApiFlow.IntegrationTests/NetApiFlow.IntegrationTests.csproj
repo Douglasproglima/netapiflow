@@ -24,6 +24,7 @@
     <Compile Include="..\Shared\SecretLeakCases.cs" Link="Shared\SecretLeakCases.cs" />
     <Compile Include="..\..\src\Shared\Storage\SchemaMissingTraceStore.cs" Link="Shared\SchemaMissingTraceStore.cs" />
     <Compile Include="..\Shared\MeterProbe.cs" Link="Shared\MeterProbe.cs" />
+    <Compile Include="..\Shared\AllocationRounds.cs" Link="Shared\AllocationRounds.cs" />
     <Compile Include="..\Shared\ExpectedSecurityHeaders.cs" Link="Shared\ExpectedSecurityHeaders.cs" />
     <Compile Include="..\Shared\OriginAndHostCases.cs" Link="Shared\OriginAndHostCases.cs" />
     <Compile Include="..\Shared\AuthorizationMatrix.cs" Link="Shared\AuthorizationMatrix.cs" />

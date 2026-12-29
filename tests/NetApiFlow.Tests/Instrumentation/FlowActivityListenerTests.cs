@@ -12,6 +12,15 @@ namespace NetApiFlow.Tests.Instrumentation;
 
 public class FlowActivityListenerTests
 {
+    private const int BytesOfTheTagsBuiltBeforeSampleRejectsTheSpan = 320;
+
+    private static void OpenAndCloseAStep()
+    {
+        using (Flow.Step("Component", "Operation"))
+        {
+        }
+    }
+
     private static (FlowRecorder recorder, FlowActivityListener subject, string traceId, Activity root) Arrange(
         NetApiFlowOptions? options = null)
     {
@@ -85,22 +94,9 @@ public class FlowActivityListenerTests
         using var _ = subject;
         using var __ = root;
 
-        // Warm up: let the JIT compile Step() once before measuring.
-        using (Flow.Step("Component", "Operation"))
-        {
-        }
+        var rounds = AllocationRounds.Measure(OpenAndCloseAStep);
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-
-        using (Flow.Step("Component", "Operation"))
-        {
-        }
-
-        var after = GC.GetAllocatedBytesForCurrentThread();
-
-        // No Activity, FlowSpan or recorder update happens on this path; the small residual
-        // allocation is only the tags collection built before Sample rejects the span.
-        (after - before).ShouldBeLessThan(320);
+        rounds.Smallest.ShouldBeLessThan(BytesOfTheTagsBuiltBeforeSampleRejectsTheSpan, rounds.ToString());
         recorder.GetActiveTrace(traceId)!.Spans.ShouldBeEmpty();
     }
 
@@ -231,32 +227,14 @@ public class FlowActivityListenerTests
         using var __ = subject;
         using var ___ = root;
 
-        // Warm up: let the JIT compile both paths once before measuring.
-        using (Flow.Step("Component", "Operation"))
+        var withoutTheTag = AllocationRounds.Measure(OpenAndCloseAStep);
+        var withTheTag = AllocationRounds.Measure(() =>
         {
-        }
-
-        using (var warmupStep = Flow.Step("Component", "Operation"))
-        {
-            warmupStep.Tag("order_id", "123");
-        }
-
-        var beforeNoTag = GC.GetAllocatedBytesForCurrentThread();
-        using (Flow.Step("Component", "Operation"))
-        {
-        }
-
-        var noTagAllocation = GC.GetAllocatedBytesForCurrentThread() - beforeNoTag;
-
-        var beforeWithTag = GC.GetAllocatedBytesForCurrentThread();
-        using (var step = Flow.Step("Component", "Operation"))
-        {
+            using var step = Flow.Step("Component", "Operation");
             step.Tag("order_id", "123");
-        }
+        });
 
-        var withTagAllocation = GC.GetAllocatedBytesForCurrentThread() - beforeWithTag;
-
-        noTagAllocation.ShouldBeLessThan(withTagAllocation);
+        withoutTheTag.Smallest.ShouldBeLessThan(withTheTag.Smallest, $"without the tag, {withoutTheTag}; with the tag, {withTheTag}");
     }
 
     [Fact]

@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideHttpClient } from '@angular/common/http';
 import { ComponentsComponent } from './components.component';
 import { ComponentStat } from '../../core/models';
+import { LanguageService } from '../../core/i18n/language.service';
 
 const FIXTURE: ComponentStat[] = [
   {
@@ -25,6 +26,7 @@ describe('ComponentsComponent', () => {
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     httpMock = TestBed.inject(HttpTestingController);
+    TestBed.inject(LanguageService).setLanguage('pt-BR');
   });
 
   afterEach(() => {
