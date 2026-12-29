@@ -236,7 +236,28 @@ Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.15`, do `develop` em `0a
 | Autorização, o `IFlowAccessFilter` que recusa | 403, na API e na página do painel, e no MCP |
 | Autorização, o proxy com a `Origin` errada | Não chega aos botões: o `main.js` leva 403, e a página abre em branco. Igual na `0.8.0`, em `Development` e em `Production`. O README passou a dizer isso |
 
-**Faltam:** as telas com a demo, depois da 84.2, e refazer o mapa do CI com o CI do corte.
+**Faltam:** a 84.6, a demo, depois da 84.2, e refazer o mapa do CI com o CI do corte.
+
+**As telas do painel instalado.** Medidas pela auditoria com o `0.9.0-audit.18`, em `net10.0`, com o PostgreSQL 17, 43 traces no começo e rotas de sucesso, erro 500, 404, lenta, com seis consultas iguais e cancelada. Uma vista é um tema, um tamanho e
+um idioma: são oito por tela. As 96 montaram sem erro no console, sem pedido com falha, sem rolagem lateral, sem texto por traduzir e sem controle visível sem nome.
+
+| Tela | Vistas certas | Cliques sem erro em `1440x900` | Em `390x844` |
+|---|---|---|---|
+| Fluxo, ao vivo | 8 de 8 | 19 de 19, fora a gaveta | Não clicado |
+| Fluxo com erro | 8 de 8 | 24 de 24 | 14 de 14 |
+| Fluxo com seis consultas repetidas | 8 de 8 | 24 de 25. O que falta é o item 128 | Não clicado |
+| Fluxo, lento e cancelado | 16 de 16 | Não clicado | Não clicado |
+| Fluxo, trace que não existe | 8 de 8 | 15 de 15, fora a gaveta | Não clicado |
+| A gaveta "Testar um endpoint", aberta | Não olhada em separado | 20 de 20, e o Escape a fecha | Não clicado |
+| Histórico | 8 de 8 | 49 de 51. O que falta é o item 128 | 22 de 22 |
+| Componentes | 8 de 8 | 8 de 8 | Não clicado |
+| Insights | 8 de 8 | 11 de 11 | 3 de 3 |
+| Arquitetura | 8 de 8 | 12 de 12 | Não clicado |
+| Executor | 8 de 8 | 17 de 17 | 9 de 9 |
+| Diff | 8 de 8 | 9 de 9 | Não clicado |
+
+**O que esses cliques não provam:** foi um clique por vez, com a tela limpa, e dois de cada tipo repetido. Depois de cada um se conferiu que não houve erro, e não o efeito do botão. O seletor de arquivo não foi usado aqui, e foi na T11. "Limpar traces" e "Marcar
+deploy" só tiveram a janela aberta, e o efeito dos dois está na conferência da 84.0.
 
 **A lista da 84.3, a legenda do gráfico.** Medida pela auditoria com o `0.9.0-audit.18`, que é o head da #767 somado ao `develop` com a 84.1, num app novo, em memória, em `net10.0`. O mesmo roteiro, na `0.8.0` publicada, acusou a legenda por cima de um
 passo em 7 de 8 casos, e a legenda sem os nomes no replay.
@@ -279,7 +300,7 @@ cobertos. Nas 15 aberturas, o fim foi o certo. A `0.8.0` usa o mesmo cálculo da
 | O que | Resultado |
 |---|---|
 | Um `ITraceStore` compilado contra a `0.6.0` | Carrega e responde às nove rotas de leitura e ao `DELETE`, em `net8.0` e `net10.0`. O `cancelledCount` sai `null`, como o contrato diz |
-| O `SampleApi.Controllers`, com o PostgreSQL 17, em `net10.0` | Os nove cenários do README dele, com os passos como a tabela diz. O export com a desistência ficou `Cancelled`. O `shipping-status` deu 500, porque a API do GitHub recusou o IP por limite de chamadas, e a trace mostra isso: o `HttpClient` em `Error`, com a origem no serviço. **Falta a marca de lento do `/slow`,** que é da tela |
+| O `SampleApi.Controllers`, com o PostgreSQL 17, em `net10.0` | Os nove cenários do README dele, com os passos como a tabela diz. O export com a desistência ficou `Cancelled`. O `shipping-status` deu 500, porque a API do GitHub recusou o IP por limite de chamadas, e a trace mostra isso: o `HttpClient` em `Error`, com a origem no serviço. A marca de lento foi conferida num app da auditoria com uma rota igual, de 420 ms, e não no sample: a rota e o serviço aparecem como "Lento", e o banco como "Concluído" |
 | O `SampleApi.MinimalMediatR`, em `net8.0` | Cinco cenários, com os passos como a tabela diz |
 | A troca do token junto de um `IFlowAccessFilter` | Está na matriz de autorização, abaixo |
 

@@ -1,6 +1,6 @@
 # Fase 84: o painel (D-430, quarta fase da `0.9.0`)
 
-**Estado (28/12/2026):** aberta (D-449). A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450). A 84.0 (#761), a 84.4 (#763) e a 84.5 (#764) estão entregues (D-452), a 84.1 (#766) também (D-453), e a 84.3 (#767) também (D-454). Falta a 84.2.
+**Estado (28/12/2026):** aberta (D-449). A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450). A 84.0 (#761), a 84.4 (#763) e a 84.5 (#764) estão entregues (D-452), a 84.1 (#766) também (D-453), e a 84.3 (#767) também (D-454). Faltam a 84.6, que entrou em 28/12/2026 (D-455), e a 84.2, nesta ordem.
 
 | Tarefa | Item | O que faz | Classe (D-142) |
 |---|---|---|---|
@@ -9,6 +9,7 @@
 | 84.3 | 121 | A legenda do gráfico não cobre mais o primeiro passo | Mecânica. **Entregue** (#767, D-454). O ponto de parada não foi atingido |
 | 84.4 | 122 | Um teste da 82.8 deixa de cancelar por tempo fixo | Mecânica, só teste. **Entregue** (#763, D-452) |
 | 84.5 | 125 | A varredura de segredos roda em toda PR | Mecânica, só o CI. **Entregue** (#764, D-452) |
+| 84.6 | 127 | A linha de uma execução em andamento ganha estilo | Mecânica, só estilo. Entra antes da 84.2 (D-455) |
 | 84.2 | 100 e 110 | A demo mostra uma requisição que falhou, e o clique num passo funciona nela | Mecânica. É sempre a última da fase |
 
 O que este plano diz do código vem de leitura do `develop` em `eaf35b6`, sem rodar, salvo onde o texto diz outra coisa.
@@ -382,6 +383,34 @@ No `ci.yml`, o job `secret-scan` só roda quando a mudança não é só de docum
 **Pronto quando:** o `secret-scan` roda e passa na própria PR; na primeira PR só de documentação depois do merge, ele aparece como executado, e o `build-test` continua pulando o que já pulava; e o nome do job não muda, porque é um
 check obrigatório.
 
+## Tarefa 84.6: a linha de uma execução em andamento ganha estilo (item 127)
+
+**Por decisão do dono,** em 28/12/2026 (D-455). PR própria, que entra antes da 84.2 fechar.
+
+**A causa.** Com nenhum trace aberto e uma requisição rodando, a tela de Fluxo lista as execuções em andamento. Cada linha é um botão com a classe `flow-workspace__live-item`, do `flow-page.component.scss`, que só define `display`, `gap`, `width` e
+`text-align`. Sem fundo, borda, fonte nem cor, o navegador usa os dele: fundo cinza, borda preta e Arial. É assim desde a `0.1.0`.
+
+**O conserto, só no estilo e na marcação dessa linha:**
+
+1. A linha segue a de "Execuções recentes", que já existe na mesma tela (`.recent-executions__item`): sem borda, fundo transparente, canto arredondado, o fundo `--naf-surface-2` ao passar o mouse, e o cursor de clique.
+2. A fonte é a do painel, com a cor do tema. A rota usa a fonte mono, como na outra lista.
+3. "Em execução" usa a cor que o guia dá a esse estado, `--naf-flow-text` (`docs/design/flow-workspace/guide.md`).
+4. Uma rota longa quebra de linha em `390x844`, sem rolagem lateral.
+5. O foco do teclado continua visível.
+
+Nenhum valor novo de cor ou de tamanho: só os tokens que já existem. Nenhum texto muda, e o clique continua abrindo o trace. Não juntar as duas listas num componente só, porque elas mostram dados diferentes.
+
+**Os testes.** Nenhum teste novo de unidade: ele não vê estilo, e o dano é só de aparência. A prova é num navegador, com uma rota que demora: antes e depois, nos dois temas, a `1440x900` e a `390x844`, com uma rota curta e uma longa. O detector do
+`design-quality.md` roda nesse estado. Sem linha no `guards.json`, e a PR diz por quê (D-266).
+
+**Consumidores:** o painel. A demo é construída com o mesmo estilo, e o `built-demo` tem de continuar verde. O `CHANGELOG.md` ganha uma linha em `### Fixed`. O README, a tradução, o MCP, o REST, o SSE, os storages, a API pública, os samples, o app do usuário e o
+board da Miro não são afetados.
+
+**Pronto quando:** a linha tem a aparência da lista de "Execuções recentes" nos dois temas e nos dois tamanhos; o clique e o Enter abrem o trace; o foco é visível; o detector não traz achado que bloqueia; o gate do front está limpo; e a PR diz o tamanho do
+pacote inicial, antes e depois.
+
+---
+
 ## Tarefa 84.2: a demo com uma requisição que falhou (itens 100 e 110)
 
 A demo é a vitrine, e a origem do erro é o recurso principal. Hoje ela tem 108 traces e nenhuma com erro: são 98 com sucesso e 10 canceladas.
@@ -467,7 +496,7 @@ banco mostra o comando, todas as traces dela abrem sem erro de rede, com o núme
 - Cada PR com a seção "Consumidores do contrato" e a contagem de avisos do detector, antes e depois.
 - Textos públicos sem número de decisão, fase ou item.
 - **O custo:** nenhuma das tarefas toca o caminho da requisição.
-- **O tamanho do painel.** As quatro tarefas do painel dizem no corpo da PR o tamanho do pacote inicial (`Initial total` do `npm run build`), antes e depois. Ele já passa do
+- **O tamanho do painel.** As cinco tarefas do painel dizem no corpo da PR o tamanho do pacote inicial (`Initial total` do `npm run build`), antes e depois. Ele já passa do
   aviso de 600 kB desde a `0.8.0`. **O ponto de partida é 606,57 kB,** no painel e na demo, lido no CI da #753 (run 52372397060). Passar de 650 kB é ponto de parada: a Executora relata, e a
   auditoria decide.
 
@@ -478,7 +507,7 @@ exportado pela `0.8.0` aberto no painel, a legenda do gráfico nos tamanhos da 8
 
 ## Versionamento e fluxo
 
-- `0.9.0`, a partir do `develop`. Uma PR por tarefa, na ordem 84.0, 84.1, 84.3 e 84.2. A 84.4 é só de teste e entra logo depois de abrir a 84.0. A 84.5 é só do CI e vem depois da 84.4. **A 84.2 é a última da fase,** depois de tudo que muda a tela ou as respostas gravadas, para a demo
+- `0.9.0`, a partir do `develop`. Uma PR por tarefa, na ordem 84.0, 84.1, 84.3, 84.6 e 84.2. A 84.4 é só de teste e entra logo depois de abrir a 84.0. A 84.5 é só do CI e vem depois da 84.4. **A 84.2 é a última da fase,** depois de tudo que muda a tela ou as respostas gravadas, para a demo
   ser regravada uma vez só.
 - A Executora abre a PR e para. O merge é da auditoria (D-198), e termina com a limpeza do ambiente.
 
@@ -491,11 +520,11 @@ exportado pela `0.8.0` aberto no painel, a legenda do gráfico nos tamanhos da 8
 - As outras tags de um passo na tela. Só o `sql` entra.
 - Colorir o comando ou reformatá-lo.
 - O corte do texto do Npgsql, o item 111.
-- O botão de copiar o id da trace, que falha calado sem HTTPS.
+- Os dois botões de copiar o id do trace, que falham calados, o item 128.
 - A comparação entre deploys, que saiu da versão (D-432).
 - A atualização do site, que é passo do release.
 
 ## Relatório final
 
-As seis PRs com o squash, o que a medição da limpeza mostrou, os números novos da demo, os comandos SQL que vão para o site, as guardas novas com o vermelho, e
+As sete PRs com o squash, o que a medição da limpeza mostrou, os números novos da demo, os comandos SQL que vão para o site, as guardas novas com o vermelho, e
 o que ficou de fora, e por quê.
