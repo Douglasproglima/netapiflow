@@ -213,7 +213,7 @@ As sete telas do painel no host vivo e as mesmas na demo construída, nos dois t
 
 | O que | Resultado |
 |---|---|
-| Convivência: o mesmo app, com e sem o NetApiFlow | As mesmas 37 respostas, em status, corpo e cabeçalhos, no `net10.0` e no `net8.0`. Cobre Razor Pages, controller, arquivos estáticos, envio contínuo, compressão, cache de saída, limite de taxa, prazo da requisição, CORS, upload, range, 304, HEAD, falha no meio da resposta, conexão abortada, WebSocket e SignalR nos três transportes. **Limite:** o gRPC não foi testado |
+| Convivência: o mesmo app, com e sem o NetApiFlow | As mesmas 37 respostas, em status, corpo e cabeçalhos, no `net10.0` e no `net8.0`. Cobre Razor Pages, controller, arquivos estáticos, envio contínuo, compressão, cache de saída, limite de taxa, prazo da requisição, CORS, upload, range, 304, HEAD, falha no meio da resposta, conexão abortada, WebSocket e SignalR nos três transportes. Mais seis chamadas gRPC, também iguais, menos o cabeçalho `X-NetApiFlow-TraceId`, que é nosso e só sai em `Development`: a simples, o envio contínuo do servidor, a bidirecional, a `RpcException`, a exceção não tratada e o prazo estourado. O painel mostra as seis como `Success`, também as que falharam: está nas limitações do README, e é o item 135 |
 | Linhas de configuração esquecidas ou fora de ordem | 17 combinações no `net10.0`, e as seis principais também no `net8.0`. Só o `MapNetApiFlowDashboard` sem o registro dele derrubava a API, e a #779 corrigiu |
 | Atualização com dados | Da `0.8.0` para a `0.9.0`, de volta e de novo para a frente, sem perder trace, no PostgreSQL e no SQL Server |
 

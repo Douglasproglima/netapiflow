@@ -1528,6 +1528,9 @@ carga da máquina e os comandos para repetir a medição: [docs/benchmarks/0.7.0
   acompanha um retorno do tipo `IAsyncEnumerable<T>`. A etapa fecha quando o método devolve o
   enumerador, uma fração de milissegundo depois, e é gravada como `Success`, mesmo que a enumeração
   lance exceção em seguida. Só a etapa acima dela fica marcada como falha.
+- As chamadas gRPC são gravadas, mas uma que falha ainda pode aparecer como `Success`. O gRPC
+  responde HTTP 200 e manda o erro no trailer `grpc-status`, que o NetApiFlow não lê. Isso inclui uma
+  `RpcException`, uma exceção não tratada e um prazo estourado.
 - O rastreamento automático também não funciona sob Native AOT. `AddFlowTracked`,
   `DecorateFlowTracked` e `TrackFlowByConvention` montam o proxy com `DispatchProxy`, que gera um
   tipo em tempo de execução, e os dois últimos ainda casam tipos de implementação por reflexão. Os
