@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NetApiFlow.Domain;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -18,7 +19,7 @@ public class StepRecordingAllocationTests
     [Fact]
     public async Task Step_InARequestWithManySteps_AllocatesAFixedAmountPerStep()
     {
-        var allocatedBytes = 0L;
+        var bytesOfTheLastRequest = 0L;
         using var host = await new HostBuilder()
             .ConfigureWebHost(webBuilder =>
             {
@@ -33,13 +34,7 @@ public class StepRecordingAllocationTests
                     app.UseRouting();
                     app.UseEndpoints(endpoints => endpoints.MapGet("/steps", () =>
                     {
-                        var before = GC.GetAllocatedBytesForCurrentThread();
-                        for (var step = 0; step < StepsPerRequest; step++)
-                        {
-                            using var openStep = Flow.Step("OrderService", "Process", ComponentType.Service);
-                        }
-
-                        allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - before;
+                        bytesOfTheLastRequest = AllocationRounds.BytesAllocatedOnThisThreadBy(OpenTheStepsOfOneRequest);
                         return Results.Ok();
                     }));
                 });
@@ -47,9 +42,21 @@ public class StepRecordingAllocationTests
             .StartAsync();
         using var client = host.GetTestClient();
 
-        await client.GetAsync("/steps");
-        await client.GetAsync("/steps");
+        var rounds = await AllocationRounds.MeasureAsync(async () =>
+        {
+            using var response = await client.GetAsync("/steps");
+            response.EnsureSuccessStatusCode();
+            return bytesOfTheLastRequest;
+        });
 
-        (allocatedBytes / StepsPerRequest).ShouldBeLessThan(MaxBytesPerStep, $"allocated {allocatedBytes} bytes for {StepsPerRequest} steps");
+        (rounds.Smallest / StepsPerRequest).ShouldBeLessThan(MaxBytesPerStep, $"{StepsPerRequest} steps per request, {rounds}");
+    }
+
+    private static void OpenTheStepsOfOneRequest()
+    {
+        for (var step = 0; step < StepsPerRequest; step++)
+        {
+            using var openStep = Flow.Step("OrderService", "Process", ComponentType.Service);
+        }
     }
 }

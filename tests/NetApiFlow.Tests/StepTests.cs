@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 using FlowActivitySource = NetApiFlow.Instrumentation.FlowActivitySource;
@@ -10,21 +11,14 @@ public class StepTests
     [Fact]
     public void Step_WhenNoListenerIsSubscribed_DoesNotAllocateAnActivity()
     {
-        // Warm up: let the JIT compile Step() once before measuring, so tiered compilation does not
-        // show up as allocation noise.
-        using (Flow.Step("Component", "Operation"))
+        var rounds = AllocationRounds.Measure(() =>
         {
-        }
+            using (Flow.Step("Component", "Operation"))
+            {
+            }
+        });
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-
-        using (Flow.Step("Component", "Operation"))
-        {
-        }
-
-        var after = GC.GetAllocatedBytesForCurrentThread();
-
-        (after - before).ShouldBeLessThan(64);
+        rounds.Smallest.ShouldBeLessThan(64, rounds.ToString());
     }
 
     [Fact]

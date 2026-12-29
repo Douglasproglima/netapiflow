@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { LanguageService } from '../../../core/i18n/language.service';
+import { LANGUAGE_STORAGE_KEY, LanguageService } from '../../../core/i18n/language.service';
 import { ComponentType, FlowTraceDetail, SpanDetail } from '../../../core/models';
 import { parseTraceFile } from '../trace-file';
 import { FlowDetailsPanelComponent } from './flow-details-panel.component';
@@ -34,7 +34,10 @@ function stubClipboard(writeText: ((text: string) => Promise<void>) | null): voi
 }
 
 describe('SQL command in the step details', () => {
-  afterEach(() => Reflect.deleteProperty(navigator, 'clipboard'));
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'clipboard');
+    localStorage.removeItem(LANGUAGE_STORAGE_KEY);
+  });
 
   async function show(detail: SpanDetail) {
     TestBed.configureTestingModule({
