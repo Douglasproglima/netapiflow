@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `NetApiFlow.Dashboard`: two buttons on the History screen, to clear all traces and to mark a deploy. Both ask first, and are hidden from someone the `DashboardWritePolicy` refuses. The demo does not show them.
+
 ### Changed
 
 - `NetApiFlow.OpenTelemetry`: `AddNetApiFlowOtlpExport` now reads `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `_PROTOCOL`, `_HEADERS`, `_TIMEOUT` and `_COMPRESSION`, which it ignored. If you have a general variable and the one for traces, the export now sends where the one for traces says. `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is used as written, without appending `/v1/traces`: with `http/protobuf` and a base address there, the traces go to the wrong place with no error. `services.Configure<OtlpExporterOptions>` and `ConfigureOtlpExporter` still win.
