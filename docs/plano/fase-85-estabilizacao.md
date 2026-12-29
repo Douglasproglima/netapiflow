@@ -296,6 +296,8 @@ O conserto: uma medida só, usada pelos seis. Ela aquece, mede várias rodadas s
   esconde. A troca do JIT acontece uma vez e some nas rodadas seguintes.
 - **A comparação entre dois casos** (o 28) compara as menores rodadas de cada um, e não um limite fixo de bytes.
 - Nenhum limite fica mais largo.
+- **A mensagem de erro mostra todas as rodadas**, e não só a menor. A menor rodada esconderia uma alocação que acontece de vez em quando,
+  como uma lista ou um cache que cresce. Com a mesma entrada isso não deve existir, mas quem investigar precisa ver o padrão.
 
 A prova: a suíte de alocação em laço, num processo novo a cada vez, no Windows e no `net10.0`, antes e depois, com o número de rodadas e de
 falhas na PR. Se a falha não aparecer antes, a PR diz isso, e o conserto entra pela causa medida no run 52600010297. Sem linha no
