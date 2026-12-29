@@ -307,6 +307,10 @@ const en = {
   'insights.topErrors.empty': 'No errors recorded in this window.',
   'insights.deadRoutes.title': 'Dead routes',
   'insights.deadRoutes.empty': 'Every traceable route ran in this window.',
+  'insights.deadRoutes.emptySince': 'Every traceable route ran since {date}.',
+  'insights.deadRoutes.since': 'No execution since {date}.',
+  'windowCoverage.notice':
+    'The numbers only cover the executions since {date}, the oldest one stored in this window.',
   'insights.deadRoutes.tailSamplingCaveat':
     'Tail-based sampling is active: a route listed here may just have been sampled out, not actually unused.',
   'insights.table.method': 'Method',
@@ -325,6 +329,7 @@ const en = {
   'architecture.loading': 'Loading…',
   'architecture.error': 'Failed to load the architecture map.',
   'architecture.empty': 'No execution recorded for this route in this window.',
+  'architecture.emptySince': 'No execution recorded for this route since {date}.',
   'architecture.totalExecutions.one': '{count} execution in this window',
   'architecture.totalExecutions.many': '{count} executions in this window',
   'architecture.export.mermaid': 'Export Mermaid',
@@ -736,6 +741,10 @@ const ptBr: Record<keyof typeof en, string> = {
   'insights.topErrors.empty': 'Nenhum erro registrado nesta janela.',
   'insights.deadRoutes.title': 'Rotas mortas',
   'insights.deadRoutes.empty': 'Toda rota rastreável foi executada nesta janela.',
+  'insights.deadRoutes.emptySince': 'Toda rota rastreável foi executada desde {date}.',
+  'insights.deadRoutes.since': 'Sem execução desde {date}.',
+  'windowCoverage.notice':
+    'Os números só cobrem as execuções desde {date}, a mais antiga guardada nesta janela.',
   'insights.deadRoutes.tailSamplingCaveat':
     'A amostragem baseada em cauda está ativa: uma rota desta lista pode só ter sido amostrada pra fora, não estar de fato sem tráfego.',
   'insights.table.method': 'Método',
@@ -754,6 +763,7 @@ const ptBr: Record<keyof typeof en, string> = {
   'architecture.loading': 'Carregando…',
   'architecture.error': 'Falha ao carregar o mapa de arquitetura.',
   'architecture.empty': 'Nenhuma execução registrada para esta rota nesta janela.',
+  'architecture.emptySince': 'Nenhuma execução registrada para esta rota desde {date}.',
   'architecture.totalExecutions.one': '{count} execução nesta janela',
   'architecture.totalExecutions.many': '{count} execuções nesta janela',
   'architecture.export.mermaid': 'Exportar Mermaid',

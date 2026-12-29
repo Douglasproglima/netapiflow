@@ -28,6 +28,11 @@
   } @else if (error()) {
     <p class="insights__status insights__status--error" role="alert">{{ error() | t }}</p>
   } @else {
+    @if (coveredSinceLabel(); as since) {
+      <p class="naf-banner insights__coverage">
+        {{ 'windowCoverage.notice' | t: { date: since } }}
+      </p>
+    }
     <mat-card appearance="outlined" class="insights__block">
       <h2>{{ 'insights.slowest.title' | t }}</h2>
       @if (slowestRoutes().length === 0) {
@@ -95,8 +100,17 @@
     <mat-card appearance="outlined" class="insights__block">
       <h2>{{ 'insights.deadRoutes.title' | t }}</h2>
       @if (deadRoutes().length === 0) {
-        <p class="insights__status">{{ 'insights.deadRoutes.empty' | t }}</p>
+        <p class="insights__status">
+          @if (coveredSinceLabel(); as since) {
+            {{ 'insights.deadRoutes.emptySince' | t: { date: since } }}
+          } @else {
+            {{ 'insights.deadRoutes.empty' | t }}
+          }
+        </p>
       } @else {
+        @if (coveredSinceLabel(); as since) {
+          <p class="insights__status">{{ 'insights.deadRoutes.since' | t: { date: since } }}</p>
+        }
         @if (tailSamplingEnabled()) {
           <p class="insights__status">{{ 'insights.deadRoutes.tailSamplingCaveat' | t }}</p>
         }

@@ -3761,5 +3761,16 @@
       "test": "demoFixtureInterceptor the trace list of the History answers the Error filter with the errors only, and a total that counts them"
     },
     "job": "build-test"
+  },
+  {
+    "id": "insights-claims-a-window-the-storage-does-not-cover",
+    "defect": "Insights spoke of the whole window, such as routes with no execution in 7 days, when the stored executions covered far less of it, as with the default retention of 24 hours",
+    "fixedIn": "#PR",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/insights/insights.component.spec.ts",
+      "test": "InsightsComponent the part of the window the stored executions cover says from when the numbers count, and the dead routes too, when the oldest stored execution is well after the start of the window"
+    },
+    "job": "build-test"
   }
 ]
