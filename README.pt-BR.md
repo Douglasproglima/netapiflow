@@ -688,10 +688,13 @@ A máscara sabe onde quatro serviços põem a chave na URL, e a mascara seja qua
 
 Então `api.telegram.org/bot123456:AAH.../sendMessage` é gravado como `api.telegram.org/*/sendMessage`.
 
-Em qualquer outro host, um trecho vira `*` quando tem uma sequência de 16 ou mais letras, dígitos, `-` e
-`_` que mistura letra e dígito. Uma sequência feita de palavras e números fica: cada pedaço entre `-` e
-`_` é só letra ou só dígito. Então `dotnet-10-whats-new` e `report-2024-12-29.pdf` ficam, e um JWT, um
-token `ghp_` ou `sk_live_` e um GUID viram `*`. O GUID não é rota, e mascarar mantém pequeno o número de
+Em qualquer outro host, um trecho vira `*` quando tem uma sequência de 16 ou mais letras, dígitos, `-`,
+`_`, `+`, `=` e `/` codificada que mistura letra e dígito. Uma sequência feita de palavras e números fica:
+cada pedaço entre `-` e `_` é um número ou uma palavra toda em minúscula, toda em maiúscula ou só com a
+primeira letra maiúscula. Então `dotnet-10-whats-new` e `report-2024-12-29.pdf` ficam, e um JWT, um token
+base64, um token `ghp_` ou `sk_live_` e um GUID viram `*`. Um token do Slack (`xoxb-`, `xoxp-`, `xoxa-`
+seguido de dígito) e um token de bot do Telegram (`bot<dígitos>:<token>`) viram `*` pela forma, em
+qualquer host. O GUID não é rota, e mascarar mantém pequeno o número de
 operações diferentes. `/api/orders/42` fica como está. A sequência é lida depois de decodificar o
 trecho, então `/produtos/promoção` também fica como está.
 
@@ -700,10 +703,15 @@ dessas não traz a chave de volta.
 
 A máscara é uma heurística, e não uma garantia. Num host que ela não conhece, deixa passar um segredo só
 com letras, um segredo com menos de 16 caracteres e um segredo no nome do host. Medido com 100 mil
-tokens aleatórios de cada tipo, ela deixou passar 1,7% dos tokens base64url de 24 caracteres e 0,4% dos
-de 32. Quase todos não tinham nenhum dígito. Os outros tinham `-` ou `_` separando pedaços só de letras
-ou só de dígitos. Se uma chamada sua leva um segredo assim, deixe o `HttpClient` fora do
-`ExternalSources`.
+tokens aleatórios de cada tipo, ela deixou passar 1,7% dos tokens base64url de 24 caracteres, 0,4% dos
+de 32 e 2,8% dos tokens base64 padrão de 16 bytes. Nenhum deles tinha dígito.
+
+Se uma chamada sua leva um segredo assim, deixe o `HttpClient` fora do `ExternalSources`. Isso tira a
+chamada do trace, mas não tira a URL de uma mensagem: a mensagem de uma exceção, e uma linha de log que o
+`LogCorrelation` grava, chegam ao painel só com a máscara. Numa mensagem, a máscara só lê uma URL que
+começa com `http://` ou `https://`. Ela não lê uma URL sem esquema (`hooks.slack.com/services/...`), uma
+URL dentro de um JSON com a barra escapada (`https:\/\/...`), nem uma URL codificada na query de outra
+(`?target=https%3A%2F%2F...`).
 
 `Npgsql` cobre comando SQL (ADR-0018), gravado como span `Database` nomeado pelo tipo do comando e
 pela tabela principal, por exemplo `SELECT Users`. Quando você também usa
