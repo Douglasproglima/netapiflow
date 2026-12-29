@@ -11,6 +11,8 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
 {
     private const int MethodColumnLength = 16;
     private const int RouteColumnLength = 400;
+    private const int IdColumnLength = 64;
+    private const int StatusColumnLength = 16;
     private const int InvalidColumnLengthFromTheBulkCopy = 4815;
     private const int StringWouldBeTruncated = 8152;
     private const int StringWouldBeTruncatedNamingTheColumn = 2628;
@@ -287,9 +289,7 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             WHERE method IN (@method, @methodUpper, @methodLower) AND route_key = @routeKey
               AND (@from IS NULL OR started_at >= @from) AND (@to IS NULL OR started_at <= @to)
             """, connection);
-        totalCommand.Parameters.AddWithValue("method", method);
-        totalCommand.Parameters.AddWithValue("methodUpper", method.ToUpperInvariant());
-        totalCommand.Parameters.AddWithValue("methodLower", method.ToLowerInvariant());
+        AddMethodInAnyCasing(totalCommand, method);
         totalCommand.Parameters.AddWithValue("routeKey", routeKey);
         totalCommand.Parameters.AddWithValue("from", (object?)query.From ?? DBNull.Value);
         totalCommand.Parameters.AddWithValue("to", (object?)query.To ?? DBNull.Value);
@@ -303,9 +303,7 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             WHERE t.method IN (@method, @methodUpper, @methodLower) AND t.route_key = @routeKey
               AND (@from IS NULL OR t.started_at >= @from) AND (@to IS NULL OR t.started_at <= @to)
             """, connection);
-        command.Parameters.AddWithValue("method", method);
-        command.Parameters.AddWithValue("methodUpper", method.ToUpperInvariant());
-        command.Parameters.AddWithValue("methodLower", method.ToLowerInvariant());
+        AddMethodInAnyCasing(command, method);
         command.Parameters.AddWithValue("routeKey", routeKey);
         command.Parameters.AddWithValue("from", (object?)query.From ?? DBNull.Value);
         command.Parameters.AddWithValue("to", (object?)query.To ?? DBNull.Value);
@@ -345,9 +343,7 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             WHERE method IN (@method, @methodUpper, @methodLower) AND route_key = @routeKey AND status = 'Success' {startedBefore}
             ORDER BY started_at DESC
             """, connection);
-        command.Parameters.AddWithValue("method", method);
-        command.Parameters.AddWithValue("methodUpper", method.ToUpperInvariant());
-        command.Parameters.AddWithValue("methodLower", method.ToLowerInvariant());
+        AddMethodInAnyCasing(command, method);
         command.Parameters.AddWithValue("routeKey", routeKey);
         if (before is not null)
         {
@@ -392,6 +388,16 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
         return await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
+    private static void AddMethodInAnyCasing(SqlCommand command, string method)
+    {
+        AddVarChar(command, "method", method, MethodColumnLength);
+        AddVarChar(command, "methodUpper", method.ToUpperInvariant(), MethodColumnLength);
+        AddVarChar(command, "methodLower", method.ToLowerInvariant(), MethodColumnLength);
+    }
+
+    private static void AddVarChar(SqlCommand command, string name, string value, int columnLength) =>
+        command.Parameters.Add(name, SqlDbType.VarChar, Math.Max(columnLength, value.Length)).Value = value;
+
     private static string AddFilterParameters(SqlCommand command, TraceQuery query)
     {
         var conditions = new List<string>();
@@ -399,15 +405,13 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
         if (query.Status is not null)
         {
             conditions.Add("status = @status");
-            command.Parameters.AddWithValue("status", query.Status.Value.ToString());
+            AddVarChar(command, "status", query.Status.Value.ToString(), StatusColumnLength);
         }
 
         if (query.Method is not null)
         {
             conditions.Add("method IN (@method, @methodUpper, @methodLower)");
-            command.Parameters.AddWithValue("method", query.Method);
-            command.Parameters.AddWithValue("methodUpper", query.Method.ToUpperInvariant());
-            command.Parameters.AddWithValue("methodLower", query.Method.ToLowerInvariant());
+            AddMethodInAnyCasing(command, query.Method);
         }
 
         if (query.RouteTemplate is not null)
@@ -519,7 +523,7 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             SELECT trace_id, method, route_template, http_status, status, started_at, ended_at, duration_micros, span_count, truncated, error_message, tags
             FROM {_tracesTable} WHERE trace_id = @traceId
             """, connection);
-        command.Parameters.AddWithValue("traceId", traceId);
+        AddVarChar(command, "traceId", traceId, IdColumnLength);
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         return await reader.ReadAsync(cancellationToken) ? MapTrace(reader) : null;
@@ -531,7 +535,7 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             SELECT trace_id, span_id, parent_span_id, sequence, component, operation, type, started_at, ended_at, duration_micros, status, error_type, error_message, is_error_origin, tags, logs
             FROM {_spansTable} WHERE trace_id = @traceId ORDER BY sequence
             """, connection);
-        command.Parameters.AddWithValue("traceId", traceId);
+        AddVarChar(command, "traceId", traceId, IdColumnLength);
 
         var spans = new List<FlowSpan>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
