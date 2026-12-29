@@ -32,7 +32,7 @@
        10.0.0 made the net8.0 assembly bind against 10.0.0.0, which no ASP.NET Core 8 shared
        framework can satisfy on its own. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
-    <PackageVersion Include="Microsoft.Extensions.FileProviders.Embedded" Version="8.0.34" />
+    <PackageVersion Include="Microsoft.Extensions.FileProviders.Embedded" Version="8.0.0" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <PackageVersion Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.0" />
@@ -71,21 +71,21 @@
     <PackageVersion Include="OpenTelemetry.Exporter.InMemory" Version="1.20.1" />
 
     <!-- NetApiFlow.Mcp -->
-    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.3.1" />
+    <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.2.0" />
     <PackageVersion Include="System.Text.Json" Version="10.0.16" />
 
     <!-- tests/NetApiFlow.Mcp.Tests: real MCP client against the HTTP transport -->
-    <PackageVersion Include="ModelContextProtocol" Version="2.3.1" />
+    <PackageVersion Include="ModelContextProtocol" Version="2.2.0" />
 
     <!-- NetApiFlow.Storage.PostgreSql -->
-    <PackageVersion Include="Npgsql" Version="8.0.5" />
+    <PackageVersion Include="Npgsql" Version="8.0.3" />
 
     <!-- NetApiFlow.Storage.SqlServer -->
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="5.2.2" Condition="'$(MSBuildProjectName)' != 'NetApiFlow.SqlClient.IntegrationTests'" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="6.1.8" Condition="'$(MSBuildProjectName)' == 'NetApiFlow.SqlClient.IntegrationTests'" />
 
-    <!-- Test-only: the SqlClient interop test needs a real SQL Server provider for its dedup case. -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.22" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.22" Condition="'$(MSBuildProjectName)' == 'NetApiFlow.SqlClient.IntegrationTests'" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" Condition="'$(MSBuildProjectName)' == 'NetApiFlow.SqlClient10.IntegrationTests'" />
 
 
     <!-- SourceLink (every src/ package) -->

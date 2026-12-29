@@ -4,7 +4,7 @@ dependencies:
     Microsoft.Extensions.FileProviders.Embedded 10.0.0 (exclude=Build,Analyzers)
     NetApiFlow [{version}] (exclude=Build,Analyzers)
   net8.0:
-    Microsoft.Extensions.FileProviders.Embedded 8.0.34 (exclude=Build,Analyzers)
+    Microsoft.Extensions.FileProviders.Embedded 8.0.0 (exclude=Build,Analyzers)
     NetApiFlow [{version}] (exclude=Build,Analyzers)
 frameworkReferences:
   net10.0:
