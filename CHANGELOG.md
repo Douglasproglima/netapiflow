@@ -80,6 +80,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `NetApiFlow.Dashboard`: the graph measures the text of each step in its real font, in one place for the Flow and the Architecture pages, after the fonts load. A step no longer grows for an operation and then cuts it, as `GetShippingStatus` shown as `GetShippingStat…`.
 - `NetApiFlow.Dashboard`: the titles of the Insights cards are 14 px, the size the design guide sets for a card title. They were 16 px.
 - `NetApiFlow.Dashboard`: the Flow page no longer asks for the OpenAPI document on every load. In an app without one, that put a 404 in the browser console each time. The action form now asks each time it appears: at once on the Runner and on a Flow page wide enough to show the form beside the graph, and below 1600 px only when its drawer opens.
+- `NetApiFlow` on `net8.0`: an `HttpClient` call made outside a request that NetApiFlow traces, such as in a `BackgroundService`, no longer gets an `Activity` and a `traceparent` header because of NetApiFlow. NetApiFlow subscribed to the diagnostics of `HttpClient` always, also with the default options and with `Enabled = false`. It now subscribes only when it is enabled and `ExternalSources` has `ExternalActivitySource.HttpClient`, and then it refuses to create the activity of a call made outside its traces. An OpenTelemetry that subscribes to the same diagnostics still decides for itself.
 
 ## [0.8.0] - 2026-12-22
 

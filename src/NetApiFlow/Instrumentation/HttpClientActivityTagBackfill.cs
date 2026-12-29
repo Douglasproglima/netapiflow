@@ -2,7 +2,6 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using NetApiFlow.Sanitization;
 
 namespace NetApiFlow.Instrumentation;
@@ -10,18 +9,18 @@ namespace NetApiFlow.Instrumentation;
 internal sealed partial class HttpClientActivityTagBackfill
     : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>, IDisposable
 {
+    private const string OutgoingRequestActivityName = "System.Net.Http.HttpRequestOut";
+
     private const string PayloadPropertiesArePreserved =
         "The DiagnosticSource payload properties read here are preserved in published Native AOT output; verified by AotCoreVerificationNet8 on net8.0.";
 
-    private readonly IOptions<NetApiFlowOptions> _options;
     private readonly ILogger<HttpClientActivityTagBackfill> _logger;
     private readonly IDisposable _allListenersSubscription;
     private IDisposable? _httpDiagnosticsSubscription;
     private volatile bool _disposed;
 
-    public HttpClientActivityTagBackfill(IOptions<NetApiFlowOptions> options, ILogger<HttpClientActivityTagBackfill> logger)
+    public HttpClientActivityTagBackfill(ILogger<HttpClientActivityTagBackfill> logger)
     {
-        _options = options;
         _logger = logger;
         _allListenersSubscription = DiagnosticListener.AllListeners.Subscribe(this);
     }
@@ -37,15 +36,21 @@ internal sealed partial class HttpClientActivityTagBackfill
     {
         if (value.Name == "HttpHandlerDiagnosticListener")
         {
-            _httpDiagnosticsSubscription = value.Subscribe(this);
+            _httpDiagnosticsSubscription = value.Subscribe(this, WantsTheEvent);
         }
+    }
+
+    private static bool WantsTheEvent(string eventName, object? request, object? unused)
+    {
+        var asksToCreateTheActivityOfTheCall = eventName == OutgoingRequestActivityName;
+        return !asksToCreateTheActivityOfTheCall || FlowTraceResolver.ForCurrentActivity() is { IsRecording: true };
     }
 
     private bool ShouldIgnoreDeliveryAfterDisposal => _disposed;
 
     public void OnNext(KeyValuePair<string, object?> value)
     {
-        if (ShouldIgnoreDeliveryAfterDisposal || !_options.Value.ExternalSources.HasFlag(ExternalActivitySource.HttpClient))
+        if (ShouldIgnoreDeliveryAfterDisposal)
         {
             return;
         }

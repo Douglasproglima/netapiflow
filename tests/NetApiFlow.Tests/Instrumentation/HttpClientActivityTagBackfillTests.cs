@@ -2,7 +2,6 @@
 using System.Diagnostics;
 using System.Net;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using NetApiFlow.Instrumentation;
 using Shouldly;
 using Xunit;
@@ -31,8 +30,7 @@ public class HttpClientActivityTagBackfillTests
 
     private static async Task<string> UrlFullWrittenOnTheSharedActivityFor(int port, string pathAndQuery)
     {
-        var options = Options.Create(new NetApiFlowOptions { ExternalSources = ExternalActivitySource.HttpClient });
-        using var subject = new HttpClientActivityTagBackfill(options, NullLogger<HttpClientActivityTagBackfill>.Instance);
+        using var subject = new HttpClientActivityTagBackfill(NullLogger<HttpClientActivityTagBackfill>.Instance);
 
         var capturedTags = new List<KeyValuePair<string, object?>>();
         using var externalListener = new ActivityListener
