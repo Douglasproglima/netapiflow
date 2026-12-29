@@ -7,9 +7,9 @@ versão poder sair mesmo se o resto for cortado (`versao-0.9.0.md`).
 
 | Tarefa | O que faz | Classe (D-142) |
 |---|---|---|
-| 81.0 | O export OTLP deixa de mandar o `sql` | Mecânica, com dois pontos de parada. É a de maior risco |
-| 81.1 | O `netapiflow.persistence.failures` deixa de contar a fila cheia | Mecânica |
-| 81.2 | Saem `IncludePatterns` e `ExcludePatterns` | Mecânica |
+| 81.0 | O export OTLP deixa de mandar o `sql` | Mecânica, com dois pontos de parada. É a de maior risco. **Entregue** (#726, D-435) |
+| 81.1 | O `netapiflow.persistence.failures` deixa de contar a fila cheia | Mecânica. **Entregue** (#730, D-436) |
+| 81.2 | Saem `IncludePatterns` e `ExcludePatterns` | Mecânica. **Entregue** (#731, D-436) |
 
 As três não dependem uma da outra. A ordem é essa para a de maior risco ter mais tempo de leitura. Uma PR por tarefa.
 

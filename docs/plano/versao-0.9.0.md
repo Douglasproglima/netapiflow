@@ -1,5 +1,7 @@
 # A `0.9.0`: as promessas, dez acertos e o painel
 
+**Estado (29/12/2026):** as quatro fases estão fechadas (D-456), e a PR do release é a #776. O que segue é o plano como foi aprovado, com o que mudou dito logo abaixo. O estado de cada fase está no `README.md`, e o do release, no `release-0.9.0.md`.
+
 **Plano aprovado pelo dono em 28/12/2026 (D-430), relatado pela auditoria.** Nasceu como proposta da Planejadora no mesmo dia, e a
 auditoria a leu e a levou a ele. O escopo está congelado desde então. O molde é o `versao-0.8.0.md`. Este arquivo absorveu o
 levantamento do que a `0.8.0` prometeu.
