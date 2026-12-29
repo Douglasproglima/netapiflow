@@ -3743,7 +3743,7 @@
   {
     "id": "calls-out-marked-recorded-without-opentelemetry",
     "defect": "Every step of a traced request was marked recorded, so an app without OpenTelemetry called out with -01 even when the request came in with -00 or with no traceparent",
-    "fixedIn": "bugfix/sampling-follows-the-root",
+    "fixedIn": "#798",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.IntegrationTests",
@@ -3754,7 +3754,7 @@
   {
     "id": "otlp-export-ignores-a-not-recorded-traceparent",
     "defect": "AddNetApiFlowOtlpExport exported the steps of a request that came in with a traceparent saying not to record, and called out as recorded",
-    "fixedIn": "bugfix/sampling-follows-the-root",
+    "fixedIn": "#798",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.OpenTelemetry.Tests",
@@ -3765,7 +3765,7 @@
   {
     "id": "steps-ignore-the-sampler-of-the-app",
     "defect": "With the ASP.NET Core instrumentation, the steps of NetApiFlow were exported even for a request the sampler of the app had dropped",
-    "fixedIn": "bugfix/sampling-follows-the-root",
+    "fixedIn": "#798",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.OpenTelemetry.Tests",
@@ -3776,7 +3776,7 @@
   {
     "id": "steps-ignore-the-sampler-against-the-published-package",
     "defect": "In a new app with the ASP.NET Core instrumentation and a sampler at 10%, every traced request exported its steps and called out with -01, seen against the published package",
-    "fixedIn": "bugfix/sampling-follows-the-root",
+    "fixedIn": "#798",
     "guard": {
       "kind": "ci-scenario",
       "scenario": "sampling:source-with-instrumentation-at-10-percent"
