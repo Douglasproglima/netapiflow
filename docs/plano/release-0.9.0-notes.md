@@ -4,7 +4,7 @@
 
 O texto público é a parte em inglês, abaixo. Ela entra na página do GitHub no passo 17 do `release-0.9.0.md`, seguida da seção `[0.9.0]` do `CHANGELOG.md`.
 
-**Três frases esperam código, em 29/12/2026.** Cada uma se confere com o texto do `CHANGELOG.md` quando a PR dela entrar: as datas sem fuso com a lista de rotas, o 404 que o painel grava (84.8) e o menu depois do logout (84.7). As da #779, da #781 e da #782 já estão conferidas.
+**Duas frases esperam código, em 29/12/2026.** Cada uma se confere com o texto do `CHANGELOG.md` quando a PR dela entrar: o 404 que o painel grava (84.8, na #783) e o menu depois do logout (84.7). As da #779, da #781 e da #782 já estão conferidas, e a das datas com a lista de rotas também, contra o `e8eb0f6` da #783.
 
 **Decidido pelo dono em 28/12/2026:** a mensagem do banco fica inteira, com o valor repetido, e a página avisa na lista "check these first". A auditoria mediu que a mensagem também vai para o backend de
 observabilidade, no envio em lote, e o aviso diz isso.
@@ -108,7 +108,7 @@ NetApiFlow 0.9.0 is about finding the failure. The dashboard now points at the s
 - **A graph legend that stays out of the way.** It is now a row at the bottom of the graph, always with the names, and it no longer covers the first steps when a trace opens.
 - **A client that gives up is not a failure.** With EF Core on SQL Server, an abandoned query or `SaveChangesAsync` now ends as `Cancelled` from the command up to the endpoint. PostgreSQL already did.
 - **A service that takes a `Span` works with automatic tracking.** `AddFlowTracked`, `DecorateFlowTracked` and `TrackFlowByConvention` broke a service with a method that .NET cannot proxy, such as one that takes a `Span<T>`, also with NetApiFlow turned off. That service now runs without a step, and a warning in the log names it.
-- **Dates without a time zone are read as UTC** in the REST API and in the MCP. With PostgreSQL, they used to answer 500. `GET /endpoints`, and so the list of dead routes, no longer shows a route you took out of tracing.
+- **Dates without a time zone are read as UTC** in the REST API and in the MCP. With PostgreSQL, the REST API used to answer 500 and the MCP tool used to fail. A date with a time zone is converted, which the MCP got wrong. `GET /endpoints`, and so the list of dead routes, no longer shows a route you took out of tracing.
 - **The dashboard fits smaller windows.** The page scrolls instead of the footer cards covering the graph, and cards, buttons and columns are no longer cut. The Waiting and Not executed steps are now readable in both themes.
 - **The Runner no longer shows an old answer** next to the message of an empty path parameter or an invalid body.
 - **The menu keeps working when your session ends.** With a cookie login, a click after the session ended used to do nothing. It now takes you to the sign-in page.
