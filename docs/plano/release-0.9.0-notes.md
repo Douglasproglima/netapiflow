@@ -50,7 +50,7 @@ Este texto não vai para a página pública.
 
 | O que | Quanto |
 |---|---|
-| Mudanças de comportamento nos pacotes | 11 PRs, mais 3 que só atualizam dependências do painel |
+| Mudanças de comportamento nos pacotes | 12 PRs, mais 3 que só atualizam dependências do painel |
 | API pública | Saem quatro linhas, das duas propriedades. Nada entra |
 | Defeitos com um teste que impede a volta | 309. Eram 293 na `0.8.0` |
 | Testes no CI, em `net10.0` | 500 no núcleo, 759 de integração, 260 de storage e 251 do MCP, fora os pacotes menores |
