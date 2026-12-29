@@ -47,9 +47,10 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
 
     public async ValueTask SaveAsync(FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
     {
+        await using var connection = await OpenConnectionAsync(cancellationToken);
         try
         {
-            await WriteAsync(trace, spans, cancellationToken);
+            await WriteAsync(connection, trace, spans, cancellationToken);
         }
         catch (PostgresException exception) when (exception.SqlState.StartsWith(DataExceptionClass, StringComparison.Ordinal))
         {
@@ -57,9 +58,8 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
         }
     }
 
-    private async Task WriteAsync(FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
+    private async Task WriteAsync(NpgsqlConnection connection, FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
     {
-        await using var connection = await OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
 
         await WriteTraceAsync(connection, trace, cancellationToken);

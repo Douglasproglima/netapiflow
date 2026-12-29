@@ -41,9 +41,10 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
 
     public async ValueTask SaveAsync(FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
     {
+        await using var connection = await OpenConnectionAsync(cancellationToken);
         try
         {
-            await WriteAsync(trace, spans, cancellationToken);
+            await WriteAsync(connection, trace, spans, cancellationToken);
         }
         catch (SqlException exception) when (IsDataTheDatabaseRefuses(exception))
         {
@@ -54,9 +55,8 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
     private static bool IsDataTheDatabaseRefuses(SqlException exception) =>
         exception.Number is InvalidColumnLengthFromTheBulkCopy or StringWouldBeTruncated or StringWouldBeTruncatedNamingTheColumn;
 
-    private async Task WriteAsync(FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
+    private async Task WriteAsync(SqlConnection connection, FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
     {
-        await using var connection = await OpenConnectionAsync(cancellationToken);
         await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
 
         using (var bulkCopy = new SqlBulkCopy(connection, SqlBulkCopyOptions.Default, transaction) { DestinationTableName = _tracesTable })

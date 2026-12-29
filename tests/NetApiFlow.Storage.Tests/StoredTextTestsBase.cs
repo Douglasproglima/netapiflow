@@ -42,6 +42,21 @@ public abstract class StoredTextTestsBase
     }
 
     [Fact]
+    public async Task SaveAsync_ACutThatWouldSplitAnEmojiInTwo_SavesTheTextUpToTheCharacterBeforeTheEmoji()
+    {
+        var tablePrefix = NewTablePrefix();
+        var store = CreateStore(tablePrefix);
+        await store.SaveAsync(Trace("creates-the-tables", "GET", "/orders"), [], CancellationToken.None);
+        var methodLength = (await BoundedTextColumnsAsync(tablePrefix))["method"];
+        var textBeforeTheEmoji = new string('M', methodLength - 1);
+
+        await store.SaveAsync(Trace("emoji-on-the-cut", textBeforeTheEmoji + "\U0001F600M", "/orders"), [], CancellationToken.None);
+
+        var saved = (await store.GetAsync("emoji-on-the-cut", CancellationToken.None)).ShouldNotBeNull().Trace;
+        saved.Method.ShouldBe(textBeforeTheEmoji);
+    }
+
+    [Fact]
     public async Task SaveAsync_DataTheDatabaseRefuses_ThrowsTraceStoreDataRejectedExceptionAndSavesNothingOfTheTrace()
     {
         var tablePrefix = NewTablePrefix();

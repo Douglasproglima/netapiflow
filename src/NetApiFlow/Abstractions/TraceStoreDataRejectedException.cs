@@ -7,7 +7,7 @@ namespace NetApiFlow;
 /// </summary>
 public sealed class TraceStoreDataRejectedException : Exception
 {
-    private const string MessageForTheUser = "The trace storage refused the data of one trace. That trace is discarded, and the next ones are saved normally.";
+    private const string MessageForTheUser = "The trace storage refused the data of one trace. The InnerException has the error of the database. That trace is discarded, and the next ones are saved normally.";
 
     /// <summary>Creates the exception for a database error that refuses the data of one trace.</summary>
     /// <param name="inner">The error of the database.</param>

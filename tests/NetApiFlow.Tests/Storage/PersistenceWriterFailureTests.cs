@@ -112,8 +112,27 @@ public class PersistenceWriterFailureTests
         harness.SaveCalls.ShouldBe(4);
         harness.Writer.FailureCount.ShouldBe(3);
         harness.PersistenceFailureMeasurements.ShouldBe(3);
-        harness.Logs.Count(line => line.Level == LogLevel.Warning && line.Message.Contains("refused", StringComparison.Ordinal)).ShouldBe(3);
+        harness.Logs.Count(line => line.Level == LogLevel.Warning && line.Message.Contains("refused", StringComparison.Ordinal)).ShouldBe(1);
         harness.Logs.Where(line => line.Level >= LogLevel.Warning && line.HasException).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_WhenTheStoreRejectsTheDataOfEveryTrace_WarnsOncePerIntervalWithTheCountOfTheSilencedOnes()
+    {
+        await using var harness = await Harness.StartAsync();
+        harness.StoreRejectsTheDataOnCalls([.. Enumerable.Range(1, 10)]);
+
+        harness.Complete([.. Enumerable.Range(1, 9).Select(i => $"t{i}")]);
+        await harness.WaitForFailuresAsync(9);
+        harness.Clock.Advance(PersistenceWriter.RefusedDataWarningInterval + TimeSpan.FromSeconds(1));
+        harness.Complete("t10");
+        await harness.WaitForFailuresAsync(10);
+
+        var warnings = harness.Logs.Where(line => line.Level == LogLevel.Warning && line.Message.Contains("refused", StringComparison.Ordinal)).ToList();
+        warnings.Count.ShouldBe(2);
+        warnings[0].Message.ShouldContain("trace t1 ");
+        warnings[1].Message.ShouldContain("trace t10 ");
+        warnings[1].Message.ShouldContain("8 more traces were refused");
     }
 
     [Fact]
