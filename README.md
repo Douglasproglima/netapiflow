@@ -538,8 +538,16 @@ curl -X POST https://your-api.example.com/flow/api/deploys \
 The server assigns the timestamp; a client clock running a few seconds off never shifts a marker's
 position on the timeline. The marker shows up in `/history` as a full-width row, in chronological
 order among the executions around it, visible to everyone who opens the dashboard, not just the
-browser that created it. There's no UI to create one from the dashboard itself in this release,
-and no way to edit or delete a marker once saved.
+browser that created it. You can also mark one by hand with "Mark a deploy" on `/history`, which
+takes the current time of the server. The command above is still the better way, because nobody has
+to remember it. There is no way to edit or delete a marker once saved. The marker rows only show
+while the list has executions and is sorted by date.
+
+"Clear traces", on the same screen, deletes every stored trace after a confirmation. The filters of
+the screen do not apply, and deploy markers are kept. It clears the whole tables, so if another
+application or another instance writes to them, its traces go too. A request that is still running
+is dropped and not saved. Traces that were still waiting to be saved are saved after the clearing and
+show up again. With a slow storage they can be many, and they keep arriving for a while.
 
 ## Dashboard preferences
 
@@ -857,6 +865,7 @@ exception is logged at `Debug`.
 > unless you name an authorization policy in `options.DashboardWritePolicy` (or in the key
 > `NetApiFlow:DashboardWritePolicy`). Then those two routes also evaluate that policy, a user that fails it
 > gets a 403 with a `problem+json`, and `GET /flow/api/config` answers `writeAllowed: false` to that user.
+> Who cannot write does not see the two buttons.
 > Reading stays as open as before. A registered `IFlowAccessFilter` still decides alone and the policy is
 > not read, so in that case put the same decision in the filter, which sees the method of every request.
 >

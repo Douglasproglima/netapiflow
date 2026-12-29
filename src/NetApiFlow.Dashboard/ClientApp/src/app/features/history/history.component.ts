@@ -1,6 +1,7 @@
 import { RadioGroupKeyboardDirective } from '../../shared/radio-group-keyboard.directive';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -12,6 +13,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute, Params, ParamMap, Router, RouterLink } from '@angular/router';
 import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { ApiService } from '../../core/api.service';
@@ -34,6 +36,10 @@ import { periodPresetFrom, PeriodPreset } from '../../shared/period-preset';
 import { formatStartedAtFull, formatStartedAtShort } from '../../shared/started-at-format';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { TranslationKey } from '../../core/i18n/translations';
+import { environment } from '../../../environments/environment';
+import { ClearTracesDialogComponent } from './write-actions/clear-traces-dialog.component';
+import { MarkDeployDialogComponent } from './write-actions/mark-deploy-dialog.component';
+import { WriteDialogData } from './write-actions/write-dialog';
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_COMPARED = 2;
@@ -235,6 +241,8 @@ export class HistoryComponent {
   private readonly injector = inject(Injector);
   private readonly sortButtons = viewChildren<ElementRef<HTMLButtonElement>>('sortButton');
   private sortFieldToRefocus: TraceSortField | null = null;
+  private readonly dialog = inject(MatDialog);
+  private openWriteDialog: MatDialogRef<unknown> | null = null;
 
   readonly methods = METHODS;
   readonly periodPresets = PERIOD_PRESETS;
@@ -260,6 +268,10 @@ export class HistoryComponent {
   readonly tailSamplingEnabled = signal(false);
   readonly successSampleRate = signal(0);
   readonly filtersOpen = signal(false);
+  readonly canWrite = signal(false);
+  readonly writeNotice = signal<{ key: TranslationKey; params?: Record<string, string> } | null>(
+    null,
+  );
 
   readonly loading = signal(true);
   readonly errorMessage = signal<string | null>(null);
@@ -353,6 +365,8 @@ export class HistoryComponent {
   private readonly queryTrigger$ = new Subject<TraceQuery>();
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.openWriteDialog?.close());
+
     this.routeInput$
       .pipe(debounceTime(300), takeUntilDestroyed())
       .subscribe((value) => this.patchFilters({ route: value || undefined }));
@@ -365,6 +379,7 @@ export class HistoryComponent {
       this.slowThresholdMicros.set(config.slowThresholdMicros);
       this.tailSamplingEnabled.set(config.tailSamplingEnabled);
       this.successSampleRate.set(config.successSampleRate);
+      this.canWrite.set(!environment.isDemoMode && config.writeAllowed === true);
     });
 
     // `switchMap` (M4) cancels a still-in-flight request for an earlier filter/page combination
@@ -534,6 +549,56 @@ export class HistoryComponent {
   setPageSize(event: Event): void {
     const pageSize = Number(inputValue(event));
     this.filters.update((current) => ({ ...current, pageSize, page: 1 }));
+  }
+
+  openClearTraces(): void {
+    if (this.dialog.openDialogs.length > 0) {
+      return;
+    }
+    this.writeNotice.set(null);
+    const dialogRef = this.dialog.open<ClearTracesDialogComponent, WriteDialogData, true>(
+      ClearTracesDialogComponent,
+      this.writeDialogConfig(),
+    );
+    this.openWriteDialog = dialogRef;
+    dialogRef.afterClosed().subscribe((cleared) => {
+      if (cleared) {
+        this.writeNotice.set({ key: 'history.clear.done' });
+        this.selectedTraces.set([]);
+        this.oldestSelectionDropped.set(false);
+        this.patchFilters({});
+      }
+    });
+  }
+
+  openMarkDeploy(): void {
+    if (this.dialog.openDialogs.length > 0) {
+      return;
+    }
+    this.writeNotice.set(null);
+    const dialogRef = this.dialog.open<
+      MarkDeployDialogComponent,
+      WriteDialogData,
+      DeployAnnotation
+    >(MarkDeployDialogComponent, this.writeDialogConfig());
+    this.openWriteDialog = dialogRef;
+    dialogRef.afterClosed().subscribe((deploy) => {
+      if (deploy) {
+        this.writeNotice.set({
+          key: 'history.mark.done',
+          params: { label: deploy.label, time: this.startedAtFull(deploy.timestamp) },
+        });
+        this.retry();
+      }
+    });
+  }
+
+  private writeDialogConfig() {
+    return {
+      width: '480px',
+      maxWidth: '92vw',
+      data: { onUnconfirmed: () => this.retry() },
+    };
   }
 
   retry(): void {

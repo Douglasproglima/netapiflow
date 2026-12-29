@@ -406,6 +406,17 @@ code,
   }
 }
 
+.naf-btn--danger {
+  background: var(--naf-danger-tint);
+  color: var(--naf-danger-on-tint);
+  border-color: var(--naf-danger);
+
+  &:hover:not(:disabled) {
+    background: var(--naf-danger-tint);
+    filter: brightness(1.08);
+  }
+}
+
 .naf-icon-btn {
   width: 36px;
   height: 36px;

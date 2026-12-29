@@ -542,8 +542,17 @@ curl -X POST https://sua-api.exemplo.com/flow/api/deploys \
 O servidor atribui o horário. Um relógio de cliente alguns segundos adiantado ou atrasado nunca
 desloca a posição do marco na linha do tempo. O marco aparece no `/history` como uma linha de
 largura total, na ordem cronológica entre as execuções ao redor dele, visível para quem abrir o
-dashboard, não só para o navegador que criou o marco. Nesta versão não existe tela no próprio
-dashboard para criar um marco, nem como editar ou apagar um marco já salvo.
+dashboard, não só para o navegador que criou o marco. Dá para marcar um à mão com o "Marcar deploy"
+do `/history`, que usa a hora de agora, a do servidor. O comando acima continua sendo o melhor
+jeito, porque ninguém precisa lembrar. Não dá para editar nem apagar um marco já salvo. As linhas
+de marco só aparecem quando a lista tem execuções e está ordenada pela data.
+
+O "Limpar traces", na mesma tela, apaga todas as traces guardadas depois de uma confirmação. Os
+filtros da tela não valem, e os marcos de deploy ficam. A limpeza vale para as tabelas inteiras, e
+se outra aplicação ou outra instância grava nelas, as traces dela também somem. Uma requisição em
+andamento é descartada e não é gravada. As traces que ainda esperavam para ser gravadas são
+gravadas depois da limpeza e aparecem de novo. Com um storage lento podem ser muitas, e continuam
+chegando por um tempo.
 
 ## Preferências do dashboard
 
@@ -868,7 +877,7 @@ inalcançável. A exceção completa é registrada em `Debug`.
 > dashboard consegue chamar as duas, a não ser que você ponha o nome de uma política de autorização em
 > `options.DashboardWritePolicy` (ou na chave `NetApiFlow:DashboardWritePolicy`). Aí as duas rotas também
 > avaliam essa política, quem falha nela recebe 403 com um `problem+json`, e o `GET /flow/api/config`
-> responde `writeAllowed: false` para esse usuário. A leitura continua tão aberta quanto antes. Um
+> responde `writeAllowed: false` para esse usuário. Quem não pode escrever não vê os dois botões. A leitura continua tão aberta quanto antes. Um
 > `IFlowAccessFilter` registrado continua decidindo sozinho e a política não é lida, então nesse caso ponha
 > a mesma decisão no filtro, que enxerga o método de toda requisição.
 >
