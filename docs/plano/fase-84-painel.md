@@ -513,7 +513,7 @@ exportado pela `0.8.0` aberto no painel, a legenda do gráfico nos tamanhos da 8
 | A demo construída, num navegador | A lista da 84.2, no `96b81ac`, e os 149 passos de novo com a 84.6 |
 | A linha de uma execução em andamento | A conferência da 84.6, com o `0.9.0-audit.19` |
 
-O pacote inicial do painel foi de 606,57 kB, no começo da fase, para 612,08 kB. O ponto de parada, 650 kB, não foi atingido. O `docs/architecture.md` não mudou desde o `8d6a87d`.
+O pacote inicial do painel foi de 606,57 kB, no começo da fase, para 612,08 kB. O ponto de parada, 650 kB, não foi atingido. O `docs/architecture.md` não mudou desde o `8d6a87d`, e a auditoria conferiu o board da Miro sem login, nos dois idiomas.
 
 ## Versionamento e fluxo
 

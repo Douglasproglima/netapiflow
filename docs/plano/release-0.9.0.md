@@ -42,14 +42,28 @@ de quem pediu.
 | # | Estado |
 |---|---|
 | 1 | Fechado, com a Fase 84 (D-456) |
-| 2 e 4 | O inventário está fechado, com as matrizes. Falta o mapa do CI, com o CI do corte |
-| 3 | Os blocos 1 e 3 refeitos com o `0.9.0-audit.19`. Falta o resto |
-| 5 | As três medições refeitas com o `0.9.0-audit.19`, abaixo |
-| 8 | Visto pela auditoria no `6e6649a`: o `[Unreleased]` cobria as doze PRs de comportamento. Depois disso só a #772 mudou o pacote de um jeito que se vê, com a linha dela em `### Fixed`. **Repete-se no corte** |
+| 2 e 4 | O inventário está fechado, com as matrizes e o mapa do CI no `fb7b3be`. **O mapa se refaz no corte** |
+| 3 | Os blocos 1, 2, 3 e 6 refeitos com o `0.9.0-audit.19`, abaixo. O 4 e o 5 são jobs, verdes no `fb7b3be`, e se leem de novo no CI do corte |
+| 5 | As três medições refeitas com o `0.9.0-audit.19`, abaixo. A auditoria decidiu que elas valem para o corte, se nenhuma mudança de código entrar antes dele |
+| 6 | Aberto. É do dono, e a auditoria pergunta junto com o pedido de ok do release |
+| 7 | Aberto. É da `EXECUTORA-RELEASE`, no corte |
+| 8 | Visto pela auditoria no `6e6649a`: o `[Unreleased]` cobria as doze PRs de comportamento. Depois disso só a #772 mudou o pacote de um jeito que se vê, com a linha dela em `### Fixed`, conferida pela auditoria no `fb7b3be`. **Repete-se no corte** |
 | 9 | Visto pela auditoria no `6e6649a`: nem o que está publicado nem o site falam da `0.9.0` no futuro. **Repete-se no corte** |
-| 11 | Visto pela auditoria: o único alerta aberto é o do `domutils`. **Repete-se no corte** |
+| 10 | Fechado. A alocação por requisição não mudou além do ruído, abaixo |
+| 11 | Visto pela auditoria no `fb7b3be`: o único alerta aberto é o do `domutils`. **Repete-se no corte** |
 
-O 6, o 7 e o 10 não têm registro aqui ainda.
+**O custo (portão 10).** A 82.7 (#748) lê o status em toda requisição de controller que dá certo, e por isso a auditoria mediu. É a alocação por requisição, a mediana de 5 lotes de 2.000, em três rodadas alternadas, em `net10.0`, com o TestServer, da `0.8.0` do
+nuget.org contra o `0.9.0-audit.19`:
+
+| Caso | `0.8.0`, em bytes | `0.9.0-audit.19`, em bytes |
+|---|---|---|
+| Controller com `Ok()` | 17.047, 17.069 e 17.002 | 16.989, 17.024 e 16.995 |
+| Controller sem corpo | 16.314 a 16.315 | 16.314 a 16.315 |
+| Controller com `Results.Ok()` | 16.858, 16.870 e 16.873 | 16.879, 16.868 e 16.874 |
+| Minimal API | 14.800, 14.910 e 14.968 | 14.889, 14.950 e 14.904 |
+| Minimal API com três passos | 19.512, 19.531 e 19.538 | 19.529, 19.550 e 19.543 |
+
+**Só a alocação foi medida, e não o tempo.** O custo da 82.8 (#760) no EF Core foi medido pelo DEV, no corpo da PR: de 58 a 167 bytes a mais por operação, com o comando e a leitura.
 
 **O `0.9.0-audit.19`** tem a mesma árvore do `develop` em `fb7b3be`, comparada pelo hash. Se outra mudança de código entrar antes do corte, o que ele provou se refaz.
 
@@ -102,7 +116,7 @@ receptor OTLP HTTP que decodifica o protobuf, contra a `0.8.0` do nuget.org.
 **A linha do PostgreSQL** é do `0.9.0-audit.4`, de `f92b305`, em `net10.0`, com o `postgres:17-alpine`, o provider `9.0.4` e o `CaptureSqlText` ligado. A leitura
 foi pelo `ITraceStore`, sem a API REST e sem o painel. A lista, o filtro por rota e status, a estatística da rota e os marcos de deploy também bateram.
 
-O corte refaz as três medições, e esta tabela não as substitui.
+Esta tabela não substitui as medições com o pacote do corte. As que valem para ele são as seguintes.
 
 **As três medições, refeitas com o `0.9.0-audit.19`** pela auditoria, em `net10.0`, contra a `0.8.0` do nuget.org:
 
@@ -164,8 +178,13 @@ As sete telas do painel no host vivo e as mesmas na demo construída, nos dois t
 | 1, o Quick start, em `net10.0` e `net8.0` | Compila com 0 aviso. O `GET /hello` tem o passo `Endpoint`, e o Executor lista as rotas |
 | 3, `Host` e `Origin` | Os alheios dão 403, e o próprio dá 200. Os três cabeçalhos de segurança estão lá |
 | 3, em `Production` | O painel e a API dão 404. O `POST` em `/flow/mcp`, sem o MCP montado, dá 405. A rota do app dá 200 |
-
-O bloco 2, as telas no host vivo, está com a auditoria.
+| 2, as telas no host vivo | 96 de 96 vistas, nos dois temas e nos dois tamanhos, sem erro no console e sem rolagem lateral |
+| 2, os cliques | 162 de 162 sem erro: o trace com erro 24, o trace lento 25, os Componentes 8, os Insights 11, o Histórico 54, a Arquitetura 12, o Executor 19 e o Diff 9 |
+| 2, um clique em cada passo de 67 traces | 225 de 225 com os detalhes certos, e 93 deles com o comando SQL |
+| 2, o comando SQL (84.1) | 39 rotas nos dois bancos, com a tela igual à tag guardada. Conferidos também: o comando longo, o cortado pelo limite, o passo em andamento, o banco travado, o storage que falha, o teclado, a cópia em `localhost`, por HTTP e com a permissão negada, e os arquivos exportados pela `0.8.0` e pela `0.9.0` |
+| 2, quem não pode ler | Em `Production`, sem política dá 404, sem login dá 401 e com o papel errado dá 403. São 100 de 100 em cada caso, sem corpo |
+| 2, a legenda (84.3) e a linha em andamento (84.6) | 35 de 35, e 4 de 4 |
+| 6, o board da Miro | Aberto sem login em 29/12/2026. Os dois subtítulos citam o `8d6a87d`, e o `docs/architecture.md` não mudou desde ele. Nos dois idiomas, 18 nós e 22 setas no fluxograma, 11 participantes e 24 mensagens na sequência, iguais aos do Mermaid. **Limite:** no zoom usado, os rótulos das setas da direita da sequência não se leem. As setas foram contadas, e esses rótulos não foram relidos |
 
 ### 5. A comparação com a `0.8.0`
 
@@ -274,7 +293,7 @@ Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.15`, do `develop` em `0a
 | Autorização, o `IFlowAccessFilter` que recusa | 403, na API e na página do painel, e no MCP |
 | Autorização, o proxy com a `Origin` errada | Não chega aos botões: o `main.js` leva 403, e a página abre em branco. Igual na `0.8.0`, em `Development` e em `Production`. O README passou a dizer isso |
 
-**Falta:** refazer o mapa do CI com o CI do corte.
+**Falta:** só refazer o mapa do CI com o CI do corte.
 
 **A demo construída.** Medida pela auditoria no `96b81ac`, o head da #771. Uma vista é uma tela, um tema, um tamanho e um idioma.
 
@@ -360,15 +379,15 @@ cobertos. Nas 15 aberturas, o fim foi o certo. A `0.8.0` usa o mesmo cálculo da
 | O `SampleApi.MinimalMediatR`, em `net8.0` | Cinco cenários, com os passos como a tabela diz |
 | A troca do token junto de um `IFlowAccessFilter` | Está na matriz de autorização, abaixo |
 
-**O mapa do CI,** no run da #764, que rodou os nove jobs:
+**O mapa do CI,** no run 52446409312 do `develop`, no `fb7b3be`, com os oito jobs verdes. O corte o refaz:
 
 | Job | O que mostrou |
 |---|---|
 | `build-test`, no ubuntu e no Windows | Verdes. No ubuntu, em `net10.0`: 500 testes no núcleo, 759 de integração, 260 de storage e 251 do MCP |
-| O registro de guardas | 308 linhas, e cada uma conferida. Na #772, são 311 |
+| O registro de guardas | 311 linhas, e cada uma conferida |
 | `real-package` | 35 cenários, e os 35 passaram |
 | `real-package / comparison` | 23 cenários, sem nenhuma diferença, e nenhuma era esperada |
-| `built-demo` | As traces e as seis telas sem erro. Na #772, também as 3 posições da legenda e um passo de cada uma das 8 rotas |
+| `built-demo` | Sem erro nas 50 traces, nas 6 telas, nas 3 posições da legenda e em um passo de cada uma das 8 rotas |
 | `visual-quality` e `secret-scan` | Verdes. O `secret-scan` rodou também na #765, só de documentação |
 
 Os samples e o storage de uma versão anterior continuam sem job. A prova deles é manual, a da tabela de cima.
