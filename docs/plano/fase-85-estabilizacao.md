@@ -75,10 +75,10 @@ Baixa é ruído, aparência ou custo pequeno.
 | 111 | O SQL do Npgsql direto sem limite de tamanho, e o README promete o corte | MEDIDO | Média (o REVISOR pôs baixa) | A |
 | 107 | Insights fala de um período que os dados não cobrem | MEDIDO | Média | C |
 | 108 | Os filtros da demo não filtram | MEDIDO | Média | C |
-| 149 | Commands aninhados do MediatR e tipos genéricos com nomes confusos | MEDIDO | Média | G |
+| 149 | Commands aninhados do MediatR e tipos genéricos com nomes confusos | Entregue (#813) | Média | G |
 | 150 | No `net8.0`, o `HttpClient` manda `traceparent` em trabalho de fundo, também com `Enabled = false` | MEDIDO | Média | G |
-| 154 | O proxy perde as `InnerExceptions` de um `Task.WhenAll` | MEDIDO | Média (o REVISOR pôs menor) | G |
-| 159 | O método que devolve `Task` nula deixa o passo aberto, e a exceção nasce no NetApiFlow | MEDIDO | Média (o REVISOR pôs menor) | G |
+| 154 | O proxy perde as `InnerExceptions` de um `Task.WhenAll` | Entregue (#813) | Média (o REVISOR pôs menor) | G |
+| 159 | O método que devolve `Task` nula deixa o passo aberto, e a exceção nasce no NetApiFlow | Entregue (#813) | Média (o REVISOR pôs menor) | G |
 | 151 | O proxy faz reflexão a cada chamada | MEDIDO | Média | H |
 | 152 | As estatísticas somam em C#, e cada clique num passo as pede | MEDIDO | Média | H |
 | 153 | Uma conexão e uma transação por trace, sem lote | LIDO | Média | H |
@@ -124,7 +124,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 162 | `DateTime` e `LogEntry.Level` como texto na API pública | MEDIDO (a parte do `Kind` virou o 166) | Decisão | Fora, num ADR antes da `1.0` (P10) |
 | 163 | `InternalsVisibleTo` do núcleo para o EF Core | CONFERIDO no código, e medido pela DEV | Baixa | Fecha sem código (D-463) |
 | 164 | As extensões espalhadas em vários namespaces, fora do `Microsoft.Extensions.DependencyInjection` | CONFERIDO no código | Decisão | Fora, no mesmo ADR do 162 (P12) |
-| 158 | Um ouvinte de terceiro na fonte do NetApiFlow que lança faz a chamada do usuário falhar | MEDIDO, com o ouvinte de terceiro. O `StartStep` sozinho não lança | Média | G |
+| 158 | Um ouvinte de terceiro na fonte do NetApiFlow que lança faz a chamada do usuário falhar | Entregue (#813) | Média | G |
 
 **Onde o plano mudou a gravidade do REVISOR.** O 145 sobe para alta porque grava a chave de um serviço de terceiro no banco e na tela, e o
 ADR-0007 manda nunca gravar dado sensível. O 154 e o 159 sobem para média: o 154 muda o que o código do usuário vê, e o 159 grava um passo
@@ -141,7 +141,7 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 | F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Entregue: o 143, o 144 e o 145 na #790 (`c7b6997`), o 167 na #800 (`0022e7d`) e o 142 na #798 (`60cfc49`) |
 | A, gravação e storage | `DEV3-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161, 173, 175 | A PR1 entrou na #807 (`98f873b`), com o 132, o 126, o 117, o 146, o 160, o 161, o 173, o 147, o 165, o 166 e o 148. A PR2 traz o 139, o 123, o 93, o 111 e o 175 |
 | C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169, 170, 171 | Entregue na #794 (`833d167`), e o 169, o 170 e o 171 na #804 (`d6a6768`) |
-| G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar, e ele já entrou (#804). A G1 é a #813, e a G2 anda em paralelo |
+| G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar, e ele já entrou (#804). A G1 entrou na #813 (`14fec42`), com o 149, o 154, o 158 e o 159. Falta a G2, com o 150 e o 155 |
 | B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 27 | O lote F entrar, sem esperar o A (D-466). O F já entrou (#798). O 133 e o 26 vêm depois do 139, do lote A |
 | H, desempenho | `DEV2-0.9.0` | 151, 152, 153, 156, 157 | O desenho está fechado (D-466). Cada item começa quando os arquivos dele estiverem livres, pela tabela do lote |
 | E, mudança de comportamento | `DEV-0.9.0` | 135, 118, 116, 120 | O lote A entrar, porque os dois mexem no middleware. O dono já escolheu (D-461). A auditoria liberou depois da PR1 do A: a DEV confere antes se cada item toca os arquivos da PR2 |
@@ -865,6 +865,10 @@ já existe do fechamento cobre o comportamento.
 descarte, o que mais houver). O teto continua aproximado, como já é, porque a leitura e a inserção não são atômicas. O teste: com muitas
 traces abertas e fechadas ao mesmo tempo, por todos os caminhos de saída, o contador termina igual ao `Count`. Um contador que deriva
 bloquearia toda trace nova sem aviso. A medida: o tempo do `TryStartTrace` com 8 threads ao mesmo tempo, antes e depois.
+
+**O custo que o 151 herda da #813.** O 154 usa o `Unwrap`, porque a variante com `TaskCompletionSource` perdia o `InnerException` do timeout
+do `HttpClient`. O custo, medido em Release, é de 96 B a mais sem trace e de 176 B com o passo numa trace, por `Task` pendente, e está no
+corpo da #813. O 151 mexe no mesmo `FlowInterceptorProxy` e pode revisitar essa conta.
 
 **151, a reflexão do proxy a cada chamada.** O REVISOR mediu cerca de 665 B e 3,3 µs por chamada, 352 B com `Enabled = false`, e cerca de
 350 B num `Flow.Step` fora de uma requisição. A cada chamada, o `Invoke` refaz o que não muda: compara o tipo de retorno com `Task`,
