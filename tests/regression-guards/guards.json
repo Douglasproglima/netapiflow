@@ -3957,5 +3957,16 @@
       "test": "NetApiFlow.IntegrationTests.DashboardWritePolicyTests.WithAnAccessFilterThatLetsOnlyRead_TheWritingRoutesAnswer403AndWriteAllowedIsFalse"
     },
     "job": "build-test"
+  },
+  {
+    "id": "mediatr-registered-without-add-netapiflow-mediatr-is-silent",
+    "defect": "With MediatR registered and AddNetApiFlowMediatR() not called, the MediatR steps were missing and nothing at startup said which call was missing",
+    "fixedIn": "bugfix/stabilization-batch-b",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.MediatRRegistrationCheckTests.Start_WithMediatRRegistered_TellsOnceWhenAddNetApiFlowMediatRIsMissing"
+    },
+    "job": "build-test"
   }
 ]
