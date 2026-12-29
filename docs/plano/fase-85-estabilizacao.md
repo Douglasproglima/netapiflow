@@ -131,7 +131,7 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 | Lote | Quem | Itens | Começa quando |
 |---|---|---|---|
 | D, testes automáticos e CI | `DEV2-0.9.0` | D.1 (entregue), matriz, 18, 19, 168 | Já começou. Não muda o que o usuário vê |
-| F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Já pode começar (D-461). O 142 vem numa segunda PR, depois da P16, e o 167 numa terceira, que não espera a P16 |
+| F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Já pode começar (D-461). O 142 vem numa segunda PR e o 167 numa terceira, as duas aprovadas pelo dono (D-464) |
 | A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161 | O lote F entrar |
 | C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141 | Já pode começar (D-461). A DEV2 o faz depois do D |
 | G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
@@ -768,7 +768,7 @@ proteção fica onde o passo abre e fecha (o `Flow.Step` e os outros pontos que 
 `try` que não lança é quase nenhum, e a PR mede pela alocação. Se o senhor disser sim, o item volta ao lote G, e a frase do `tracing.md` muda
 com o seu ok.
 
-**P16. 142, o desenho novo, que revê a P9.** Pendente. A P9 dizia que o pacote passaria a exportar o span `SERVER`. A DEV mediu, e isso
+**P16. 142, o desenho novo, que revê a P9.** Respondida em 29/12/2026: sim, como recomendado (D-464). A P9 dizia que o pacote passaria a exportar o span `SERVER`. A DEV mediu, e isso
 levou ao backend as rotas do painel, o caminho do `ExcludePaths` e, no runtime 11, a query string crua. E o exemplo do README para quem já
 tem OpenTelemetry deixou de exportar qualquer coisa. O desenho novo não exporta o `SERVER`: o pacote segue quem decidiu na raiz e só decide
 sozinho quando ninguém decidiu, exportando os passos como hoje. Para quem usa, mudam três coisas. Com a instrumentação do ASP.NET Core, o
@@ -780,7 +780,7 @@ gravar o que vem dele. É o certo, porque o NetApiFlow não devia ligar a amostr
 o serviço seguinte vê o volume cair, e o CHANGELOG diz isso em `### Changed`. Recomendação: sim, porque fecha o defeito grave sem regressão
 em nenhuma montagem medida.
 
-**P17. 167, a sobra da máscara.** Pendente. A máscara passa a conhecer pela forma exata os serviços que põem a chave na URL: o Slack, o
+**P17. 167, a sobra da máscara.** Respondida em 29/12/2026: aceita pelo nome, como recomendado (D-464). A máscara passa a conhecer pela forma exata os serviços que põem a chave na URL: o Slack, o
 Discord, o Telegram, o Zapier e o Pipedream. O resto fica com a regra genérica. Um segredo curto ou só de letras, num serviço que a lista não
 conhece, continua passando, porque não há como reconhecer um segredo qualquer sem mascarar também o que não é. O README diz isso.
 Recomendação: aceitar pelo nome.
