@@ -3739,5 +3739,16 @@
       "test": "NetApiFlow.Tests.Storage.PersistenceWriterShutdownTests.StopAsync_WithASaveInFlight_LetsTheSaveFinishInsteadOfCancellingIt"
     },
     "job": "build-test"
+  },
+  {
+    "id": "sqlclient-step-left-running",
+    "defect": "A SQL command step of the SqlClient driver stayed Running after its request ended when the driver reported the end of the command late or never",
+    "fixedIn": "bugfix/stabilization-batch-a",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.SqlClientCommandLeftOpenTests.Request_ThatEndsBeforeTheDriverReportsTheEndOfTheCommand_ClosesTheCommandStepAndIgnoresTheLateReport"
+    },
+    "job": "build-test"
   }
 ]

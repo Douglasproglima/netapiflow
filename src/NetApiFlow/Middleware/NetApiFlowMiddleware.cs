@@ -200,6 +200,7 @@ internal sealed partial class NetApiFlowMiddleware(
     private static void CloseStepsLeftOpen(HttpContext context, string traceId, Exception? failure, bool clientAbortWasSwallowed)
     {
         context.RequestServices?.GetService<FlowAuthorizationFilterListener>()?.CloseOrphanedSteps(traceId, failure);
+        context.RequestServices?.GetService<SqlClientCommandListener>()?.CloseCommandsLeftOpen(traceId, failure);
         CloseImplicitEndpointStep(context, failure, clientAbortWasSwallowed);
     }
 
