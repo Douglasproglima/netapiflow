@@ -785,7 +785,8 @@ Server trazem cada duração do banco e calculam em C#. O REVISOR mediu 25 MB co
 1. **Os dois bancos calculam no SQL**, com `GROUP BY`. A mediana e o p95 usam o `PERCENTILE_DISC`, e não o `PERCENTILE_CONT` que este
    plano dizia antes. O C# de hoje (`Percentile`, nos três storages) pega o valor da posição `ceil(p * n)` da lista ordenada, sem
    interpolar, que é a definição do `PERCENTILE_DISC`. Com o `CONT`, os números mudariam entre versões e entre o banco e a memória. No SQL
-   Server, o `PERCENTILE_DISC` é função de janela (`OVER (PARTITION BY ...)`). A média segue o `(long)` do C#, que corta: no SQL Server, o
+   Server, o `PERCENTILE_DISC` é função de janela (`OVER (PARTITION BY ...)`), e não agregado: a consulta precisa de um `DISTINCT`
+   por cima, ou de uma subconsulta, para sair uma linha por grupo. A média segue o `(long)` do C#, que corta: no SQL Server, o
    `AVG` sobre `bigint` já corta, e no PostgreSQL, que devolve `numeric`, o corte é explícito. A memória continua em C#.
 2. **Um método novo no `ITraceStore` lê a estatística de um passo só** (componente e operação), com implementação padrão que chama o
    `GetComponentStatsAsync` e filtra. Um storage escrito para a versão anterior continua carregando (D-246). Os dois bancos o implementam
