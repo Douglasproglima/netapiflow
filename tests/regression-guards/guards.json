@@ -3958,5 +3958,49 @@
       "test": "NetApiFlow.Storage.Tests.PostgreSqlConcurrentSchemaCreationTests.FirstUse_ByInstancesStartingTogetherOnAnEmptyDatabase_SucceedsInAllOfThem"
     },
     "job": "build-test"
+  },
+  {
+    "id": "filter-bound-misses-the-trace-of-that-instant",
+    "defect": "A to or from equal to the start the API shows left the trace out, in the in-memory storage and in SQL Server",
+    "fixedIn": "bugfix/stabilization-batch-a",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerTraceStoreTests.Queries_BoundedByTheStartTheApiShows_TreatTheTraceAsStartingExactlyThen"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "memory-filter-misses-the-trace-of-that-instant",
+    "defect": "The in-memory storage left a trace out of a filter bounded by the start the API shows",
+    "fixedIn": "bugfix/stabilization-batch-a",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.InMemoryTraceStoreTests.Queries_BoundedByTheStartTheApiShows_TreatTheTraceAsStartingExactlyThen"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "sqlserver-very-old-date-500",
+    "defect": "A date before 1753 in a filter failed with SqlDateTime overflow in SQL Server",
+    "fixedIn": "bugfix/stabilization-batch-a",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerTraceStoreTests.Queries_BoundedByAVeryOldDate_Answer"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "sqlserver-deploy-annotation-bound",
+    "defect": "A deploy annotation was left out of a window bounded by its own timestamp as the API shows it",
+    "fixedIn": "bugfix/stabilization-batch-a",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerDeployAnnotationStoreTests.QueryAsync_BoundedByTheTimestampTheApiShows_FindsTheAnnotation"
+    },
+    "job": "build-test"
   }
 ]

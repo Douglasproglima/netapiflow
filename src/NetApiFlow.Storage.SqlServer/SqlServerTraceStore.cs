@@ -162,8 +162,8 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             JOIN {_tracesTable} t ON s.trace_id = t.trace_id
             WHERE (@from IS NULL OR t.started_at >= @from) AND (@to IS NULL OR t.started_at <= @to)
             """, connection);
-        command.Parameters.AddWithValue("from", (object?)query.From ?? DBNull.Value);
-        command.Parameters.AddWithValue("to", (object?)query.To ?? DBNull.Value);
+        AddInstant(command, "from", query.From);
+        AddInstant(command, "to", query.To);
 
         var rows = new List<(string Component, string Operation, FlowStatus Status, long? Duration)>();
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
@@ -206,8 +206,8 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             SELECT status, duration_micros FROM {_tracesTable}
             WHERE (@from IS NULL OR started_at >= @from) AND (@to IS NULL OR started_at <= @to)
             """, connection);
-        command.Parameters.AddWithValue("from", (object?)query.From ?? DBNull.Value);
-        command.Parameters.AddWithValue("to", (object?)query.To ?? DBNull.Value);
+        AddInstant(command, "from", query.From);
+        AddInstant(command, "to", query.To);
 
         var statuses = new List<FlowStatus>();
         var durations = new List<long>();
@@ -245,8 +245,8 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             FROM {_tracesTable}
             WHERE (@from IS NULL OR started_at >= @from) AND (@to IS NULL OR started_at <= @to)
             """, connection);
-        command.Parameters.AddWithValue("from", (object?)query.From ?? DBNull.Value);
-        command.Parameters.AddWithValue("to", (object?)query.To ?? DBNull.Value);
+        AddInstant(command, "from", query.From);
+        AddInstant(command, "to", query.To);
 
         var rows = new List<(string Method, string RouteTemplate, FlowStatus Status, long? Duration)>();
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
@@ -292,8 +292,8 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             """, connection);
         AddMethodInAnyCasing(totalCommand, method);
         totalCommand.Parameters.AddWithValue("routeKey", routeKey);
-        totalCommand.Parameters.AddWithValue("from", (object?)query.From ?? DBNull.Value);
-        totalCommand.Parameters.AddWithValue("to", (object?)query.To ?? DBNull.Value);
+        AddInstant(totalCommand, "from", query.From);
+        AddInstant(totalCommand, "to", query.To);
         var totalExecutions = (int)(await totalCommand.ExecuteScalarAsync(cancellationToken))!;
 
         await using var command = new SqlCommand($"""
@@ -306,8 +306,8 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             """, connection);
         AddMethodInAnyCasing(command, method);
         command.Parameters.AddWithValue("routeKey", routeKey);
-        command.Parameters.AddWithValue("from", (object?)query.From ?? DBNull.Value);
-        command.Parameters.AddWithValue("to", (object?)query.To ?? DBNull.Value);
+        AddInstant(command, "from", query.From);
+        AddInstant(command, "to", query.To);
 
         var rows = new List<(string TraceId, string Component, string Operation, ComponentType Type, string? ParentComponent, string? ParentOperation)>();
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
@@ -348,7 +348,7 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
         command.Parameters.AddWithValue("routeKey", routeKey);
         if (before is not null)
         {
-            command.Parameters.Add("before", SqlDbType.DateTime2).Value = before.Value;
+            AddInstant(command, "before", before);
         }
 
         FlowTrace? trace;
@@ -384,7 +384,7 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             DELETE FROM {_tracesTable} WHERE trace_id IN (SELECT trace_id FROM doomed)
             """, connection);
         command.Parameters.AddWithValue("maxTraces", policy.MaxTraces);
-        command.Parameters.AddWithValue("cutoff", cutoff);
+        AddInstant(command, "cutoff", cutoff);
 
         return await command.ExecuteNonQueryAsync(cancellationToken);
     }
@@ -395,6 +395,10 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
         AddVarChar(command, "methodUpper", method.ToUpperInvariant(), MethodColumnLength);
         AddVarChar(command, "methodLower", method.ToLowerInvariant(), MethodColumnLength);
     }
+
+    private static void AddInstant(SqlCommand command, string name, DateTime? value) =>
+        command.Parameters.Add(name, SqlDbType.DateTimeOffset).Value =
+            value is { } instant ? new DateTimeOffset(StoredInstant.Of(instant)) : DBNull.Value;
 
     private static void AddVarChar(SqlCommand command, string name, string value, int columnLength) =>
         command.Parameters.Add(name, SqlDbType.VarChar, Math.Max(columnLength, value.Length)).Value = value;
@@ -430,13 +434,13 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
         if (query.From is not null)
         {
             conditions.Add("started_at >= @from");
-            command.Parameters.AddWithValue("from", query.From.Value);
+            AddInstant(command, "from", query.From);
         }
 
         if (query.To is not null)
         {
             conditions.Add("started_at <= @to");
-            command.Parameters.AddWithValue("to", query.To.Value);
+            AddInstant(command, "to", query.To);
         }
 
         if (query.MinDurationMicros is not null)
@@ -612,7 +616,7 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
             ColumnText.CutTo(RouteTemplateNormalizer.NormalizeForComparison(routeTemplate), RouteColumnLength),
             (object?)trace.HttpStatus ?? DBNull.Value,
             trace.Status.ToString(),
-            new DateTimeOffset(DateTime.SpecifyKind(trace.StartedAt, DateTimeKind.Utc)),
+            new DateTimeOffset(StoredInstant.Of(trace.StartedAt)),
             trace.EndedAt is null ? DBNull.Value : new DateTimeOffset(DateTime.SpecifyKind(trace.EndedAt.Value, DateTimeKind.Utc)),
             (object?)trace.DurationMicros ?? DBNull.Value,
             trace.SpanCount,

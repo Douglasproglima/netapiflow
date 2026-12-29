@@ -45,6 +45,18 @@ public abstract class DeployAnnotationStoreTestsBase
     }
 
     [Fact]
+    public async Task QueryAsync_BoundedByTheTimestampTheApiShows_FindsTheAnnotation()
+    {
+        var store = CreateStore();
+        var deployedAt = new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc).AddTicks(1_234_567);
+        await store.SaveAsync(MakeAnnotation("deploy-instant", deployedAt), CancellationToken.None);
+        var saved = (await store.QueryAsync(deployedAt.AddMinutes(-1), deployedAt.AddMinutes(1), CancellationToken.None)).ShouldHaveSingleItem().Timestamp;
+        var shownByTheApi = new DateTime(saved.Ticks - saved.Ticks % TimeSpan.TicksPerMicrosecond, DateTimeKind.Utc);
+
+        (await store.QueryAsync(shownByTheApi, shownByTheApi, CancellationToken.None)).ShouldHaveSingleItem();
+    }
+
+    [Fact]
     public async Task QueryAsync_OrdersResultsByTimestampAscending()
     {
         var store = CreateStore();

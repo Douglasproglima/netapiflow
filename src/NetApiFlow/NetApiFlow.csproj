@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\Storage\IntervalLogLimiter.cs" Link="Shared\Storage\IntervalLogLimiter.cs" />
+    <Compile Include="..\Shared\Storage\StoredInstant.cs" Link="Shared\Storage\StoredInstant.cs" />
     <Compile Include="..\Shared\Storage\PersistenceRetryInterval.cs" Link="Shared\Storage\PersistenceRetryInterval.cs" />
     <Compile Include="..\Shared\Routing\RouteTemplateNormalizer.cs" Link="Shared\Routing\RouteTemplateNormalizer.cs" />
   </ItemGroup>
