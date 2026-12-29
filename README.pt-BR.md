@@ -681,17 +681,45 @@ para `ExternalActivitySource.None` em desenvolvimento.
 
 `HttpClient` cobre chamada de saída (ADR-0012). A chamada de saída é gravada como `HttpClient`, com a
 operação `GET host[:porta]/path`: sem o esquema, e query string e fragment nunca são capturados, a
-mesma garantia de qualquer outro span. Um trecho do caminho que parece segredo aparece como `*`: 16
-caracteres ou mais misturando letra e número, ou a forma `<número>:<texto>` do token de bot do Telegram.
-`api.telegram.org/bot123456:AAH.../sendMessage` é gravado como `api.telegram.org/*/sendMessage`, e
-`/api/orders/42` fica como está. O tamanho é contado depois de decodificar o trecho, então
-`/produtos/promoção` também fica como está. Um GUID no caminho também vira `*`: ele não é rota, e a
-máscara mantém pequeno o número de operações diferentes.
+mesma garantia de qualquer outro span. Um trecho do caminho que guarda um segredo aparece como `*`.
 
-A máscara é uma heurística, e não uma garantia. Ela deixa passar um segredo só com letras (cerca de 1 em
-cada 68 webhooks do Slack), um segredo com menos de 16 caracteres (o hook do Zapier tem 7) e um segredo
-no nome do host. Se uma chamada sua leva um segredo assim no caminho, deixe o `HttpClient` fora do
-`ExternalSources`.
+A máscara sabe onde quatro serviços põem a chave na URL, e a mascara seja qual for a cara dela:
+
+| Serviço | Host | O que vira `*` |
+|---|---|---|
+| Webhook de entrada do Slack | `hooks.slack.com` | os três trechos depois de `/services/` |
+| Webhook do Discord | `discord.com`, `discordapp.com` | o id e o token depois de `/api/webhooks/` ou de `/api/v{n}/webhooks/` |
+| Bot do Telegram | `api.telegram.org` | o trecho `bot<token>`, também dentro de `/file/` |
+| Catch hook do Zapier | `hooks.zapier.com`, `zapier.com` | os dois trechos depois de `/hooks/catch/` |
+
+Então `api.telegram.org/bot123456:AAH.../sendMessage` é gravado como `api.telegram.org/*/sendMessage`.
+
+Em qualquer outro host, um trecho vira `*` quando tem uma sequência de 16 ou mais letras, dígitos, `-`,
+`_`, `+`, `=` e `/` codificada que mistura letra e dígito. Uma sequência feita de palavras e números fica:
+cada pedaço entre `-`, `_`, `+`, `/` e `=` é um número ou uma palavra toda em minúscula, toda em maiúscula
+ou só com a primeira letra maiúscula. Então `dotnet-10-whats-new`, `report-2024-12-29.pdf` e
+`dotnet+aspnetcore+2024` ficam, e um JWT, um token base64, um token `ghp_` ou `sk_live_` e um GUID viram `*`.
+Uma palavra que mistura maiúscula e minúscula por dentro não conta como palavra, então
+`iOS-17-release-notes` é gravado como `*`. Um token do Slack (`xoxb-`, `xoxp-`, `xoxa-` seguido de dígito) e
+um token de bot do Telegram (`bot<dígitos>:<token>`) viram `*` pela forma, em qualquer host, quando o
+trecho tem uma sequência de 16 caracteres ou mais. Então `xoxb-1234` fica. O GUID não é rota, e mascarar mantém pequeno o número de
+operações diferentes. `/api/orders/42` fica como está. A sequência é lida depois de decodificar o
+trecho, então `/produtos/promoção` também fica como está.
+
+A mesma regra vale para toda URL dentro de uma mensagem de erro ou de log, e a falha de uma chamada
+dessas não traz a chave de volta.
+
+A máscara é uma heurística, e não uma garantia. Num host que ela não conhece, deixa passar um segredo só
+com letras, um segredo com menos de 16 caracteres e um segredo no nome do host. Medido com 100 mil
+tokens aleatórios de cada tipo, ela deixou passar 1,7% dos tokens base64url de 24 caracteres, 0,4% dos
+de 32 e 2,8% dos tokens base64 padrão de 16 bytes. Nenhum deles tinha dígito.
+
+Se uma chamada sua leva um segredo assim, deixe o `HttpClient` fora do `ExternalSources`. Isso tira a
+chamada do trace, mas não tira a URL de uma mensagem: a mensagem de uma exceção, e uma linha de log que o
+`LogCorrelation` grava, chegam ao painel só com a máscara. Numa mensagem, a máscara só lê uma URL que
+começa com `http://` ou `https://`. Ela não lê uma URL sem esquema (`hooks.slack.com/services/...`), uma
+URL dentro de um JSON com a barra escapada (`https:\/\/...`), nem uma URL codificada na query de outra
+(`?target=https%3A%2F%2F...`).
 
 `Npgsql` cobre comando SQL (ADR-0018), gravado como span `Database` nomeado pelo tipo do comando e
 pela tabela principal, por exemplo `SELECT Users`. Quando você também usa
@@ -1473,7 +1501,9 @@ o valor de qualquer par `chave=valor`, `chave: valor` ou `"chave": "valor"` em J
 contenha `password`, `passwd`, `pwd`, `token`, `secret`, `api-key` (também `api_key` e `apikey`),
 `passphrase`, `private_key` ou `authorization`, em qualquer caixa. Chave entre colchetes,
 como `config[password]`, também conta. As chaves do Azure `AccountKey`, `SharedAccessKey`,
-`SharedAccessSignature` contam, e um `sig=` numa URL assinada também.
+`SharedAccessSignature` contam, e um `sig=` numa URL assinada também. Uma URL na mensagem perde os
+trechos do caminho que guardam segredo, com a regra da chamada de saída do `HttpClient` descrita em
+[Configuração](#configuração).
 
 Como um valor termina:
 

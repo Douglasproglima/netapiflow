@@ -3692,7 +3692,7 @@
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Tests",
-      "test": "NetApiFlow.Tests.Sanitization.OutboundUrlSanitizerTests.SanitizeHostAndPath_MasksEachPathSegmentThatLooksLikeASecret"
+      "test": "NetApiFlow.Tests.Sanitization.OutboundUrlSanitizerTests.SanitizeHostAndPath_APathThatHoldsNoSecret_KeepsEverySegment"
     },
     "job": "build-test"
   },
@@ -3900,6 +3900,39 @@
       "kind": "node-test",
       "file": "scripts/verify-built-demo.test.mjs",
       "test": "createPageWatcher_WhenThePageNavigates_ForgetsTheRequestsOfThePreviousDocument"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "secret-of-a-known-service-kept-whole",
+    "defect": "The letters-only secret of a Slack webhook, the short secret of a Zapier catch hook and the token of a Discord webhook were recorded whole in the operation of an outbound step",
+    "fixedIn": "#800",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Sanitization.OutboundUrlSanitizerTests.SanitizeHostAndPath_MasksEachPathSegmentThatLooksLikeASecret"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "outbound-path-masked-without-a-secret",
+    "defect": "A slug or a file name with numbers, such as dotnet-10-whats-new and report-2024-12-29.pdf, and a Google method, such as 123456:translateText and v2:batch, were masked as secrets in the operation of an outbound step",
+    "fixedIn": "#800",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Sanitization.OutboundUrlSanitizerTests.SanitizeHostAndPath_APathThatHoldsNoSecret_KeepsEverySegment"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "secret-in-a-url-inside-an-error-message",
+    "defect": "A URL with a secret in its path, inside an exception or log message, was recorded whole in the error message of the step",
+    "fixedIn": "#800",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Sanitization.ErrorMessageSanitizerTests.Sanitize_AMessageWithAUrlThatCarriesASecretInItsPath_MasksItAsInTheOutboundPath"
     },
     "job": "build-test"
   },

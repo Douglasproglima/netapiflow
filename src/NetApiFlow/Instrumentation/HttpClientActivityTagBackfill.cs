@@ -117,7 +117,7 @@ internal sealed partial class HttpClientActivityTagBackfill
     }
 
     private static string? WithoutQueryFragmentOrSecretSegments(Uri? uri) =>
-        uri is null ? null : $"{uri.Scheme}://{uri.Authority}{OutboundUrlSanitizer.MaskSegmentsThatLookLikeASecret(uri.AbsolutePath)}";
+        uri is null ? null : $"{uri.Scheme}://{uri.Authority}{OutboundUrlSanitizer.MaskSecretsInPath(uri.Host, uri.AbsolutePath)}";
 
     private static partial class Log
     {
