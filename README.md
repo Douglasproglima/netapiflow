@@ -794,9 +794,9 @@ on `MapHealthChecks()`, and it wins over `ExcludePaths`, `IncludePaths` and `Wit
 on the same endpoint. A controller marked by attribute has no equivalent.
 
 What was measured: Kestrel with and without `UsePathBase`, IIS Express with the ASP.NET Core Module
-v2, in-process and out-of-process, and nginx in front of Kestrel. Where the framework sets the
+v2, in-process and out-of-process, and nginx and YARP in front of Kestrel. Where the framework sets the
 `PathBase` before NetApiFlow runs (IIS) or the proxy cuts the prefix, the problem never existed: it
-came from `UsePathBase` called in your own code. What was not measured: the full IIS and YARP.
+came from `UsePathBase` called in your own code. What was not measured: the full IIS.
 
 ### Running without DDL permission
 
@@ -976,6 +976,17 @@ to send `X-Forwarded-Prefix: /shop`, and the application needs `ForwardedHeaders
 `UseForwardedHeaders`, before the dashboard. Without it the dashboard looks for its files at the wrong
 path.
 
+In YARP, adding the header is not enough, because YARP has its own rule for it. Turn that rule off in
+the transforms of the route and set the header yourself:
+
+```json
+"Transforms": [
+  { "PathRemovePrefix": "/shop" },
+  { "X-Forwarded": "Set", "Prefix": "Off" },
+  { "RequestHeader": "X-Forwarded-Prefix", "Set": "/shop" }
+]
+```
+
 ### The trace id header
 
 NetApiFlow writes `X-NetApiFlow-TraceId` on the response of every traced request in Development. It
@@ -1069,10 +1080,10 @@ the case, and `route` ignores a trailing slash but not the case.
 > `.RequireAuthorization(...)` or a custom `IFlowAccessFilter`, exactly like
 > [Dashboard security in production](#dashboard-security-in-production). A method that the endpoint does
 > not serve responds **405**, which tells that the route exists. By default, with no session, the endpoint
-> serves only `POST`, so `GET`, `DELETE` and `PUT` answer 405. If your app keeps MCP sessions, the
-> endpoint serves `GET` and `DELETE` too, and only `PUT` answers 405. With no session, a `GET` from
-> someone without access gets the same answer as the `POST`: 404, or the answer of your authorization
-> policy.
+> serves only `POST`, so `GET`, `HEAD`, `DELETE` and `PUT` answer 405. If your app keeps MCP sessions, the
+> endpoint serves `GET` and `DELETE` too, and `HEAD` and `PUT` answer 405. With no session, a `GET` from
+> someone without access gets the same answer as the `POST`: 404, the answer of your authorization
+> policy, or **403** when your `IFlowAccessFilter` refuses the request.
 > An AI agent reading trace data is the same exposure risk as the visual dashboard.
 >
 > The three tools exist only on the NetApiFlow endpoint. An app that hosts its own MCP server
