@@ -9,6 +9,8 @@ import {
 } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Observable, catchError, map, of, shareReplay, switchMap, throwError } from 'rxjs';
+import { buildLocalSpanDetail } from '../features/flow/details/local-span-detail';
+import { FlowTraceDetail } from './models';
 
 export const DEMO_FIXTURES_PATH = 'assets/demo-fixtures';
 export const DEMO_MANIFEST_PATH = `${DEMO_FIXTURES_PATH}/manifest.json`;
@@ -16,6 +18,7 @@ export const TRACE_ID_HEADER = 'X-NetApiFlow-TraceId';
 
 const ROUTES_RECORDED_WITHOUT_TIME_WINDOW = new Set(['api/architecture']);
 const TIME_WINDOW_PARAMETERS = ['from', 'to'];
+const SPAN_ROUTE = /^(api\/traces\/[^/]+)\/spans\/([^/]+)$/;
 
 export interface DemoSampleResponse {
   method: string;
@@ -48,6 +51,11 @@ export function demoFixtureInterceptor(
     switchMap((manifest) => {
       if (isRecordedAsNoContent(manifest, request)) {
         return of(new HttpResponse<null>({ body: null, status: 204, url: request.urlWithParams }));
+      }
+
+      const span = SPAN_ROUTE.exec(normalizeKey(request.url));
+      if (span) {
+        return answerFromRecordedTrace(http, manifest.routes[span[1]], span[2], request);
       }
 
       const file = resolveFixtureFile(manifest, request);
@@ -99,6 +107,26 @@ function notFound(request: HttpRequest<unknown>): HttpErrorResponse {
     statusText: 'Not Found',
     url: request.urlWithParams,
   });
+}
+
+function answerFromRecordedTrace(
+  http: HttpClient,
+  file: string | undefined,
+  spanId: string,
+  request: HttpRequest<unknown>,
+): Observable<HttpEvent<unknown>> {
+  if (!file) {
+    return throwError(() => notFound(request));
+  }
+
+  return http.get<FlowTraceDetail>(`${DEMO_FIXTURES_PATH}/${file}`).pipe(
+    switchMap((trace) => {
+      const body = buildLocalSpanDetail(trace, decodeURIComponent(spanId));
+      return body
+        ? of(new HttpResponse({ body, status: 200, url: request.urlWithParams }))
+        : throwError(() => notFound(request));
+    }),
+  );
 }
 
 function answerFromRecording(

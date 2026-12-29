@@ -159,13 +159,16 @@ contract.
 Start the sample first, in `Development` (outside it the dashboard answers 404 by design):
 
 ```bash
-ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:60803 \
+ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:60803 NetApiFlow__CaptureSqlText=true \
   dotnet run --project samples/SampleApi.Controllers -f net10.0 --no-launch-profile
 
 node scripts/generate-demo-fixtures.mjs --base-url http://localhost:60803
 ```
 
-It exercises each demo scenario ten times, so every component has the ten runs the explanation of a slow trace needs, waits for the persistence queue to report them,
+It exercises each demo scenario ten times, so every component has the ten runs the explanation of a slow trace needs, and then
+`GET /api/orders/2/confirm` three times, which fails because that order is already shipped. It is the last one, so the failed
+request is on the first page of the history. The recorder stops with an error when no trace ended with `Error` or no database step
+has the `sql` tag, waits for the persistence queue to report them,
 then captures every route `ApiService` calls plus the host's own OpenAPI document.
 
 It also sends one `GET` to every route of the sample listed in that OpenAPI document and records
