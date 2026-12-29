@@ -3410,5 +3410,27 @@
       "test": "NetApiFlow.IntegrationTests.DashboardArgumentValidationTests.MapNetApiFlowDashboard_WithoutAddNetApiFlow_FailsAtStartupNamingTheCall"
     },
     "job": "build-test"
+  },
+  {
+    "id": "proxy-on-a-signature-it-cannot-call",
+    "defect": "A tracked interface with a Span, pointer or ref return method answered 500 with InvalidProgramException, even with tracing off",
+    "fixedIn": "#782",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Marking.UnsupportedProxySignatureTests.MethodsTheProxyCannotCall_StillAnswer"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "proxy-on-a-static-abstract-interface",
+    "defect": "A tracked interface with a static abstract member threw TypeLoadException on .NET 8",
+    "fixedIn": "#782",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Marking.UnsupportedProxySignatureTests.AnInterfaceWithAStaticAbstractMember_StillAnswers"
+    },
+    "job": "build-test"
   }
 ]

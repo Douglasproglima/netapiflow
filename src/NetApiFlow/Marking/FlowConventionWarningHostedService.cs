@@ -11,6 +11,7 @@ internal sealed partial class FlowConventionWarningHostedService(
     {
         try
         {
+            WarnAboutTheInterfacesWithoutProxy();
             WarnAboutWhatTheShortcutMissed();
         }
         catch (Exception exception)
@@ -22,6 +23,14 @@ internal sealed partial class FlowConventionWarningHostedService(
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    private void WarnAboutTheInterfacesWithoutProxy()
+    {
+        foreach (var (interfaceType, member) in registry.NotTracked)
+        {
+            Log.ProxyNotSupported(logger, interfaceType.FullName ?? interfaceType.Name, member);
+        }
+    }
 
     private void WarnAboutWhatTheShortcutMissed()
     {
@@ -78,6 +87,13 @@ internal sealed partial class FlowConventionWarningHostedService(
             Level = LogLevel.Warning,
             Message = "NetApiFlow: TrackFlowByConvention cannot track these services, because they are registered by factory and the concrete type is unknown until the factory runs: {Services}. Register them by type, or use AddFlowTracked<TInterface, TImplementation>.")]
         public static partial void RegisteredByFactory(ILogger logger, string services);
+
+        [LoggerMessage(
+            EventId = 1402885173,
+            EventName = "ProxyNotSupported",
+            Level = LogLevel.Warning,
+            Message = "NetApiFlow: {Interface} is registered without step tracking, because the tracking proxy cannot call {Member}. None of its methods records a step. Mark the steps with Flow.Step instead.")]
+        public static partial void ProxyNotSupported(ILogger logger, string @interface, string member);
 
         [LoggerMessage(EventId = 1528224035, EventName = "ScanFailed", Level = LogLevel.Warning, Message = "NetApiFlow: could not check which registrations TrackFlowByConvention missed.")]
         public static partial void ScanFailed(ILogger logger, Exception exception);
