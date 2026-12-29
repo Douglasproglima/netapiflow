@@ -9,15 +9,15 @@ does. `ci.yml` and `release.yml` both call it, and the release waits for it. It 
 with `-p:Version=<base>-ci.<run number>` into a folder outside the repository, makes a new
 `dotnet new webapi` app, pastes the README code into it, builds it, runs it, and walks an HTTP script.
 
-- `build-user-app.mjs` reads the blocks the README marks on the opening line of the fence
-  (`csharp quickstart:program`, `csharp quickstart:registrations`, `csharp mcp:usings`,
-  `csharp mcp:registration`, `bash quickstart:packages`, `bash mcp:package`) and builds `Program.cs`
-  from them without editing any block. The MCP registration block is split on the `var app = builder.Build();`
-  line, because it crosses it. The script fails when a marker is gone, so a README edit cannot switch the
-  check off, and when `README.pt-BR.md` shows different code from `README.md` (a trailing `// comment` is
-  ignored). What the README leaves to the reader comes from `tests/real-package/user-code/`: the
-  `IOrderService` and `IOrderRepository` interfaces with their classes, two endpoints (one throws),
-  and an exception handler that is on only with `USER_EXCEPTION_HANDLER=true`. The packages come from the job's feed with an exact version, so a
+- `build-user-app.mjs` reads the blocks the README marks on the opening line of the fence (`csharp
+  quickstart:program`, `csharp quickstart:registrations`, `csharp mcp:usings`, `csharp mcp:registration`, `bash
+  quickstart:packages`, `bash mcp:package`) and builds `Program.cs` from them without editing any block. The MCP
+  registration block is split on the `var app = builder.Build();` line, because it crosses it. The script fails
+  when a marker is gone, so a README edit cannot switch the check off, and when `README.pt-BR.md` shows
+  different code from `README.md` (a trailing `// comment` is ignored). What the README leaves to the reader
+  comes from `tests/real-package/user-code/`: the `IOrderService` and `IOrderRepository` interfaces with their
+  classes, two endpoints (one throws), an MCP server of the user at `/mcp`, and an exception handler that is on
+  only with `USER_EXCEPTION_HANDLER=true`. The packages come from the job's feed with an exact version, so a
   version that is not in the feed fails the restore instead of falling back to nuget.org.
 - `package-scenarios.mjs` starts the built app in four variants (`Development`, `Production`, and
   `Production` with `EmitTraceIdHeader` with and without an exception handler) and runs the scenarios
@@ -38,13 +38,15 @@ with `-p:Version=<base>-ci.<run number>` into a folder outside the repository, m
 
 The job `built-demo` of `ci.yml` builds the static demo (`npm run build:demo`) and opens it in a headless
 Chrome, the one the runner already has, so no browser is downloaded and the scripts need no dependency.
-`verify-built-demo.mjs` serves `dist/demo/browser` with `Cache-Control: no-store`, so the browser cannot show
-an old build, opens the trace of **every** `api/traces/<id>` the manifest lists, and the screens `/history`,
-`/components`, `/runner`, `/insights` and `/architecture` and the About dialog, and fails on any console error, any uncaught exception, any response with an
-error status, any request that never gets an answer and any page that does not draw what marks it as ready
-(the graph for a trace, the table, the cards, the form, the routes or the dialog for a screen). It prints
-`0 errors in N of N` for the traces and for the screens, and it also fails when it visited fewer traces than
-the manifest lists, so a loop that skips some cannot pass.
+`verify-built-demo.mjs` serves `dist/demo/browser` with `Cache-Control: no-store`, so the browser cannot show an
+old build, opens the trace of **every** `api/traces/<id>` the manifest lists, and the screens `/history`,
+`/components`, `/runner`, `/insights` and `/architecture` and the About dialog, and fails on any console error,
+any uncaught exception, any response with an error status, any request that never gets an answer and any page
+that does not draw what marks it as ready (the graph for a trace, the table, the cards, the form, the routes or
+the dialog for a screen). It also opens the last step of one trace of each route, and checks at `1440x900`,
+`1600x900` and `390x844` that the legend and the zoom buttons do not cover a step. It prints `0 errors in N of
+N` for the traces, for the screens, for the sizes and for the routes, and it also fails when it visited fewer
+traces than the manifest lists, so a loop that skips some cannot pass.
 
 `browser-session.mjs` talks to the browser over the Chrome DevTools Protocol with the `WebSocket` of Node. It
 looks for `google-chrome`, `chromium` or Edge, or uses `CHROME_PATH`, and passes `--no-sandbox` unless you pass
@@ -79,10 +81,12 @@ hand after `dotnet test ... --logger "trx;LogFileName=<project>.trx" --results-d
 projects that the rows name:
 
 ```bash
-node scripts/check-regression-guards.mjs --trx <folder> --vitest <report.json>
+node scripts/check-regression-guards.mjs --trx <folder> --vitest <report.json> --node-test <junit.xml>
 ```
 
-The Vitest report comes from `npm run test:ci -- --reporters default --reporters json --output-file <report.json>`.
+The Vitest report comes from `npm run test:ci -- --reporters default --reporters json --output-file <report.json>`,
+and the report of the scripts from
+`node --test --test-reporter=junit --test-reporter-destination=<junit.xml> scripts/*.test.mjs`.
 
 ## The comparison with the published package
 
@@ -94,13 +98,14 @@ the new code does not see.
 
 - `build-comparison-apps.mjs` copies the app twice outside the repository, adds `NetApiFlow` and
   `NetApiFlow.Dashboard` with an exact version to each, and builds both.
-- `compare-with-published.mjs` starts both apps for each variant of configuration (no `PathBase`, with
-  `PathBase`, `ExcludePaths`, `IncludePaths`, an exception handler, a status code page, Production), sends the
-  same requests to both, and compares what each one answered and recorded: the status, whether the
-  `X-NetApiFlow-TraceId` header is there, and the traces (method, route and status), in the live list while a
-  request is held and in the list after. A request is held by a gate of the app (`/__probe/...`), never by a
-  sleep. It clears the traces before each scenario, after it waited for a trace of its own to be stored, so a
-  write that is late cannot leak into the first one.
+- `compare-with-published.mjs` starts both apps for each variant of configuration (no `PathBase`, with `PathBase`,
+  `ExcludePaths`, `IncludePaths`, an exception handler, a status code page, silent logs, Production, and
+  Production with the dashboard open), sends the same requests to both, some of them aborted by the client, and
+  compares what each one answered and recorded: the status, whether the `X-NetApiFlow-TraceId` header is there,
+  and the traces (method, route and status), in the live list while a request is held and in the list after. A
+  request is held by a gate of the app (`/__probe/...`), never by a sleep. It clears the traces before each
+  scenario, after it waited for a trace of its own to be stored, so a write that is late cannot leak into the
+  first one.
 - `tests/real-package/expected-differences.json` lists each difference this build is known to have, with the
   scenario, the aspect, the value of each side, the reason and the text of the CHANGELOG entry that announces
   it. **A difference that is not in the list fails. A line of the list that does not appear any more fails
@@ -110,20 +115,24 @@ the new code does not see.
 
 The `real-package` job also has a PostgreSQL 16 and a SQL Server 2022 as service containers. The two scripts
 below use them, with the app `tests/real-package/database-app/`, built twice like the comparison app: against the
-packages of the build and against the last published version. Both builds have to pass the same scenarios.
+packages of the build and against the last published version. Both builds have to pass the first three scenarios
+below, and only this build has to pass the others.
 
 - `build-database-apps.mjs` copies the app twice outside the repository and adds `NetApiFlow`,
-  `NetApiFlow.Dashboard` and both storage packages with an exact version. The app itself references
-  `Microsoft.Data.SqlClient` 6.1.8, because with the 5.2.2 that `NetApiFlow.Storage.SqlServer` brings the README
-  says that no SQL command is recorded.
+  `NetApiFlow.Dashboard`, `NetApiFlow.EntityFrameworkCore` and both storage packages with an exact version. The
+  app itself references `Microsoft.Data.SqlClient` 6.1.8, because with the 5.2.2 that
+  `NetApiFlow.Storage.SqlServer` brings the README says that no SQL command is recorded.
 - `package-database-scenarios.mjs` starts the app for each database with `ExternalSources` and `CaptureSqlText`
-  on, and runs four scenarios: `several-commands` (three commands in one method record one step each, in order,
-  under the controller, with the SQL, and the current activity of the caller does not move), `filters` (the list
-  filters by status, and by a route written without the constraint the trace was saved with), `restart` (after the host is stopped and started again, the traces and their
-  steps are listed from the database) and `schema-script` (the `schema.sql` of the repository is enough with
-  `AutoCreateSchema = false`, for the build only, because the package does not carry that file). A scenario waits
-  until the trace is listed from the database before it filters or stops the host, so a late write cannot make
-  it pass or fail by chance. The scenario ids, `database:<kind>:<scenario>`, are the ones a row of
+  on, and runs eight scenarios. The first three are `several-commands` (three commands in one method record one
+  step each, in order, under the controller, with the SQL, and the current activity of the caller does not move),
+  `filters` (the list filters by status, and by a route written without the constraint the trace was saved with),
+  `restart` (after the host is stopped and started again, the traces and their steps are listed from the
+  database). The others are `schema-script` (the script that `GetSchemaScript()` returns is enough with
+  `AutoCreateSchema = false`), `duplicate-key` (a save that breaks a unique key has one error origin, the command)
+  and, on SQL Server only, `client-aborts-a-command`, `client-aborts-a-save` and
+  `minimal-api-client-aborts-a-command` (what the client aborts ends as `Cancelled`). A scenario waits until the
+  trace is listed from the database before it filters or stops the host, so a late write cannot make it pass or
+  fail by chance. The scenario ids, `database:<kind>:<scenario>`, are the ones a row of
   `tests/regression-guards/guards.json` can name.
 
 To see what the differences are now, for example when you add a scenario, run with `--print`. A difference
@@ -132,6 +141,18 @@ without a CHANGELOG entry that can announce it is a regression, not a line for t
 ```bash
 node scripts/compare-with-published.mjs --new-dll <new>/ComparisonApp.dll --old-dll <old>/ComparisonApp.dll --print
 ```
+
+## The checks of the dashboard styles and of the texts
+
+- `design-quality-gate.mjs` is the job `visual-quality` of `ci.yml`. It opens the six screens of the built demo in
+  both themes, at `1440x900` and at `390x844`, proves the size and the theme of each page, and runs the Impeccable
+  detector on it. Only `low-contrast` and `undersized-ui-text` fail the job. The other findings are warnings.
+- `focus-ring.mjs` reads the styles of the dashboard and checks that the focus color reaches a contrast of 3:1 over
+  every surface, in both themes, and that the Material buttons and menu items draw the ring. It runs with the unit
+  tests of the scripts.
+- `check-citations.mjs` fails when a file of `src/`, `tests/`, `scripts/` or `.github/` cites the number of a
+  decision, a risk or a task, or a document of the plan. A file that needs to cite one is in its list of exceptions,
+  with the reason.
 
 ## `nuspec-snapshot.mjs`
 
@@ -167,9 +188,9 @@ node scripts/generate-demo-fixtures.mjs --base-url http://localhost:60803
 
 It exercises each demo scenario ten times, so every component has the ten runs the explanation of a slow trace needs, and then
 `GET /api/orders/2/confirm` three times, which fails because that order is already shipped. It is the last one, so the failed
-request is on the first page of the history. The recorder stops with an error when no trace ended with `Error` or no database step
-has the `sql` tag, waits for the persistence queue to report them,
-then captures every route `ApiService` calls plus the host's own OpenAPI document.
+request is on the first page of the history. The recorder waits for the traces to reach the history, then captures every route
+`ApiService` calls plus the host's own OpenAPI document. It stops with an error when no captured trace ended with `Error` or no
+database step has the `sql` tag.
 
 It also sends one `GET` to every route of the sample listed in that OpenAPI document and records
 the answer (status, content type, body) together with the `X-NetApiFlow-TraceId` the host

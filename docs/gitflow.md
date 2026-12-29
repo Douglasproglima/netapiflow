@@ -34,14 +34,20 @@ O CI precisa passar antes do merge.
    qualquer branch (D-176): `AddNetApiFlow()` sem lambda, em `Development`, com storage real,
    versão de verificação (`-p:Version=<próxima>-verify.<n>`, nunca o número real).
 2. Criar `release/<versao>` a partir de `develop`.
-3. Atualizar o `CHANGELOG.md` (mover "Unreleased" para a versão, formato Keep a Changelog).
+3. Atualizar o `CHANGELOG.md` (mover "Unreleased" para a versão, formato Keep a Changelog), o `Version` do
+   `Directory.Build.props` e o `version` de
+   `src/NetApiFlow.Dashboard/ClientApp/src/assets/demo-fixtures/config.json`, que o `DemoFixtureVersionTests` compara
+   com ele.
 4. Abrir PR de `release/<versao>` para `main`. Merge com **squash**.
 5. Criar a tag `v<versao>` no commit de `main`. A tag dispara `release.yml`: empacota todos os
-   pacotes de `src/` e publica no nuget.org via Trusted Publishing (OIDC, sem API key guardada).
+   pacotes de `src/` e publica no nuget.org via Trusted Publishing (OIDC, sem API key guardada). O workflow não
+   cria a página de Release no GitHub: ela é criada à mão, com `gh release create`.
 6. Fazer merge de `main` de volta em `develop`.
 7. **Depois da publicação, nunca antes da tag (D-260):** num PR de `chore/*` no `develop`, apontar
    `tests/real-package/previous-published-version.txt` para a versão nova e esvaziar
    `tests/real-package/expected-differences.json` (`[]`). A tag publica com a lista cheia, porque o job `comparison` roda nela.
+   No mesmo PR, mover para o `PublicAPI.Shipped.txt` de cada pacote as linhas que o `PublicAPI.Unshipped.txt` tinha na tag (D-265) e
+   apagar todo `CompatibilitySuppressions.xml` (D-278, D-402).
 
 Metadados e regras de empacotamento NuGet em [.claude/rules/packaging.md](../.claude/rules/packaging.md).
 A skill `/release` do Claude Code guia esse processo.
@@ -96,16 +102,16 @@ Exemplo: `0.1.0`, depois `0.1.1` (patch), `0.2.0` (minor), `1.0.0` (primeira ver
 | `MINOR` | Funcionalidade nova, compatível | A cada `release/*` que adiciona algo |
 | `PATCH` | Correção, compatível | A cada `hotfix/*` ou `release/*` só de bugfix |
 
-Os seis pacotes NuGet (`NetApiFlow`, `NetApiFlow.Dashboard`, `NetApiFlow.EntityFrameworkCore`,
-`NetApiFlow.MediatR`, `NetApiFlow.Storage.PostgreSql`, `NetApiFlow.Storage.SqlServer`) são
-versionados juntos, na mesma tag, mesmo que só um tenha mudado. Simplifica a matriz de
-compatibilidade que o usuário precisa entender.
+Os nove pacotes NuGet (`NetApiFlow`, `NetApiFlow.Dashboard`, `NetApiFlow.EntityFrameworkCore`,
+`NetApiFlow.MediatR`, `NetApiFlow.Mcp`, `NetApiFlow.OpenTelemetry`, `NetApiFlow.Storage.PostgreSql`,
+`NetApiFlow.Storage.SqlServer`, `NetApiFlow.Testing`) são versionados juntos, na mesma tag, mesmo
+que só um tenha mudado. Simplifica a matriz de compatibilidade que o usuário precisa entender.
 
 ## Mensagens de commit
 
 Conventional Commits, em inglês, uma linha. Escopo opcional entre parênteses, geralmente o
-pacote (`core`, `dashboard`, `ef-core`, `mediatr`, `storage-postgres`, `storage-sqlserver`) ou a
-área (`ci`, `docs`).
+pacote (`core`, `dashboard`, `ef-core`, `mediatr`, `mcp`, `otel`, `storage`, `testing`) ou a
+área (`ci`, `deps`, `release`, `security`).
 
 | Prefixo | Uso |
 |---|---|
@@ -127,9 +133,12 @@ isso (`pr-lint.yml`, criado na Fase 0, tarefa 0.9).
 Configurar em Settings → Branches (ou Rulesets) para `main` e `develop`:
 
 - Exigir Pull Request antes do merge.
-- Exigir os checks do CI passando: `build-test` (matrix Linux/Windows), `secret-scan`, `pr-lint`.
+- Exigir os checks do CI passando: `pr-lint`, `secret-scan`, `detect-changes`, `build-test` (matrix Linux/Windows),
+  `real-package / real-package`, `real-package / comparison`, `built-demo` e `visual-quality`.
 - Bloquear force push e deleção.
-- Em `main`, permitir só squash merge.
+
+O merge em `main` é sempre squash, por convenção. O GitHub não impõe isso: o repositório aceita também o merge
+commit, que o back-merge de `main` em `develop` usa.
 
 Em repositório privado no plano gratuito, o GitHub mostra a regra como "Not enforced". Este
 projeto é público, então a proteção vale de verdade assim que configurada.

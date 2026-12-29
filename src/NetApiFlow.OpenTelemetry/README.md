@@ -25,9 +25,12 @@ Three things to know:
   stops answering with a `MissingMethodException`.
 - **The service name.** With nothing set, the backend shows `unknown_service:<process name>`. Set the
   `OTEL_SERVICE_NAME` environment variable.
-- **What is exported follows what NetApiFlow records.** With `Enabled = false`, or for a path that
-  `ExcludePaths` leaves out, nothing is exported. The sampler of your own OpenTelemetry setup does not
-  apply to these spans.
+- **The export can send more than the dashboard shows.** With `Enabled = false`, or for a path that
+  `ExcludePaths` leaves out, nothing is exported. The exporter reads every other step on its own, so
+  what limits the dashboard does not limit the export. Tail sampling (`TailSampling`) does not reduce what
+  your backend receives: a trace it leaves out of the history is still exported. The steps above
+  `Limits.MaxSpansPerTrace`, and a `Flow.Step` opened outside a request, are exported too. The sampler of
+  your own OpenTelemetry setup does not apply to these spans.
 
 Install it at the same version as `NetApiFlow`: this package asks for the core at exactly its own version.
 

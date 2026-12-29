@@ -200,8 +200,12 @@ the trial account of this guide, where no retention filter was set up. This guid
 
 ## What it sends to Datadog
 
-- The name of each step, its time and its status. The error message of a failed step, sanitized and cut
-  at 300 characters.
+- The name of each step, its time and its status. Tail sampling does not reduce this: a trace that it leaves
+  out of the history of the dashboard still reaches Datadog.
+- The error message of a failed step, sanitized and cut at `Limits.MaxErrorMessageLength` characters (300 by
+  default). That message can carry a value of the request. PostgreSQL and SQL Server put the value in the message of
+  a conversion that fails, and SQL Server also puts it in the message of a duplicate key, even with
+  `CaptureSqlText` off.
 - The route as a template, such as `/api/orders/{id}`. Never the URL of the request.
 - With the metrics of step 7, the counters of what NetApiFlow drops. They carry the service name and no data of
   your requests.
@@ -209,7 +213,8 @@ the trial account of this guide, where no retention filter was set up. This guid
   never records the value of a parameter, but a value that EF Core writes into the command text as a
   literal reaches Datadog.
 
-It never sends a request body, a header, a query string or the argument of a method.
+Apart from what an error message carries, it never sends a request body, a header, a query string or the argument
+of a method.
 
 ## If nothing shows up
 

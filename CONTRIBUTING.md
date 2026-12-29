@@ -57,8 +57,9 @@ This repository follows a classic Gitflow with SemVer, documented in
 ## Opening a pull request
 
 1. Push your branch and open a PR against `develop`.
-2. Make sure CI is green: build and test on Linux and Windows, `dotnet format` with no pending
-   changes, and (if the dashboard changed) the Angular lint, format check, test and build.
+2. Make sure CI is green: build and test on Linux and Windows (with the build of the dashboard), `dotnet format`
+   with no pending changes, the real package and its comparison with the last release, the built demo, the visual
+   quality check, the secret scan and the PR title. If the dashboard changed, run its lint, format check and tests too.
 3. Fill in the PR template: what changed, why, and how to verify it.
 
 ## Code style

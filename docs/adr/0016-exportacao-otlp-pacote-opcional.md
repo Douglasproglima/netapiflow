@@ -98,3 +98,10 @@ tarefa do plano de fase, não ajuste solto.
   o sampler do SDK do OTel) decidem de forma independente. Vira nota no README, seção de
   comportamento esperado, não "limitação conhecida" (não é um bug, é a arquitetura de dois
   `ActivityListener` coexistindo, já prevista no ADR-0002).
+
+## Nota de 29/12/2026 (D-458)
+
+A decisão continua valendo, e a explicação da divergência acima ficou imprecisa. A auditoria mediu com o pacote da
+`0.9.0`, no .NET 8 e no .NET 10. Com `Enabled = false`, ou num caminho do `ExcludePaths`, nada é exportado. O exportado
+passa do que o painel mostra em três casos: as etapas acima do `Limits.MaxSpansPerTrace`, os traces que a amostragem
+tail-based deixa fora do histórico e um `Flow.Step` aberto fora de uma requisição.

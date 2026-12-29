@@ -2,6 +2,10 @@
 
 The public demo had no run that skips a step, so the "Não executado" node of the flow view, the central part of that view, never showed in it, and no step ended as "Cancelado" either. The sample now has two more routes and the fixture generator records them.
 
+> This page records what was measured when the change was made, in the 0.7.0 cycle. Two things are different since
+> then: the trace of the aborted request now ends as `Cancelled` with HTTP 499, and the generator records `api/deploys`
+> itself, so nothing has to be put back by hand. The number of traces has grown too.
+
 ## What was added
 
 - `GET /api/orders/{id}/summary?cached=true` (the sample): with `cached=true` the service answers before it asks the repository, so the trace has the controller and the service steps and not the repository and SQL ones. The usual call (`cached` absent, which is what the OpenAPI sweep of the generator sends) runs the full flow.
