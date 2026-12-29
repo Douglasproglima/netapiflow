@@ -6,7 +6,7 @@ import { delay, freePort } from './app-harness.mjs';
 import { findBrowser, openBrowser } from './browser-session.mjs';
 
 const MANIFEST_PATH = 'assets/demo-fixtures/manifest.json';
-export const CHECKS = { traces: 'traces-of-the-manifest', screens: 'screens', overlays: 'graph-overlays-clear-of-steps', steps: 'a-step-of-each-route-opens' };
+export const CHECKS = { traces: 'traces-of-the-manifest', screens: 'screens', overlays: 'graph-overlays-clear-of-steps', steps: 'a-step-of-each-route-opens', repeated: 'repeated-query-shows-its-badge' };
 export const CHECK_IDS = Object.values(CHECKS);
 const TRACE_ID_ROUTE = /^api\/traces\/([0-9a-f]{32})$/;
 const READY_TIMEOUT_MS = 20_000;
@@ -20,6 +20,8 @@ const OVERLAY_VIEWPORTS = [
   { width: 390, height: 844 },
 ];
 const SPANS_OF_THE_OVERLAY_TRACE = 3;
+const REPEATED_QUERY_COUNT = 3;
+const BADGE_DRAWN = "document.querySelectorAll('.flow-graph__node-badge').length > 0";
 const READ_OVERLAY_LAYOUT = `(() => {
   const box = (element) => { const { left, top, right, bottom } = element.getBoundingClientRect(); return { left, top, right, bottom }; };
   const one = (selector) => { const element = document.querySelector(selector); return element ? box(element) : null; };
@@ -270,6 +272,19 @@ async function traceWithSpans(directory, manifest, traceIds, spanCount) {
   throw new Error(`The manifest ${MANIFEST_PATH} has no trace of ${spanCount} steps, so there is nothing to measure.`);
 }
 
+async function traceWithARepeatedQuery(directory, manifest, traceIds) {
+  for (const traceId of traceIds) {
+    const fixture = join(directory, dirname(MANIFEST_PATH), manifest.routes[`api/traces/${traceId}`]);
+    const queries = JSON.parse(await readFile(fixture, 'utf8')).spans.filter((span) => span.type === 'Database');
+    const counts = Map.groupBy(queries, (span) => `${span.component}::${span.operation}`);
+    if ([...counts.values()].some((group) => group.length >= REPEATED_QUERY_COUNT)) {
+      return traceId;
+    }
+  }
+
+  throw new Error(`The manifest ${MANIFEST_PATH} has no trace with a query repeated ${REPEATED_QUERY_COUNT} times, so the demo never shows the badge.`);
+}
+
 async function main() {
   const options = parseArguments(process.argv.slice(2));
   const manifest = JSON.parse(await readFile(join(options.directory, MANIFEST_PATH), 'utf8'));
@@ -284,6 +299,7 @@ async function main() {
   }
 
   const overlayTraceId = await traceWithSpans(options.directory, manifest, traceIds, SPANS_OF_THE_OVERLAY_TRACE);
+  const repeatedTraceId = await traceWithARepeatedQuery(options.directory, manifest, traceIds);
   const server = await startStaticServer(options.directory, options.basePath);
   const demoUrl = `${server.url}${options.basePath.slice(0, -1)}`;
   const browser = await openBrowser({
@@ -297,6 +313,7 @@ async function main() {
   const screens = [];
   const overlays = [];
   const steps = [];
+  const repeated = [];
   const routes = await oneTraceOfEachRoute(options.directory, manifest, traceIds);
   try {
     await browser.send('Runtime.enable');
@@ -326,6 +343,10 @@ async function main() {
       console.log(`${problems.length === 0 ? 'OK  ' : 'FAIL'} step of ${route}${problems.length > 0 ? `\n       ${problems.join('\n       ')}` : ''}`);
     }
 
+    const badgeProblems = await visit(browser, `${demoUrl}/?trace=${repeatedTraceId}`, BADGE_DRAWN);
+    repeated.push({ name: 'repeated query', problems: badgeProblems });
+    console.log(`${badgeProblems.length === 0 ? 'OK  ' : 'FAIL'} badge of the repeated query${badgeProblems.length > 0 ? `\n       ${badgeProblems.join('\n       ')}` : ''}`);
+
     for (const viewport of OVERLAY_VIEWPORTS) {
       await browser.send('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1, mobile: false });
       const problems = await visit(browser, `${demoUrl}/?trace=${overlayTraceId}`, TRACE_READY);
@@ -343,9 +364,10 @@ async function main() {
   console.log(`${CHECKS.screens}: ${summarize(screens, SCREENS.length)}`);
   console.log(`${CHECKS.overlays}: ${summarize(overlays, OVERLAY_VIEWPORTS.length)}`);
   console.log(`${CHECKS.steps}: ${summarize(steps, routes.size)}`);
+  console.log(`${CHECKS.repeated}: ${summarize(repeated, 1)}`);
 
   const visitedEveryTrace = traces.length === traceIds.length;
-  const failed = [...traces, ...screens, ...overlays, ...steps].some((result) => result.problems.length > 0);
+  const failed = [...traces, ...screens, ...overlays, ...steps, ...repeated].some((result) => result.problems.length > 0);
   if (!visitedEveryTrace || failed) {
     process.exit(1);
   }

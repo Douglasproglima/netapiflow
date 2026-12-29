@@ -13,8 +13,8 @@ const REFERENCE_CANDIDATES_LIMIT = 20;
 
 const SCENARIOS = [
   { path: '/api/orders/1', times: 10 },
-  { path: '/api/orders/parallel', times: 10 },
-  { path: '/api/orders/sequential', times: 10 },
+  { path: '/api/orders/parallel?ids=1&ids=2&ids=3', times: 10 },
+  { path: '/api/orders/sequential?ids=1&ids=2&ids=3', times: 10 },
   { path: '/api/orders/999', times: 10 },
   { path: '/api/orders/1/confirm', times: 10 },
   { path: '/api/orders/1/slow', times: 10 },
@@ -22,6 +22,8 @@ const SCENARIOS = [
   { path: '/api/orders/1/summary', times: 10 },
   { path: '/api/orders/1/summary?cached=true', times: 10 },
   { path: '/api/orders/1/export?holdMs=30000', times: 10, abortAfterMs: 400 },
+  { path: '/api/orders/sequential?ids=1&ids=2&ids=3', times: 1 },
+  { path: '/api/orders/parallel?ids=1&ids=2&ids=3', times: 1 },
   { path: '/api/orders/2/confirm', times: 3 },
 ];
 

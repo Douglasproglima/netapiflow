@@ -18,8 +18,9 @@ public static class NetApiFlowOpenTelemetryServiceCollectionExtensions
 
     /// <summary>
     /// Registers a <c>TracerProvider</c> observing the <c>"NetApiFlow"</c> <see cref="System.Diagnostics.ActivitySource"/>
-    /// and exports it via OTLP. The OTel SDK samples independently of
-    /// <c>FlowActivityListener.Sample()</c>, so exported volume can exceed what the dashboard shows.
+    /// and exports it via OTLP. The step limit of a trace, the sampling of NetApiFlow and the rule that
+    /// ignores a step outside a request do not apply to the export, so it can send more than the
+    /// dashboard shows.
     /// The exporter is added to the <c>TracerProvider</c> of the app, so in an app that already configures
     /// OpenTelemetry it also receives every source of the app. Use <c>AddNetApiFlowSource()</c> there instead.
     /// Calling it again adds no exporter, and the <paramref name="configure"/> of every call is applied, in

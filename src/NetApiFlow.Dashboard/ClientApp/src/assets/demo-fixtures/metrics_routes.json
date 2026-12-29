@@ -1,82 +1,82 @@
 [
   {
     "method": "GET",
-    "routeTemplate": "/api/orders/{id:int}",
-    "executionCount": 21,
-    "errorCount": 0,
-    "medianDurationMicros": 67781,
-    "averageDurationMicros": 147323,
-    "p95DurationMicros": 283479,
-    "maxDurationMicros": 517809
-  },
-  {
-    "method": "GET",
     "routeTemplate": "/api/orders/{id:int}/summary",
     "executionCount": 21,
     "errorCount": 0,
-    "medianDurationMicros": 9001,
-    "averageDurationMicros": 127326,
-    "p95DurationMicros": 269222,
-    "maxDurationMicros": 289533
+    "medianDurationMicros": 4571,
+    "averageDurationMicros": 125213,
+    "p95DurationMicros": 262700,
+    "maxDurationMicros": 275114
+  },
+  {
+    "method": "GET",
+    "routeTemplate": "/api/orders/{id:int}",
+    "executionCount": 21,
+    "errorCount": 0,
+    "medianDurationMicros": 106086,
+    "averageDurationMicros": 163431,
+    "p95DurationMicros": 286190,
+    "maxDurationMicros": 860827
   },
   {
     "method": "GET",
     "routeTemplate": "/api/orders/{id:int}/confirm",
     "executionCount": 14,
     "errorCount": 3,
-    "medianDurationMicros": 19545,
-    "averageDurationMicros": 142789,
-    "p95DurationMicros": 354306,
-    "maxDurationMicros": 354306
-  },
-  {
-    "method": "GET",
-    "routeTemplate": "/api/orders/{id:int}/slow",
-    "executionCount": 11,
-    "errorCount": 0,
-    "medianDurationMicros": 353792,
-    "averageDurationMicros": 439513,
-    "p95DurationMicros": 594855,
-    "maxDurationMicros": 594855
+    "medianDurationMicros": 7762,
+    "averageDurationMicros": 135530,
+    "p95DurationMicros": 297392,
+    "maxDurationMicros": 297392
   },
   {
     "method": "GET",
     "routeTemplate": "/api/orders/parallel",
-    "executionCount": 11,
+    "executionCount": 12,
     "errorCount": 0,
-    "medianDurationMicros": 4753,
-    "averageDurationMicros": 124019,
-    "p95DurationMicros": 310902,
-    "maxDurationMicros": 310902
+    "medianDurationMicros": 21240,
+    "averageDurationMicros": 154440,
+    "p95DurationMicros": 382852,
+    "maxDurationMicros": 382852
+  },
+  {
+    "method": "GET",
+    "routeTemplate": "/api/orders/sequential",
+    "executionCount": 12,
+    "errorCount": 0,
+    "medianDurationMicros": 22184,
+    "averageDurationMicros": 145917,
+    "p95DurationMicros": 290550,
+    "maxDurationMicros": 290550
   },
   {
     "method": "GET",
     "routeTemplate": "/api/orders/{id:int}/export",
     "executionCount": 11,
     "errorCount": 0,
-    "medianDurationMicros": 409068,
-    "averageDurationMicros": 380004,
-    "p95DurationMicros": 481848,
-    "maxDurationMicros": 481848
+    "medianDurationMicros": 404174,
+    "averageDurationMicros": 376210,
+    "p95DurationMicros": 492899,
+    "maxDurationMicros": 492899
   },
   {
     "method": "GET",
-    "routeTemplate": "/api/orders/sequential",
+    "routeTemplate": "/api/orders/{id:int}/slow",
     "executionCount": 11,
     "errorCount": 0,
-    "medianDurationMicros": 3396,
-    "averageDurationMicros": 122480,
-    "p95DurationMicros": 292920,
-    "maxDurationMicros": 292920
+    "medianDurationMicros": 310344,
+    "averageDurationMicros": 428463,
+    "p95DurationMicros": 582719,
+    "maxDurationMicros": 582719
   },
   {
     "method": "GET",
     "routeTemplate": "/api/orders/{id:int}/shipping-status",
     "executionCount": 11,
     "errorCount": 0,
-    "medianDurationMicros": 25515,
-    "averageDurationMicros": 179179,
-    "p95DurationMicros": 738819,
-    "maxDurationMicros": 738819
+    "medianDurationMicros": 32527,
+    "averageDurationMicros": 158071,
+    "p95DurationMicros": 481410,
+    "maxDurationMicros": 481410
   }
 ]

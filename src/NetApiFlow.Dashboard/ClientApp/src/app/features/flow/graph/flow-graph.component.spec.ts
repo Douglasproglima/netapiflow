@@ -420,6 +420,55 @@ describe('FlowGraphComponent', () => {
   });
 
   describe('N+1 badge', () => {
+    it('widens the badge with the count, so the number never runs over the icon', async () => {
+      const iconEndPx = 15;
+      const narrowestCharPx = 6;
+      const badgeFor = async (queries: number) => {
+        const spans = [
+          span({
+            spanId: 'root',
+            parentSpanId: null,
+            sequence: 0,
+            component: 'C',
+            operation: 'Op',
+          }),
+          ...Array.from({ length: queries }, (_, index) =>
+            span({
+              spanId: `query-${index}`,
+              parentSpanId: 'root',
+              sequence: index + 1,
+              component: 'OrderRepository',
+              operation: 'SELECT Orders',
+              type: 'Database' as ComponentType,
+            }),
+          ),
+        ];
+        const fixture = TestBed.createComponent(FlowGraphComponent);
+        const graph = buildGraph({ spans, traceStatus: 'Success', slowThresholdMicros: 250_000 });
+        fixture.componentRef.setInput('nodes', graph.nodes);
+        fixture.componentRef.setInput('edges', graph.edges);
+        await fixture.whenStable();
+        const badge = fixture.nativeElement.querySelector('.flow-graph__node-badge') as Element;
+        const text = badge.querySelector('text')!;
+        return {
+          width: Number(badge.querySelector('.flow-graph__node-badge-bg')!.getAttribute('width')),
+          textX: Number(text.getAttribute('x')),
+          centered: text.getAttribute('text-anchor') === 'middle',
+          label: text.textContent!.trim(),
+        };
+      };
+
+      const small = await badgeFor(3);
+      const large = await badgeFor(100);
+
+      for (const badge of [small, large]) {
+        expect(badge.centered).toBe(false);
+        expect(badge.textX).toBeGreaterThan(iconEndPx);
+        expect(badge.width).toBeGreaterThan(badge.textX + badge.label.length * narrowestCharPx);
+      }
+      expect(large.width).toBeGreaterThan(small.width);
+    });
+
     it('renders the badge only on nodes with a non-null nPlusOneCount, with the real count in its text', async () => {
       const spans: FlowSpan[] = [
         span({ spanId: 'root', parentSpanId: null, sequence: 0, component: 'C', operation: 'Op' }),

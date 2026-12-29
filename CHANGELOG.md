@@ -25,6 +25,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - `NetApiFlow`: a tracked interface with a method the proxy cannot call (`Span`, `ReadOnlySpan` or another `ref struct`, a pointer, a `ref` return, or a `static abstract` member on .NET 8) no longer makes the calls fail, which happened even with tracing off. The service is registered without the proxy, records no step, and the host logs a warning naming it.
+- `NetApiFlow.Dashboard`: the Runner no longer keeps the previous answer on the screen beside the message of an empty path parameter or an invalid body.
+- `NetApiFlow.Dashboard`: the text of a graph node stays inside the node, and the badge of a repeated query is as wide as its number.
+- `NetApiFlow.Dashboard`: the Waiting and Not executed steps have the contrast of a readable text in both themes.
+- `NetApiFlow.Dashboard`: in smaller windows the page scrolls instead of the footer cards covering the graph, and the replay bar, the legend, the zoom buttons and the Replay button are no longer cut.
+- `NetApiFlow.Dashboard`: the metric cards, the Trace column of History and, on a phone, the routes of a comparison are no longer cut.
 - `NetApiFlow.Dashboard`: `MapNetApiFlowDashboard` without `AddNetApiFlow` or `AddNetApiFlowDashboard` now fails at startup with a message naming the missing call. Before, the application started and then answered 500 to every request, its own routes included.
 - `NetApiFlow.Dashboard`: on the Flow screen, the rows of the requests still running follow the theme of the dashboard, instead of showing as plain browser buttons.
 - `NetApiFlow.Dashboard`: the legend of the flow graph no longer covers the first steps. It is a row at the bottom of the graph in every window size, always with the names of the states.

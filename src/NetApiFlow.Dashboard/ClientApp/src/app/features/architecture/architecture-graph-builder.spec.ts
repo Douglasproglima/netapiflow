@@ -45,6 +45,22 @@ const CONDITIONAL_MAP: ArchitectureMap = {
 };
 
 describe('buildArchitectureGraph', () => {
+  it('makes a node wide enough for the longest state name beside its component type', () => {
+    const textStartPx = 63;
+    const narrowestCharPx = 5.3;
+    const rightMarginPx = 10;
+
+    const [node] = buildArchitectureGraph({
+      totalExecutions: 1,
+      nodes: [{ component: 'C', operation: 'Op', type: 'Repository', executionCount: 1 }],
+      edges: [],
+    }).nodes;
+
+    expect(node.width).toBeGreaterThanOrEqual(
+      textStartPx + 'Não executado · Repository'.length * narrowestCharPx + rightMarginPx,
+    );
+  });
+
   it('returns an empty graph when the route had no execution in the window', () => {
     const result = buildArchitectureGraph({ totalExecutions: 0, nodes: [], edges: [] });
 

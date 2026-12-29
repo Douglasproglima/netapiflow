@@ -10,7 +10,8 @@ namespace NetApiFlow.EntityFrameworkCore;
 /// Wraps every SQL command execution in a <see cref="ComponentType.Database"/> step. The operation
 /// is recorded as "{CommandType} {MainTable}" (e.g. <c>"SELECT Orders"</c>); the full command text
 /// is only attached, without parameter values, when <see cref="NetApiFlowOptions.CaptureSqlText"/>
-/// is enabled. Parameter values are never recorded, under any configuration.
+/// is enabled. Parameter values are never recorded, under any configuration. The message of a database
+/// error is recorded, and the database can write a value in it.
 /// </summary>
 public sealed partial class FlowDbCommandInterceptor(IOptions<NetApiFlowOptions> options) : DbCommandInterceptor, IDbCommandInterceptor
 {

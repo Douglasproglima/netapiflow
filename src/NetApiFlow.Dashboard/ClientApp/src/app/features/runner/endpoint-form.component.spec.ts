@@ -212,6 +212,32 @@ describe('EndpointFormComponent', () => {
     expect(dispatchedTraceId).toBe('t1');
   });
 
+  it('takes the previous answer off the screen when the next send is refused by the form', async () => {
+    const fixture = await createComponentWithConfig();
+    httpMock.expectOne('/openapi/v1.json').flush(DOC);
+    await fixture.whenStable();
+    fixture.componentInstance.selectEndpoint('POST', '/api/orders/{id}');
+    fixture.componentInstance.setFieldValue('id', '5');
+    fixture.componentInstance.setFieldValue('body', '{}');
+    fixture.componentInstance.send();
+    httpMock.expectOne('/api/orders/5').flush('ok', { headers: { 'X-NetApiFlow-TraceId': 't1' } });
+    await fixture.whenStable();
+
+    for (const [id, body] of [
+      ['', '{}'],
+      ['5', '{'],
+    ]) {
+      fixture.componentInstance.setFieldValue('id', id);
+      fixture.componentInstance.setFieldValue('body', body);
+      fixture.componentInstance.send();
+      await fixture.whenStable();
+
+      expect(fixture.componentInstance.response()).toBeNull();
+      expect(fixture.componentInstance.lastTraceId()).toBeNull();
+      expect(fixture.componentInstance.sendError()).not.toBeNull();
+    }
+  });
+
   describe('a response that carries no trace id', () => {
     async function sendAndAnswer(
       status: number,

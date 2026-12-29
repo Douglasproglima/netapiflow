@@ -30,6 +30,10 @@ const ZOOM_STEP_FACTOR = 1.3;
  * Renders the output of graph-builder as plain SVG (no ready-made graph-rendering library, dagre
  * is layout-only). Zoom and pan via d3-zoom.
  */
+const BADGE_TEXT_X_PX = 19;
+const BADGE_CHAR_WIDTH_PX = 6.7;
+const BADGE_END_PADDING_PX = 7;
+
 @Component({
   selector: 'app-flow-graph',
   templateUrl: './flow-graph.component.html',
@@ -264,6 +268,14 @@ export class FlowGraphComponent implements AfterViewInit, OnDestroy {
 
   nPlusOneBadgeLabel(count: number): string {
     return this.language.translate('node.nPlusOneBadge', { count });
+  }
+
+  badgeWidth(count: number): number {
+    return (
+      BADGE_TEXT_X_PX +
+      this.nPlusOneBadgeLabel(count).length * BADGE_CHAR_WIDTH_PX +
+      BADGE_END_PADDING_PX
+    );
   }
 
   nPlusOneAriaLabel(count: number): string {
