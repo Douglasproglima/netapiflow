@@ -1,8 +1,7 @@
 # Fase 85: estabilização da `0.9.0`
 
-**Proposta. O dono ainda não aprovou a lista.** Ele decidiu em 29/12/2026 que a `0.9.0` não tem data e só sai sem defeito nem dívida
-técnica conhecida. A auditoria leva esta lista ao dono, e a Executora só começa depois do ok dele. A exceção é o lote D, que não muda
-nada para quem usa.
+**Aprovada pelo dono em 29/12/2026 (D-461).** Ele decidiu no mesmo dia que a `0.9.0` não tem data e só sai sem defeito nem dívida
+técnica conhecida. A auditoria levou a lista a ele, com as perguntas do fim deste arquivo, e ele aceitou todas as recomendações.
 
 **O que mudou nesta versão do plano, na retomada de 29/12/2026:**
 
@@ -52,7 +51,7 @@ Conferida contra o `develop` em `b2a8378`, em 29/12/2026, e acertada depois da #
 
 **Como se sabe:** MEDIDO quer dizer que alguém rodou e viu. CONFERIDO quer dizer que a auditoria leu no código ou no catálogo do
 banco, que é a prova dos itens de estrutura. LIDO quer dizer só leitura. Ficam como lidos o 18 e o 19 (a DEV2 mede no lote D), o 153, o
-155, o 156 e o 157 (lote H, com o desenho antes) e o 27, o 130, o 131 e o 140 (de leitura). Pela regra 6, cada um é medido ou conferido
+155, o 156 e o 157 (lote H, com o desenho antes) e o 27 e o 130 (de leitura). Pela regra 6, cada um é medido ou conferido
 antes de o lote dele começar.
 
 **Gravidade:** alta põe a API do usuário em risco, grava um segredo, muda o que sai do NetApiFlow para outros sistemas ou deixa qualquer
@@ -103,25 +102,25 @@ Baixa é ruído, aparência ou custo pequeno.
 | 124 | Quem só lê vê botões que recusam | MEDIDO | Baixa | B, escolha do dono |
 | 118 | O mesmo cancelamento pelo app tem dois status | MEDIDO | Baixa | E, escolha do dono |
 | 128 | Os botões de copiar o id falham calados | MEDIDO | Baixa | C |
-| 131 | O logo do menu abaixo do mínimo da marca | LIDO | Baixa | C |
+| 131 | O logo do menu abaixo do mínimo da marca | CONFERIDO no código | Baixa | C |
 | 17 | Dois avisos visuais do detector | MEDIDO | Baixa | C |
 | 129 | O código da demo vai no pacote | MEDIDO | Baixa | C |
-| 140 | A largura do nó do grafo é uma conta pelo número de letras | LIDO | Baixa | C |
+| 140 | A largura do nó do grafo é uma conta pelo número de letras | CONFERIDO no código | Baixa | C |
 | 141 | A tela de Fluxo pede o `/traces/live` duas vezes | MEDIDO | Baixa | C |
 | 155 | O `GeneratedRegex` com `NonBacktracking` não gera código | LIDO | Baixa | G |
 | 156 | O `ConcurrentDictionary.Count` a cada requisição | LIDO | Baixa | H |
 | 157 | O `CompleteTrace` copia os passos três vezes | LIDO | Baixa | H |
 | 19 | O EF Core 10 com o SQL Server fora do CI | LIDO | Baixa | D |
-| 24 | O aviso do Serilog sem `writeToProviders` | MEDIDO | Baixa | Fora, pergunta P7 |
-| 162 | `DateTime` e `LogEntry.Level` como texto na API pública | MEDIDO (a parte do `Kind` virou o 166) | Decisão | Fora, pergunta P10 |
-| 163 | `InternalsVisibleTo` do núcleo para o painel e o EF Core | CONFERIDO no código | Decisão | Fora, pergunta P11 |
-| 164 | As extensões espalhadas em vários namespaces, fora do `Microsoft.Extensions.DependencyInjection` | CONFERIDO no código | Decisão | Fora, pergunta P12 |
-| 158 | Um ouvinte de terceiro na fonte do NetApiFlow que lança faz a chamada do usuário falhar | MEDIDO, com o ouvinte de terceiro. O `StartStep` sozinho não lança | Decisão | Fora, pergunta P14 |
+| 24 | O aviso do Serilog sem `writeToProviders` | MEDIDO | Baixa | Fora, aceito pelo nome (P7) |
+| 162 | `DateTime` e `LogEntry.Level` como texto na API pública | MEDIDO (a parte do `Kind` virou o 166) | Decisão | Fora, num ADR antes da `1.0` (P10) |
+| 163 | `InternalsVisibleTo` do núcleo para o EF Core | CONFERIDO no código | Baixa | B, o DEV mede antes (P11) |
+| 164 | As extensões espalhadas em vários namespaces, fora do `Microsoft.Extensions.DependencyInjection` | CONFERIDO no código | Decisão | Fora, no mesmo ADR do 162 (P12) |
+| 158 | Um ouvinte de terceiro na fonte do NetApiFlow que lança faz a chamada do usuário falhar | MEDIDO, com o ouvinte de terceiro. O `StartStep` sozinho não lança | Média | G |
 
 **Onde o plano mudou a gravidade do REVISOR.** O 145 sobe para alta porque grava a chave de um serviço de terceiro no banco e na tela, e o
 ADR-0007 manda nunca gravar dado sensível. O 154 e o 159 sobem para média: o 154 muda o que o código do usuário vê, e o 159 grava um passo
-errado e faz nascer dentro do NetApiFlow a exceção que o usuário recebe. O 158 não se reproduziu como exceção do NetApiFlow e virou a
-pergunta P14. O 111 sobe para média porque o custo medido é grande e o README promete um corte que esse caminho não faz.
+errado e faz nascer dentro do NetApiFlow a exceção que o usuário recebe. O 158 não se reproduziu como exceção do NetApiFlow, virou a
+pergunta P14 e voltou ao lote G com o sim do dono. O 111 sobe para média porque o custo medido é grande e o README promete um corte que esse caminho não faz.
 
 ## Como a fase anda
 
@@ -130,13 +129,13 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 | Lote | Quem | Itens | Começa quando |
 |---|---|---|---|
 | D, testes automáticos e CI | `DEV2-0.9.0` | D.1 (entregue), matriz, 18, 19 | Já começou. Não muda o que o usuário vê |
-| F, os graves | `DEV-0.9.0` | 142, 143, 144, 145 | O dono aprovar a lista |
+| F, os graves | `DEV-0.9.0` | 142, 143, 144, 145 | Já pode começar (D-461) |
 | A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161 | O lote F entrar |
-| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141 | O dono aprovar a lista |
-| G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 159 | O lote C entrar |
-| B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 28, 27 | O lote A entrar |
+| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141 | Já pode começar (D-461). A DEV2 o faz depois do D |
+| G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
+| B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 163, 29, 25, 130, 28, 27 | O lote A entrar |
 | H, desempenho, com desenho antes | `DEV2-0.9.0` | 151, 152, 153, 156, 157 | O desenho de cada item fechar com a Planejadora, e os lotes A e G entrarem |
-| E, mudança de comportamento | `DEV-0.9.0` | 135, 118, 116, 120 | O dono escolher, e o lote A entrar, porque os dois mexem no middleware |
+| E, mudança de comportamento | `DEV-0.9.0` | 135, 118, 116, 120 | O lote A entrar, porque os dois mexem no middleware. O dono já escolheu (D-461) |
 
 **A ordem do REVISOR.** Ele sugeriu os achados 1 a 3 na frente, 4 a 9 num lote só e 10 a 12 com desenho antes. O plano segue isso, com dois
 ajustes. O 145 (achado 4) vai para a frente, com os graves. O 146, o 147 e o 148 (achados 5 a 7) vão para o lote A, que já mexe no
@@ -450,7 +449,12 @@ ela é um modelo, como `/openapi/{documentName}.json`. O REVISOR mediu no `b5631
 rota morta na Insights. E a linha que a #783 pôs no CHANGELOG diz "no longer lists routes that are never traced", o que é falso enquanto o
 26 estiver aberto. O conserto do 26 torna a frase verdadeira. Se o 26 sair do lote, a frase muda na mesma PR que o tirar.
 
-**124, os botões de quem só lê.** Falta a escolha do dono, na pergunta P6.
+**124, os botões de quem só lê.** O dono escolheu a recomendação da P6 (D-461). Os detalhes estão no lote E, na seção do 124.
+
+**163, o `InternalsVisibleTo` para o EF Core.** O dono escolheu a recomendação da P11 (D-461). O DEV lista o que o
+`NetApiFlow.EntityFrameworkCore` usa de `internal` do núcleo, antes de mexer. Se for pouco, segue o desenho do ADR-0030 para os storages, e o
+acesso sai do `AssemblyInfo.cs`. Se não for, o acesso fica, e a PR traz a lista para a Planejadora registrar o motivo. Os dois pacotes saem
+juntos e na versão exata (D-231), como o painel.
 
 **29, o MediatR sem registro.** Na partida, com o rastreamento ligado, o núcleo procura nos serviços registrados o tipo de nome `MediatR.IMediator`. Se achar, e o `AddNetApiFlowMediatR()` não tiver sido chamado, sai uma linha de log `Information` que diz a chamada que falta. O núcleo não ganha
 referência ao MediatR.
@@ -467,13 +471,16 @@ referência ao MediatR.
 
 **108, os filtros da demo.** O interceptador aplica o status, a rota, o período e a página sobre a lista gravada. O teste confere que "Erro" só devolve erros e que o total bate.
 
-**131, o logo.** O logo do menu passa a ter 40 px, o mínimo da regra da marca, se couber sem apertar o menu. Não se muda a regra para servir ao código (D-76).
+**131, o logo.** A auditoria conferiu no código: o menu mostra o logo completo com 36 px de largura e de altura (`app.html`, perto da
+linha 235), e o `tokens.md`, na linha 131, diz que abaixo de 40 px os anéis e o centro somem. O logo do menu passa a ter 40 px, o mínimo da regra da marca, se couber sem apertar o menu. Não se muda a regra para servir ao código (D-76).
 
 **17, os dois avisos visuais.** `tiny-text` no Runner e `flat-type-hierarchy` em Insights. Se o código diverge do guia, o código muda. Se segue o guia, a PR mostra a linha do guia, e o aviso fica registrado como aceito.
 
 **129, o código da demo no pacote.** O build do painel troca o interceptador por um arquivo vazio, como já faz com o `environment`. A PR diz os bytes de antes e de depois.
 
-**140, a largura do nó do grafo.** Hoje ela é uma conta pelo número de letras, repetida no `graph-builder.ts` e no `architecture-graph-builder.ts`, com a mesma largura média para toda letra. Foi ali que a #781 errou duas vezes. O texto passa a ser medido de verdade (`measureText` do canvas, com a fonte do nó), num
+**140, a largura do nó do grafo.** Hoje ela é uma conta pelo número de letras, repetida em três arquivos, com a mesma largura média para toda letra: o `graph-builder.ts` (perto da linha 111), o
+`architecture-graph-builder.ts` (linhas 15 a 22) e o `flow-graph.component.ts` (perto das linhas 34, 276 e 300). A auditoria conferiu os
+dois últimos, e a Planejadora, o primeiro. Foi ali que a #781 errou duas vezes. O texto passa a ser medido de verdade (`measureText` do canvas, com a fonte do nó), num
 lugar só, usado pelas duas telas. A fonte precisa estar carregada antes da medida. O teste usa os textos que já escaparam da caixa, em português e em inglês.
 
 **141, o pedido em dobro.** Na tela de Fluxo, cada evento faz sair dois `/traces/live` iguais, com 1 ms de diferença, um do `app.ts` e outro do `flow-page.component.ts`. Os dois passam a usar uma fonte só, compartilhada. O teste conta um pedido por evento.
@@ -513,6 +520,13 @@ gravado, e a trace fecha como `Success`. E a `NullReferenceException` que quem c
 `await` de `null`, e o `finally` chama o `CloseSpan(null, step)`, que lança de novo antes do `step.Dispose()`. O conserto: quando o método
 devolve `null`, o proxy fecha o passo na hora e devolve o `null` como veio, sem embrulhar. A exceção que quem chama recebe passa a ser a do
 próprio `await` dele, como sem o NetApiFlow. O teste confere o passo fechado e a exceção igual à do controle.
+
+**158, o ouvinte de terceiro que lança.** O dono disse sim à P14 (D-461): a regra de nunca derrubar a API do usuário cobre também o
+ouvinte de outro pacote que lança ao ouvir um passo da fonte `NetApiFlow`. O desenho está na P14: a proteção fica onde o passo abre e fecha,
+no `Flow.Step` e nos outros pontos que abrem uma atividade da fonte, com log limitado, o `Activity.Current` devolvido ao que era e sem
+deixar para trás a entrada que o `StartStep` já tinha posto na lista dos passos. O teste usa um ouvinte que lança no `ActivityStarted` e
+outro que lança no `ActivityStopped`, e confere que a chamada do usuário devolve o mesmo que sem o NetApiFlow. A PR mede o custo pela
+alocação. A frase do `tracing.md` muda antes, na PR das regras.
 
 ## Lote H: desempenho, com desenho antes
 
@@ -568,7 +582,11 @@ no `PublicAPI.Unshipped.txt`.
 
 ## As perguntas para o dono
 
-Cada pergunta tem a recomendação da Planejadora. A resposta pode ser só o número e "sim" ou "não".
+**Respondidas em 29/12/2026 (D-461).** A auditoria mostrou as perguntas ao dono, cada uma com a recomendação, e ele respondeu: "Aceito as
+recomendações". Todas valem como recomendado. Na conversa, a auditoria fez também a P15: a Planejadora acerta numa PR só de regras o
+`packaging.md` e o `dotnet-core.md`, que estavam desatualizados. A mesma PR muda a frase do `tracing.md` da P14.
+
+Cada pergunta tem a recomendação da Planejadora.
 
 **P1. A lista e os lotes.** O senhor aprova a lista única acima, com os oito lotes e a ordem da tabela "Como a fase anda"? Recomendação:
 sim. É o que libera os lotes F, A, C, G, B e H.
