@@ -1,6 +1,6 @@
 # Fase 82: o lote dos acertos (D-430, segunda fase da `0.9.0`)
 
-**Estado (28/12/2026):** aberta (D-437). A auditoria leu e aprovou o plano, com dois acréscimos já feitos. A 82.0 (#734, D-439), a 82.1 (#736, D-441), a 82.2 (#738, D-443), a 82.3 (#751, D-447), a 82.4 (#744, D-444), a 82.5 (#752, D-447), a 82.6 (#753, D-448) e a 82.7 (#748, D-445) estão entregues. Falta a 82.8.
+**Estado (28/12/2026):** entregue em `develop` e fechada (D-449). Aberta pela D-437. A 82.0 (#734, D-439), a 82.1 (#736, D-441), a 82.2 (#738, D-443), a 82.3 (#751, D-447), a 82.4 (#744, D-444), a 82.5 (#752, D-447), a 82.6 (#753, D-448), a 82.7 (#748, D-445) e a 82.8 (#760, D-449) estão entregues.
 
 São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fase 84, para a demo ser regravada uma vez só. A 82.7 entrou depois (D-438).
 
@@ -14,7 +14,7 @@ São nove dos dez itens do lote. O décimo, o 100 (a demo sem erro), fica na Fas
 | 82.5 | 103 e 99 | Três textos do README | Mecânica, só texto. **Entregue** (#752, D-447) |
 | 82.6 | 104 | O script que confere a demo aceita a do site | Mecânica. **Entregue** (#753, D-448) |
 | 82.7 | 112, 113, 114 e 115 | A origem do erro é o passo onde a exceção nasceu | Mecânica. **Entregue** (#748, D-445). Entrou depois, por decisão do dono (D-438, D-442). O teste do caso 5 veio na #751 |
-| 82.8 | 119 | O erro que o banco só manda na leitura marca o comando, com o EF Core | Mecânica, com um ponto de parada. Entrou depois, por decisão do dono (D-446) |
+| 82.8 | 119 | O erro que o banco só manda na leitura marca o comando, com o EF Core | Mecânica. **Entregue** (#760, D-449). O ponto de parada não foi atingido. Entrou depois, por decisão do dono (D-446) |
 
 Uma PR por tarefa. As causas abaixo vêm de leitura do código no `develop` em `0009bd8`, sem rodar nada. **Cada tarefa reproduz antes de
 consertar,** e, se a causa for outra, relata antes de seguir.
@@ -605,6 +605,89 @@ são inventados.
 
 É da auditoria, com o pacote real e a `0.8.0` publicada lado a lado. O que ele olha além do CI: o clique num passo com o banco fora do ar, num
 navegador; as variáveis do sinal contra um receptor OTLP de verdade; e o `GET` do MCP com um cliente real.
+
+### O que já está provado e o que falta
+
+Esqueleto escrito pela Planejadora em 28/12/2026, com o `develop` em `1a1c971`, e atualizado no mesmo dia com as medições da auditoria em `87d8824`. Cada prova vem do corpo da PR, do log do CI ou do relato da auditoria, e a decisão citada diz de onde. **Uma linha só
+sai de "falta" com a medição da auditoria.**
+
+| Tarefa | O "Pronto quando" | Já provado | Falta |
+|---|---|---|---|
+| 82.0 | O vermelho na PR, e o teste repetido nos dois TFMs | O vermelho nos dois TFMs, com a causa. As 30 rodadas são relato da PR (D-439) | Nada |
+| 82.1 | O aborto `Cancelled` em tudo, na leitura e no `SaveChangesAsync`, nos dois bancos, com os cinco casos de controle | Testes nos dois TFMs e o pacote real, em `net10.0`, nos dois bancos (D-441) | Nada |
+| 82.2 | O passo abre sem as tabelas e com o banco travado, a mediana volta, e o clique depois de um erro faz a requisição | O tempo com o banco travado, a volta da mediana e as duas mensagens na tela (D-443). O clique com o banco fora do ar, num navegador (abaixo) | Nada |
+| 82.3 | Os oito casos com o receptor falso, sem mudar o ambiente do processo | Os oito testes. O pacote real contra um receptor HTTP, em 34 casos (D-447), e contra o OpenTelemetry Collector, por gRPC e por HTTP (abaixo) | Nada |
+| 82.4 | O `GET` dá 405 no quick start, os três modos passam com o cliente oficial, e a matriz de autorização não muda | O 405 no `real-package`. Os três modos medidos na PR, e os testes com o cliente oficial. O `GET` sem acesso recebe a resposta do portão (D-444). O `GET` com um cliente real, no pacote (abaixo) | Nada |
+| 82.5 | Os três trechos nos dois idiomas, com a prova na PR | Os três (D-447) | Nada. O roteiro do inventário refaz dois deles, o F18 e o F19 |
+| 82.6 | O script passa na demo da raiz e na do site | A da raiz no CI. A do site pela auditoria: 50 de 50 traces e 6 de 6 telas, e o script reprova com uma fixture a menos (D-448) | Nada |
+| 82.7 | Os dez casos e a tabela do controller nos dois TFMs, a tela certa em cada linha, e a trace da `0.8.0` como hoje | A lista de conferência gravada, e 17 situações na tela (D-445). O teste do caso 5 veio na #751. O export OTLP quando a origem é um comando do Npgsql direto, e o C4 pelo banco, na tela (abaixo) | Nada. O MediatR e o `AddFlowTracked` ficam para o inventário, e não seguram a fase |
+| 82.8 | Cada linha da lista com teste ou medição, sem linha no `PublicAPI`, e a alocação na PR | As 24 linhas da lista: 22 com teste na PR, e a O6 e a O7 com medição. A auditoria mediu o pacote com o EF Core 8, 9 e 10 nos dois bancos (abaixo). Nenhuma linha no `PublicAPI`, e a alocação está na PR | Nada. O EF Core 8 e o 10 com o SQL Server continuam fora do CI, por decisão da auditoria |
+
+**O export OTLP contra um receptor de verdade.** Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.12` de `87d8824`, em `net10.0`, contra o OpenTelemetry Collector oficial `0.167.0`, com as
+variáveis de ambiente do processo:
+
+| O que está definido | O que chegou |
+|---|---|
+| O `TRACES_ENDPOINT` com o `TRACES_PROTOCOL` em `grpc` | Os 7 passos das 4 requisições, por gRPC |
+| O mesmo, com a variável geral apontando para uma porta fechada | Chegou por gRPC. A variável de traces vence |
+| O `TRACES_ENDPOINT` com `http/protobuf`, no endereço com `/v1/traces` | Os 7 passos |
+| O `TRACES_HEADERS` e o `TRACES_COMPRESSION` em `gzip`, por gRPC, num receptor HTTP/2 da auditoria | O valor de traces, e não o da geral, com gzip |
+| Os mesmos quatro casos na `0.8.0` | Nada chegou ao endereço de traces |
+| Um comando do Npgsql direto que falha | O passo de cima e o da rota com `Error` e `netapiflow.error.type` `Npgsql.PostgresException`. Nenhum span com `netapiflow.error.origin` igual a `True`, como o `CHANGELOG.md` diz |
+| Um `Results.Problem()` sem falha embaixo | `netapiflow.error.origin` igual a `True` no passo da rota |
+
+**Uma ressalva:** uma execução do segundo caso não terminou nos 20 segundos do limite da sonda. A máquina estava carregada com os testes da 82.8, e o mesmo app levou de 4 a 19 segundos na repetição. A
+auditoria repetiu o caso oito vezes, e as oito terminaram.
+
+**O MCP, o banco fora do ar e a faixa, na tela.** Medido pela auditoria no mesmo pacote, em `net10.0`, num app novo com o painel, o MCP e o storage do PostgreSQL:
+
+| O que | O que aconteceu |
+|---|---|
+| 82.4, o SDK oficial em TypeScript, `@modelcontextprotocol/sdk` `1.32.3` | Depois do `initialize`, faz o `GET` e recebe 405 uma vez. Lista as três ferramentas, chama o `list_recent_traces` e não relata erro. O `GET` cru dá 405 com `Allow: POST`, sem corpo |
+| O mesmo cliente na `0.8.0` | O `GET` voltou 200 com a página do painel, e o cliente o fez duas vezes na mesma sessão |
+| 82.2, a porta do banco recusando a conexão, e um passo de uma trace que só está no banco | "Não foi possível abrir este passo. Clique nele de novo para tentar.", em 2,3 s. O segundo clique refaz o pedido e mostra o mesmo, em 2,1 s |
+| O mesmo, com uma trace ainda na memória | O passo abre com o erro, os horários e a duração, e com "—" na mediana. As métricas e a lista de execuções dizem que falharam, e os eventos ao vivo continuam |
+| O banco de volta | O clique abre em 148 ms, com a mediana |
+| 82.7, o C4: a trace do `Results.Problem()` lida do PostgreSQL depois de reiniciar o app | "Origem do erro: Minimal API · HTTP 500" |
+| O comando do Npgsql direto que falha, também lido do banco, com e sem embrulho | A faixa aponta o passo do Npgsql nas duas |
+
+**A 82.8.** Medida pela auditoria em 28/12/2026, no código `cd84276`, empacotado como `0.9.0-audit.13`, num app novo, com o SQL Server (LocalDB) e o PostgreSQL 17. O EF Core
+`8.0.10` em `net8.0`, e o `9.0.4` e o `10.0.0` em `net10.0`: os três deram o mesmo. O `src` da PR (#760, `2a1b4db`) é igual ao desse
+código, conferido pela auditoria.
+
+| O que | O resultado |
+|---|---|
+| As linhas da lista | Como o esperado, menos a O1, que só o teste da PR prova |
+| E5, no PostgreSQL: a conversão que falha na linha 2 ou na 1000 | No `develop`, o comando ficava `Success` e a origem era o serviço. Na linha 1, já saía certo. Com a 82.8, as três marcam o comando |
+| E2, no PostgreSQL: o lote com a segunda linha repetida | Tinha o mesmo defeito, e agora marca o comando |
+| O `EnableRetryOnFailure()` sem mudar nada | O comando marcado no `SaveChanges` e na consulta, nos dois bancos |
+| Uma consulta que esgota as tentativas (`RetryLimitExceededException`) | Os comandos `Success` e a origem no serviço, como no `develop`. **É um limite aceito pela auditoria,** e vai para a PR e para o `CHANGELOG.md`. No `SaveChanges`, o último comando é marcado |
+| O6, o envio em lote, que é o padrão do `AddNetApiFlowOtlpExport` | A mensagem do banco, com o valor repetido, vai para o backend na tag `netapiflow.error.message`. O rascunho da página do Release já avisa (#746) |
+| O6, o envio na hora | O passo vai sem o erro |
+| O7, a alocação por requisição com o PostgreSQL, no `develop` e na 82.8 | Consulta, 86.553 e 86.575 B. Gravação, 84.930 e 84.118 B. Sem banco, 9.419 e 9.411 B. Nenhuma diferença que se veja |
+| O7, medida na PR com o SQLite | Consulta, mais 119 B em `net8.0` e mais 167 B em `net10.0`. `SaveChanges`, mais 58 B nos dois. Com o PostgreSQL, isso não se separa do ruído |
+| A tela, no SQL Server, com a chave `IDENTITY`, uma coluna `UNIQUE` e o `EnableRetryOnFailure()` | "Origem do erro: EntityFrameworkCore · HTTP 500". O clique abre o comando, com `Microsoft.Data.SqlClient.SqlException` e a mensagem do banco, com o valor repetido |
+| Os eventos ao vivo | O comando aparece como `SpanCompleted` e depois como `SpanFailed` |
+| A trace relida do SQL Server, depois de reiniciar o app | Igual, com a origem no comando |
+
+**Decidido pelo dono em 28/12/2026:** a mensagem do banco fica inteira, com o valor repetido, e a página do Release avisa (D-449).
+
+**O critério da fase inteira,** conferido no `git diff` de `ce58689` a `8d6a87d`:
+
+| O critério | O estado |
+|---|---|
+| Nenhuma linha no `PublicAPI` | Nenhuma, e nenhum `CompatibilitySuppressions.xml` mudou |
+| Linha de log nova com `EventId` e `EventName` fixos | Quatro: `SpanMedianUnavailable` (82.2), `UnreadableTracesVariable` (82.3), `AnsweredStatusUnreadable` (82.7) e `LateDatabaseErrorNotRecorded` (82.8) |
+| Textos públicos sem número de decisão, fase ou item | Nenhum achado nos READMEs, no `CHANGELOG.md`, no guia, no `docs/architecture.md` e no `scripts/README.md` |
+| O custo | A 82.7 medida (D-445), e a 82.8 na O7, acima |
+| As guardas | Catorze novas: uma na 82.1, duas na 82.2, uma na 82.3, uma na 82.4, uma na 82.6, quatro na 82.7 e quatro na 82.8 |
+
+**O board da Miro.** Entre `896ae2a` e `8d6a87d`, o `docs/architecture.md` só mudou no item do EF Core da seção "Components". Nenhum bloco Mermaid mudou, e por isso nenhuma forma do board mudou. A Planejadora sincronizou em 28/12/2026:
+os seis textos que citam o commit, nos dois idiomas, com os links, passaram a citar o `8d6a87d`.
+
+**O print de cada idioma, pela auditoria,** em 28/12/2026, às 20:30, numa janela anônima, sem conta, com a Miro mostrando "Somente leitura". Os dois subtítulos citam o `8d6a87d`. O fluxograma tem as 18 caixas e
+as 22 setas do Mermaid. A sequência tem os 11 participantes, as 24 mensagens, os blocos `alt`, `else`, `opt` e `loop` e as notas. As linhas de vida estão em pé, e nada está cortado. Os blocos Mermaid dos
+dois commits são idênticos, conferidos pelo hash. O destino dos links vale pela leitura da Planejadora na API: a auditoria não os abriu.
 
 ## Versionamento e fluxo
 
