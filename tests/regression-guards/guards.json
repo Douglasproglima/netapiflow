@@ -3367,5 +3367,26 @@
       "scenario": "graph-overlays-clear-of-steps"
     },
     "job": "built-demo"
+  },
+  {
+    "id": "D84-demo-without-a-failed-request",
+    "defect": "The demo had no failed request, although the origin of an error is the main feature it shows",
+    "fixedIn": "#771",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/core/demo-fixture-coverage.spec.ts",
+      "test": "the failed request of the recorded demo is listed in the first page of the history"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "D84-demo-step-opens-empty",
+    "defect": "Clicking a step of the demo opened empty details, because the span route fell back to the trace list recording",
+    "fixedIn": "#771",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "a-step-of-each-route-opens"
+    },
+    "job": "built-demo"
   }
 ]
