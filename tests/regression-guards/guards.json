@@ -3728,5 +3728,16 @@
       "test": "loadDotnet_WithOneTrxPerFramework_FailsAGuardThatPassesOnNet10AndFailsOnNet8"
     },
     "job": "build-test"
+  },
+  {
+    "id": "secret-in-the-path-of-url-full-on-net8",
+    "defect": "On .NET 8, NetApiFlow wrote url.full on the runtime Activity with the raw path, so a Telegram bot token went whole to the export of IncludeHttpClientSource",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Instrumentation.HttpClientActivityTagBackfillTests.BackfillRequestTags_WithASecretInThePath_MasksItOnTheSharedActivity"
+    },
+    "job": "build-test"
   }
 ]
