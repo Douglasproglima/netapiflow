@@ -675,7 +675,10 @@ para `ExternalActivitySource.None` em desenvolvimento.
 
 `HttpClient` cobre chamada de saída (ADR-0012). A chamada de saída é gravada como `HttpClient`, com a
 operação `GET host[:porta]/path`: sem o esquema, e query string e fragment nunca são capturados, a
-mesma garantia de qualquer outro span.
+mesma garantia de qualquer outro span. Um trecho do caminho que parece segredo aparece como `*`: 16
+caracteres ou mais misturando letra e número, ou a forma `<número>:<texto>` do token de bot do Telegram.
+`api.telegram.org/bot123456:AAH.../sendMessage` é gravado como `api.telegram.org/*/sendMessage`, e
+`/api/orders/42` fica como está.
 
 `Npgsql` cobre comando SQL (ADR-0018), gravado como span `Database` nomeado pelo tipo do comando e
 pela tabela principal, por exemplo `SELECT Users`. Quando você também usa
@@ -1371,7 +1374,7 @@ O NetApiFlow nunca captura, em nenhuma configuração:
   comando e a tabela principal envolvida). Um valor escrito dentro do próprio comando é capturado
   junto com ele, e quem abre o painel o lê.
 - Query string ou fragment de URL de saída, quando `ExternalSources` está habilitado (a chamada é
-  gravada como `GET host[:porta]/path`).
+  gravada como `GET host[:porta]/path`). Um trecho do caminho que parece segredo é gravado como `*`.
 - String de conexão, usuário do banco ou endereço do servidor, quando
   `ExternalActivitySource.Npgsql` está habilitado. O driver reporta todos eles na própria
   `Activity`; nenhum é copiado para o span.

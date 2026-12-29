@@ -668,7 +668,10 @@ wins, from configuration or from code, including setting it back to
 
 `HttpClient` covers outbound calls (ADR-0012). The outbound call is recorded as `HttpClient`, with the
 operation `GET host[:port]/path`: no scheme, and the query string and the fragment are never
-captured, same guarantee as every other span.
+captured, same guarantee as every other span. A path segment that looks like a secret shows as `*`:
+16 or more characters mixing letters and digits, or the `<number>:<text>` form of a Telegram bot token.
+`api.telegram.org/bot123456:AAH.../sendMessage` is recorded as `api.telegram.org/*/sendMessage`, and
+`/api/orders/42` stays as it is.
 
 `Npgsql` covers SQL commands (ADR-0018), recorded as a `Database` span named after the command
 type and the main table it touches, for example `SELECT Users`. When you also use
@@ -1356,7 +1359,7 @@ NetApiFlow never captures, under any configuration:
   text and the main table it touches). A value written inside the command itself is captured with
   the command, and everyone who opens the dashboard reads it.
 - Query strings or fragments of outbound URLs, when `ExternalSources` is enabled (the call is
-  recorded as `GET host[:port]/path`).
+  recorded as `GET host[:port]/path`). A path segment that looks like a secret is recorded as `*`.
 - Connection string, database user or peer address, when `ExternalActivitySource.Npgsql` is
   enabled. The driver reports all of them on its own `Activity`; none is ever copied onto a span.
 

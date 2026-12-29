@@ -3574,5 +3574,16 @@
       "test": "NetApiFlow.Storage.Tests.InMemoryTraceStoreTests.SaveAsync_TenTimesMaxTraces_NeverHoldsMoreThanMaxTracesAndKeepsTheNewest"
     },
     "job": "build-test"
+  },
+  {
+    "id": "secret-in-the-path-of-an-outbound-url",
+    "defect": "A secret in the path of an outbound URL (a Telegram bot token, the secret of a Slack webhook) was recorded whole in the operation of the step and in its error message",
+    "fixedIn": "#PR",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Sanitization.OutboundUrlSanitizerTests.SanitizeHostAndPath_MasksEachPathSegmentThatLooksLikeASecret"
+    },
+    "job": "build-test"
   }
 ]

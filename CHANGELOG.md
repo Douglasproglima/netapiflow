@@ -15,6 +15,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - `NetApiFlow.OpenTelemetry`: `AddNetApiFlowOtlpExport` now reads `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `_PROTOCOL`, `_HEADERS`, `_TIMEOUT` and `_COMPRESSION`, which it ignored. If you have a general variable and the one for traces, the export now sends where the one for traces says. `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is used as written, without appending `/v1/traces`: with `http/protobuf` and a base address there, the traces go to the wrong place with no error. `services.Configure<OtlpExporterOptions>` and `ConfigureOtlpExporter` still win.
+- `NetApiFlow`: the path of an outbound call may show `*`. Each path segment that looks like a secret is replaced: 16 or more characters mixing letters and digits, or the `<number>:<text>` form of a Telegram bot token. A Telegram token or the secret of a Slack webhook used to appear whole in the operation of the step and in its error message, and so in the dashboard, the REST API, the stream, the MCP and the storages. Searches and alerts that match the full path of such a call need the `*`.
 - `NetApiFlow`: `netapiflow.persistence.failures` no longer counts the traces dropped because the persistence queue was full, as announced in 0.8.0. It still counts the traces that failed to persist, including the ones discarded while NetApiFlow waits to try a failing storage again. If you alert on the full queue, move the alert to `netapiflow.persistence.dropped`.
 
 ### Removed
