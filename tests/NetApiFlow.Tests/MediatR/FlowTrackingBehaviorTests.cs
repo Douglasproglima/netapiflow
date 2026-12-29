@@ -19,8 +19,54 @@ public sealed class PingHandler : IRequestHandler<Ping, string>
     public Task<string> Handle(Ping request, CancellationToken cancellationToken) => Task.FromResult(request.Message);
 }
 
+public static class CreateOrder
+{
+    public sealed record Command : IRequest<string>;
+
+    public sealed class Handler : IRequestHandler<Command, string>
+    {
+        public Task<string> Handle(Command request, CancellationToken cancellationToken) => Task.FromResult("created");
+    }
+}
+
+public static class CancelOrder
+{
+    public sealed record Command : IRequest<string>;
+
+    public sealed class Handler : IRequestHandler<Command, string>
+    {
+        public Task<string> Handle(Command request, CancellationToken cancellationToken) => Task.FromResult("canceled");
+    }
+}
+
 public class FlowTrackingBehaviorTests
 {
+    [Fact]
+    public async Task Handle_TwoNestedRequestsWithTheSameName_NamesEachStepWithItsOuterType()
+    {
+        var options = Options.Create(new NetApiFlowOptions());
+        var recorder = new FlowRecorder(options);
+        using var listener = new FlowActivityListener(recorder, options, NullLoggerFactory.Instance);
+
+        using var root = new Activity("TestRoot");
+        root.Start();
+        var traceId = FlowTestRequest.Begin(recorder, root, "POST", "/api/orders");
+
+        var services = new ServiceCollection();
+        services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<PingHandler>());
+        services.AddNetApiFlowMediatR();
+        using var provider = services.BuildServiceProvider();
+
+        var mediator = provider.GetRequiredService<IMediator>();
+        await mediator.Send(new CreateOrder.Command());
+        await mediator.Send(new CancelOrder.Command());
+
+        recorder.GetActiveTrace(traceId)!.Spans
+            .Where(s => s.Type == ComponentType.UseCase)
+            .Select(s => s.Component)
+            .ShouldBe(["CreateOrder.Command", "CancelOrder.Command"]);
+    }
+
     [Fact]
     public async Task Handle_WrapsHandlerExecution_RecordsUseCaseSpan()
     {

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
+using NetApiFlow.Instrumentation;
 
 namespace NetApiFlow.Marking;
 
@@ -30,7 +31,7 @@ internal class FlowInterceptorProxy : DispatchProxy
         object proxyObject = Create<TInterface, FlowInterceptorProxy>()!;
         var proxy = (FlowInterceptorProxy)proxyObject;
         proxy._target = target;
-        proxy._component = typeof(TImplementation).Name;
+        proxy._component = ReadableTypeName.Of(typeof(TImplementation));
         proxy._componentType = componentType;
         return (TInterface)proxyObject;
     }
@@ -58,11 +59,12 @@ internal class FlowInterceptorProxy : DispatchProxy
         }
 
         var returnType = targetMethod.ReturnType;
+        var returnedNothingToWaitFor = returnType == typeof(void) || result is null;
 
-        if (returnType == typeof(void))
+        if (returnedNothingToWaitFor)
         {
             step.Dispose();
-            return null;
+            return result;
         }
 
         if (returnType == typeof(Task))
@@ -101,28 +103,46 @@ internal class FlowInterceptorProxy : DispatchProxy
         return result;
     }
 
-    private static async Task WrapTask(Task task, FlowStep step)
+    private static Task WrapTask(Task task, FlowStep step)
     {
-        try
-        {
-            await task.ConfigureAwait(false);
-        }
-        finally
+        if (task.IsCompleted)
         {
             CloseSpan(task, step);
+            return task;
         }
+
+        return task.ContinueWith(
+                static (completed, stepToClose) =>
+                {
+                    CloseSpan(completed, (FlowStep)stepToClose!);
+                    return completed;
+                },
+                step,
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default)
+            .Unwrap();
     }
 
-    private static async Task<T> WrapTaskGeneric<T>(Task<T> task, FlowStep step)
+    private static Task<T> WrapTaskGeneric<T>(Task<T> task, FlowStep step)
     {
-        try
-        {
-            return await task.ConfigureAwait(false);
-        }
-        finally
+        if (task.IsCompleted)
         {
             CloseSpan(task, step);
+            return task;
         }
+
+        return task.ContinueWith(
+                static (completed, stepToClose) =>
+                {
+                    CloseSpan(completed, (FlowStep)stepToClose!);
+                    return completed;
+                },
+                step,
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default)
+            .Unwrap();
     }
 
     private static ValueTask WrapValueTask(ValueTask valueTask, FlowStep step)
@@ -141,7 +161,8 @@ internal class FlowInterceptorProxy : DispatchProxy
     {
         if (task.IsFaulted && task.Exception is not null)
         {
-            step.MarkError(task.Exception.GetBaseException());
+            var exceptionTheAwaitThrows = task.Exception.InnerExceptions[0];
+            step.MarkError(exceptionTheAwaitThrows);
         }
         else if (task.IsCanceled)
         {

@@ -4089,6 +4089,61 @@
     "job": "build-test"
   },
   {
+    "id": "mediatr-nested-requests-share-a-name",
+    "defect": "The MediatR step used Type.Name, so two nested requests such as CreateOrder.Command and CancelOrder.Command were both recorded as Command",
+    "fixedIn": "#813",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.MediatR.FlowTrackingBehaviorTests.Handle_TwoNestedRequestsWithTheSameName_NamesEachStepWithItsOuterType"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "generic-step-named-with-its-arity",
+    "defect": "The proxy named the step of a generic implementation with Type.Name, as Repo`1 instead of Repo<Order>",
+    "fixedIn": "#813",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Marking.FlowInterceptorProxyTests.Invoke_OnAGenericImplementation_NamesTheStepWithItsTypeArguments"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "proxy-keeps-only-the-first-exception-of-a-task",
+    "defect": "A method tracked by DecorateFlowTracked returned a Task that kept only the first exception of a Task.WhenAll, and the step recorded System.AggregateException instead of the type the await receives",
+    "fixedIn": "#813",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Marking.FlowInterceptorProxyTests.Invoke_WhenTaskFaultsWithTwoExceptions_ReturnsBothAndRecordsTheOneTheAwaitThrows"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "proxy-null-task-leaves-the-step-running",
+    "defect": "A method tracked by DecorateFlowTracked that returned a null Task left its step Running forever, and the caller got a NullReferenceException thrown inside NetApiFlow instead of the one of its own await",
+    "fixedIn": "#813",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Marking.FlowInterceptorProxyTests.Invoke_WhenTheMethodReturnsANullTask_ReturnsTheNullAndClosesTheStep"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "another-listener-that-throws-breaks-the-call",
+    "defect": "An ActivityListener of another package that threw when a NetApiFlow step started or stopped made the call of the user fail with its exception, left Activity.Current on the step and, when it ran before NetApiFlow, left the step out of the trace or running forever",
+    "fixedIn": "#813",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Instrumentation.AnotherListenerThatThrowsTests.Step_WhenAnotherListenerThrows_ReturnsWhatTheCallReturnsAndRecordsTheStep"
+    },
+    "job": "build-test"
+  },
+  {
     "id": "traces-lost-at-shutdown",
     "defect": "When the app stopped, the traces still in the persistence queue and the ones of the requests still running were lost with no log or count, in every way of setting up the host",
     "fixedIn": "#807",

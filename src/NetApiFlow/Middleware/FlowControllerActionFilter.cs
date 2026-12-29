@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.Logging;
+using NetApiFlow.Instrumentation;
 
 namespace NetApiFlow.Middleware;
 
@@ -21,7 +22,7 @@ internal sealed partial class FlowControllerActionFilter(ILogger<FlowControllerA
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        var component = context.Controller.GetType().Name;
+        var component = ReadableTypeName.Of(context.Controller.GetType());
         var operation = (context.ActionDescriptor as ControllerActionDescriptor)?.ActionName
             ?? context.ActionDescriptor.DisplayName
             ?? "Action";

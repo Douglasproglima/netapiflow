@@ -181,7 +181,7 @@ public class PrePipelineStepsIntegrationTests
         var traceId = response.Headers.GetValues("X-NetApiFlow-TraceId").Single();
         var authorizationSpan = spansByTrace[traceId].Single(s => s.Component == "AuthorizationFilters");
 
-        authorizationSpan.Operation.ShouldBe(nameof(AllowAllAuthorizationFilter));
+        authorizationSpan.Operation.ShouldBe($"{nameof(PrePipelineStepsIntegrationTests)}.{nameof(AllowAllAuthorizationFilter)}");
         authorizationSpan.Tags.ShouldBeEmpty();
     }
 
