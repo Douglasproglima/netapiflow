@@ -265,7 +265,7 @@ public sealed class PostgreSqlSchemaScriptTests(PostgreSqlContainerFixture fixtu
 
         await using (var columns = new NpgsqlCommand(
             """
-            SELECT 'column ' || replace(table_name, @prefix, '') || '.' || column_name || ' ' || data_type
+            SELECT 'column ' || replace(table_name, @prefix, '') || '.' || column_name || ' ' || data_type || '(' || coalesce(character_maximum_length::text, '') || ')'
                 || ' nullable=' || is_nullable || ' default=' || coalesce(column_default, '')
             FROM information_schema.columns
             WHERE table_schema = current_schema() AND table_name LIKE @like
