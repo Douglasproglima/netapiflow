@@ -1,16 +1,25 @@
 # Fase 85: estabilização da `0.9.0`
 
 **Proposta. O dono ainda não aprovou a lista.** Ele decidiu em 29/12/2026 que a `0.9.0` não tem data e só sai sem defeito nem dívida
-técnica conhecida. A auditoria junta esta lista com a da passada dela, leva ao dono, e a Executora só começa depois do ok dele.
+técnica conhecida. A auditoria leva esta lista ao dono, e a Executora só começa depois do ok dele. A exceção é o lote D, que não muda
+nada para quem usa.
+
+**O que mudou nesta versão do plano, na retomada de 29/12/2026:**
+
+- Entraram os 23 achados da leitura do `REVISOR-0.9.0`, feita no `develop` em `b2a8378`, como os itens 142 a 164.
+- O REVISOR leu depois o diff até `b56315d` (#783, #780 e #787) e mediu de novo, na memória e no SQL Server. Daí vieram o item 165, as
+  duas causas do 147 e dois fatos novos no 26.
+- Os desenhos do 93, do 126 e do 132 mudaram com as medições da DEV.
+- O D.1 está entregue.
+- As escolhas e as sobras viraram perguntas numeradas, no fim do arquivo.
 
 ## A triagem dos 138 itens do roadmap
 
-Conferida contra o `develop` em `b2a8378`, em 29/12/2026. Situação de cada item:
+Conferida contra o `develop` em `b2a8378`, em 29/12/2026, e acertada depois da #783. Situação de cada item:
 
 | Situação | Quantos | Itens |
 |---|---|---|
-| Entregue ou fechado | 91 | Todos os que não aparecem nas linhas de baixo |
-| Em andamento, na #783 | 2 | 137 e 138 |
+| Entregue ou fechado | 93 | Todos os que não aparecem nas linhas de baixo. O 137 e o 138 entraram pela #783 |
 | Defeito aberto | 17 | 26, 93, 107, 108, 111, 116, 117, 118, 120, 123, 124, 126, 128, 132, 133, 134, 135 |
 | Dívida técnica ou aviso que falta | 11 | 17, 18, 19, 24, 25, 27, 28, 29, 129, 130, 131 |
 | Função nova ou ideia | 11 | 2, 4, 5, 6, 7, 10, 13, 14, 30, 58, 109 |
@@ -26,8 +35,85 @@ Conferida contra o `develop` em `b2a8378`, em 29/12/2026. Situação de cada ite
 - **19, metade entregue.** O EF Core 10 roda no CI com o PostgreSQL. Falta com o SQL Server.
 - **93 é mais largo.** Medido na `0.8.0` publicada, em `net10.0`: acontece também em `Production` com o `UseExceptionHandler`.
 - **27 cresceu.** O laço de espera está repetido em mais de dez arquivos de teste, e não em três.
-- **Três itens novos,** de 29/12/2026, que entram no roadmap com os números 139, 140 e 141. Os três são dívida e estão nos lotes A e C.
 - **133 e 134 reproduzidos** na `0.8.0` publicada: a página abre com 200, e o script dela dá 404.
+
+## Os itens novos
+
+- **139, 140 e 141**, de 29/12/2026, da auditoria e da DEV. Já estão no roadmap, desde a #780.
+- **142 a 164**, os 23 achados da leitura do `REVISOR-0.9.0`, que lê o código como um sênior purista. O número do item é o do achado mais
+  141: o achado 1 é o item 142, e o achado 23 é o item 164. Entram no `roadmap-valor.md` quando o dono aprovar a lista.
+- **165**, o achado A do REVISOR, da leitura do diff até `b56315d`. É antigo e tem a mesma raiz do 147.
+
+## A lista única
+
+**Como se sabe:** MEDIDO quer dizer que alguém rodou e viu. LIDO quer dizer só leitura do código, e a auditoria mede antes de o lote
+começar. Do 154 ao 164, o registro do REVISOR não diz se ele rodou, então ficam como lidos até a auditoria medir.
+
+**Gravidade:** alta põe a API do usuário em risco, grava um segredo, muda o que sai do NetApiFlow para outros sistemas ou deixa qualquer
+um na internet calar o histórico. Média é um dado errado ou perdido dentro do NetApiFlow, na tela ou no banco, ou um custo medido grande.
+Baixa é ruído, aparência ou custo pequeno.
+
+| Item | O que | Como se sabe | Gravidade | Lote |
+|---|---|---|---|---|
+| 142 | O NetApiFlow anula a amostragem do OpenTelemetry do usuário | MEDIDO, e confirmado pela auditoria | Alta | F |
+| 143 | Um método HTTP comprido cala o histórico por 30 s | MEDIDO no SQL Server, LIDO no PostgreSQL | Alta | F |
+| 144 | O storage em memória cresce sem teto entre as passadas da retenção | MEDIDO | Alta | F |
+| 145 | Um segredo no caminho da URL de saída é gravado | MEDIDO | Alta (o REVISOR pôs média) | F |
+| 132 | As traces na fila se perdem no desligamento | MEDIDO | Média | A |
+| 126 | O passo do SqlClient direto às vezes fica `Running` | MEDIDO | Média | A |
+| 123 | O histórico volta depois da limpeza | MEDIDO | Média | A |
+| 139 | O descarte de uma trace finge um `TraceCompleted` com sucesso | MEDIDO | Média | A |
+| 146 | Parâmetro `nvarchar` contra coluna `varchar` no SQL Server | MEDIDO | Média | A |
+| 147 | O filtro `to` perde a trace do próprio instante, no SQL Server e na memória | MEDIDO no SQL Server e na memória, LIDO no PostgreSQL | Média | A |
+| 148 | Uma página grande estoura o `int` | MEDIDO no SQL Server e na memória, LIDO no PostgreSQL | Média | A |
+| 107 | Insights fala de um período que os dados não cobrem | MEDIDO | Média | C |
+| 108 | Os filtros da demo não filtram | MEDIDO | Média | C |
+| 149 | Commands aninhados do MediatR e tipos genéricos com nomes confusos | MEDIDO | Média | G |
+| 150 | No `net8.0`, o `HttpClient` manda `traceparent` em trabalho de fundo, também com `Enabled = false` | MEDIDO | Média | G |
+| 154 | O proxy perde as `InnerExceptions` de um `Task.WhenAll` | LIDO | Média (o REVISOR pôs menor) | G |
+| 158 | O `StartStep` do interceptador do EF Core não tem `try/catch` | LIDO | Média (o REVISOR pôs menor) | G |
+| 151 | O proxy faz reflexão a cada chamada | MEDIDO | Média | H |
+| 152 | As estatísticas somam em C#, e cada clique num passo as pede | MEDIDO | Média | H |
+| 153 | Uma conexão e uma transação por trace, sem lote | LIDO | Média | H |
+| 29 | O MediatR sem registro não avisa | MEDIDO | Média | B |
+| 18 | Os pisos nunca medidos | LIDO | Média | D |
+| 116 | A falha que o app tratou pinta a rota de vermelho | MEDIDO | Média | E, escolha do dono |
+| 120 | O erro na leitura não marca o comando | MEDIDO | Média | E, escolha do dono |
+| 135 | O gRPC que falhou aparece como sucesso | MEDIDO | Média | E, escolha do dono |
+| 93 | O cliente que desiste no meio da resposta fica `Success` | MEDIDO | Baixa | A |
+| 117 | O SQL Server recusa a gravação de várias instâncias numa tabela nova | MEDIDO | Baixa | A |
+| 111 | O SQL do Npgsql sem limite de tamanho | LIDO | Baixa | A |
+| 165 | Uma data muito antiga no `from` dá 500 no SQL Server | MEDIDO no SQL Server e na memória, LIDO no MCP | Baixa | A |
+| 160 | Um índice repetido nos dois bancos | LIDO | Baixa | A |
+| 161 | O DDL em dois lugares em cada storage | LIDO | Baixa | A |
+| 133 | O painel dentro de um `MapGroup` perde o script | MEDIDO | Baixa | B |
+| 134 | O caminho do painel sem a barra no começo | MEDIDO | Baixa | B |
+| 26 | A rota do OpenAPI na lista da Arquitetura, do Runner e da Insights | MEDIDO na memória e no SQL Server | Baixa | B |
+| 25 | O painel sem o Angular construído dá uma mensagem que não ajuda | MEDIDO | Baixa | B |
+| 130 | O nome de um teste do OpenTelemetry engana | LIDO | Baixa | B |
+| 28 | Um teste de alocação instável | MEDIDO | Baixa | B |
+| 27 | O laço de espera repetido nos testes | LIDO | Baixa | B |
+| 124 | Quem só lê vê botões que recusam | MEDIDO | Baixa | B, escolha do dono |
+| 118 | O mesmo cancelamento pelo app tem dois status | MEDIDO | Baixa | E, escolha do dono |
+| 128 | Os botões de copiar o id falham calados | MEDIDO | Baixa | C |
+| 131 | O logo do menu abaixo do mínimo da marca | LIDO | Baixa | C |
+| 17 | Dois avisos visuais do detector | MEDIDO | Baixa | C |
+| 129 | O código da demo vai no pacote | MEDIDO | Baixa | C |
+| 140 | A largura do nó do grafo é uma conta pelo número de letras | LIDO | Baixa | C |
+| 141 | A tela de Fluxo pede o `/traces/live` duas vezes | MEDIDO | Baixa | C |
+| 155 | O `GeneratedRegex` com `NonBacktracking` não gera código | LIDO | Baixa | G |
+| 159 | O método que devolve `Task` nula deixa o passo aberto | LIDO | Baixa | G |
+| 156 | O `ConcurrentDictionary.Count` a cada requisição | LIDO | Baixa | H |
+| 157 | O `CompleteTrace` copia os passos três vezes | LIDO | Baixa | H |
+| 19 | O EF Core 10 com o SQL Server fora do CI | LIDO | Baixa | D |
+| 24 | O aviso do Serilog sem `writeToProviders` | MEDIDO | Baixa | Fora, pergunta P7 |
+| 162 | `DateTime` e `LogEntry.Level` como texto na API pública | LIDO | Decisão | Fora, pergunta P10 |
+| 163 | `InternalsVisibleTo` do núcleo para o painel e o EF Core | LIDO | Decisão | Fora, pergunta P11 |
+| 164 | As extensões fora do namespace `Microsoft.Extensions.DependencyInjection` | LIDO | Decisão | Fora, pergunta P12 |
+
+**Onde o plano mudou a gravidade do REVISOR.** O 145 sobe para alta porque grava a chave de um serviço de terceiro no banco e na tela, e o
+ADR-0007 manda nunca gravar dado sensível. O 154 sobe para média porque muda o que o código do usuário vê. O 158 sobe para média porque fere a regra dura do
+`tracing.md`: nenhuma exceção da instrumentação chega ao código do usuário.
 
 ## Como a fase anda
 
@@ -35,13 +121,21 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 
 | Lote | Quem | Itens | Começa quando |
 |---|---|---|---|
-| D, testes automáticos e CI | `DEV2-0.9.0` | matriz, CI mais curto, 18, 19 | Já. Não muda o que o usuário vê |
-| A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139 | O dono aprovar a lista e a #783 entrar |
+| D, testes automáticos e CI | `DEV2-0.9.0` | D.1 (entregue), matriz, 18, 19 | Já começou. Não muda o que o usuário vê |
+| F, os graves | `DEV-0.9.0` | 142, 143, 144, 145 | O dono aprovar a lista |
+| A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 148, 160, 161 | O lote F entrar |
 | C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141 | O dono aprovar a lista |
+| G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
 | B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 28, 27 | O lote A entrar |
+| H, desempenho, com desenho antes | `DEV2-0.9.0` | 151, 152, 153, 156, 157 | O desenho de cada item fechar com a Planejadora, e os lotes A e G entrarem |
 | E, mudança de comportamento | `DEV-0.9.0` | 135, 118, 116, 120 | O dono escolher, e o lote A entrar, porque os dois mexem no middleware |
 
-**Os arquivos que todos os lotes tocam** são o `CHANGELOG.md` e o `guards.json`. O segundo lote a entrar traz o `develop` e une o `guards.json` por `id`.
+**A ordem do REVISOR.** Ele sugeriu os achados 1 a 3 na frente, 4 a 9 num lote só e 10 a 12 com desenho antes. O plano segue isso, com dois
+ajustes. O 145 (achado 4) vai para a frente, com os graves. O 146, o 147 e o 148 (achados 5 a 7) vão para o lote A, que já mexe no
+`SqlServerTraceStore.cs`, para os dois DEVs não mexerem no mesmo arquivo.
+
+**Os arquivos que todos os lotes tocam** são o `CHANGELOG.md` e o `guards.json`. O segundo lote a entrar traz o `develop` e une o
+`guards.json` por `id`.
 
 **O que vale para todo item, sem repetir em cada um:**
 
@@ -50,28 +144,17 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 3. O item que muda o que o usuário vê ganha uma linha no `CHANGELOG.md`. O README muda junto quando hoje avisa do limite.
 4. A auditoria testa o lote com o pacote real antes do merge, e não na véspera do release.
 5. Se um item se mostrar maior do que o plano diz, ele sai do lote e volta para a Planejadora. O lote não espera por ele.
+6. Um item LIDO é medido pela auditoria antes de o lote começar. Se não se reproduzir, sai do lote e volta para a Planejadora.
 
 ## Lote D: testes automáticos e CI
 
 ### D.1. O CI mais curto
 
-Medido no run 52531957308: o job do Ubuntu leva 702 s e o do Windows, 527 s. Tudo roda em série dentro de cada um.
+**Entregue** (#787, squash `b56315d`).
 
-| Passo no Ubuntu | Segundos |
-|---|---|
-| Testes | 250 |
-| Os mesmos testes no .NET 11 | 189 |
-| Conferência do formato | 78 |
-| Build | 69 |
-| Duas publicações AOT | 56 |
-
-1. A rodada no .NET 11 e as publicações AOT saem para um job próprio, em paralelo, só no Ubuntu.
-2. A conferência do formato roda só no Ubuntu. Hoje ela roda nos dois, e gasta 80 s no Windows.
-3. Nenhum teste sai. O número de testes de cada projeto, antes e depois, vai no corpo da PR.
-
-O job novo precisa virar verificação obrigatória. Isso é da auditoria, e até lá a PR diz que ele ainda não trava o merge.
-
-**Pronto quando:** o CI de uma PR de código termina em menos de 9 minutos, com os mesmos testes. É uma estimativa: 702 menos 245 no Ubuntu, e 527 menos 80 no Windows.
+Medido no run 52531957308: o job do Ubuntu levava 702 s e o do Windows, 527 s. A rodada no .NET 11 e as publicações AOT saíram para um job
+próprio, em paralelo, só no Ubuntu, e a conferência do formato passou a rodar só no Ubuntu. O job novo precisa virar verificação
+obrigatória, e isso é da auditoria.
 
 ### D.2. A matriz de combinações
 
@@ -106,7 +189,7 @@ Um job novo, `matrix`, dentro do `real-package.yml`, em paralelo com os outros. 
 
 **O controle.** A mesma matriz roda uma vez contra a `0.8.0` publicada, e o resultado vai no corpo da PR. As linhas 2, 3, 4 e 7 têm de falhar. Se passarem, o teste não presta.
 
-**A ordem.** A linha 7 falha até o item 133 entrar. Ela nasce no script com a marca "falha conhecida: item 133", que **quebra o CI se a linha passar**. O lote B tira a marca. As outras precisam da #783 no `develop`.
+**A ordem.** A linha 7 falha até o item 133 entrar. Ela nasce no script com a marca "falha conhecida: item 133", que **quebra o CI se a linha passar**. O lote B tira a marca.
 
 **O que a matriz não cobre,** para ninguém supor: os dois idiomas, os dois temas e o celular, que ficam no `visual-quality` e na passada da auditoria; o MCP, que o job do pacote real já testa; e o gRPC, que entra com o item 135.
 
@@ -128,22 +211,87 @@ O projeto novo leva a linha própria no `Directory.Packages.props`, sem `Version
 
 **Pronto quando:** os mesmos testes passam no EF Core 9 e no 10.
 
+## Lote F: os graves
+
+**142, a amostragem do usuário anulada.** O `Sample` do `FlowActivityListener` devolve `AllDataAndRecorded` para toda atividade de uma
+trace viva, e o .NET fica com a maior resposta entre os ouvintes. O REVISOR mediu com o OpenTelemetry a 10% (`ParentBased` com
+`TraceIdRatio`): 1400 passos de `HttpClient` exportados, contra 301 sem o pacote. Quem chega com `traceparent` terminado em `-00` sai com
+`-01`, em 200 de 200, e o serviço seguinte grava o que o primeiro mandou descartar. A auditoria confirmou no `net10.0`, no `audit.28` e na
+`0.8.0` publicada. No `net8.0`, o REVISOR mediu 98 contra 1000.
+
+O que vale no fim: com e sem o pacote, o backend do usuário recebe o mesmo número de spans de `HttpClient` e de `Npgsql`, e o `traceparent`
+que sai tem a mesma marca.
+
+1. **Medir antes.** O DEV monta a tabela com o pacote real, nos dois .NET: o amostrador do usuário (10%, `AlwaysOff`, `AlwaysOn` e sem
+   OpenTelemetry) contra o `traceparent` que chega (`-00`, `-01` e nenhum). Em cada casa, os spans exportados e a marca que sai, com e sem o
+   pacote. A sonda não usa `ClearProviders()`, porque sem a `Activity` do servidor nada é gravado e o zero engana.
+2. **O caminho sugerido:** o `Sample` devolve `AllData`. O NetApiFlow continua recebendo os dados de que precisa, e a marca de gravado
+   (`Recorded`) passa a vir só do amostrador do usuário. Lido no código: nada no NetApiFlow lê essa marca. A tabela do passo 1 prova ou
+   derruba o caminho.
+3. **O que muda para quem usa.** Os passos do próprio NetApiFlow, que o `NetApiFlow.OpenTelemetry` exporta, passam a seguir o amostrador do
+   usuário. Hoje o README diz o contrário: com um `AlwaysOffSampler` no host, o passo do NetApiFlow ainda é exportado. A frase muda, e o
+   CHANGELOG diz em `### Changed`. É a pergunta P9. O painel não muda, porque continua gravando tudo.
+4. A tabela do passo 1 vira o teste, no job do pacote real, com o controle sem o pacote.
+
+**143, o método HTTP comprido que cala o histórico.** A coluna `method` é `varchar(16)` no `schema.sql` dos dois bancos e no
+`SqlServerSchemaInitializer`. O REVISOR mediu no LocalDB: três requisições anônimas com um método de 20 letras fazem três gravações
+falharem, e três falhas seguidas abrem o circuito do `PersistenceWriter`. Nada é gravado por 30 s, e qualquer um na internet repete isso.
+No PostgreSQL é igual, pela leitura. São dois defeitos.
+
+1. **O tamanho.** Cada storage corta cada texto ao tamanho da coluna antes de gravar, e não só o método. Hoje são o `method` (16) nos dois
+   bancos, e o `route_template` e o `route_key` (400) no SQL Server. O teste percorre as colunas de texto de cada banco e grava em cada uma
+   um valor com um caractere a mais. A coluna não cresce, porque crescer pede mudar tabela que já existe, e cortar resolve sem isso.
+2. **O circuito.** Um dado que o banco recusa não abre um circuito feito para banco fora do ar. O storage reconhece o erro de dado do
+   próprio banco (no SQL Server, o 8152 e o 2628 de texto truncado; no PostgreSQL, a classe `22` do `SqlState`) e avisa o núcleo com um
+   tipo de exceção público, como a `TraceStoreSchemaMissingException` já faz (ADR-0030). O gravador descarta essa trace, conta no
+   `netapiflow.persistence.failures`, registra no log, e o circuito não anda. É API pública nova, com a linha no `PublicAPI.Unshipped.txt`.
+3. O DEV mede também o caractere nulo numa mensagem de erro, que o PostgreSQL pode recusar em `text`. Se recusar, o corte do passo 1 o
+   troca.
+
+O teste: três requisições com um método de 20 letras, e a quarta, comum, é gravada, nos dois bancos.
+
+**144, a memória sem teto.** Com o storage em memória, o `MaxTraces = 1000` só vale na passada da retenção, a cada 5 minutos
+(`RetentionInterval`). Entre uma passada e outra, a lista cresce sem limite. O REVISOR mediu 412.738 traces e 524 MB em 22 s de carga. Uma
+API com tráfego cai por falta de memória, o que a regra "nunca derrubar a API do usuário" proíbe.
+
+O conserto: o `InMemoryTraceStore.SaveAsync` tira a mais antiga quando passa do `MaxTraces`, na hora. A passada da retenção continua, para
+o `MaxAge`. O teste grava dez vezes o `MaxTraces` e confere o número depois de cada gravação. A carga do REVISOR, refeita, vai no corpo da
+PR, com a memória antes e depois.
+
+**145, o segredo no caminho da URL de saída.** O `OutboundUrlSanitizer` tira a query e o fragmento e mantém o caminho. Há serviços que
+põem a chave no caminho: o Telegram (`/bot<token>/sendMessage`) e o webhook do Slack (`/services/<time>/<canal>/<segredo>`). O REVISOR
+mediu os dois gravados por inteiro.
+
+O conserto: cada segmento do caminho que pareça um segredo vira `*`. Parece segredo o segmento com 16 caracteres ou mais que mistura letra
+e dígito, e o formato `<número>:<texto>` do Telegram. Os casos do teste são os dois do REVISOR e um caminho comum (`/api/orders/42`), que
+não muda. O CHANGELOG diz em `### Changed` que o caminho de uma chamada de saída pode aparecer com `*`.
+
 ## Lote A: gravação e storage
 
-**132, as requisições perdidas no desligamento.** No `PersistenceWriter`, o `stoppingToken` interrompe a leitura da fila e a gravação em curso. O conserto:
+**132, as traces perdidas no desligamento.** O `PersistenceWriter.ExecuteAsync` lê a fila com o `stoppingToken`, então o que espera na
+fila não é gravado quando o app para. A DEV mediu a ordem de parada: com o `host.ConfigureServices` chamado depois do
+`ConfigureWebHostDefaults`, o gravador para **antes** do servidor HTTP, porque o host para os serviços na ordem inversa do registro. Fechar
+a fila no `StopAsync`, como o desenho anterior dizia, ainda perde as traces das requisições que terminam depois. O conserto:
 
-1. No `StopAsync`, a fila fecha para escrita, e o que está nela é gravado por até 5 s, ou menos, se o host mandar parar antes. O prazo é uma constante, sem opção nova.
-2. A gravação em curso usa esse prazo, e não o `stoppingToken`.
-3. O que sobrar conta no `netapiflow.persistence.dropped` e sai numa linha de log, com o número.
-4. Com o banco fora do ar, não espera: conta, registra e sai.
+1. A fila é esvaziada no `StoppedAsync` do `IHostedLifecycleService`, que o host chama depois de parar todos os serviços, o servidor HTTP
+   incluído, em qualquer ordem de registro. A interface existe no .NET 8 e no 10. É sugestão da DEV, ainda sem teste: o DEV prova primeiro
+   que o `StoppedAsync` vem depois da parada do servidor nas duas montagens, e também com o `ServicesStopConcurrently`.
+2. O laço de leitura para no `stoppingToken`, como hoje, e o que ficou na fila espera o `StoppedAsync`.
+3. No `StoppedAsync`, a fila fecha para escrita, e o que está nela é gravado por até 5 s, ou menos, se o token do host vencer antes. O prazo
+   é uma constante, sem opção nova. A gravação usa esse prazo, e não o `stoppingToken`.
+4. O que sobrar, e a trace que chega com a fila já fechada, contam no `netapiflow.persistence.dropped` e saem numa linha de log, com o
+   número. Nenhuma some calada.
+5. Com o circuito aberto, não espera: conta, registra e sai.
 
-O teste é com um storage lento: param dez requisições na fila, e as dez são gravadas. Outro prova que um storage travado não segura o desligamento além do prazo. **A ordem de parada se mede antes.** No `WebApplication`, o servidor HTTP deve parar
-primeiro. No `Host.CreateDefaultBuilder` e com o `ServicesStopConcurrently`, ele pode parar depois. A requisição que chega com a fila já fechada conta no `netapiflow.persistence.dropped` e entra no número do log. Ela não some calada.
+Os testes, nas duas montagens (`WebApplication` e `Host.CreateDefaultBuilder` com o `ConfigureServices` depois do
+`ConfigureWebHostDefaults`), com um storage lento: param dez requisições na fila, e as dez são gravadas. Outro prova que um storage travado
+não segura o desligamento além do prazo.
 
-**126, o comando que não fecha.** Primeiro medir, depois consertar. O DEV registra a hora do aviso `WriteCommandAfter` e a hora em que o `await` volta ao app, com o driver `6.1.8` e o mais novo. O que vale no fim:
-
-1. Uma requisição terminada nunca tem um passo do SqlClient `Running`. O que ainda estiver aberto fecha no fim dela.
-2. A duração não engole código do app, se o driver der uma hora melhor. Se não der, o README diz isso, e o ponto volta para o dono aceitar.
+**126, o comando que não fecha.** A DEV mediu com o driver `6.1.8`: de 2 a 5 passos `Running` em 9600 requisições. Com o `8.0.0`, nenhum. A
+duração que engolia código do app não se reproduziu, e saiu da lista. O conserto: uma requisição terminada nunca tem um passo do SqlClient
+`Running`. No fim da requisição, o passo de comando que ainda estiver aberto fecha, com a duração até ali, junto com os passos que o
+`CloseStepsLeftOpen` do middleware já fecha. O status segue a regra que ele já usa para os passos órfãos, e a PR diz qual. O aviso do driver
+que chega depois é ignorado. O teste força a ordem: termina a requisição antes de o `WriteCommandAfter` chegar.
 
 **123, o histórico que volta depois da limpeza.** O `DELETE` descarta o que está na fila da própria instância e espera a gravação em curso, antes de apagar. O teste usa um storage lento. A confirmação do botão e o README deixam de avisar disso e passam a
 falar só de outras instâncias.
@@ -159,11 +307,18 @@ tabela nova, sem nenhuma perda.
 | `Production`, com `UseExceptionHandler` | `Success` 200 |
 | `Production`, sem tratador | `Cancelled` 200 |
 
-O ASP.NET engole a exceção, e o 499 só é escrito quando a resposta não começou. O caminho sugerido: se o cliente desistiu e o passo da rota terminou `Cancelled`, a trace é `Cancelled`. O HTTP continua 200, que foi o enviado. O controle: um cliente que desconecta depois de a rota
-terminar bem continua `Success`.
+O ASP.NET engole a exceção, e o 499 só é escrito quando a resposta não começou. A DEV mediu que, na Minimal API, o passo da rota termina
+`Success` nesse caso. Então o "passo da rota cancelado", do desenho anterior, não serve.
 
-**Sem o passo da rota,** com o `CaptureMinimalApiEndpoints = false`, vale a mesma regra com qualquer passo da raiz da trace: se um deles terminou `Cancelled` e o cliente desistiu, a trace é `Cancelled`. Se a trace não tem passo nenhum, nada distingue a desistência de uma
-resposta completa, e ela continua `Success`. O README diz isso na linha da opção.
+O sinal que já existe é o `FlowRequestState.ClientAbortedTheRequest`, verdadeiro quando o cliente desistiu antes de a requisição terminar no
+middleware. A regra de hoje, o `ClientAbortWasSwallowedByTheFramework`, pede esse sinal **e** o 499. O conserto: com a resposta já começada,
+o sinal sozinho basta, e a trace é `Cancelled`. O HTTP gravado continua 200, que foi o enviado.
+
+1. **O controle:** o cliente que desconecta depois de a requisição terminar continua `Success`. O DEV prova primeiro que o sinal fica falso
+   nesse caso, porque o estado é marcado como terminado antes.
+2. O sinal não depende de passo nenhum. Vale também com o `CaptureMinimalApiEndpoints = false` e numa trace sem passo, então a sobra do
+   desenho anterior deixa de existir, se a medição confirmar. É a pergunta P8.
+3. Os três casos da tabela, nos dois .NET, com controller e com Minimal API.
 
 **139, o descarte que finge um sucesso.** Num app com `UsePathBase`, uma rota excluída do rastreamento é publicada como `(unmatched)` e descartada em seguida, e o descarte manda um `TraceCompleted` com `Success`. A tela de Fluxo recarrega tudo a cada chamada dessas,
 como a de um health check. A auditoria mediu em 29/12/2026, sob `/loja`, com
@@ -175,6 +330,43 @@ uma chamada por vez: seis pedidos na tela de Fluxo, o mesmo que uma requisição
 
 **111, o SQL do Npgsql sem limite.** O `BuildCapturedSqlTags` passa pelo mesmo corte do `MaxTagValueLength` dos outros dois caminhos.
 
+**146, o parâmetro que não usa o índice, no SQL Server.** O `AddWithValue` manda texto como `nvarchar`, e as colunas de id e de método são
+`varchar`. Com a collation `SQL_Latin1_General_CP1_CI_AS`, a conversão impede a busca pelo índice: o REVISOR mediu 315 leituras contra 4.
+O conserto: os parâmetros de coluna `varchar` são criados com o tipo e o tamanho da coluna. A PR traz as leituras antes e depois. Não há
+guarda de teste, porque o que se guardaria é o tipo do parâmetro, e isso é testar a implementação. A PR diz isso, como pede o D-266.
+
+**147, o filtro `to` que perde a trace do próprio instante.** O REVISOR mediu no `b56315d`: com o `to` igual ao `startedAt` que a própria
+API mostra, a trace volta em 20 de 40 vezes no SQL Server e em 5 de 40 na memória. São duas causas:
+
+1. A API escreve o horário cortado em microssegundos, e o storage guarda o valor inteiro, em unidades de 100 ns. O `to` que a tela manda
+   fica, então, um pouco antes do horário guardado.
+2. No SQL Server, o `AddWithValue` com um `DateTime` manda o tipo `datetime`, que arredonda o horário, e a coluna é `datetime2`.
+
+O conserto precisa das duas. O horário de início é cortado em microssegundos já na gravação, então os três storages guardam o mesmo valor
+que a API mostra. E os parâmetros de data do `SqlServerTraceStore` passam a `SqlDbType.DateTime2`, como o parâmetro `before` já faz (o
+REVISOR citou as linhas 124, 168, 207, 256, 272, 390 e 396). O DEV mede o PostgreSQL também, que ninguém mediu. O teste, nos três
+storages, grava uma trace e a busca com o `to` igual ao `startedAt` que a API devolve.
+
+**165, a data muito antiga no `from`.** O REVISOR mediu no `b56315d`: `from=1700-01-01` e `from=0001-01-01` dão 500 no SQL Server, pelo
+estouro do `SqlDateTime`, e 200 na memória. É a mesma raiz do 147, o parâmetro `datetime`. O `datetime2` aceita essas datas, então o conserto
+do 147 deve resolver este também, e o resultado certo é o 200 dos outros storages. O teste pede as duas datas nos três storages. A ferramenta
+`get_component_stats` do MCP usa o mesmo parâmetro, pela leitura, e entra no teste.
+
+**148, a página que estoura o `int`.** A conta `(page - 1) * pageSize` passa do `int` com uma página grande. O REVISOR mediu no `b56315d`:
+`page=50000000` e `page=2147483647` dão 500 no SQL Server e a página 1 na memória. O `PostgreSqlTraceStore` faz a mesma conta, na linha
+145, pela leitura. A rota não tem teto para a página, pela leitura do `DashboardQuery`. O conserto: a conta é feita em `long` nos três
+storages, e uma página além do fim devolve a lista vazia com o total certo. O contrato da rota não muda. O teste, nos três storages, pede a
+página `int.MaxValue`. Se o MCP aceitar página, vale o mesmo para ele.
+
+**160, o índice repetido.** Os dois bancos criam um índice que repete outro. O DEV confere qual, nos dois `schema.sql` e nos dois
+inicializadores. O conserto: a instalação nova não cria o repetido. Na que já existe, com `AutoCreateSchema = true`, o inicializador o
+apaga na partida, pelo nome, do mesmo jeito que já acrescenta o `route_key` a uma tabela antiga. Com `AutoCreateSchema = false`, o
+`schema.sql` traz o `DROP` condicional, e o README do storage diz isso.
+
+**161, o DDL em dois lugares.** Cada storage tem o DDL no `schema.sql` e no inicializador em C#. Os dois podem divergir sem ninguém ver: o
+`varchar(16)` do item 143 está nos dois. O conserto é um teste, em cada banco, que cria o schema pelos dois caminhos e compara as colunas,
+os tipos e os índices. O inicializador não passa a ler o arquivo, porque isso mudaria o que vai no pacote (item 76).
+
 ## Lote B: rotas e registro
 
 **133, o painel dentro de um `MapGroup`.** O caminho base passa a ser o da rota de verdade, com o prefixo do grupo, e não o texto recebido. Uma convenção do endpoint enxerga o caminho completo. O mesmo valor vale para o `<base href>`, o caminho do cookie, o
@@ -183,9 +375,12 @@ tem de estar certo antes da primeira requisição gravada. O teste faz do painel
 
 **134, o caminho sem barra.** `"flow"`, `"/flow"` e `"/flow/"` dão no mesmo. O valor é acertado na entrada do `MapNetApiFlowDashboard`. O mesmo vale para o MCP, se ele tiver o defeito.
 
-**26, a rota do OpenAPI na lista.** A Arquitetura e o Runner não mostram a rota que serve o `OpenApiDocumentPath`, também quando ela é um modelo, como `/openapi/{documentName}.json`.
+**26, a rota do OpenAPI na lista.** A Arquitetura, o Runner e a Insights não mostram a rota que serve o `OpenApiDocumentPath`, também quando
+ela é um modelo, como `/openapi/{documentName}.json`. O REVISOR mediu no `b56315d`, na memória e no SQL Server, que ela aparece também como
+rota morta na Insights. E a linha que a #783 pôs no CHANGELOG diz "no longer lists routes that are never traced", o que é falso enquanto o
+26 estiver aberto. O conserto do 26 torna a frase verdadeira. Se o 26 sair do lote, a frase muda na mesma PR que o tirar.
 
-**124, os botões de quem só lê.** Falta a escolha do dono, na seção abaixo.
+**124, os botões de quem só lê.** Falta a escolha do dono, na pergunta P6.
 
 **29, o MediatR sem registro.** Na partida, com o rastreamento ligado, o núcleo procura nos serviços registrados o tipo de nome `MediatR.IMediator`. Se achar, e o `AddNetApiFlowMediatR()` não tiver sido chamado, sai uma linha de log `Information` que diz a chamada que falta. O núcleo não ganha
 referência ao MediatR.
@@ -213,17 +408,73 @@ lugar só, usado pelas duas telas. A fonte precisa estar carregada antes da medi
 
 **141, o pedido em dobro.** Na tela de Fluxo, cada evento faz sair dois `/traces/live` iguais, com 1 ms de diferença, um do `app.ts` e outro do `flow-page.component.ts`. Os dois passam a usar uma fonte só, compartilhada. O teste conta um pedido por evento.
 
-## Lote E e item 124: uma escolha pronta para o dono
+## Lote G: instrumentação
 
-A Planejadora recomenda a opção da tabela em cada um. **Nada disto começa sem o ok dele.**
+**149, os nomes que se confundem.** O passo do MediatR usa `typeof(TRequest).Name`. Dois comandos aninhados com o mesmo nome, como
+`CreateOrder.Command` e `CancelOrder.Command`, o padrão de quem organiza o código por funcionalidade, saem os dois como `Command`. O proxy
+faz o mesmo com o tipo genérico, que sai como ``Repo`1``. O REVISOR mediu os dois.
 
-| Item | Hoje | Recomendação | O que muda para quem já usa |
-|---|---|---|---|
-| 135 | O gRPC que falhou aparece como sucesso | Seguir a convenção do OpenTelemetry | Chamadas gRPC com falha passam a contar como erro |
-| 118 | O mesmo cancelamento pelo app dá `Timeout` ou `Error` | `Timeout` sempre | Alguns `Error` viram `Timeout`. A taxa de erro não muda, porque os dois contam |
-| 116 | A falha que o app tratou pinta a rota de vermelho | Só fica vermelho o passo que falhou | Menos passos em vermelho, e a contagem de erro por componente cai |
-| 120 | O erro na leitura não marca o comando | Marcar quando dá para ter certeza | Mais comandos apontados como origem. Na dúvida, fica como hoje |
-| 124 | Quem só lê vê botões que recusam | O filtro ganha uma pergunta sobre escrita | Nada, para quem não mudar o filtro |
+O conserto: uma função só dá o nome legível de um tipo, com o tipo de fora (`CreateOrder.Command`) e os argumentos do genérico
+(`Repo<Order>`). Ela vale no MediatR, no proxy e em todo lugar que hoje usa `Type.Name` para nomear um passo. O que muda para quem usa:
+esses nomes mudam uma vez, e a primeira comparação com uma execução antiga da mesma rota mostra o passo como novo. O CHANGELOG diz em
+`### Changed`, e, se o job `comparison` acusar a diferença, a linha entra no `expected-differences.json`.
+
+**150, o `traceparent` em trabalho de fundo, só no `net8.0`.** O `HttpClientActivityTagBackfill` assina o `HttpHandlerDiagnosticListener`
+sempre, também com `Enabled = false` e sem o `ExternalActivitySource.HttpClient`. Com a assinatura, o `HttpClient` do .NET 8 cria uma
+`Activity` para a chamada e manda o `traceparent`, também fora de uma requisição. O REVISOR mediu.
+
+O conserto: sem o `Enabled` ou sem a fonte do `HttpClient`, o pacote não assina. Com os dois, a assinatura responde que não ao pedido de
+criar a `Activity` quando a chamada está fora de uma trace do NetApiFlow. Um OpenTelemetry do usuário que assine o mesmo ouvinte continua
+decidindo por ele mesmo. O teste, no `net8.0`: uma chamada de `HttpClient` num `BackgroundService`, sem `traceparent`, com e sem o pacote.
+
+**154, o `Task.WhenAll` que perde exceções.** Quando o método rastreado devolve uma `Task` que falha com várias exceções, o proxy devolve
+outra `Task`, e quem chama vê só a primeira em `InnerExceptions`, pela leitura. O conserto: o proxy devolve uma `Task` que falha com as
+mesmas exceções da original. O teste compara as `InnerExceptions` com e sem o proxy.
+
+**155, o `GeneratedRegex` que não gera código.** Com o `RegexOptions.NonBacktracking`, o gerador não escreve o código e só cria o `Regex`
+em tempo de execução. São 15 casos, pela leitura. O atributo promete o que não faz. O conserto: manter o `NonBacktracking`, porque o texto
+vem de fora (a mensagem de erro, a URL), e trocar o atributo por um campo `static readonly`. Nada muda para quem usa, e o item não tem
+guarda de teste.
+
+**158, a exceção do interceptador do EF Core.** O `StartStep` do `FlowDbCommandInterceptor` não tem `try/catch`, e uma exceção dele
+chegaria ao comando do usuário, pela leitura. O conserto: o mesmo `try/catch` com log que os outros pontos de instrumentação têm. O teste
+força uma falha dentro do `StartStep` e confere que o comando roda. Se não houver como forçar sem mudar o código só para o teste, a PR diz
+isso, e o item fica sem guarda (D-266).
+
+**159, o método que devolve `Task` nula.** O proxy espera a `Task` para fechar o passo. Se o método devolve `null`, o passo fica `Running`,
+pela leitura. O conserto: o proxy fecha o passo na hora e devolve o `null` do jeito que veio.
+
+## Lote H: desempenho, com desenho antes
+
+Cada item começa por uma medida, e o desenho fecha com a Planejadora antes do código. A medida é pela alocação, com o job curto do
+BenchmarkDotNet, e o tempo só onde o item pede. Se a medida não mostrar ganho, o item fecha como "medido, sem ganho", como o item 43.
+
+**151, a reflexão do proxy a cada chamada.** O REVISOR mediu cerca de 665 B e 3,3 µs por chamada, 352 B com `Enabled = false`, e cerca de
+350 B num `Flow.Step` fora de uma requisição. O caminho: guardar por `MethodInfo` o que hoje se calcula a cada chamada, e com
+`Enabled = false` ir direto ao alvo. O alvo da medida: com `Enabled = false`, só o que o `DispatchProxy` já aloca, o vetor de argumentos. Um
+`Flow.Step` fora de uma requisição não aloca nada.
+
+**152, as estatísticas somadas em C#.** O REVISOR mediu 25 MB com 5 mil traces, e o `SpanMedianReader` as pede a cada clique num passo. O
+caminho: o storage calcula no banco o que a tela pede, com o `PERCENTILE_CONT`, que os dois bancos têm, e o clique num passo pede só a
+mediana do passo dele. Se precisar de um método novo no `ITraceStore`, ele nasce com implementação padrão, e um storage escrito para a
+versão anterior continua carregando (D-246).
+
+**153, uma conexão e uma transação por trace.** Pela leitura, o gravador abre uma conexão e uma transação para cada trace. O caminho: ele
+junta o que já está na fila, até um limite, e grava numa conexão e numa transação. O método novo no `ITraceStore` tem implementação padrão,
+que grava uma por uma (D-246). Uma trace recusada (item 143) não derruba o lote: o lote volta a ser gravado uma por uma. **Medir antes:** a
+partir de quantas requisições por segundo a fila de 1000 enche hoje, num PostgreSQL e num SQL Server locais. A Planejadora propõe a régua de
+2 mil requisições por segundo, e a auditoria ajusta. Se a fila não enche abaixo dela, o item fecha como medido, sem ganho.
+
+**156, o `Count` a cada requisição.** O `FlowRecorder` lê o `ConcurrentDictionary.Count` duas vezes por requisição, e essa leitura trava
+todas as partes do dicionário. O caminho: um contador próprio, com `Interlocked`. A medida é com várias requisições ao mesmo tempo, antes e
+depois.
+
+**157, as três cópias dos passos.** O `CompleteTrace` copia a lista de passos três vezes, pela leitura. O caminho: uma cópia. A medida é a
+alocação por requisição, antes e depois.
+
+## Lote E: mudança de comportamento
+
+A Planejadora recomenda uma opção em cada item, nas perguntas P2 a P6. **Nada disto começa sem o ok do dono.**
 
 **135, os detalhes.** A convenção, lida em 29/12/2026 no [documento de gRPC](https://github.com/open-telemetry/semantic-conventions/blob/main/docs/rpc/grpc.md), diz que no servidor são erro `UNKNOWN`, `DEADLINE_EXCEEDED`, `UNIMPLEMENTED`, `INTERNAL`, `UNAVAILABLE` e `DATA_LOSS`.
 
@@ -240,21 +491,65 @@ erro que o driver usa no cancelamento também pode sair em outra falha grave.
 comportamento desde a Fase 1: o README, o `contratos.md`, os testes que fixam a regra antiga e a demo mudam juntos, e o CHANGELOG diz em `### Changed`.
 
 **120, os detalhes.** Quando uma `DbException` chega a um passo e nenhum passo abaixo a explica, o último comando do driver direto, dentro dele, é marcado como a origem. Se houver mais de um comando possível, nada é marcado, porque apontar o comando errado é pior. O `SqlClient` traz o id da conexão na
-exceção, e ele só ajuda se der para ler sem reflexão. A conversão que falha no código do app não é `DbException` e continua como hoje. O README diz o que sobra, e **o dono aceita essa sobra pelo nome.**
+exceção, e ele só ajuda se der para ler sem reflexão. A conversão que falha no código do app não é `DbException` e continua como hoje. O README diz o que sobra.
 
 **124, os detalhes.** O `IFlowAccessFilter` ganha um método novo, `AuthorizeWriteAsync`, com implementação padrão que responde `true`. Os filtros que já existem continuam compilando e funcionando (D-246). As duas rotas de escrita e o `writeAllowed` perguntam a ele. É API pública nova, e a linha entra
 no `PublicAPI.Unshipped.txt`.
 
-## O que fica de fora, se o dono aceitar
+## As perguntas para o dono
 
-- **24, o aviso do Serilog sem `writeToProviders`.** Não há como distinguir a montagem sem escrever um log de sonda no console de todo app. O README explica a linha que falta.
-- **A sobra do 120,** descrita acima.
-- **A sobra do 93:** sem nenhum passo na trace, a desistência no meio da resposta continua como `Success`.
-- **A duração do 126,** só se o driver não der uma hora melhor. A medição do DEV decide.
-- **As 11 funções novas.** Nenhuma é defeito.
+Cada pergunta tem a recomendação da Planejadora. A resposta pode ser só o número e "sim" ou "não".
+
+**P1. A lista e os lotes.** O senhor aprova a lista única acima, com os oito lotes e a ordem da tabela "Como a fase anda"? Recomendação:
+sim. É o que libera os lotes F, A, C, G, B e H.
+
+**P2. 135, o gRPC que falhou.** Hoje aparece como sucesso. Recomendação: seguir a convenção do OpenTelemetry, nos detalhes acima. Para quem
+já usa, chamadas gRPC com falha passam a contar como erro.
+
+**P3. 118, o mesmo cancelamento com dois status.** Hoje dá `Timeout` ou `Error`, conforme o driver e o tratador. Recomendação: `Timeout`
+sempre, como o ADR-0020 já manda. Para quem já usa, alguns `Error` viram `Timeout`, e a taxa de erro não muda, porque os dois contam.
+
+**P4. 116, a falha que o app tratou.** Hoje ela pinta a rota de vermelho. Recomendação: só fica vermelho o passo que falhou. Para quem já
+usa, há menos passos em vermelho, e a contagem de erro por componente cai.
+
+**P5. 120, o erro que o banco só manda na leitura.** Hoje o comando não é marcado como origem. Recomendação: marcar quando dá para ter
+certeza. Para quem já usa, mais comandos aparecem como origem, e na dúvida fica como hoje. **A sobra, para aceitar pelo nome:** com mais de
+um comando possível no mesmo passo, nada é marcado; e a conversão que falha no código do app continua sem origem no comando. O senhor aceita
+essa sobra?
+
+**P6. 124, os botões de quem só lê.** Hoje quem só lê vê botões que o servidor recusa. Recomendação: o `IFlowAccessFilter` ganha a pergunta
+sobre escrita, com resposta padrão `true`. Para quem não mudar o filtro, nada muda.
+
+**P7. 24, o aviso do Serilog sem `writeToProviders`.** Não há como reconhecer essa montagem sem escrever um log de sonda no console de todo
+app. Recomendação: fica fora, e o README continua explicando a linha que falta. O senhor aceita pelo nome?
+
+**P8. 93, a sobra.** Com o sinal novo, a desistência no meio da resposta vira `Cancelled` também sem nenhum passo na trace, e a sobra do
+desenho anterior some. Se a medição do DEV mostrar um caso em que o sinal falha, esse caso fica como `Success`, e a PR diz qual. O senhor
+aceita essa sobra, se ela aparecer?
+
+**P9. 142, a amostragem.** Para respeitar a amostragem do usuário, os passos do próprio NetApiFlow que vão para o backend passam a seguir o
+amostrador dele. Hoje o README promete o contrário. Recomendação: sim, porque sem isso o defeito grave continua. O painel não muda.
+
+**P10. 162, `DateTime` e `LogEntry.Level` na API pública.** Pela leitura do REVISOR, o `SqlServerTraceStore` não confere o `Kind` da data,
+como a linha da 78.0 no `contratos.md` descreve. Ele vai medir. Se for defeito, entra no lote A como item próprio, e a pergunta abaixo fica
+só com a mudança de API. Trocar por `DateTimeOffset` e por um tipo próprio de nível quebra a API e muda
+o formato da API REST, do stream, do MCP e da demo. É o resto do item 32, que a D-381 deixou de fora. Recomendação: fora da `0.9.0`, com um
+ADR antes da `1.0`, que é a janela para quebrar (ADR-0029). O senhor aceita como dívida com prazo, pelo nome?
+
+**P11. 163, o `InternalsVisibleTo` do núcleo.** O do painel já foi decidido: fica, porque os dois saem juntos e na versão exata (ADR-0030,
+D-231). O do `NetApiFlow.EntityFrameworkCore` nunca foi registrado em decisão nenhuma. Recomendação: o DEV mede o que o pacote do EF Core
+usa do núcleo. Se for pouco, segue o desenho do ADR-0030 para os storages; se não, fica pelo mesmo motivo do painel, registrado. O senhor
+concorda?
+
+**P12. 164, o namespace das extensões.** O costume do .NET é pôr os `AddX` no namespace `Microsoft.Extensions.DependencyInjection`, para
+ninguém precisar de `using`. O projeto escolheu o namespace plano `NetApiFlow` (regra do `dotnet-core.md`). Mudar quebra o binário e muda os
+blocos do README. Recomendação: manter como está, registrado como escolha. O senhor aceita pelo nome?
+
+**P13. As funções novas.** Os 11 itens de função nova ou ideia (2, 4, 5, 6, 7, 10, 13, 14, 30, 58 e 109) ficam para depois da `0.9.0`,
+porque nenhum é defeito. Recomendação: sim.
 
 ## Pronto quando
 
-1. Os cinco lotes estão no `develop`, com o CI verde e a matriz sem nenhuma marca de falha conhecida.
-2. Cada item da lista aprovada está entregue ou aceito pelo dono, pelo nome.
+1. Os oito lotes estão no `develop`, com o CI verde e a matriz sem nenhuma marca de falha conhecida.
+2. Cada item da lista aprovada está entregue, fechado como medido sem ganho, ou aceito pelo dono, pelo nome.
 3. A auditoria fez uma passada completa depois do último lote e não achou defeito.
