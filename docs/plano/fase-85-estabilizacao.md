@@ -256,13 +256,16 @@ termina antes do `SERVER`.
    olha a `Activity` do servidor da requisição. Se ela chegou com `traceparent`, o serviço anterior decidiu. Se algum ouvinte escuta a fonte
    `Microsoft.AspNetCore` (a instrumentação do ASP.NET Core do usuário, um `TracerProvider` separado, outro agente), quem decidiu foi ele.
    Nos dois casos o pacote não participa, e o passo segue a decisão. Só quando não há `traceparent` e ninguém ouve a fonte do servidor, o
-   pacote responde `AllDataAndRecorded` para os passos da requisição, que é o que o núcleo faz hoje. Um passo fora de requisição não muda:
-   ele é a raiz, e o amostrador do usuário decide.
+   pacote responde `AllDataAndRecorded` para os passos da requisição, que é o que o núcleo faz hoje. Um passo sem pai é ele mesmo a raiz, e
+   aí quem decide é o amostrador do usuário, que ouve a fonte `NetApiFlow`. O pacote não participa. Vale para o passo fora de requisição e
+   para a requisição rastreada sem `Activity` do servidor, o caso de um app sem provedor de log (`Logging.ClearProviders()`), que a 73.7
+   (#571) passou a gravar. A regra de cima só vale quando existe a `Activity` do servidor.
 3. **O pacote não traz nem exporta o span `SERVER`.** Ele não ouve a fonte `Microsoft.AspNetCore`. Quem quer o `SERVER` segue a receita do
    README, que existe desde a `0.6.0` e não muda: a instrumentação do ASP.NET Core, com o `Filter` do painel. Aí a raiz é decidida pelo
    amostrador do usuário, e os passos o seguem.
 
-**Antes de codar, o DEV mede como reconhecer que ninguém ouve a fonte do servidor,** no .NET 8, no 10 e no runtime 11. A hipótese: sem
+**Antes de codar, o DEV mede como reconhecer que ninguém ouve a fonte do servidor,** no .NET 8, no 10 e no runtime 11, e mede junto a
+requisição rastreada sem `Activity` do servidor. A hipótese: sem
 ouvinte, o ASP.NET Core cria a `Activity` pelo construtor, e o `Source.Name` dela é vazio. O reconhecimento depende de o núcleo nunca ouvir a
 fonte `Microsoft.AspNetCore` (`tracing.md`), e um teste guarda isso. Se a hipótese falhar, o item volta para a Planejadora.
 
@@ -276,6 +279,7 @@ O que se espera em cada montagem:
 | `AddNetApiFlowSource()` com a instrumentação e o amostrador a 10% | Todos os passos, e `-01` em toda requisição rastreada | Só as requisições que o amostrador escolheu, com o `SERVER` e nenhum órfão |
 | A receita do README: `AddNetApiFlowOtlpExport` com a instrumentação e o `Filter` | O `SERVER`, os passos e o `HttpClient` | Igual, e o amostrador passa a valer |
 | Um `TracerProvider` separado com a instrumentação | Cada exportador com o seu | Igual, e os passos seguem a decisão da raiz |
+| Requisição rastreada sem `Activity` do servidor (`Logging.ClearProviders()`) | Os passos exportados | O passo sem pai é a raiz, e o amostrador do usuário decide. Com o amostrador padrão, igual a hoje |
 | Sem OpenTelemetry | `-01` em toda requisição rastreada | Nenhum `-01` |
 
 **O que sobra, e o README diz.** Sem a instrumentação do ASP.NET Core, ninguém decide na raiz, e o amostrador do usuário não vale para os
@@ -293,7 +297,9 @@ tem. O bloco é colado num app novo, nos dois .NET, com o pacote real (D-247), e
 `README.pt-BR.md` (perto da linha 1254), o `src/NetApiFlow.OpenTelemetry/README.md` (linhas 32 e 33), o XML do `AddNetApiFlowOtlpExport` e
 do `AddNetApiFlowSource`, que hoje diz "and nothing else", e o `Program.cs` da sonda em
 `tests/manual-verification/Fase59ReadmeVerdadeiroVerification/ProbeApp` (linha 77). O `docs/architecture.md` muda se descrever a
-amostragem, e então o board da Miro fica afetado. A PR diz qual dos dois. O CHANGELOG diz em `### Fixed` e em `### Changed`.
+amostragem, e então o board da Miro fica afetado. A PR diz qual dos dois. O CHANGELOG diz em `### Fixed` e em `### Changed`. O `### Changed` diz também o efeito no serviço seguinte: hoje,
+uma chamada de saída de um app com o NetApiFlow leva `-01`, e um serviço seguinte com `ParentBased` grava tudo o que vem desse app. Depois,
+ela leva a marca que a amostragem do app decidiu, e esse serviço passa a gravar só o que foi amostrado.
 
 **O teste.** A tabela acima vira teste no job do pacote real, com a versão publicada como controle, nos dois .NET e no runtime 11. A linha do
 `AddNetApiFlowSource()` sem a instrumentação está nela, porque é a que o primeiro desenho quebrou. O custo do `Sample` novo é medido pela
@@ -710,7 +716,11 @@ tem OpenTelemetry deixou de exportar qualquer coisa. O desenho novo não exporta
 sozinho quando ninguém decidiu, exportando os passos como hoje. Para quem usa, mudam três coisas. Com a instrumentação do ASP.NET Core, o
 amostrador passa a valer para os passos. Um `traceparent` `-00` passa a ser respeitado em toda montagem. E o piso do OpenTelemetry desce
 para a `1.16.0`, com o README dizendo como alinhar as versões. Sem a instrumentação, nada muda, e o README diz que é ela que faz o amostrador
-valer. Recomendação: sim, porque fecha o defeito grave sem regressão em nenhuma montagem medida.
+valer. Uma consequência para quem tem tracing no serviço seguinte: hoje, uma chamada de saída de um app com o NetApiFlow leva `-01`, e um
+serviço seguinte com `ParentBased` grava tudo o que vem desse app. Depois, sem OpenTelemetry no app, ela leva `-00`, e esse serviço deixa de
+gravar o que vem dele. É o certo, porque o NetApiFlow não devia ligar a amostragem de ninguém, e já estava no `AllData` da P9. Mas quem olha
+o serviço seguinte vê o volume cair, e o CHANGELOG diz isso em `### Changed`. Recomendação: sim, porque fecha o defeito grave sem regressão
+em nenhuma montagem medida.
 
 ## Pronto quando
 
