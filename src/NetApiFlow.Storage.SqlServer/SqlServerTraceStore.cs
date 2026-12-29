@@ -14,6 +14,8 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
     private const int InvalidColumnLengthFromTheBulkCopy = 4815;
     private const int StringWouldBeTruncated = 8152;
     private const int StringWouldBeTruncatedNamingTheColumn = 2628;
+    private const int BulkCopyInterruptedByASchemaChange = 4891;
+    private const int ChosenAsDeadlockVictim = 1205;
 
     private readonly string _connectionString;
     private readonly string _tracesTable;
@@ -44,7 +46,7 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
         await using var connection = await OpenConnectionAsync(cancellationToken);
         try
         {
-            await WriteAsync(connection, trace, spans, cancellationToken);
+            await WriteRetryingOnceAsync(connection, trace, spans, cancellationToken);
         }
         catch (SqlException exception) when (IsDataTheDatabaseRefuses(exception))
         {
@@ -54,6 +56,21 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
 
     private static bool IsDataTheDatabaseRefuses(SqlException exception) =>
         exception.Number is InvalidColumnLengthFromTheBulkCopy or StringWouldBeTruncated or StringWouldBeTruncatedNamingTheColumn;
+
+    private async Task WriteRetryingOnceAsync(SqlConnection connection, FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await WriteAsync(connection, trace, spans, cancellationToken);
+        }
+        catch (SqlException exception) when (LeftNothingWrittenAndMayPassNow(exception))
+        {
+            await WriteAsync(connection, trace, spans, cancellationToken);
+        }
+    }
+
+    private static bool LeftNothingWrittenAndMayPassNow(SqlException exception) =>
+        exception.Number is BulkCopyInterruptedByASchemaChange or ChosenAsDeadlockVictim;
 
     private async Task WriteAsync(SqlConnection connection, FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
     {

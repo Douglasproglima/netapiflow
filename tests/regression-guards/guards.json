@@ -3903,5 +3903,16 @@
       "test": "NetApiFlow.IntegrationTests.SqlClientCommandLeftOpenTests.Request_ThatEndsBeforeTheDriverReportsTheEndOfTheCommand_ClosesTheCommandStepAndIgnoresTheLateReport"
     },
     "job": "build-test"
+  },
+  {
+    "id": "sqlserver-save-lost-on-schema-change-or-deadlock",
+    "defect": "With several instances writing to a new SQL Server table, a save failed with error 4891 or 1205 and the trace was lost",
+    "fixedIn": "bugfix/stabilization-batch-a",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerDeadlockedSaveTests.SaveAsync_WhenTheWriteIsTheVictimOfADeadlock_WritesTheTraceAgain"
+    },
+    "job": "build-test"
   }
 ]
