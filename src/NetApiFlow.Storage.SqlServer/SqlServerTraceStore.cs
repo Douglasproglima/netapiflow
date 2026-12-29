@@ -65,14 +65,15 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
         {
             await WriteAsync(connection, trace, spans, cancellationToken);
         }
-        catch (SqlException exception) when (LeftNothingWrittenAndMayPassNow(exception))
+        catch (Exception exception) when (LeftNothingWrittenAndMayPassNow(exception))
         {
             await WriteAsync(connection, trace, spans, cancellationToken);
         }
     }
 
-    private static bool LeftNothingWrittenAndMayPassNow(SqlException exception) =>
-        exception.Number is BulkCopyInterruptedByASchemaChange or ChosenAsDeadlockVictim;
+    private static bool LeftNothingWrittenAndMayPassNow(Exception exception) =>
+        (exception as SqlException ?? exception.InnerException as SqlException)?.Number
+            is BulkCopyInterruptedByASchemaChange or ChosenAsDeadlockVictim;
 
     private async Task WriteAsync(SqlConnection connection, FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
     {

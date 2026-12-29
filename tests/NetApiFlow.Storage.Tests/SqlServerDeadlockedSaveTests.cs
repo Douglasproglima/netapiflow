@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using NetApiFlow.Domain;
@@ -11,8 +12,10 @@ public sealed class SqlServerDeadlockedSaveTests(MsSqlContainerFixture fixture)
 {
     private static readonly TimeSpan BlockedSessionDeadline = TimeSpan.FromSeconds(30);
 
-    [Fact]
-    public async Task SaveAsync_WhenTheWriteIsTheVictimOfADeadlock_WritesTheTraceAgain()
+    [Theory]
+    [InlineData("SELECT COUNT(*) FROM {0} WITH (TABLOCKX, HOLDLOCK);")]
+    [InlineData("ALTER TABLE {0} ADD rival_column int NULL;")]
+    public async Task SaveAsync_WhenTheWriteIsTheVictimOfADeadlock_WritesTheTraceAgain(string lockOfTheSpansTable)
     {
         var prefix = $"t{Guid.NewGuid():N}_";
         var services = new ServiceCollection();
@@ -21,7 +24,7 @@ public sealed class SqlServerDeadlockedSaveTests(MsSqlContainerFixture fixture)
         await store.QueryAsync(new TraceQuery(), CancellationToken.None);
         await using var rival = new SqlConnection(fixture.ConnectionString);
         await rival.OpenAsync();
-        await ExecuteAsync(rival, $"SET DEADLOCK_PRIORITY HIGH; BEGIN TRANSACTION; SELECT COUNT(*) FROM dbo.{prefix}spans WITH (TABLOCKX, HOLDLOCK);");
+        await ExecuteAsync(rival, "SET DEADLOCK_PRIORITY HIGH; BEGIN TRANSACTION; " + string.Format(CultureInfo.InvariantCulture, lockOfTheSpansTable, $"dbo.{prefix}spans"));
 
         var save = store.SaveAsync(MakeTrace(), [MakeSpan("span-root", 0), MakeSpan("span-child", 1)], CancellationToken.None).AsTask();
         await WaitUntilItBlocksAsync(await SessionIdAsync(rival), save);
