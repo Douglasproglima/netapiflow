@@ -251,16 +251,8 @@ public class PersistenceWriterFailureTests
             return listener;
         }
 
-        private static async Task WaitUntilAsync(Func<bool> condition)
-        {
-            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
-            while (!condition() && DateTime.UtcNow < deadline)
-            {
-                await Task.Delay(10);
-            }
-
-            condition().ShouldBeTrue();
-        }
+        private static async Task WaitUntilAsync(Func<bool> condition) =>
+            (await Eventually.TrueAsync(condition, TimeSpan.FromSeconds(10))).ShouldBeTrue();
     }
 
     private sealed class ScriptedTraceStore(Func<FlowTrace, ValueTask> save) : ITraceStore

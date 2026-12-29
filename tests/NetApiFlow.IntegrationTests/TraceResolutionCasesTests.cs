@@ -13,6 +13,7 @@ using NetApiFlow.EntityFrameworkCore;
 using NetApiFlow.Instrumentation;
 using NetApiFlow.Recording;
 using NetApiFlow.Testing;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -230,20 +231,15 @@ public sealed class TraceResolutionCasesTests : IAsyncLifetime, IDisposable
     {
         await TraceOfTheRequestAsync("/cases/capture-context");
 
-        FlowRequestStateSeen seen;
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-        do
-        {
-            seen = new FlowRequestStateSeen();
-            ExecutionContext.Run(_capturedContext!, state => ((FlowRequestStateSeen)state!).Found = FlowTraceResolver.ForCurrentActivity() is not null, seen);
-            if (!seen.Found)
+        var seen = new FlowRequestStateSeen();
+        await Eventually.TrueAsync(
+            () =>
             {
-                break;
-            }
-
-            await Task.Delay(25);
-        }
-        while (DateTime.UtcNow < deadline);
+                seen = new FlowRequestStateSeen();
+                ExecutionContext.Run(_capturedContext!, state => ((FlowRequestStateSeen)state!).Found = FlowTraceResolver.ForCurrentActivity() is not null, seen);
+                return !seen.Found;
+            },
+            TimeSpan.FromSeconds(5));
 
         seen.Found.ShouldBeFalse();
     }
@@ -271,17 +267,7 @@ public sealed class TraceResolutionCasesTests : IAsyncLifetime, IDisposable
         response.EnsureSuccessStatusCode();
         var traceId = response.Headers.GetValues(TraceIdHeader).Single();
 
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
-        FlowTraceDetail? detail = null;
-        while (detail is null && DateTime.UtcNow < deadline)
-        {
-            detail = Flow.GetRecentTrace(_host.Services, traceId);
-            if (detail is null)
-            {
-                await Task.Delay(25);
-            }
-        }
-
+        var detail = await Eventually.ValueAsync(() => Flow.GetRecentTrace(_host.Services, traceId), TimeSpan.FromSeconds(10));
         detail.ShouldNotBeNull();
         return detail;
     }

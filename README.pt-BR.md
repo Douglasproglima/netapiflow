@@ -147,7 +147,7 @@ Início rápido já tem. O `using NetApiFlow;` cobre `.WithNetApiFlowTracking()`
 | `AddFlowTracked<TInterface, TImpl>(...)` | Envolve toda chamada à implementação de uma interface numa etapa, via proxy dinâmico | Uma interface de repositório/serviço já registrada no DI |
 | `TrackFlowByConvention()` | Envolve em etapas as interfaces `*Service`, `*Repository` e `*Handler` do seu código, cada uma com o seu tipo de componente | Um app em camadas: uma linha depois dos seus registros |
 | `DecorateFlowTracked(predicate, ...)` | O mesmo de cima, aplicado em lote a todo registro que bater com um predicado | Muitas interfaces que seguem uma convenção de nome que você mesmo escolhe |
-| `NetApiFlow.MediatR` | Um pipeline behavior que envolve todo `IRequest` tratado pelo MediatR. Registre com `builder.Services.AddNetApiFlowMediatR()` (namespace `NetApiFlow.MediatR`), ao lado do seu `AddMediatR(...)`. Sem essa chamada, nenhuma etapa do MediatR é gravada | Projetos que já usam MediatR para comandos/queries |
+| `NetApiFlow.MediatR` | Um pipeline behavior que envolve todo `IRequest` tratado pelo MediatR. Registre com `builder.Services.AddNetApiFlowMediatR()` (namespace `NetApiFlow.MediatR`), ao lado do seu `AddMediatR(...)`. Sem essa chamada, nenhuma etapa do MediatR é gravada, e o app loga na partida uma linha em `Information` que diz a chamada | Projetos que já usam MediatR para comandos/queries |
 | `NetApiFlow.EntityFrameworkCore` | Um `DbCommandInterceptor` que marca cada comando SQL como uma etapa `Database` | Projetos que usam EF Core |
 
 Forma manual, usada explicitamente:
@@ -952,11 +952,12 @@ comportamento.
 > avaliam essa política, quem falha nela recebe 403 com um `problem+json`, e o `GET /flow/api/config`
 > responde `writeAllowed: false` para esse usuário. Quem falha nela não vê os dois botões. A leitura
 > continua tão aberta quanto antes. Um `IFlowAccessFilter` registrado continua decidindo sozinho e a
-> política não é lida, então nesse caso ponha a mesma decisão no filtro, que enxerga o método de toda
-> requisição. O painel não consegue perguntar ao filtro antes, então quem ele só deixa ler ainda vê os dois
-> botões, e o clique mostra que o servidor recusou. Se o filtro decide pelo método, deixe passar dois `POST`
-> para quem só pode ler: o `/flow/mcp`, porque o MCP manda tudo por `POST`, e o `/flow/api/session`, a troca
-> do token descrita abaixo.
+> política não é lida. O `AuthorizeWriteAsync` dele decide as duas rotas que escrevem e o `writeAllowed` do
+> `GET /flow/api/config`, então quem ele só deixa ler não vê os dois botões. Um filtro que não o implementa
+> responde `true`, e quem o `AuthorizeAsync` admite pode escrever, como antes. Um filtro que recusa as escritas
+> no `AuthorizeAsync`, pelo método da requisição, continua funcionando, mas os dois botões aparecem. Se o seu
+> faz isso, deixe passar dois `POST` para quem só pode ler: o `/flow/mcp`, porque o MCP manda tudo por `POST`, e
+> o `/flow/api/session`, a troca do token descrita abaixo.
 >
 > **Uma aplicação com `FallbackPolicy` que exige usuário autenticado** (comum em API com JWT)
 > recebe no dashboard o desafio do esquema de autenticação dela, em qualquer ambiente: **401** com

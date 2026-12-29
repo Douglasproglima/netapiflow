@@ -69,14 +69,6 @@ public abstract class PersistenceWithoutSchemaTestsBase
         }
     }
 
-    private static async Task WaitUntilAsync(Func<Task<bool>> condition)
-    {
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
-        while (!await condition() && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(50);
-        }
-
-        (await condition()).ShouldBeTrue();
-    }
+    private static async Task WaitUntilAsync(Func<Task<bool>> condition) =>
+        (await Eventually.TrueAsync(condition, TimeSpan.FromSeconds(30))).ShouldBeTrue();
 }

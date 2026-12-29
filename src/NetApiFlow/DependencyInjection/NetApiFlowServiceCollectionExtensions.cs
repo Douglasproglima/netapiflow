@@ -65,6 +65,10 @@ public static class NetApiFlowServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.AddHostedService<RetentionService>();
         services.AddHostedService<NetApiFlowWarmupHostedService>();
+        services.AddHostedService(serviceProvider => new MediatRRegistrationCheck(
+            services,
+            serviceProvider.GetRequiredService<IOptions<NetApiFlowOptions>>(),
+            serviceProvider.GetRequiredService<ILogger<MediatRRegistrationCheck>>()));
 
         services.AddSingleton<ILoggerProvider, FlowLoggerProvider>();
 

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using NetApiFlow.Domain;
 using NetApiFlow.Storage;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -341,26 +342,25 @@ public sealed class ErrorOriginTests
         {
             await Task.WhenAll(Enumerable.Range(0, requests).Select(_ => CallAsync()));
             var store = _app.Services.GetRequiredService<ITraceStore>();
-            var deadline = DateTime.UtcNow.AddSeconds(30);
-            while (true)
-            {
-                var stored = (await store.QueryAsync(new TraceQuery { PageSize = 100 }, CancellationToken.None)).Items;
-                var fresh = stored.Where(trace => !_seen.Contains(trace.TraceId)).ToList();
-                if (fresh.Count >= requests)
+            List<FlowTraceSummary> fresh = [];
+            var stored = await Eventually.TrueAsync(
+                async () =>
                 {
-                    var details = new List<FlowTraceDetail>();
-                    foreach (var trace in fresh)
-                    {
-                        _seen.Add(trace.TraceId);
-                        details.Add((await store.GetAsync(trace.TraceId, CancellationToken.None))!);
-                    }
+                    var traces = (await store.QueryAsync(new TraceQuery { PageSize = 100 }, CancellationToken.None)).Items;
+                    fresh = traces.Where(trace => !_seen.Contains(trace.TraceId)).ToList();
+                    return fresh.Count >= requests;
+                },
+                TimeSpan.FromSeconds(30));
+            stored.ShouldBeTrue("the traces were never stored");
 
-                    return details;
-                }
-
-                DateTime.UtcNow.ShouldBeLessThan(deadline, "the traces were never stored");
-                await Task.Delay(20);
+            var details = new List<FlowTraceDetail>();
+            foreach (var trace in fresh)
+            {
+                _seen.Add(trace.TraceId);
+                details.Add((await store.GetAsync(trace.TraceId, CancellationToken.None))!);
             }
+
+            return details;
         }
 
         public async ValueTask DisposeAsync()

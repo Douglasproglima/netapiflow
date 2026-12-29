@@ -1,5 +1,6 @@
 #nullable enable
 *REMOVED*NetApiFlow.NetApiFlowOptions.ExcludePatterns.get -> System.Collections.Generic.IReadOnlyList<string!>!
 *REMOVED*NetApiFlow.NetApiFlowOptions.IncludePatterns.get -> System.Collections.Generic.IReadOnlyList<string!>!
+NetApiFlow.IFlowAccessFilter.AuthorizeWriteAsync(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.ValueTask<bool>
 NetApiFlow.TraceStoreDataRejectedException
 NetApiFlow.TraceStoreDataRejectedException.TraceStoreDataRejectedException(System.Exception! inner) -> void

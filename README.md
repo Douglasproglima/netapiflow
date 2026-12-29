@@ -144,7 +144,7 @@ The `using NetApiFlow;` covers `.WithNetApiFlowTracking()` and `ComponentType`.
 | `AddFlowTracked<TInterface, TImpl>(...)` | Wraps every call to an interface's implementation in a step, via a dynamic proxy | A repository/service interface already registered in DI |
 | `TrackFlowByConvention()` | Wraps the `*Service`, `*Repository` and `*Handler` interfaces of your own code in steps, each with its component type | A layered app: one line after your registrations |
 | `DecorateFlowTracked(predicate, ...)` | Same as above, applied in bulk to every registration matching a predicate | Many interfaces that share a naming convention you choose yourself |
-| `NetApiFlow.MediatR` | A pipeline behavior that wraps every `IRequest` handled by MediatR. Register it with `builder.Services.AddNetApiFlowMediatR()` (namespace `NetApiFlow.MediatR`) next to your `AddMediatR(...)`. Without that call, no MediatR step is recorded | Projects already using MediatR for commands/queries |
+| `NetApiFlow.MediatR` | A pipeline behavior that wraps every `IRequest` handled by MediatR. Register it with `builder.Services.AddNetApiFlowMediatR()` (namespace `NetApiFlow.MediatR`) next to your `AddMediatR(...)`. Without that call, no MediatR step is recorded, and the app logs one line at `Information` at startup that names the call | Projects already using MediatR for commands/queries |
 | `NetApiFlow.EntityFrameworkCore` | A `DbCommandInterceptor` that marks each SQL command as a `Database` step | Projects using EF Core |
 
 Manual form, used explicitly:
@@ -940,10 +940,11 @@ storage written by you can throw `TraceStoreDataRejectedException` to get the sa
 > `NetApiFlow:DashboardWritePolicy`). Then those two routes also evaluate that policy, a user that fails it
 > gets a 403 with a `problem+json`, and `GET /flow/api/config` answers `writeAllowed: false` to that user.
 > Someone who fails it does not see the two buttons. Reading stays as open as before. A registered
-> `IFlowAccessFilter` still decides alone and the policy is not read, so in that case put the same decision
-> in the filter, which sees the method of every request. The dashboard cannot ask the filter about a write
-> in advance, so someone the filter lets only read still sees the two buttons, and the click shows that the
-> server refused. If the filter decides by the method, let two `POST` through for whoever can only read:
+> `IFlowAccessFilter` still decides alone and the policy is not read. Its `AuthorizeWriteAsync` decides the
+> two routes that write and the `writeAllowed` of `GET /flow/api/config`, so someone it lets only read does not
+> see the two buttons. A filter that does not implement it answers `true`, and whoever `AuthorizeAsync` admits
+> can write, as before. A filter that refuses the writes in `AuthorizeAsync`, by the method of the request,
+> still works, but the two buttons show. If yours does that, let two `POST` through for whoever can only read:
 > `/flow/mcp`, because MCP sends everything by `POST`, and `/flow/api/session`, the token exchange described
 > below.
 >

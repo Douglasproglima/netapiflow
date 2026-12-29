@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NetApiFlow.Domain;
 using NetApiFlow.EntityFrameworkCore;
 using NetApiFlow.Storage;
+using NetApiFlow.TestSupport;
 using Npgsql;
 using Shouldly;
 using Xunit;
@@ -178,18 +179,11 @@ public sealed class ErrorOriginOfADatabaseCommandTests(NpgsqlContainerFixture fi
         }
 
         var store = app.Services.GetRequiredService<ITraceStore>();
-        var deadline = DateTime.UtcNow.AddSeconds(30);
-        while (true)
-        {
-            var stored = (await store.QueryAsync(new TraceQuery(), CancellationToken.None)).Items;
-            if (stored.Count > 0)
-            {
-                return (await store.GetAsync(stored[0].TraceId, CancellationToken.None))!;
-            }
-
-            DateTime.UtcNow.ShouldBeLessThan(deadline, "the trace was never stored");
-            await Task.Delay(20);
-        }
+        var newest = await Eventually.ValueAsync(
+            async () => (await store.QueryAsync(new TraceQuery(), CancellationToken.None)).Items is [var latest, ..] ? latest : null,
+            TimeSpan.FromSeconds(30));
+        newest.ShouldNotBeNull("the trace was never stored");
+        return (await store.GetAsync(newest.TraceId, CancellationToken.None))!;
     }
 
     private sealed class WrapperException(string message, Exception inner) : Exception(message, inner);

@@ -375,15 +375,9 @@ public sealed partial class ErrorMessagesOnEveryOutput : IAsyncLifetime, IDispos
 
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
-        var deadline = DateTime.UtcNow + Patience;
-        while (!condition())
+        if (!await Eventually.TrueAsync(condition, Patience))
         {
-            if (DateTime.UtcNow > deadline)
-            {
-                throw new TimeoutException("The expected output never arrived.");
-            }
-
-            await Task.Delay(20);
+            throw new TimeoutException("The expected output never arrived.");
         }
     }
 }

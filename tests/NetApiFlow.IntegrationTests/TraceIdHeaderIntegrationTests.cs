@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -164,16 +165,10 @@ public class TraceIdHeaderIntegrationTests
     private static async Task<IReadOnlyList<string>> WaitForRecordedRoutesAsync(IHost host)
     {
         var store = host.Services.GetRequiredService<ITraceStore>();
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-        while (true)
-        {
-            var recorded = await store.QueryAsync(new TraceQuery(), CancellationToken.None);
-            if (recorded.Items.Count > 0 || DateTime.UtcNow >= deadline)
-            {
-                return recorded.Items.Select(trace => trace.RouteTemplate).ToList();
-            }
-
-            await Task.Delay(20);
-        }
+        IReadOnlyList<FlowTraceSummary> recorded = [];
+        await Eventually.TrueAsync(
+            async () => (recorded = (await store.QueryAsync(new TraceQuery(), CancellationToken.None)).Items).Count > 0,
+            TimeSpan.FromSeconds(5));
+        return recorded.Select(trace => trace.RouteTemplate).ToList();
     }
 }
