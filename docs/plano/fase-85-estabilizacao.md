@@ -86,6 +86,8 @@ Baixa é ruído, aparência ou custo pequeno.
 | 18 | Os pisos nunca medidos | MEDIDO e entregue (#791) | Média | D |
 | 168 | O `.trx` do `net8.0` é sobrescrito pelo do `net10.0`, e o registro de guardas só vê o `net10.0` | Entregue (#795) | Média | D |
 | 172 | A spec de Componentes falha às vezes com o texto em inglês: o idioma vaza de outra spec | MEDIDO pela DEV2, uma falha em duas rodadas | Média | D |
+| 174 | Os testes de alocação falham às vezes: o zero e o limite fixo dependem de quando o JIT troca o código | MEDIDO no CI (run 52600010297) | Média | D, com o 28 |
+| 173 | Várias instâncias partindo juntas num banco vazio perdem gravações na criação do schema | MEDIDO pelo DEV3 no LocalDB | Média a alta, perda de dado, uma vez por banco | A |
 | 116 | A falha que o app tratou pinta a rota de vermelho | MEDIDO | Média | E, escolha do dono |
 | 120 | O erro na leitura não marca o comando | MEDIDO | Média | E, escolha do dono |
 | 135 | O gRPC que falhou aparece como sucesso | MEDIDO | Média | E, escolha do dono |
@@ -100,7 +102,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 26 | A rota do OpenAPI na lista da Arquitetura, do Runner e da Insights | MEDIDO na memória e no SQL Server | Baixa | B |
 | 25 | O painel sem o Angular construído dá uma mensagem que não ajuda | MEDIDO | Baixa | B |
 | 130 | O nome de um teste do OpenTelemetry engana | LIDO | Baixa | B |
-| 28 | Um teste de alocação instável | MEDIDO | Baixa | B |
+| 28 | Um teste de alocação instável | MEDIDO | Baixa | D, dentro do 174 |
 | 27 | O laço de espera repetido nos testes | LIDO | Baixa | B |
 | 124 | Quem só lê vê botões que recusam | MEDIDO | Baixa | B, escolha do dono |
 | 118 | O mesmo cancelamento pelo app tem dois status | MEDIDO | Baixa | E, escolha do dono |
@@ -134,13 +136,13 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 
 | Lote | Quem | Itens | Começa quando |
 |---|---|---|---|
-| D, testes automáticos e CI | `DEV2-0.9.0` | D.1, matriz, 18, 19, 168 (entregues), 172 | Falta o 172. Não muda o que o usuário vê |
+| D, testes automáticos e CI | `DEV2-0.9.0` | D.1, matriz, 18, 19, 168 (entregues), 172, 174 (com o 28) | Faltam o 172 e o 174. Não muda o que o usuário vê |
 | F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Já pode começar (D-461). O 142 vem numa segunda PR e o 167 numa terceira, as duas aprovadas pelo dono (D-464) |
-| A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161 | O lote F entrar |
+| A, gravação e storage | `DEV3-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161, 173 | Já começou, da branch `bugfix/stabilization-batch-a` (`6d6956a`, com o 132 e o 126 da DEV), em paralelo com o F (D-466) |
 | C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169, 170, 171 | Entregue na #794 (`833d167`), menos o 169, o 170 e o 171, que vêm numa PR pequena da DEV2 |
 | G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
-| B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 28, 27 | O lote A entrar |
-| H, desempenho, com desenho antes | `DEV2-0.9.0` | 151, 152, 153, 156, 157 | O desenho de cada item fechar com a Planejadora, e os lotes A e G entrarem |
+| B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 27 | O lote F entrar, sem esperar o A (D-466). O 133 e o 26 vêm depois do 139, do lote A |
+| H, desempenho | `DEV2-0.9.0` | 151, 152, 153, 156, 157 | O desenho está fechado (D-466). Cada item começa quando os arquivos dele estiverem livres, pela tabela do lote |
 | E, mudança de comportamento | `DEV-0.9.0` | 135, 118, 116, 120 | O lote A entrar, porque os dois mexem no middleware. O dono já escolheu (D-461) |
 
 **A ordem do REVISOR.** Ele sugeriu os achados 1 a 3 na frente, 4 a 9 num lote só e 10 a 12 com desenho antes. O plano segue isso, com dois
@@ -274,6 +276,34 @@ A prova é a ordem que falhava passando, e a suíte com ordem aleatória passand
 linha no `guards.json`: o defeito é do teste, e a guarda é o passo comum do item 2. A PR diz isso, como pede o D-266.
 
 **Pronto quando:** a ordem que falhava passa, e nenhuma spec do painel depende do idioma deixado por outra.
+
+### D.7. Os testes de alocação que dependem do JIT (item 174, com o 28)
+
+A auditoria achou no CI da #804, que não mexe em C#. O `UserRequestDelegateEndpointTests.IsMappedWithAnHttpMethod_WhenCalledAgain_AllocatesNothing`
+falhou no `build-test` do Windows, no `net10.0` (run 52600010297): 816 B onde espera 0. No mesmo job, o `net8.0` passou, e os cinco runs
+anteriores do `develop` também. O teste aquece com 1000 chamadas e mede 10 mil. A causa provável é o JIT: o aquecimento não garante que o
+método já foi promovido ao código final, e a troca, que aloca na thread de quem chama, cai dentro do laço medido. O item 28 é o mesmo
+padrão com limite fixo: o `ActivityStopped_ComparedToASpanWithACustomTag_TheNoTagCaseAllocatesLess` deu 2320 B contra um limite abaixo de
+1920, no Windows e no `net8.0`. Os dois viram um item só, porque o defeito é do jeito de medir, e não de um teste.
+
+São seis lugares que medem com o `GC.GetAllocatedBytesForCurrentThread`: o `UserRequestDelegateEndpointTests`, o `FlowActivityListenerTests`
+(dois), o `OutboundUrlSanitizerTests` e o `StepTests`, no `NetApiFlow.Tests`, e o `StepRecordingAllocationTests`, no
+`NetApiFlow.IntegrationTests`.
+
+O conserto: uma medida só, usada pelos seis. Ela aquece, mede várias rodadas seguidas e devolve a menor.
+
+- **O teste do zero continua exigindo zero**, na menor rodada. Uma alocação de verdade no código aparece em toda rodada, e a menor não a
+  esconde. A troca do JIT acontece uma vez e some nas rodadas seguintes.
+- **A comparação entre dois casos** (o 28) compara as menores rodadas de cada um, e não um limite fixo de bytes.
+- Nenhum limite fica mais largo.
+- **A mensagem de erro mostra todas as rodadas**, e não só a menor. A menor rodada esconderia uma alocação que acontece de vez em quando,
+  como uma lista ou um cache que cresce. Com a mesma entrada isso não deve existir, mas quem investigar precisa ver o padrão.
+
+A prova: a suíte de alocação em laço, num processo novo a cada vez, no Windows e no `net10.0`, antes e depois, com o número de rodadas e de
+falhas na PR. Se a falha não aparecer antes, a PR diz isso, e o conserto entra pela causa medida no run 52600010297. Sem linha no
+`guards.json`, porque o defeito é do teste, e a PR diz isso (D-266). O 172 e o 174 podem vir na mesma PR, porque os dois só mexem em teste.
+
+**Pronto quando:** os seis usam a mesma medida, e o laço no Windows não acha falha.
 
 ## Lote F: os graves
 
@@ -505,7 +535,8 @@ que chega depois é ignorado. O teste força a ordem: termina a requisição ant
 falar só de outras instâncias.
 
 **117, a gravação que o SQL Server recusa.** A `SaveAsync` do SQL Server repete a gravação uma vez, em outra transação, quando o erro é o 4891 ou o 1205. A transação que falhou não deixou nada gravado, então repetir não duplica. A prova é a carga da auditoria: 4 gravadores numa
-tabela nova, sem nenhuma perda.
+tabela nova, sem nenhuma perda. O DEV3 mediu no commit `3eb9ce7`: de 12 a 15 perdas em 4000 gravações antes, e 0 em 12000 depois, com 136 B
+a mais por gravação.
 
 **93, o cliente que desiste no meio da resposta.** Medido na `0.8.0`, com uma resposta que já começou:
 
@@ -603,7 +634,31 @@ apaga na partida, pelo nome, do mesmo jeito que já acrescenta o `route_key` a u
 `varchar(16)` do item 143 está nos dois. O conserto é um teste, em cada banco, que cria o schema pelos dois caminhos e compara as colunas,
 os tipos e os índices. O inicializador não passa a ler o arquivo, porque isso mudaria o que vai no pacote (item 76).
 
+**173, a corrida na criação do schema.** O DEV3 achou e mediu no LocalDB. Quatro instâncias partindo juntas num banco SQL Server vazio
+perdem gravações enquanto o schema é criado, com os erros 2714, 2705 e 1913: 49 de 4000 no `develop`, em 10 tabelas novas. Não é o 4891 ou
+o 1205 do 117, que já está fechado. O caso real é o primeiro deploy com várias réplicas, e acontece uma vez por banco. A auditoria o pôs no
+lote A pela D-459, na primeira PR, depois do 161.
+
+O conserto: o inicializador do SQL Server cria o schema sob um `sp_getapplock`, uma trava com nome no próprio banco, e as outras instâncias
+esperam e encontram o schema pronto. No PostgreSQL, medir antes: dois `CREATE ... IF NOT EXISTS` ao mesmo tempo podem colidir no catálogo
+de tipos (`pg_type`) com o 23505. Se reproduzir, o inicializador usa o `pg_advisory_lock` do mesmo jeito. Se não reproduzir, a PR diz o
+número medido, e o PostgreSQL fica como está. O teste: N instâncias inicializando juntas num banco vazio, nos dois bancos, visto falhando
+antes, e nenhuma gravação perdida depois.
+
 ## Lote B: rotas e registro
+
+**O B anda junto do A (D-466).** A DEV o faz logo depois do F, enquanto o DEV3 faz o A. Os dois lotes se cruzam em poucos arquivos, e só um
+cruzamento é de regra, e não de texto:
+
+- O 133 e o 26 mexem na exclusão de rota (`TracingRoutePolicy`, `FlowRequestState`), e o 139, do lote A, muda o que um descarte publica.
+  Os dois vêm depois de o 139 entrar no `develop`, e o teste do 133 (o painel como primeira requisição, sem ser gravado) roda sobre o
+  descarte novo.
+- O 123 (A) e o 124 (B) mexem nos botões de escrita do Histórico, nas traduções e no `DashboardApiEndpoints`. O 123 também passa pelo
+  `DashboardApiEndpoints`, como o 133 e o 26. Esses cruzamentos são de texto: quem entra por último rebaseia sobre o `develop` e roda o gate
+  do front e a matriz de novo.
+- O 29 e o 25 não tocam nada do A.
+
+O E continua esperando o A, porque os dois mexem no middleware.
 
 **133, o painel dentro de um `MapGroup`.** O caminho base passa a ser o da rota de verdade, com o prefixo do grupo, e não o texto recebido. Uma convenção do endpoint enxerga o caminho completo. O mesmo valor vale para o `<base href>`, o caminho do cookie, o
 `DashboardBasePath` e a exclusão das rotas do painel. Sem este último, o painel gravaria os próprios pedidos. O prefixo só se conhece depois do `MapNetApiFlowDashboard`, quando o grupo monta os endpoints, e o valor
@@ -628,7 +683,7 @@ referência ao MediatR.
 
 **25, o painel sem o Angular construído.** A exceção diz a pasta e os dois comandos (`npm ci` e `npm run build`).
 
-**130, 28 e 27, os testes.** O nome do teste do OpenTelemetry diz o que ele prova. O teste de alocação mede várias rodadas e compara as medianas. O laço de espera vira um só por projeto de teste, sem mudar nenhum prazo.
+**130 e 27, os testes.** O nome do teste do OpenTelemetry diz o que ele prova. O 28, o teste de alocação, passou para o 174, no lote D. O laço de espera vira um só por projeto de teste, sem mudar nenhum prazo.
 
 ## Lote C: painel e demo
 
@@ -723,33 +778,80 @@ deixar para trás a entrada que o `StartStep` já tinha posto na lista dos passo
 outro que lança no `ActivityStopped`, e confere que a chamada do usuário devolve o mesmo que sem o NetApiFlow. A PR mede o custo pela
 alocação. A frase do `tracing.md` muda antes, na PR das regras.
 
-## Lote H: desempenho, com desenho antes
+## Lote H: desempenho
 
-Cada item começa por uma medida, e o desenho fecha com a Planejadora antes do código. A medida é pela alocação, com o job curto do
-BenchmarkDotNet, e o tempo só onde o item pede. Se a medida não mostrar ganho, o item fecha como "medido, sem ganho", como o item 43.
+O desenho de cada item está fechado (D-466). Cada um começa por uma medida, pela alocação, com o job curto do BenchmarkDotNet
+(`tests/NetApiFlow.Benchmarks`), e o tempo só onde o item pede. A PR traz o antes e o depois. Se a medida não mostrar ganho, o item fecha
+como "medido, sem ganho", como o item 43.
+
+A ordem segue os arquivos que cada item toca:
+
+| Item | Toca | Pode começar |
+|---|---|---|
+| 157 | O `CompleteTrace` do `FlowRecorder` | Já |
+| 156 | O `FlowRecorder`, na entrada e na saída de toda trace ativa | Depois do 139 (lote A), que mexe no descarte |
+| 151 | O `FlowInterceptorProxy` e o `Flow.Step` | Depois do lote G, porque o 149, o 154, o 158 e o 159 mexem nos mesmos dois |
+| 152 | As consultas de estatística dos dois bancos e o `ITraceStore` | Depois do lote A, porque o 146, o 147, o 165 e o 166 mexem nas mesmas consultas |
+| 153 | O `PersistenceWriter`, o `SaveAsync` dos bancos e o `ITraceStore` | Depois do lote A (132, 123 e 117) e do 143 (lote F) |
+
+**157, as três cópias dos passos.** O `ActiveTrace.Spans` copia a lista a cada leitura, sob a trava (`[.. _spans]`), e o `CompleteTrace`
+lê três vezes: no `SpanCount`, no `RememberCompleted` e no `TraceReadyForPersistence`. O conserto: uma leitura só, numa variável, usada nos
+três. O `SpanCount` passa a vir da mesma lista que se grava. A medida: a alocação por requisição com 10 passos, antes e depois. O teste que
+já existe do fechamento cobre o comportamento.
+
+**156, o `Count` a cada requisição.** O `TryStartTrace` lê o `_activeTraces.Count` duas vezes (linhas 63 e 96 do `FlowRecorder`), e o
+`ActiveTraceCount` também. No `ConcurrentDictionary`, o `Count` pega todas as travas do dicionário. O conserto: um contador próprio, com
+`Interlocked`, que sobe em todo `TryAdd` que deu certo e desce em todo `TryRemove` que deu certo, por qualquer caminho de saída (o fim, o
+descarte, o que mais houver). O teto continua aproximado, como já é, porque a leitura e a inserção não são atômicas. O teste: com muitas
+traces abertas e fechadas ao mesmo tempo, por todos os caminhos de saída, o contador termina igual ao `Count`. Um contador que deriva
+bloquearia toda trace nova sem aviso. A medida: o tempo do `TryStartTrace` com 8 threads ao mesmo tempo, antes e depois.
 
 **151, a reflexão do proxy a cada chamada.** O REVISOR mediu cerca de 665 B e 3,3 µs por chamada, 352 B com `Enabled = false`, e cerca de
-350 B num `Flow.Step` fora de uma requisição. O caminho: guardar por `MethodInfo` o que hoje se calcula a cada chamada, e com
-`Enabled = false` ir direto ao alvo. O alvo da medida: com `Enabled = false`, só o que o `DispatchProxy` já aloca, o vetor de argumentos. Um
-`Flow.Step` fora de uma requisição não aloca nada.
+350 B num `Flow.Step` fora de uma requisição. A cada chamada, o `Invoke` refaz o que não muda: compara o tipo de retorno com `Task`,
+`ValueTask` e as formas genéricas, e, para `Task<T>` e `ValueTask<T>`, faz `MakeGenericMethod(...).Invoke(null, [result, step])`, que
+monta o método e um vetor novo. O conserto:
 
-**152, as estatísticas somadas em C#.** O REVISOR mediu 25 MB com 5 mil traces, e o `SpanMedianReader` as pede a cada clique num passo. O
-caminho: o storage calcula no banco o que a tela pede, com o `PERCENTILE_CONT`, que os dois bancos têm, e o clique num passo pede só a
-mediana do passo dele. Se precisar de um método novo no `ITraceStore`, ele nasce com implementação padrão, e um storage escrito para a
-versão anterior continua carregando (D-246).
+1. Um plano por `MethodInfo`, num `ConcurrentDictionary`: a forma do retorno e, para as genéricas, um delegate criado uma vez. A chamada
+   usa o delegate, sem `Invoke` e sem vetor.
+2. Com `Enabled = false`, o `Invoke` chama o alvo direto, sem abrir passo.
+3. O `Flow.Step` fora de uma requisição devolve um passo vazio, sem alocar.
 
-**153, uma conexão e uma transação por trace.** Pela leitura, o gravador abre uma conexão e uma transação para cada trace. O caminho: ele
-junta o que já está na fila, até um limite, e grava numa conexão e numa transação. O método novo no `ITraceStore` tem implementação padrão,
-que grava uma por uma (D-246). Uma trace recusada (item 143) não derruba o lote: o lote volta a ser gravado uma por uma. **Medir antes:** a
-partir de quantas requisições por segundo a fila de 1000 enche hoje, num PostgreSQL e num SQL Server locais. A Planejadora propõe a régua de
-2 mil requisições por segundo, e a auditoria ajusta. Se a fila não enche abaixo dela, o item fecha como medido, sem ganho.
+O alvo: com `Enabled = false`, só o vetor de argumentos que o `DispatchProxy` já aloca. Fora de uma requisição, o `Flow.Step` não aloca.
+Dentro de uma, a PR mede e diz quanto caiu. O caminho continua com o `RequiresDynamicCode`. Os testes que já existem do proxy cobrem o
+comportamento.
 
-**156, o `Count` a cada requisição.** O `FlowRecorder` lê o `ConcurrentDictionary.Count` duas vezes por requisição, e essa leitura trava
-todas as partes do dicionário. O caminho: um contador próprio, com `Interlocked`. A medida é com várias requisições ao mesmo tempo, antes e
-depois.
+**152, as estatísticas somadas em C#.** O `GetComponentStatsAsync`, o `GetTraceStatsAsync` e o `GetRouteStatsAsync` do PostgreSQL e do SQL
+Server trazem cada duração do banco e calculam em C#. O REVISOR mediu 25 MB com 5 mil traces. E o `SpanMedianReader` chama o
+`GetComponentStatsAsync` inteiro a cada clique num passo, para usar uma linha. O conserto:
 
-**157, as três cópias dos passos.** O `CompleteTrace` copia a lista de passos três vezes, pela leitura. O caminho: uma cópia. A medida é a
-alocação por requisição, antes e depois.
+1. **Os dois bancos calculam no SQL**, com `GROUP BY`. A mediana e o p95 usam o `PERCENTILE_DISC`, e não o `PERCENTILE_CONT` que este
+   plano dizia antes. O C# de hoje (`Percentile`, nos três storages) pega o valor da posição `ceil(p * n)` da lista ordenada, sem
+   interpolar, que é a definição do `PERCENTILE_DISC`. Com o `CONT`, os números mudariam entre versões e entre o banco e a memória. No SQL
+   Server, o `PERCENTILE_DISC` é função de janela (`OVER (PARTITION BY ...)`), e não agregado: a consulta precisa de um `DISTINCT`
+   por cima, ou de uma subconsulta, para sair uma linha por grupo. A média segue o `(long)` do C#, que corta: no SQL Server, o
+   `AVG` sobre `bigint` já corta, e no PostgreSQL, que devolve `numeric`, o corte é explícito. A memória continua em C#.
+2. **Um método novo no `ITraceStore` lê a estatística de um passo só** (componente e operação), com implementação padrão que chama o
+   `GetComponentStatsAsync` e filtra. Um storage escrito para a versão anterior continua carregando (D-246). Os dois bancos o implementam
+   com `WHERE`, e o `SpanMedianReader` passa a usá-lo. A PR mostra o diff do `PublicAPI.Unshipped.txt`.
+
+O teste: as mesmas traces gravadas nos três storages dão os mesmos números nos três métodos, campo por campo, com quantidades que caem na
+borda do p95 (20 durações, por exemplo). E o método novo devolve a mesma linha da lista. A medida: a memória e o tempo de cada método com 5
+mil traces, antes e depois, nos dois bancos.
+
+**153, uma conexão e uma transação por trace.** O `PersistenceWriter` lê da fila uma trace por vez e chama o `SaveAsync` de cada uma
+(linha 97), e o `SaveAsync` de cada banco abre uma conexão e uma transação. **Medir antes:** a partir de quantas requisições por segundo a
+fila de 1000 (`PersistenceQueueCapacity`) enche, num PostgreSQL e num SQL Server locais, com traces de 10 passos. A régua é de 2 mil
+requisições por segundo, e a auditoria pode ajustar. Se a fila não enche abaixo dela, o item fecha como medido, sem ganho. Se enche:
+
+1. O gravador, depois de ler uma trace, junta o que já está na fila, sem esperar, até 100 traces, e grava o lote.
+2. Um método novo no `ITraceStore` grava um lote, com implementação padrão que chama o `SaveAsync` de cada trace (D-246). Os dois bancos o
+   implementam numa conexão e numa transação.
+3. Se o lote falha, ele volta a ser gravado uma trace por vez, para que só a trace recusada (143) fique de fora e a nova tentativa do 117
+   valha para cada uma.
+4. Na parada, o lote respeita o prazo do 132.
+
+O teste: um lote com uma trace recusada grava as outras, e um storage escrito para a versão anterior continua gravando pelo padrão. A
+medida: as requisições por segundo em que a fila enche, antes e depois.
 
 ## Lote E: mudança de comportamento
 

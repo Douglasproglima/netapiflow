@@ -432,9 +432,9 @@ describe('FlowGraphComponent', () => {
     it('carries the whole operation as the node tooltip when the label is cut', async () => {
       const root = await renderNodes([shortOperation, longOperation]);
 
-      const labels = Array.from(root.querySelectorAll('.flow-graph__node-operation')).map(
-        (label) => label.textContent as string,
-      );
+      const labels = Array.from(
+        root.querySelectorAll('.flow-graph__node .flow-graph__node-operation'),
+      ).map((label) => label.textContent as string);
       const cutLabel = labels.find((label) => label.endsWith('…')) as string;
       expect(cutLabel).toBeDefined();
 
@@ -477,7 +477,9 @@ describe('FlowGraphComponent', () => {
       await fixture.whenStable();
 
       const shown = Array.from(
-        (fixture.nativeElement as HTMLElement).querySelectorAll('.flow-graph__node-operation'),
+        (fixture.nativeElement as HTMLElement).querySelectorAll(
+          '.flow-graph__node .flow-graph__node-operation',
+        ),
       ).map((label) => label.textContent);
       expect(shown).toEqual(operations);
     });
