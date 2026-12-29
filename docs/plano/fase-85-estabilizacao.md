@@ -86,6 +86,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 18 | Os pisos nunca medidos | MEDIDO e entregue (#791) | Média | D |
 | 168 | O `.trx` do `net8.0` é sobrescrito pelo do `net10.0`, e o registro de guardas só vê o `net10.0` | Entregue (#795) | Média | D |
 | 172 | A spec de Componentes falha às vezes com o texto em inglês: o idioma vaza de outra spec | MEDIDO pela DEV2, uma falha em duas rodadas | Média | D |
+| 173 | Várias instâncias partindo juntas num banco vazio perdem gravações na criação do schema | MEDIDO pelo DEV3 no LocalDB | Média a alta, perda de dado, uma vez por banco | A |
 | 116 | A falha que o app tratou pinta a rota de vermelho | MEDIDO | Média | E, escolha do dono |
 | 120 | O erro na leitura não marca o comando | MEDIDO | Média | E, escolha do dono |
 | 135 | O gRPC que falhou aparece como sucesso | MEDIDO | Média | E, escolha do dono |
@@ -136,7 +137,7 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 |---|---|---|---|
 | D, testes automáticos e CI | `DEV2-0.9.0` | D.1, matriz, 18, 19, 168 (entregues), 172 | Falta o 172. Não muda o que o usuário vê |
 | F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Já pode começar (D-461). O 142 vem numa segunda PR e o 167 numa terceira, as duas aprovadas pelo dono (D-464) |
-| A, gravação e storage | `DEV3-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161 | Já começou, da branch `bugfix/stabilization-batch-a` (`6d6956a`, com o 132 e o 126 da DEV), em paralelo com o F (D-466) |
+| A, gravação e storage | `DEV3-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161, 173 | Já começou, da branch `bugfix/stabilization-batch-a` (`6d6956a`, com o 132 e o 126 da DEV), em paralelo com o F (D-466) |
 | C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169, 170, 171 | Entregue na #794 (`833d167`), menos o 169, o 170 e o 171, que vêm numa PR pequena da DEV2 |
 | G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
 | B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 28, 27 | O lote F entrar, sem esperar o A (D-466). O 133 e o 26 vêm depois do 139, do lote A |
@@ -505,7 +506,8 @@ que chega depois é ignorado. O teste força a ordem: termina a requisição ant
 falar só de outras instâncias.
 
 **117, a gravação que o SQL Server recusa.** A `SaveAsync` do SQL Server repete a gravação uma vez, em outra transação, quando o erro é o 4891 ou o 1205. A transação que falhou não deixou nada gravado, então repetir não duplica. A prova é a carga da auditoria: 4 gravadores numa
-tabela nova, sem nenhuma perda.
+tabela nova, sem nenhuma perda. O DEV3 mediu no commit `3eb9ce7`: de 12 a 15 perdas em 4000 gravações antes, e 0 em 12000 depois, com 136 B
+a mais por gravação.
 
 **93, o cliente que desiste no meio da resposta.** Medido na `0.8.0`, com uma resposta que já começou:
 
@@ -602,6 +604,17 @@ apaga na partida, pelo nome, do mesmo jeito que já acrescenta o `route_key` a u
 **161, o DDL em dois lugares.** Cada storage tem o DDL no `schema.sql` e no inicializador em C#. Os dois podem divergir sem ninguém ver: o
 `varchar(16)` do item 143 está nos dois. O conserto é um teste, em cada banco, que cria o schema pelos dois caminhos e compara as colunas,
 os tipos e os índices. O inicializador não passa a ler o arquivo, porque isso mudaria o que vai no pacote (item 76).
+
+**173, a corrida na criação do schema.** O DEV3 achou e mediu no LocalDB. Quatro instâncias partindo juntas num banco SQL Server vazio
+perdem gravações enquanto o schema é criado, com os erros 2714, 2705 e 1913: 49 de 4000 no `develop`, em 10 tabelas novas. Não é o 4891 ou
+o 1205 do 117, que já está fechado. O caso real é o primeiro deploy com várias réplicas, e acontece uma vez por banco. A auditoria o pôs no
+lote A pela D-459, na primeira PR, depois do 161.
+
+O conserto: o inicializador do SQL Server cria o schema sob um `sp_getapplock`, uma trava com nome no próprio banco, e as outras instâncias
+esperam e encontram o schema pronto. No PostgreSQL, medir antes: dois `CREATE ... IF NOT EXISTS` ao mesmo tempo podem colidir no catálogo
+de tipos (`pg_type`) com o 23505. Se reproduzir, o inicializador usa o `pg_advisory_lock` do mesmo jeito. Se não reproduzir, a PR diz o
+número medido, e o PostgreSQL fica como está. O teste: N instâncias inicializando juntas num banco vazio, nos dois bancos, visto falhando
+antes, e nenhuma gravação perdida depois.
 
 ## Lote B: rotas e registro
 
