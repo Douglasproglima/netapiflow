@@ -76,7 +76,7 @@ leitura entram antes do merge, e a #772 deixou de ser a última mudança de cód
 O que falta, nesta ordem:
 
 1. **As PRs do DEV no `develop`.** Cada uma com a linha no `CHANGELOG.md`, se muda o que o usuário vê, e a revisão da auditoria:
-   - a #779, em que o `MapNetApiFlowDashboard` sem o registro dele falha na partida;
+   - a #779, em que o `MapNetApiFlowDashboard` sem o registro dele falha na partida. **Já entrou,** no `c4c6d04`;
    - a dos métodos que o `DispatchProxy` não sabe chamar, como os que recebem `Span`. O serviço respondia 500, e passa a ficar sem etapa, com um aviso no log;
    - a das datas sem fuso, na REST e no MCP, e a do `/endpoints`, que listava rota nunca rastreada;
    - a do painel e dos textos que ficam no código.
@@ -207,7 +207,15 @@ As sete telas do painel no host vivo e as mesmas na demo construída, nos dois t
 | 2, o comando SQL (84.1) | 39 rotas nos dois bancos, com a tela igual à tag guardada. Conferidos também: o comando longo, o cortado pelo limite, o passo em andamento, o banco travado, o storage que falha, o teclado, a cópia em `localhost`, por HTTP e com a permissão negada, e os arquivos exportados pela `0.8.0` e pela `0.9.0` |
 | 2, quem não pode ler | Em `Production`, sem política dá 404, sem login dá 401 e com o papel errado dá 403. São 100 de 100 em cada caso, sem corpo |
 | 2, a legenda (84.3) e a linha em andamento (84.6) | 35 de 35, e 4 de 4 |
-| 6, o board da Miro | Aberto sem login em 29/12/2026. Os dois subtítulos citam o `8d6a87d`, e o `docs/architecture.md` não mudou desde ele. Nos dois idiomas, 18 nós e 22 setas no fluxograma, 11 participantes e 24 mensagens na sequência, iguais aos do Mermaid. **Limite:** no zoom usado, os rótulos das setas da direita da sequência não se leem. As setas foram contadas, e esses rótulos não foram relidos. **Depois disso,** a #778 mudou só a seção "Components", e os subtítulos passaram a citar o `ae2b13f` |
+| 6, o board da Miro | Aberto sem login em 29/12/2026. Os dois subtítulos citam o `8d6a87d`, e o `docs/architecture.md` não mudou desde ele. Nos dois idiomas, 18 nós e 22 setas no fluxograma, 11 participantes e 24 mensagens na sequência, iguais aos do Mermaid. As 24 setas da sequência foram lidas com os rótulos, nos dois idiomas, e batem com o Mermaid. **Depois disso,** a #778 mudou só a seção "Components", e os subtítulos passaram a citar o `ae2b13f` |
+
+**O que ninguém tinha medido antes,** pela auditoria, com o `0.9.0-audit.19` e o `0.9.0-audit.20`. Não faz parte do núcleo fixo:
+
+| O que | Resultado |
+|---|---|
+| Convivência: o mesmo app, com e sem o NetApiFlow | As mesmas 37 respostas, em status, corpo e cabeçalhos, no `net10.0` e no `net8.0`. Cobre Razor Pages, controller, arquivos estáticos, envio contínuo, compressão, cache de saída, limite de taxa, prazo da requisição, CORS, upload, range, 304, HEAD, falha no meio da resposta, conexão abortada, WebSocket e SignalR nos três transportes. **Limite:** o gRPC não foi testado |
+| Linhas de configuração esquecidas ou fora de ordem | 17 combinações no `net10.0`, e as seis principais também no `net8.0`. Só o `MapNetApiFlowDashboard` sem o registro dele derrubava a API, e a #779 corrigiu |
+| Atualização com dados | Da `0.8.0` para a `0.9.0`, de volta e de novo para a frente, sem perder trace, no PostgreSQL e no SQL Server |
 
 ### 5. A comparação com a `0.8.0`
 
