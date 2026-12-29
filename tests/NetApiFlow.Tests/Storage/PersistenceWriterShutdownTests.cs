@@ -33,6 +33,24 @@ public class PersistenceWriterShutdownTests
         harness.Saved.ShouldBe(["in-flight"]);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task StoppedAsync_AfterTheWriterWasDisposed_DoesNotThrow(bool stoppedBeforeTheDisposal)
+    {
+        await using var harness = new Harness((_, _) => Task.CompletedTask);
+        await harness.Writer.StartAsync(CancellationToken.None);
+        if (stoppedBeforeTheDisposal)
+        {
+            await harness.Writer.StopAsync(CancellationToken.None);
+            await harness.Writer.StoppedAsync(CancellationToken.None);
+        }
+
+        harness.Writer.Dispose();
+
+        await Should.NotThrowAsync(() => harness.Writer.StoppedAsync(CancellationToken.None));
+    }
+
     [Fact]
     public async Task StoppedAsync_WithTracesThatArrivedDuringTheStop_SavesThem()
     {

@@ -268,7 +268,6 @@ internal sealed partial class PersistenceWriter : BackgroundService, IHostedLife
     {
         _recorder.TraceReadyForPersistence -= _onTraceReady;
         base.Dispose();
-        _shutdownDeadlinePassed.Dispose();
     }
 
     private static partial class Log
