@@ -24,6 +24,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `NetApiFlow`: a tracked interface with a method the proxy cannot call (`Span`, `ReadOnlySpan` or another `ref struct`, a pointer, a `ref` return, or a `static abstract` member on .NET 8) no longer makes the calls fail, which happened even with tracing off. The service is registered without the proxy, records no step, and the host logs a warning naming it.
 - `NetApiFlow.Dashboard`: the Runner no longer keeps the previous answer on the screen beside the message of an empty path parameter or an invalid body.
 - `NetApiFlow.Dashboard`: the text of a graph node stays inside the node, and the badge of a repeated query is as wide as its number.
 - `NetApiFlow.Dashboard`: the Waiting and Not executed steps have the contrast of a readable text in both themes.
