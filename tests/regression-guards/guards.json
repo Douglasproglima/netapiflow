@@ -4032,5 +4032,16 @@
       "test": "NetApiFlow.OpenTelemetry.Tests.StepsFollowTheRootTests.AddNetApiFlowSource_NextToADisabledHostThatTracksHttpClient_LeavesACallOutOfAHostThatDoesNotTrackItUnrecorded"
     },
     "job": "build-test"
+  },
+  {
+    "id": "npgsql-statement-not-cut",
+    "defect": "The captured text of a direct Npgsql command ignored Limits.MaxTagValueLength",
+    "fixedIn": "bugfix/stabilization-batch-a2",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Instrumentation.FlowActivityListenerTests.ActivityStopped_WithAHugeNpgsqlCommand_CutsTheCapturedTextToTheTagLimit"
+    },
+    "job": "build-test"
   }
 ]

@@ -588,6 +588,24 @@ public class FlowActivityListenerTests
     }
 
     [Fact]
+    public void ActivityStopped_WithAHugeNpgsqlCommand_CutsTheCapturedTextToTheTagLimit()
+    {
+        var options = new NetApiFlowOptions { ExternalSources = ExternalActivitySource.Npgsql, CaptureSqlText = true };
+        options.Limits.MaxTagValueLength = 100;
+        var (recorder, subject, traceId, root) = Arrange(options);
+        using var _ = subject;
+        using var __ = root;
+        using var npgsqlSource = new ActivitySource(NpgsqlActivityTagNames.SourceName);
+
+        using (var npgsqlActivity = npgsqlSource.StartActivity("postgresql"))
+        {
+            npgsqlActivity!.SetTag(NpgsqlActivityTagNames.LegacyStatement, $"SELECT '{new string('x', 1_000_000)}'");
+        }
+
+        recorder.GetActiveTrace(traceId)!.Spans.Single().Tags["sql"].Length.ShouldBe(100);
+    }
+
+    [Fact]
     public void ActivityStopped_WithFailedNpgsqlActivity_MarksTheSpanAsTheErrorOrigin()
     {
         var (recorder, subject, traceId, root) = Arrange(new NetApiFlowOptions { ExternalSources = ExternalActivitySource.Npgsql });
