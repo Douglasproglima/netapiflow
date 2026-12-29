@@ -366,12 +366,12 @@ public class FlowInterceptorProxyTests
         var throughTheProxy = proxy.TimeOutLikeHttpClientAsync();
         throughTheProxy.IsCompleted.ShouldBeFalse();
         target.Gate.SetResult();
-        var thrownToTheCaller = await Should.ThrowAsync<TaskCanceledException>(() => throughTheProxy);
+        var thrownToTheCaller = await Record.ExceptionAsync(() => throughTheProxy);
 
-        var thrownWithoutTheProxy = await Should.ThrowAsync<TaskCanceledException>(() => target.LastReturned!);
+        var thrownWithoutTheProxy = await Record.ExceptionAsync(() => target.LastReturned!);
         throughTheProxy.IsCanceled.ShouldBeTrue();
         thrownToTheCaller.ShouldBeSameAs(thrownWithoutTheProxy);
-        thrownToTheCaller.InnerException.ShouldBeOfType<TimeoutException>();
+        thrownToTheCaller.ShouldBeOfType<TaskCanceledException>().InnerException.ShouldBeOfType<TimeoutException>();
     }
 
     [Fact]
