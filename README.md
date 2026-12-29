@@ -848,7 +848,7 @@ exception is logged at `Debug`.
 >
 > - `.RequireAuthorization("YourPolicy")`, chained on `app.MapNetApiFlowDashboard(...)`.
 > - A custom `IFlowAccessFilter` registered in DI, checked on every request
->   regardless of environment.
+>   regardless of environment. A request it refuses gets a **403**, on the API and on the page.
 >
 > There is no "partially open" default. If neither is configured, production always 404s.
 >
@@ -966,9 +966,11 @@ setting in its own host filtering, so once the list names specific hosts, keep `
 the application answers 400 to `localhost` itself.
 
 Behind a reverse proxy the application has to see the original `Host`. Otherwise the `Origin` the
-browser sends does not match it and a `DELETE` gets 403. Keep the `Host` in the proxy
-(`proxy_set_header Host $http_host;` in nginx), or call `UseForwardedHeaders` with
-`ForwardedHeaders.XForwardedHost` before the dashboard and let the proxy send `X-Forwarded-Host`.
+browser sends does not match it, the script of the page gets a 403, and the dashboard opens blank.
+Keep the `Host` in the proxy (`proxy_set_header Host $http_host;` in nginx), or call
+`UseForwardedHeaders` with `ForwardedHeaders.XForwardedHost` before the dashboard and let the proxy
+send `X-Forwarded-Host`. YARP replaces the `Host` by default and already sends that header, so there
+`ForwardedHeaders.XForwardedHost` in the application is enough.
 A proxy that ends TLS needs nothing for the scheme, because it is not compared.
 
 A proxy that cuts a prefix from the path, so that `/shop/flow` reaches the application as `/flow`, has

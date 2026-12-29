@@ -858,7 +858,7 @@ inalcançável. A exceção completa é registrada em `Debug`.
 >
 > - `.RequireAuthorization("SuaPolicy")`, encadeado em `app.MapNetApiFlowDashboard(...)`.
 > - Um `IFlowAccessFilter` próprio registrado no DI, checado em toda requisição,
->   independente do ambiente.
+>   independente do ambiente. A requisição que ele recusa recebe **403**, na API e na página.
 >
 > Não existe padrão "parcialmente aberto". Sem nenhum dos dois configurados, produção sempre
 > devolve 404.
@@ -979,9 +979,11 @@ configuração no próprio filtro de hosts, então, depois que a lista nomeia ho
 `localhost` nela, senão a aplicação responde 400 ao próprio `localhost`.
 
 Atrás de um proxy reverso a aplicação precisa enxergar o `Host` original. Senão a `Origin` que o
-navegador manda não casa com ele e um `DELETE` recebe 403. Mantenha o `Host` no proxy
-(`proxy_set_header Host $http_host;` no nginx), ou chame o `UseForwardedHeaders` com
-`ForwardedHeaders.XForwardedHost` antes do dashboard e deixe o proxy mandar o `X-Forwarded-Host`.
+navegador manda não casa com ele, o script da página recebe 403, e o dashboard abre em branco.
+Mantenha o `Host` no proxy (`proxy_set_header Host $http_host;` no nginx), ou chame o
+`UseForwardedHeaders` com `ForwardedHeaders.XForwardedHost` antes do dashboard e deixe o proxy mandar
+o `X-Forwarded-Host`. O YARP troca o `Host` por padrão e já manda esse cabeçalho, então nele basta o
+`ForwardedHeaders.XForwardedHost` na aplicação.
 
 Um proxy que termina o TLS não precisa de nada para o esquema, porque ele não é comparado.
 
