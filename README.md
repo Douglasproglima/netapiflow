@@ -616,9 +616,9 @@ builder.Services.AddNetApiFlow(options =>
 `Retention.MaxAge` is applied by a background pass that runs every 5 minutes, and the first pass comes 5
 minutes after the app starts. Until then, a trace older than `MaxAge` is still listed.
 
-With the in-memory storage, the default one, `Retention.MaxTraces` holds at every save: when a new trace
-comes in above the limit, the one saved longest ago leaves. The SQL storages apply `MaxTraces` in the same
-5-minute pass.
+With the in-memory storage, the default one, `Retention.MaxTraces` (1000 by default) holds at every save:
+when a new trace comes in above the limit, the one saved longest ago leaves. The SQL storages apply
+`MaxTraces` in the same 5-minute pass.
 
 With `CaptureSqlText` on, the dashboard shows the command in the details of a database step, and
 everyone who opens the dashboard reads it. A value written inside the command itself shows up with it:
@@ -671,7 +671,13 @@ operation `GET host[:port]/path`: no scheme, and the query string and the fragme
 captured, same guarantee as every other span. A path segment that looks like a secret shows as `*`:
 16 or more characters mixing letters and digits, or the `<number>:<text>` form of a Telegram bot token.
 `api.telegram.org/bot123456:AAH.../sendMessage` is recorded as `api.telegram.org/*/sendMessage`, and
-`/api/orders/42` stays as it is.
+`/api/orders/42` stays as it is. The length is counted after decoding the segment, so
+`/produtos/promoção` stays as it is too. A GUID in the path also becomes `*`: it is not a route, and the
+mask keeps the number of different operations small.
+
+The mask is a heuristic, not a guarantee. It misses a secret made only of letters (about 1 in 68 Slack
+webhooks), a secret shorter than 16 characters (a Zapier hook has 7) and a secret in the host name. If
+one of your calls carries a secret like these in the path, leave `HttpClient` out of `ExternalSources`.
 
 `Npgsql` covers SQL commands (ADR-0018), recorded as a `Database` span named after the command
 type and the main table it touches, for example `SELECT Users`. When you also use
@@ -871,11 +877,12 @@ logs one line with how many traces were not saved. After one or two failures the
 each of them already logged its warning. The same happens when the database is unreachable. The full
 exception is logged at `Debug`.
 
-A trace whose data the database refuses is different: it is discarded alone, with a warning and a count in
-`netapiflow.persistence.failures`, and the next trace is saved normally, with no pause. Before saving, the
-PostgreSQL and SQL Server storages cut the HTTP method to 16 characters, and SQL Server also cuts the route
-to 400. PostgreSQL also replaces the NUL character, which it refuses in text, with `\uFFFD`. A storage
-written by you can throw `TraceStoreDataRejectedException` to get the same behavior.
+A trace whose data the database refuses is different: it is discarded alone, with a count in
+`netapiflow.persistence.failures`, and the next trace is saved normally, with no pause. The warning in the
+log comes at most once every 30 seconds and says how many traces were refused in between. Before saving,
+the PostgreSQL and SQL Server storages cut the HTTP method to 16 characters, and SQL Server also cuts the
+route to 400. PostgreSQL also replaces the NUL character, which it refuses in text, with `\uFFFD`. A
+storage written by you can throw `TraceStoreDataRejectedException` to get the same behavior.
 
 ## Dashboard security in production
 
@@ -1239,8 +1246,10 @@ ignored with a warning that names the variable. An exporter you add yourself wit
 > sanitizer (which only sanitizes `FlowSpan`), so what reaches the backend is what the runtime wrote.
 > It was measured with a call to `http://host/target?token=SECRET#fragment`: on .NET 10 the span carries
 > `url.full` as `http://host/target?*`, and on .NET 8 as `http://host/target`. The query and the
-> fragment were not exported on either. Another runtime version may behave differently, so the default
-> stays `false`.
+> fragment were not exported on either. On .NET 8 it is NetApiFlow that writes this `url.full`, and a
+> path segment that looks like a secret goes as `*`, as in the dashboard. On .NET 10 the runtime writes
+> it, and the path goes as the runtime wrote it. Another runtime version may behave differently, so the
+> default stays `false`.
 
 > **The export can send more than the dashboard shows.** With `Enabled = false`, or for a path that
 > `ExcludePaths` leaves out, nothing is exported. The exporter reads every other step on its
@@ -1365,7 +1374,7 @@ NetApiFlow never captures, under any configuration:
   text and the main table it touches). A value written inside the command itself is captured with
   the command, and everyone who opens the dashboard reads it.
 - Query strings or fragments of outbound URLs, when `ExternalSources` is enabled (the call is
-  recorded as `GET host[:port]/path`). A path segment that looks like a secret is recorded as `*`.
+  recorded as `GET host[:port]/path`).
 - Connection string, database user or peer address, when `ExternalActivitySource.Npgsql` is
   enabled. The driver reports all of them on its own `Activity`; none is ever copied onto a span.
 

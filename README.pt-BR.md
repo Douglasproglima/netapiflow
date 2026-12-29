@@ -623,9 +623,9 @@ O `Retention.MaxAge` é aplicado por uma passada em segundo plano que roda a cad
 primeira passada vem 5 minutos depois de a aplicação subir. Até lá, um trace mais velho que o
 `MaxAge` ainda aparece na lista.
 
-Com o storage em memória, que é o padrão, o `Retention.MaxTraces` vale a cada gravação: quando entra um
-trace novo acima do limite, sai o que foi gravado há mais tempo. Os storages SQL aplicam o `MaxTraces` na
-mesma passada de 5 minutos.
+Com o storage em memória, que é o padrão, o `Retention.MaxTraces` (1000 por padrão) vale a cada gravação:
+quando entra um trace novo acima do limite, sai o que foi gravado há mais tempo. Os storages SQL aplicam o
+`MaxTraces` na mesma passada de 5 minutos.
 
 Com o `CaptureSqlText` ligado, o painel mostra o comando nos detalhes de um passo de banco, e quem abre
 o painel lê esse comando. Um valor escrito dentro do próprio comando aparece junto: um SQL montado
@@ -678,7 +678,14 @@ operação `GET host[:porta]/path`: sem o esquema, e query string e fragment nun
 mesma garantia de qualquer outro span. Um trecho do caminho que parece segredo aparece como `*`: 16
 caracteres ou mais misturando letra e número, ou a forma `<número>:<texto>` do token de bot do Telegram.
 `api.telegram.org/bot123456:AAH.../sendMessage` é gravado como `api.telegram.org/*/sendMessage`, e
-`/api/orders/42` fica como está.
+`/api/orders/42` fica como está. O tamanho é contado depois de decodificar o trecho, então
+`/produtos/promoção` também fica como está. Um GUID no caminho também vira `*`: ele não é rota, e a
+máscara mantém pequeno o número de operações diferentes.
+
+A máscara é uma heurística, e não uma garantia. Ela deixa passar um segredo só com letras (cerca de 1 em
+cada 68 webhooks do Slack), um segredo com menos de 16 caracteres (o hook do Zapier tem 7) e um segredo
+no nome do host. Se uma chamada sua leva um segredo assim no caminho, deixe o `HttpClient` fora do
+`ExternalSources`.
 
 `Npgsql` cobre comando SQL (ADR-0018), gravado como span `Database` nomeado pelo tipo do comando e
 pela tabela principal, por exemplo `SELECT Users`. Quando você também usa
@@ -880,11 +887,13 @@ gravação que funciona registra uma linha com quantos traces não foram gravado
 falhas não há essa linha: cada uma já registrou o seu aviso. O mesmo acontece quando o banco está
 inalcançável. A exceção completa é registrada em `Debug`.
 
-Um trace cujo dado o banco recusa é diferente: ele é descartado sozinho, com um aviso e uma contagem em
-`netapiflow.persistence.failures`, e o trace seguinte é gravado normalmente, sem pausa. Antes de gravar, os
-storages do PostgreSQL e do SQL Server cortam o método HTTP em 16 caracteres, e o do SQL Server corta também
-a rota em 400. O do PostgreSQL troca ainda o caractere NUL, que ele recusa em texto, por `\uFFFD`. Um storage
-escrito por você pode lançar `TraceStoreDataRejectedException` para ter o mesmo comportamento.
+Um trace cujo dado o banco recusa é diferente: ele é descartado sozinho, com uma contagem em
+`netapiflow.persistence.failures`, e o trace seguinte é gravado normalmente, sem pausa. O aviso no log sai
+no máximo uma vez a cada 30 segundos e diz quantos traces foram recusados nesse meio-tempo. Antes de
+gravar, os storages do PostgreSQL e do SQL Server cortam o método HTTP em 16 caracteres, e o do SQL Server
+corta também a rota em 400. O do PostgreSQL troca ainda o caractere NUL, que ele recusa em texto, por
+`\uFFFD`. Um storage escrito por você pode lançar `TraceStoreDataRejectedException` para ter o mesmo
+comportamento.
 
 ## Segurança do dashboard em produção
 
@@ -1250,8 +1259,10 @@ ignorado, com um aviso que diz o nome da variável. Um exportador que você mesm
 > de URL do NetApiFlow (que só sanitiza o `FlowSpan`), então o que chega ao backend é o que o runtime
 > escreveu. Foi medido com uma chamada a `http://host/target?token=SECRET#fragment`: no .NET 10 o span
 > leva `url.full` como `http://host/target?*`, e no .NET 8 como `http://host/target`. A query string e
-> o fragment não foram exportados em nenhum dos dois. Outra versão do runtime pode se comportar de
-> outro jeito, então o padrão continua `false`.
+> o fragment não foram exportados em nenhum dos dois. No .NET 8 é o NetApiFlow que escreve esse
+> `url.full`, e um trecho do caminho que parece segredo vai como `*`, como no dashboard. No .NET 10 quem
+> escreve é o runtime, e o caminho vai como o runtime escreveu. Outra versão do runtime pode se
+> comportar de outro jeito, então o padrão continua `false`.
 
 > **A exportação pode mandar mais do que o dashboard mostra.** Com `Enabled = false`, ou para um caminho
 > que o `ExcludePaths` deixa de fora, nada é exportado. O exportador lê todas as outras etapas
@@ -1380,7 +1391,7 @@ O NetApiFlow nunca captura, em nenhuma configuração:
   comando e a tabela principal envolvida). Um valor escrito dentro do próprio comando é capturado
   junto com ele, e quem abre o painel o lê.
 - Query string ou fragment de URL de saída, quando `ExternalSources` está habilitado (a chamada é
-  gravada como `GET host[:porta]/path`). Um trecho do caminho que parece segredo é gravado como `*`.
+  gravada como `GET host[:porta]/path`).
 - String de conexão, usuário do banco ou endereço do servidor, quando
   `ExternalActivitySource.Npgsql` está habilitado. O driver reporta todos eles na própria
   `Activity`; nenhum é copiado para o span.
