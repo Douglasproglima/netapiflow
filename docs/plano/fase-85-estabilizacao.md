@@ -26,7 +26,7 @@ Conferida contra o `develop` em `b2a8378`, em 29/12/2026. Situação de cada ite
 - **19, metade entregue.** O EF Core 10 roda no CI com o PostgreSQL. Falta com o SQL Server.
 - **93 é mais largo.** Medido na `0.8.0` publicada, em `net10.0`: acontece também em `Production` com o `UseExceptionHandler`.
 - **27 cresceu.** O laço de espera está repetido em mais de dez arquivos de teste, e não em três.
-- **Dois itens novos,** de 29/12/2026, que entram no roadmap com os números 139 e 140. Os dois são dívida e estão nos lotes A e C.
+- **Três itens novos,** de 29/12/2026, que entram no roadmap com os números 139, 140 e 141. Os três são dívida e estão nos lotes A e C.
 - **133 e 134 reproduzidos** na `0.8.0` publicada: a página abre com 200, e o script dela dá 404.
 
 ## Como a fase anda
@@ -36,8 +36,8 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 | Lote | Quem | Itens | Começa quando |
 |---|---|---|---|
 | D, testes automáticos e CI | `DEV2-0.9.0` | matriz, CI mais curto, 18, 19 | Já. Não muda o que o usuário vê |
-| A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, e o 139 se a medição confirmar | O dono aprovar a lista e a #783 entrar |
-| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140 | O dono aprovar a lista |
+| A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139 | O dono aprovar a lista e a #783 entrar |
+| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141 | O dono aprovar a lista |
 | B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 28, 27 | O lote A entrar |
 | E, mudança de comportamento | `DEV-0.9.0` | 135, 118, 116, 120 | O dono escolher, e o lote A entrar, porque os dois mexem no middleware |
 
@@ -165,12 +165,13 @@ terminar bem continua `Success`.
 **Sem o passo da rota,** com o `CaptureMinimalApiEndpoints = false`, vale a mesma regra com qualquer passo da raiz da trace: se um deles terminou `Cancelled` e o cliente desistiu, a trace é `Cancelled`. Se a trace não tem passo nenhum, nada distingue a desistência de uma
 resposta completa, e ela continua `Success`. O README diz isso na linha da opção.
 
-**139, o descarte que finge um sucesso.** Só entra se a auditoria confirmar na medição. Num app com `UsePathBase`, uma rota excluída do rastreamento é publicada como `(unmatched)` e descartada em seguida, e o descarte manda um `TraceCompleted` com `Success`. A tela de Fluxo recarrega tudo a cada chamada dessas,
-como a de um health check. O `contratos.md` descreve esse evento como de propósito, então o contrato muda junto:
+**139, o descarte que finge um sucesso.** Num app com `UsePathBase`, uma rota excluída do rastreamento é publicada como `(unmatched)` e descartada em seguida, e o descarte manda um `TraceCompleted` com `Success`. A tela de Fluxo recarrega tudo a cada chamada dessas,
+como a de um health check. A auditoria mediu em 29/12/2026, sob `/loja`, com
+uma chamada por vez: seis pedidos na tela de Fluxo, o mesmo que uma requisição gravada de verdade, e quatro deles leem o storage (`/metrics`, `/metrics/components` e dois `/traces`). As outras telas fazem um, o `/traces/live`. Na raiz, zero. O `contratos.md` descreve esse evento como de propósito, então o contrato muda junto:
 
 1. O `FlowEventType` ganha `TraceDiscarded = 6`, no fim, e o descarte passa a usá-lo. É API pública nova.
 2. O painel tira a linha da lista ao vivo e não recarrega nada.
-3. **O `TraceStarted` também faz a tela recarregar.** Trocar só o evento do fim não basta: a medição conta os pedidos por tipo, e o conserto garante que um descarte não leve nenhum pedido ao storage.
+3. **O `TraceStarted` também faz a tela recarregar.** Trocar só o evento do fim não basta: a exigência é que um descarte não leve nenhum pedido ao storage. O `/traces/live` pode ficar, porque só lê a memória.
 
 **111, o SQL do Npgsql sem limite.** O `BuildCapturedSqlTags` passa pelo mesmo corte do `MaxTagValueLength` dos outros dois caminhos.
 
@@ -210,6 +211,8 @@ referência ao MediatR.
 **140, a largura do nó do grafo.** Hoje ela é uma conta pelo número de letras, repetida no `graph-builder.ts` e no `architecture-graph-builder.ts`, com a mesma largura média para toda letra. Foi ali que a #781 errou duas vezes. O texto passa a ser medido de verdade (`measureText` do canvas, com a fonte do nó), num
 lugar só, usado pelas duas telas. A fonte precisa estar carregada antes da medida. O teste usa os textos que já escaparam da caixa, em português e em inglês.
 
+**141, o pedido em dobro.** Na tela de Fluxo, cada evento faz sair dois `/traces/live` iguais, com 1 ms de diferença, um do `app.ts` e outro do `flow-page.component.ts`. Os dois passam a usar uma fonte só, compartilhada. O teste conta um pedido por evento.
+
 ## Lote E e item 124: uma escolha pronta para o dono
 
 A Planejadora recomenda a opção da tabela em cada um. **Nada disto começa sem o ok dele.**
@@ -246,6 +249,8 @@ no `PublicAPI.Unshipped.txt`.
 
 - **24, o aviso do Serilog sem `writeToProviders`.** Não há como distinguir a montagem sem escrever um log de sonda no console de todo app. O README explica a linha que falta.
 - **A sobra do 120,** descrita acima.
+- **A sobra do 93:** sem nenhum passo na trace, a desistência no meio da resposta continua como `Success`.
+- **A duração do 126,** só se o driver não der uma hora melhor. A medição do DEV decide.
 - **As 11 funções novas.** Nenhuma é defeito.
 
 ## Pronto quando
