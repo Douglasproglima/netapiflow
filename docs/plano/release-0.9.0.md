@@ -265,6 +265,9 @@ Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.15`, do `develop` em `0a
 
 Os samples e o storage de uma versão anterior continuam sem job. A prova deles é manual, a da tabela de cima.
 
+**A API pública, pacote a pacote.** Os nove pacotes da `0.8.0` publicada contra os do `0.9.0-audit.15`, membro a membro, por reflexão, em `net8.0` e `net10.0`. São 756 linhas na `0.8.0` e 752 na `0.9.0`. As quatro que saem são o `IncludePatterns` e o
+`ExcludePatterns` do `NetApiFlowOptions`, com o método de leitura de cada um. Nada entrou, e nada mais mudou. Se a Fase 84 mudar algum `.cs` público, a auditoria repete.
+
 **O README frase a frase.** A auditoria leu o README em inglês inteiro contra o `CHANGELOG.md` da `0.9.0` e contra o que mediu. Os dois idiomas têm a mesma estrutura: 38 seções, 39 blocos, 7 tabelas e 51 itens de lista. O guia do Datadog confere. Dos
 READMEs dos pacotes, só o do `NetApiFlow.Mcp` mudou desde a `v0.8.0`, e a F17 o cobre. Quatro frases que não mudaram tocam em código que mudou, e foram medidas no `0.9.0-audit.15`, iguais em `net8.0` e `net10.0`:
 
