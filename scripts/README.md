@@ -115,6 +115,21 @@ the new code does not see.
   the version in `tests/real-package/previous-published-version.txt`, fails as well. A release moves the text under
   its own version, and the text stays announced until the file points to that version.
 
+The `comparison` job also checks the sampling of OpenTelemetry with `tests/real-package/sampling-app/`, built twice the
+same way, for `net8.0` and `net10.0`, with the OpenTelemetry packages in one version, as the README asks.
+`build-sampling-apps.mjs` builds it, and `verify-sampling.mjs` runs each setup the app knows in its own process, on .NET 8,
+on .NET 10 and on the `net10.0` build rolled forward to runtime 11, which the job installs for this. The setups are: no
+OpenTelemetry, with and without a log provider; `AddNetApiFlowOtlpExport` alone, with and without a log provider;
+`AddNetApiFlowSource` without the ASP.NET Core instrumentation; the same at 10% with no log provider; the instrumentation at
+10%; the recipe of the README; a separate tracer provider at 10%; and a raw listener of the server source that answers
+`PropagationData`, or `None`. Each run sends 40 requests with no `traceparent`, from a client that sends none on any runtime,
+5 with the not-recorded flag, 5 with the recorded flag, 3 to a path of `ExcludePaths` and 3 to a path with no endpoint. The
+endpoint calls a raw TCP listener that answers with the `traceparent` it got, so the flag of the call out is read where it
+arrives. The app prints, per group, how many requests had their steps, their `SERVER` span and their outbound call
+exported, how many steps lost their parent, and how many calls out carried the recorded flag, read as a bit, because runtime
+11 also sets the random flag of W3C level 2. `MONTAGES` in the script says what each build must show. The published one is
+the control: where the behavior changed, its row expects the old behavior, so the check proves it can see the defect.
+
 The `real-package` job also has a PostgreSQL 16 and a SQL Server 2022 as service containers. The two scripts
 below use them, with the app `tests/real-package/database-app/`, built twice like the comparison app: against the
 packages of the build and against the last published version. Both builds have to pass the first three scenarios

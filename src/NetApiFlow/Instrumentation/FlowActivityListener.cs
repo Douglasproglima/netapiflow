@@ -157,7 +157,7 @@ internal sealed partial class FlowActivityListener : IDisposable
         var traceId = FlowTraceResolver.ForSampling(options.TraceId)?.TraceId;
         return traceId is null || _recorder.GetActiveTrace(traceId) is null
             ? ActivitySamplingResult.None
-            : ActivitySamplingResult.AllDataAndRecorded;
+            : ActivitySamplingResult.AllData;
     }
 
     private static bool IsDriverCommandAlreadyRecorded(string sourceName, Activity? enclosing) =>

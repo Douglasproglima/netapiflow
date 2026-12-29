@@ -1215,7 +1215,7 @@ assim que ele termina manda o comando sem ele.
 `AddNetApiFlowOtlpExport`.** O `AddNetApiFlowOtlpExport` acrescenta o exportador dele ao tracer
 provider da sua aplicação. Nessa aplicação, toda fonte que ela rastreia vai também para o endpoint do
 NetApiFlow, e isso pode mandar dado para um destino que você não esperava. O `AddNetApiFlowSource()`
-acrescenta a fonte `"NetApiFlow"` ao tracing que você já tem, e nada mais: nenhum exportador e
+acrescenta a fonte `"NetApiFlow"` ao tracing que você já tem, sem nenhum exportador e
 nenhuma outra fonte. As etapas vão então para os exportadores que você já configurou. Uma aplicação
 assim já tem `using OpenTelemetry.Trace;` no topo do `Program.cs`. Acrescente
 `using NetApiFlow.OpenTelemetry;` ao lado dele:
@@ -1274,17 +1274,23 @@ ignorado, com um aviso que diz o nome da variável. Um exportador que você mesm
 > - Um `Flow.Step` aberto fora de uma requisição, num serviço em segundo plano por exemplo, que o dashboard
 >   não mostra.
 >
-> O amostrador da sua própria configuração do OpenTelemetry não vale para esses spans: com um
-> `AlwaysOffSampler` no host, o span do NetApiFlow ainda é exportado.
+> Sem a instrumentação do ASP.NET Core, nada amostra a requisição, e o seu amostrador não vale para as etapas
+> do NetApiFlow: elas são exportadas em toda requisição rastreada, e uma linha de log `Information` diz isso. Com
+> a instrumentação, mostrada abaixo, as etapas seguem o seu amostrador. Um cabeçalho `traceparent` que chega com a
+> marca de não gravado é respeitado nos dois casos.
 
 **O trace exportado não tem o span `SERVER`.** O NetApiFlow exporta as próprias etapas. A requisição
 em si, o span `SERVER` que o ASP.NET Core abre, não está entre elas, então a primeira etapa de cada
 trace aponta para um pai que não está no backend, e o trace lá começa numa etapa com pai faltando.
-Para exportar também o span `SERVER`, acrescente a instrumentação do ASP.NET Core, na mesma versão do
-SDK do OpenTelemetry que o `NetApiFlow.OpenTelemetry` traz (1.20.1 nesta versão):
+Para exportar também o span `SERVER`, e para o seu amostrador valer para as etapas, acrescente a
+instrumentação do ASP.NET Core. O `NetApiFlow.OpenTelemetry` pede o SDK do OpenTelemetry 1.16.0 ou mais novo, e
+a instrumentação pede a API do OpenTelemetry na versão dela. Para deixar numa versão só todos os pacotes do
+OpenTelemetry da aplicação, acrescente os pacotes do SDK na mesma versão da instrumentação:
 
 ```bash
 dotnet add package OpenTelemetry.Instrumentation.AspNetCore --version 1.20.1
+dotnet add package OpenTelemetry.Extensions.Hosting --version 1.20.1
+dotnet add package OpenTelemetry.Exporter.OpenTelemetryProtocol --version 1.20.1
 ```
 
 Depois, com `using OpenTelemetry.Trace;` no topo do `Program.cs`:
@@ -1295,11 +1301,15 @@ builder.Services.AddOpenTelemetry()
         options.Filter = context => !context.Request.Path.StartsWithSegments("/flow")));
 ```
 
-As etapas do NetApiFlow passam então a ficar abaixo do span `SERVER`. O `Filter` deixa as requisições
-do próprio dashboard fora da exportação. No .NET 8, não use a versão mais nova do pacote de
-instrumentação: a 1.21.0 puxa o `System.Diagnostics.DiagnosticSource` 11.0.0, e o build avisa que ele
-não suporta `net8.0`. Junto com o SDK 1.20.1 que o `NetApiFlow.OpenTelemetry` traz, a aplicação para de
-responder com uma `MissingMethodException`.
+As etapas do NetApiFlow passam então a ficar abaixo do span `SERVER` e seguem a decisão do seu amostrador:
+uma requisição que ele deixa de fora não exporta nenhuma etapa. O `Filter` deixa as requisições do próprio
+dashboard fora da exportação. No .NET 8, não use a versão mais nova do pacote de instrumentação: a 1.21.0
+puxa o `System.Diagnostics.DiagnosticSource` 11.0.0, o build avisa que ele não suporta `net8.0`, e junto com um
+SDK 1.20.1 a aplicação para de responder com uma `MissingMethodException`.
+
+Numa aplicação sem provedor de log (`builder.Logging.ClearProviders()`), o ASP.NET Core não abre `Activity` para
+a requisição. Aí ninguém lê o `traceparent` que chega, e a primeira etapa da requisição é a raiz, que o seu
+amostrador decide.
 
 **Dê um nome ao serviço.** Sem nada configurado, o backend mostra a sua aplicação como
 `unknown_service:<nome do processo>`, por exemplo `unknown_service:dotnet`. Defina a variável de

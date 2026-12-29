@@ -1203,7 +1203,7 @@ as it ends sends the command without it.
 `AddNetApiFlowOtlpExport`.** `AddNetApiFlowOtlpExport` adds its exporter to the tracer provider of
 your app. In that app, every source your app traces also goes to the NetApiFlow endpoint, and that
 can send data to a destination you did not expect. `AddNetApiFlowSource()` adds the `"NetApiFlow"`
-source to the tracing you already have, and nothing else: no exporter and no other source. The
+source to the tracing you already have, with no exporter and no other source. The
 steps then go to the exporters you already set up. Such an app already has `using OpenTelemetry.Trace;`
 at the top of `Program.cs`. Add `using NetApiFlow.OpenTelemetry;` next to it:
 
@@ -1260,17 +1260,23 @@ ignored with a warning that names the variable. An exporter you add yourself wit
 > - The steps above `Limits.MaxSpansPerTrace`, which the dashboard drops.
 > - A `Flow.Step` opened outside a request, in a background job for example, which the dashboard does not show.
 >
-> The sampler of your own OpenTelemetry setup does not apply to these spans: with an `AlwaysOffSampler` on
-> the host, the NetApiFlow span is still exported.
+> Without the ASP.NET Core instrumentation, nothing samples the request, so your sampler does not apply to the
+> NetApiFlow steps: they are exported for every traced request, and one `Information` log line says so. With the
+> instrumentation, shown below, the steps follow your sampler. A `traceparent` header that comes in with the
+> not-recorded flag is respected in both cases.
 
 **The exported trace has no `SERVER` span.** NetApiFlow exports its own steps. The request itself, the
 `SERVER` span that ASP.NET Core opens, is not one of them, so the first step of each trace points at a
 parent that is not in the backend, and the trace there starts at a step with a missing parent. To export
-the `SERVER` span too, add the ASP.NET Core instrumentation, in the same version as the OpenTelemetry SDK that
-`NetApiFlow.OpenTelemetry` brings (1.20.1 in this release):
+the `SERVER` span too, and to make your sampler apply to the steps, add the ASP.NET Core instrumentation.
+`NetApiFlow.OpenTelemetry` asks for the OpenTelemetry SDK 1.16.0 or later, and the instrumentation asks for the
+OpenTelemetry API in its own version. To keep every OpenTelemetry package of the app in one version, add the SDK
+packages in the same version as the instrumentation:
 
 ```bash
 dotnet add package OpenTelemetry.Instrumentation.AspNetCore --version 1.20.1
+dotnet add package OpenTelemetry.Extensions.Hosting --version 1.20.1
+dotnet add package OpenTelemetry.Exporter.OpenTelemetryProtocol --version 1.20.1
 ```
 
 Then, with `using OpenTelemetry.Trace;` at the top of `Program.cs`:
@@ -1281,11 +1287,15 @@ builder.Services.AddOpenTelemetry()
         options.Filter = context => !context.Request.Path.StartsWithSegments("/flow")));
 ```
 
-The NetApiFlow steps then hang under the `SERVER` span. The `Filter` keeps the requests of the dashboard
-itself out of the export. Do not take the latest version of the instrumentation package on .NET 8:
-version 1.21.0 pulls `System.Diagnostics.DiagnosticSource` 11.0.0, and the build warns that it does not
-support `net8.0`. Next to the 1.20.1 SDK that `NetApiFlow.OpenTelemetry` brings, the app stops answering with a
-`MissingMethodException`.
+The NetApiFlow steps then hang under the `SERVER` span and follow the decision of your sampler: a request it
+leaves out exports no step. The `Filter` keeps the requests of the dashboard itself out of the export. Do not take
+the latest version of the instrumentation package on .NET 8: version 1.21.0 pulls
+`System.Diagnostics.DiagnosticSource` 11.0.0, the build warns that it does not support `net8.0`, and next to an
+SDK 1.20.1 the app stops answering with a `MissingMethodException`.
+
+In an app with no log provider (`builder.Logging.ClearProviders()`), ASP.NET Core opens no `Activity` for the
+request. Nothing then reads the `traceparent` that comes in, and the first step of the request is the root, which
+your sampler decides.
 
 **Name the service.** With nothing set, the backend shows your app as `unknown_service:<process name>`,
 for example `unknown_service:dotnet`. Set the `OTEL_SERVICE_NAME` environment variable, for example

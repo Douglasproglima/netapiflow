@@ -3739,5 +3739,48 @@
       "test": "NetApiFlow.Tests.Instrumentation.HttpClientActivityTagBackfillTests.BackfillRequestTags_WithASecretInThePath_MasksItOnTheSharedActivity"
     },
     "job": "build-test"
+  },
+  {
+    "id": "calls-out-marked-recorded-without-opentelemetry",
+    "defect": "Every step of a traced request was marked recorded, so an app without OpenTelemetry called out with -01 even when the request came in with -00 or with no traceparent",
+    "fixedIn": "bugfix/sampling-follows-the-root",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.TraceparentMarkTests.TracedRequest_WithoutOpenTelemetry_CallsOutWithTheMarkThatCameIn"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "otlp-export-ignores-a-not-recorded-traceparent",
+    "defect": "AddNetApiFlowOtlpExport exported the steps of a request that came in with a traceparent saying not to record, and called out as recorded",
+    "fixedIn": "bugfix/sampling-follows-the-root",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.OpenTelemetry.Tests",
+      "test": "NetApiFlow.OpenTelemetry.Tests.StepsFollowTheRootTests.AddNetApiFlowOtlpExport_WithAnIncomingTraceparentThatSaysNotToRecord_ExportsNoStepAndCallsOutWithoutTheRecordedMark"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "steps-ignore-the-sampler-of-the-app",
+    "defect": "With the ASP.NET Core instrumentation, the steps of NetApiFlow were exported even for a request the sampler of the app had dropped",
+    "fixedIn": "bugfix/sampling-follows-the-root",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.OpenTelemetry.Tests",
+      "test": "NetApiFlow.OpenTelemetry.Tests.StepsFollowTheRootTests.AddNetApiFlowSource_WithTheAspNetCoreInstrumentationAndASamplerThatDropsTheRequest_ExportsNoStep"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "steps-ignore-the-sampler-against-the-published-package",
+    "defect": "In a new app with the ASP.NET Core instrumentation and a sampler at 10%, every traced request exported its steps and called out with -01, seen against the published package",
+    "fixedIn": "bugfix/sampling-follows-the-root",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "sampling:source-with-instrumentation-at-10-percent"
+    },
+    "job": "comparison"
   }
 ]
