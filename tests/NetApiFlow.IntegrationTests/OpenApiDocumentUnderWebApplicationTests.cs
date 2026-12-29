@@ -1,9 +1,10 @@
+using System.Collections.Concurrent;
 using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using NetApiFlow.Middleware;
+using NetApiFlow.Recording;
 using NetApiFlow.Storage;
 using Shouldly;
 
@@ -57,6 +58,11 @@ public sealed class OpenApiDocumentUnderWebApplicationTests
 
         app.MapGet("/error", () => "error");
         await app.StartAsync();
+        var recorder = app.Services.GetRequiredService<FlowRecorder>();
+        var listed = new ConcurrentQueue<string>();
+        var delisted = new ConcurrentQueue<string>();
+        recorder.TraceStarted += trace => listed.Enqueue(trace.TraceId);
+        recorder.TraceCompleted += trace => delisted.Enqueue(trace.TraceId);
         var client = app.GetTestClient();
 
         using var document = await client.GetAsync("/loja" + documentPath);
@@ -65,8 +71,10 @@ public sealed class OpenApiDocumentUnderWebApplicationTests
         document.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         document.Headers.Contains(TraceIdHeader).ShouldBeFalse();
         missing.Headers.Contains(TraceIdHeader).ShouldBeTrue();
-        var stored = await StoredTracesAsync(app.Services, missing.Headers.GetValues(TraceIdHeader).Single());
-        stored.ShouldBe([missing.Headers.GetValues(TraceIdHeader).Single()]);
+        var recorded = missing.Headers.GetValues(TraceIdHeader).Single();
+        (await StoredTracesAsync(app.Services, recorded)).ShouldBe([recorded]);
+        listed.Except(delisted).ShouldBeEmpty();
+        listed.Where(traceId => traceId != recorded).ShouldAllBe(traceId => Flow.GetRecentTrace(app.Services, traceId) == null);
     }
 
     private static async Task<IReadOnlyList<string>> StoredTracesAsync(IServiceProvider services, string expected)
