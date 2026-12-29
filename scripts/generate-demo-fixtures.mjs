@@ -22,6 +22,7 @@ const SCENARIOS = [
   { path: '/api/orders/1/summary', times: 10 },
   { path: '/api/orders/1/summary?cached=true', times: 10 },
   { path: '/api/orders/1/export?holdMs=30000', times: 10, abortAfterMs: 400 },
+  { path: '/api/orders/2/confirm', times: 3 },
 ];
 
 const DELAY_HEADER = 'X-NetApiFlow-Demo-Delay-Ms';
@@ -76,6 +77,7 @@ async function main() {
     await capture(manifest, `api/traces/${recording.traceId}`);
   }
 
+  await requireAFailedRequestAndTheSqlText(manifest, summaries);
   useFirstTraceForTracesWithoutRecording(manifest, summaries[0].traceId);
 
   for (const summary of distinctRoutes(summaries)) {
@@ -90,6 +92,18 @@ async function main() {
   await writeManifest(manifest);
 
   console.log(`Wrote ${Object.keys(manifest.routes).length} fixtures to ${outputDirectory}`);
+}
+
+async function requireAFailedRequestAndTheSqlText(manifest, summaries) {
+  if (!summaries.some((summary) => summary.status === 'Error')) {
+    throw new Error('The recorded list has no trace with Error. Does GET /api/orders/2/confirm still fail in the sample?');
+  }
+
+  const traces = await readRecordedTraces(manifest);
+  const hasSqlText = traces.some((trace) => trace.spans.some((span) => span.type === 'Database' && span.tags.sql));
+  if (!hasSqlText) {
+    throw new Error('No recorded database step has the sql tag. Start the sample with NetApiFlow__CaptureSqlText=true.');
+  }
 }
 
 async function writeManifest(manifest) {
