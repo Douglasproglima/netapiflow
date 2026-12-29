@@ -218,6 +218,10 @@ três linhas com o `0.9.0-audit.21`, o pacote do código final. Não faz parte d
 | Linhas de configuração esquecidas ou fora de ordem | 17 combinações no `net10.0`, e as seis principais também no `net8.0`. Só o `MapNetApiFlowDashboard` sem o registro dele derrubava a API, e a #779 corrigiu |
 | Atualização com dados | Da `0.8.0` para a `0.9.0`, de volta e de novo para a frente, sem perder trace, no PostgreSQL e no SQL Server |
 
+**O painel com login, no navegador,** pela auditoria, com o `0.9.0-audit.21`: cookie, uma política de leitura e uma de escrita, o `PathBase` `/loja` e o SQL Server, em
+`net8.0`, em português e no tema claro. Quem não entrou vai para o login, com o endereço de volta. Quem só lê não vê "Marcar deploy" nem "Limpar traces", e quem é admin
+vê os dois. O "Erros" sobe ao vivo, sem recarregar. **Limite:** falta o `net10.0`, que ela refaz com o pacote final. Dois achados baixos e antigos saíram daí, os itens 136 e 137.
+
 ### 5. A comparação com a `0.8.0`
 
 O job `real-package / comparison` do run do corte. Toda diferença está no `expected-differences.json`, com a frase no `CHANGELOG.md`.
