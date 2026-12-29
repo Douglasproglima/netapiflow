@@ -3717,5 +3717,27 @@
       "test": "NetApiFlow.Storage.Tests.SqlServerStoredTextTests.SaveAsync_ACutThatWouldSplitAnEmojiInTwo_SavesTheTextUpToTheCharacterBeforeTheEmoji"
     },
     "job": "build-test"
+  },
+  {
+    "id": "guards-blind-to-net8",
+    "defect": "Each test project wrote one .trx with a fixed name, so the net10.0 run overwrote the net8.0 one and the registry of guards judged only net10.0: a guard that failed on net8.0 counted as passing, and a test that runs only on net8.0 could not have a row",
+    "fixedIn": "#795",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/check-regression-guards.test.mjs",
+      "test": "loadDotnet_WithOneTrxPerFramework_FailsAGuardThatPassesOnNet10AndFailsOnNet8"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "secret-in-the-path-of-url-full-on-net8",
+    "defect": "On .NET 8, NetApiFlow wrote url.full on the runtime Activity with the raw path, so a Telegram bot token went whole to the export of IncludeHttpClientSource",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Instrumentation.HttpClientActivityTagBackfillTests.BackfillRequestTags_WithASecretInThePath_MasksItOnTheSharedActivity"
+    },
+    "job": "build-test"
   }
 ]

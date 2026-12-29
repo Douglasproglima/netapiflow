@@ -76,12 +76,14 @@ in `noContent`, there is none.
 ## The regression guards
 
 `check-regression-guards.mjs` reads `tests/regression-guards/guards.json` (see the `README.md` next to it)
-and checks, after one run of the tests, that each guard it lists is still there and passed. Run it by
-hand after `dotnet test ... --logger "trx;LogFileName=<project>.trx" --results-directory <folder>` for the
-projects that the rows name:
+and checks, after one run of the tests, that each guard it lists is still there and passed on every
+framework where it ran. Run it by hand after `dotnet test ... --logger "trx;LogFilePrefix=<project>"
+--results-directory <folder>` for the projects that the rows name. The prefix makes one file per framework,
+`<project>_<framework>_<time>.trx`. The file given to `--expected-trx` lists the runs, one line
+`<project> <framework>` each, and the check fails if a `.trx` of one of them is missing:
 
 ```bash
-node scripts/check-regression-guards.mjs --trx <folder> --vitest <report.json> --node-test <junit.xml>
+node scripts/check-regression-guards.mjs --trx <folder> --expected-trx <runs.txt> --vitest <report.json> --node-test <junit.xml>
 ```
 
 The Vitest report comes from `npm run test:ci -- --reporters default --reporters json --output-file <report.json>`,

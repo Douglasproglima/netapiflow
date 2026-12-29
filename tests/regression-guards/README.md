@@ -11,7 +11,9 @@ Every row has:
 - `fixedIn`: the pull request or the release that fixed it.
 - `guard`: what protects it, one of four kinds:
   - `dotnet`: `project` (the name of the test project) and `test` (the full name of the test method, with
-    its namespace and class). A `[Theory]` is guarded as a whole: every case has to pass.
+    its namespace and class). A `[Theory]` is guarded as a whole: every case has to pass. The test is judged
+    on each framework where it ran, and it has to pass on each one. A test that exists only on `net8.0`
+    is judged only there.
   - `vitest`: `file` (the spec, from the `ClientApp` folder) and `test` (the start of the name of the
     test, `describe` and `it`, as the report writes it).
   - `node-test`: `file` (the test file, from the repository root, for example
@@ -29,9 +31,11 @@ Every row has:
 ## What the CI does with it
 
 The step "Check that every regression guard still exists and passes" of `build-test` reads the `.trx`
-file of each test project, the JSON report of the dashboard tests and the JUnit report of `node --test`, which
-the job already produces in one run, and fails when:
+file of each test project on each of its frameworks, the JSON report of the dashboard tests and the JUnit report
+of `node --test`, which the job already produces in one run, and fails when:
 
+- a test project has no `.trx` for one of its frameworks. The Test step writes the list of the runs it
+  expects, one line per project and framework, so a run that was lost or overwritten does not go unseen;
 - a listed test is not in the results, because it was deleted or renamed;
 - a listed test is in the results but did not pass, and a skipped test counts as not passed;
 - a listed scenario is not in the scenarios of its job;
