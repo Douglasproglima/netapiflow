@@ -765,6 +765,10 @@ names the limit and its range. The queue sizes are read once, when the queue is 
 
 The length of an outbound URL, 300 characters, has no option.
 
+When the app stops, the traces still waiting in the queue of `Limits.PersistenceQueueCapacity` are not saved, and no
+log entry or counter records them. With a database that answers normally the queue is almost empty. You lose more when
+the app stops right after it starts, or when the database is slow.
+
 ### Metrics
 
 NetApiFlow counts what it drops, discards or refuses on a `Meter` named `NetApiFlow`, with the counters of the table below. The host

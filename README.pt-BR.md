@@ -774,6 +774,10 @@ limite e o intervalo. O tamanho das filas é lido uma vez, quando a fila é cria
 
 O tamanho de uma URL de saída, 300 caracteres, não tem opção.
 
+Quando o app desliga, os traces que ainda esperam na fila de `Limits.PersistenceQueueCapacity` não são gravados, e
+nenhum log ou contador os registra. Com um banco que responde normalmente, a fila fica quase vazia. A perda é maior
+quando o app desliga logo depois de subir, ou quando o banco está lento.
+
 ### Métricas
 
 O NetApiFlow conta o que descarta, ignora ou recusa num `Meter` chamado `NetApiFlow`, com os contadores da tabela abaixo. O host
