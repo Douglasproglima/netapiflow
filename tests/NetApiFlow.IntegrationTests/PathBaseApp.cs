@@ -14,6 +14,7 @@ using NetApiFlow.Domain;
 using NetApiFlow.Mcp;
 using NetApiFlow.Mcp.Endpoints;
 using NetApiFlow.Recording;
+using NetApiFlow.TestSupport;
 
 namespace NetApiFlow.IntegrationTests;
 
@@ -169,17 +170,12 @@ internal sealed class PathBaseApp : IAsyncDisposable
     public async Task<FlowTraceDetail> FirstStoredTraceOfAsync(string route)
     {
         var store = _host.Services.GetRequiredService<ITraceStore>();
-        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        while (true)
-        {
-            var page = await store.QueryAsync(new TraceQuery { PageSize = 200 }, limit.Token);
-            if (page.Items.FirstOrDefault(trace => trace.RouteTemplate == route) is { } found)
-            {
-                return await store.WaitForPersistedTraceAsync(found.TraceId);
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(20), limit.Token);
-        }
+        var found = await Eventually.ValueAsync(
+            async () => (await store.QueryAsync(new TraceQuery { PageSize = 200 }, CancellationToken.None)).Items
+                .FirstOrDefault(trace => trace.RouteTemplate == route),
+            TimeSpan.FromSeconds(30));
+        return await store.WaitForPersistedTraceAsync(
+            found?.TraceId ?? throw new InvalidOperationException($"No trace of {route} was stored."));
     }
 
     public async Task<IReadOnlyList<string>> RoutesInTheStoreAsync()

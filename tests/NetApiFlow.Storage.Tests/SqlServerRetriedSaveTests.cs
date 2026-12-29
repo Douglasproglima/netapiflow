@@ -3,6 +3,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using NetApiFlow.Domain;
 using NetApiFlow.Storage.SqlServer;
+using NetApiFlow.TestSupport;
 using Shouldly;
 
 namespace NetApiFlow.Storage.Tests;
@@ -81,13 +82,11 @@ public sealed class SqlServerRetriedSaveTests(MsSqlContainerFixture fixture)
         await observer.OpenAsync();
         await using var command = new SqlCommand("SELECT COUNT(*) FROM sys.dm_exec_requests WHERE blocking_session_id = @session", observer);
         command.Parameters.AddWithValue("session", blockingSessionId);
-        var deadline = DateTime.UtcNow + BlockedSessionDeadline;
-        while ((int)(await command.ExecuteScalarAsync())! == 0)
-        {
-            save.IsCompleted.ShouldBeFalse();
-            DateTime.UtcNow.ShouldBeLessThan(deadline);
-            await Task.Delay(TimeSpan.FromMilliseconds(50));
-        }
+        var itBlocks = await Eventually.TrueAsync(
+            async () => save.IsCompleted || (int)(await command.ExecuteScalarAsync())! > 0,
+            BlockedSessionDeadline);
+        itBlocks.ShouldBeTrue();
+        save.IsCompleted.ShouldBeFalse();
     }
 
     private static FlowTrace MakeTrace() => new()

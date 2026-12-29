@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using NetApiFlow.Storage.PostgreSql;
 using NetApiFlow.Storage.SqlServer;
+using NetApiFlow.TestSupport;
 using Npgsql;
 using Shouldly;
 
@@ -104,13 +105,11 @@ public sealed class PostgreSqlConcurrentSchemaCreationTests(PostgreSqlContainerF
         await using var observer = new NpgsqlConnection(fixture.ConnectionString);
         await observer.OpenAsync();
         await using var command = new NpgsqlCommand("SELECT COUNT(*) FROM pg_locks WHERE NOT granted", observer);
-        var deadline = DateTime.UtcNow.AddSeconds(10);
-        while ((long)(await command.ExecuteScalarAsync())! == 0)
-        {
-            blockedStart.IsCompleted.ShouldBeFalse();
-            DateTime.UtcNow.ShouldBeLessThan(deadline);
-            await Task.Delay(TimeSpan.FromMilliseconds(50));
-        }
+        var someoneWaits = await Eventually.TrueAsync(
+            async () => blockedStart.IsCompleted || (long)(await command.ExecuteScalarAsync())! > 0,
+            TimeSpan.FromSeconds(10));
+        someoneWaits.ShouldBeTrue();
+        blockedStart.IsCompleted.ShouldBeFalse();
     }
 
     protected override IServiceCollection AddStorage(IServiceCollection services, string tablePrefix) =>

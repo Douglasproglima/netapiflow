@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using NetApiFlow.Domain;
 using NetApiFlow.Recording;
 using NetApiFlow.Storage;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -139,16 +140,8 @@ public class PersistenceWriterShutdownTests
         harness.Writer.DroppedCount.ShouldBe(2);
     }
 
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        var deadline = DateTime.UtcNow + WaitLimit;
-        while (!condition() && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(10);
-        }
-
-        condition().ShouldBeTrue();
-    }
+    private static async Task WaitUntilAsync(Func<bool> condition) =>
+        (await Eventually.TrueAsync(condition, WaitLimit)).ShouldBeTrue();
 
     private sealed class Harness : IAsyncDisposable
     {
