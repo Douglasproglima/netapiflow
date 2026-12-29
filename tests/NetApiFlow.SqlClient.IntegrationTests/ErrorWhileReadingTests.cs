@@ -408,17 +408,16 @@ public sealed class ErrorWhileReadingTests(SqlServerContainerFixture fixture)
         await using var app = await StartAsync(
             async database =>
             {
-                reading.SetResult();
-                await database.ReadItems.FromSqlRaw("SELECT 1 AS Id, N'a' AS Name; WAITFOR DELAY '00:00:10'; SELECT 1 AS Id, N'a' AS Name")
+                await database.ReadItems.FromSqlRaw("SELECT 1 AS Id, N'a' AS Name; RAISERROR(N'first row sent', 0, 1) WITH NOWAIT; WAITFOR DELAY '00:00:10'; SELECT 1 AS Id, N'a' AS Name")
                     .ToListAsync(aborted);
             },
-            onRequest: token => aborted = token);
+            onRequest: token => aborted = token,
+            interceptor: new ReaderOpened(reading));
         using var client = new HttpClient { BaseAddress = new Uri(app.Urls.First()) };
         using var abort = new CancellationTokenSource();
 
         var request = client.GetAsync("/run", abort.Token);
         await reading.Task.WaitAsync(TimeSpan.FromSeconds(20));
-        await Task.Delay(500);
         await abort.CancelAsync();
         await Should.ThrowAsync<OperationCanceledException>(request);
         var trace = await StoredAsync(app, null);
@@ -614,6 +613,16 @@ public sealed class ErrorWhileReadingTests(SqlServerContainerFixture fixture)
 
             DateTime.UtcNow.ShouldBeLessThan(deadline, "the trace was never stored");
             await Task.Delay(20);
+        }
+    }
+
+    private sealed class ReaderOpened(TaskCompletionSource opened) : DbCommandInterceptor
+    {
+        public override ValueTask<DbDataReader> ReaderExecutedAsync(
+            DbCommand command, CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
+        {
+            opened.TrySetResult();
+            return ValueTask.FromResult(result);
         }
     }
 
