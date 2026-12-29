@@ -113,7 +113,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 19 | O EF Core 10 com o SQL Server fora do CI | LIDO | Baixa | D |
 | 24 | O aviso do Serilog sem `writeToProviders` | MEDIDO | Baixa | Fora, aceito pelo nome (P7) |
 | 162 | `DateTime` e `LogEntry.Level` como texto na API pública | MEDIDO (a parte do `Kind` virou o 166) | Decisão | Fora, num ADR antes da `1.0` (P10) |
-| 163 | `InternalsVisibleTo` do núcleo para o EF Core | CONFERIDO no código | Baixa | B, o DEV mede antes (P11) |
+| 163 | `InternalsVisibleTo` do núcleo para o EF Core | CONFERIDO no código, e medido pela DEV | Baixa | Fecha sem código (D-463) |
 | 164 | As extensões espalhadas em vários namespaces, fora do `Microsoft.Extensions.DependencyInjection` | CONFERIDO no código | Decisão | Fora, no mesmo ADR do 162 (P12) |
 | 158 | Um ouvinte de terceiro na fonte do NetApiFlow que lança faz a chamada do usuário falhar | MEDIDO, com o ouvinte de terceiro. O `StartStep` sozinho não lança | Média | G |
 
@@ -129,11 +129,11 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 | Lote | Quem | Itens | Começa quando |
 |---|---|---|---|
 | D, testes automáticos e CI | `DEV2-0.9.0` | D.1 (entregue), matriz, 18, 19 | Já começou. Não muda o que o usuário vê |
-| F, os graves | `DEV-0.9.0` | 142, 143, 144, 145 | Já pode começar (D-461) |
+| F, os graves | `DEV-0.9.0` | 142, 143, 144, 145 | Já pode começar (D-461). O 142 vem numa segunda PR, depois da P16 |
 | A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161 | O lote F entrar |
 | C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141 | Já pode começar (D-461). A DEV2 o faz depois do D |
 | G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
-| B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 163, 29, 25, 130, 28, 27 | O lote A entrar |
+| B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 28, 27 | O lote A entrar |
 | H, desempenho, com desenho antes | `DEV2-0.9.0` | 151, 152, 153, 156, 157 | O desenho de cada item fechar com a Planejadora, e os lotes A e G entrarem |
 | E, mudança de comportamento | `DEV-0.9.0` | 135, 118, 116, 120 | O lote A entrar, porque os dois mexem no middleware. O dono já escolheu (D-461) |
 
@@ -226,39 +226,84 @@ trace viva, e o .NET fica com a maior resposta entre os ouvintes. O REVISOR medi
 `-01`, em 200 de 200, e o serviço seguinte grava o que o primeiro mandou descartar. A auditoria confirmou no `net10.0`, no `audit.28` e na
 `0.8.0` publicada. No `net8.0`, o REVISOR mediu 98 contra 1000.
 
-O que vale no fim: com e sem o pacote, o backend do usuário recebe o mesmo número de spans de `HttpClient` e de `Npgsql`, e o `traceparent`
-que sai tem a mesma marca.
+O que vale no fim: quando alguém decide na raiz (o amostrador do usuário, pela instrumentação do ASP.NET Core, ou o serviço anterior, pelo
+`traceparent`), o backend do usuário recebe o mesmo número de spans de `HttpClient` e de `Npgsql` com e sem o NetApiFlow, e o
+`traceparent` que sai tem a mesma marca. Sem o `NetApiFlow.OpenTelemetry`, isso vale sempre.
 
-A DEV mediu o caminho no `b56315d`, nos dois .NET, e ele tem duas partes:
+**O primeiro desenho não fechou.** Ele tinha duas partes: o `AllData` no núcleo e o pacote ouvindo a fonte `Microsoft.AspNetCore`. A DEV
+mediu as duas no `b56315d`, no .NET 8, no 10 e no runtime 11. A primeira vale e fica: com ela, o `HttpClient` exportado e o `traceparent`
+que sai com `-01` passaram a bater com o que o amostrador escolheu, e o painel não perdeu nada. A segunda resolveu o `/orders`, com o span
+`SERVER` e nenhum órfão, mas trouxe quatro problemas:
 
-1. **No núcleo, o `Sample` devolve `AllData`.** O NetApiFlow continua recebendo os dados de que precisa e nunca liga a marca de gravado
-   (`Recorded`). Com o OpenTelemetry a 10%, o `HttpClient` exportado e o `traceparent` que sai com `-01` passaram a bater com os spans de
-   servidor que o amostrador escolheu: 93, contra 1000 hoje. Com `-00` chegando, nenhum, contra 200 de 200. Sem OpenTelemetry, nenhum `-01`
-   saindo, contra 1000 de 1000. Seguir a marca do pai deu o mesmo que o `AllData`. O painel não perdeu nada: 1000 de 1000 traces, com os
-   passos.
-2. **O `NetApiFlow.OpenTelemetry` passa a ouvir a fonte `Microsoft.AspNetCore`.** O pacote dependia da marca: com o `AllData` sozinho, 23
-   dos 62 testes dele falham nos dois .NET, e ele só exporta quando chega um `-01`. Ouvindo a fonte do servidor, o amostrador do usuário
-   decide na raiz, no span `SERVER`, e o resto segue o pai. Na sonda saíram 1000 spans de servidor, 1000 de `HttpClient` e 2000 passos,
-   sem nenhum órfão. Com `-00`, nenhum. Com `-01`, todos. Isso resolve também a trace sem o span `SERVER`, que o README descreve hoje como
-   limite.
+1. O pacote passou a exportar o `SERVER` das rotas do painel, do caminho do `ExcludePaths` e do 404. O `traceparent` do caminho do
+   `ExcludePaths` saiu com `-01`.
+2. No .NET 8 e no 10, o `SERVER` sai com o nome `Microsoft.AspNetCore.Hosting.HttpRequestIn` e sem tag. No runtime 11, sai com o
+   `url.query` cru, o `url.path`, o `client.address` e o `network.peer.*`, o que o ADR-0007 proíbe.
+3. Com um `TracerProvider` separado do usuário, o `SERVER` sai uma vez em cada exportador.
+4. O `AddNetApiFlowSource()` sem a instrumentação do ASP.NET Core, que é o exemplo do README para quem já tem OpenTelemetry, passou de 40
+   passos exportados, órfãos, para nenhum. Ninguém decide na raiz, e o `ParentBased` descarta tudo.
 
-O desenho cobre também o que a DEV não mediu:
+A causa é uma só. O pacote só conseguia a decisão da raiz trazendo para o export o span `SERVER`, que não é do NetApiFlow. Tirá-lo depois
+pediria mudar a `Activity` que os outros exportadores também leem, ou segurar os passos até a requisição terminar, porque o `HttpClient`
+termina antes do `SERVER`.
 
-- **As rotas do próprio painel.** O span `SERVER` de `/flow` e da API do painel não vai para o backend do usuário, do mesmo jeito que essas
-  rotas nunca são gravadas.
-- **O que o span `SERVER` carrega.** A partir do ASP.NET Core 11, ele traz `url.query` e `url.path` (ADR-0025 e `tracing.md`). O DEV mede
-  no runtime 11 o que sai, e o pacote não exporta o que o ADR-0007 proíbe gravar.
-- **O app que já tem o próprio `TracerProvider`,** com ou sem a instrumentação do ASP.NET Core. Nenhum span sai em dobro, e o `Filter`
-  dela continua valendo.
-- **Os testes do `NetApiFlow.OpenTelemetry` que fixam a regra antiga** mudam na mesma PR, e o corpo dela diz quais e por quê.
+**O desenho novo: o pacote segue quem decidiu, e só decide quando ninguém decidiu.** São três partes.
 
-**O que muda para quem usa** é a pergunta P9: o amostrador do usuário passa a valer para os passos do NetApiFlow, e o pacote passa a
-exportar também o span `SERVER` de cada requisição amostrada. Os textos que mudam juntos: o `README.md` (linhas 1241 e 1242), o
-`README.pt-BR.md` (linha 1254), o `src/NetApiFlow.OpenTelemetry/README.md` (linhas 32 e 33), o XML do `AddNetApiFlowOtlpExport`, o
-`docs/architecture.md` (perto da linha 170) e o `Program.cs` da sonda em `tests/manual-verification/Fase59ReadmeVerdadeiroVerification/ProbeApp`
-(linha 77). O board da Miro fica **afetado**. O CHANGELOG diz em `### Changed`.
+1. **No núcleo, o `Sample` devolve `AllData`,** como no primeiro desenho. O núcleo nunca liga a marca de gravado. Sem o pacote, nenhum
+   `-01` sai por causa do NetApiFlow.
+2. **O pacote decide a raiz só quando ninguém decidiu.** O `NetApiFlow.OpenTelemetry` registra um `ActivityListener` próprio na fonte
+   `NetApiFlow`, pelas duas entradas (`AddNetApiFlowOtlpExport` e `AddNetApiFlowSource`), uma vez por processo. No `Sample` de um passo, ele
+   olha a `Activity` do servidor da requisição. Se ela chegou com `traceparent`, o serviço anterior decidiu. Se algum ouvinte escuta a fonte
+   `Microsoft.AspNetCore` (a instrumentação do ASP.NET Core do usuário, um `TracerProvider` separado, outro agente), quem decidiu foi ele.
+   Nos dois casos o pacote não participa, e o passo segue a decisão. Só quando não há `traceparent` e ninguém ouve a fonte do servidor, o
+   pacote responde `AllDataAndRecorded` para os passos da requisição, que é o que o núcleo faz hoje. Um passo sem pai é ele mesmo a raiz, e
+   aí quem decide é o amostrador do usuário, que ouve a fonte `NetApiFlow`. O pacote não participa. Vale para o passo fora de requisição e
+   para a requisição rastreada sem `Activity` do servidor, o caso de um app sem provedor de log (`Logging.ClearProviders()`), que a 73.7
+   (#571) passou a gravar. A regra de cima só vale quando existe a `Activity` do servidor.
+3. **O pacote não traz nem exporta o span `SERVER`.** Ele não ouve a fonte `Microsoft.AspNetCore`. Quem quer o `SERVER` segue a receita do
+   README, que existe desde a `0.6.0` e não muda: a instrumentação do ASP.NET Core, com o `Filter` do painel. Aí a raiz é decidida pelo
+   amostrador do usuário, e os passos o seguem.
 
-O teste: a tabela da medição vira teste no job do pacote real, com o controle sem o pacote, nos dois .NET.
+**Antes de codar, o DEV mede como reconhecer que ninguém ouve a fonte do servidor,** no .NET 8, no 10 e no runtime 11, e mede junto a
+requisição rastreada sem `Activity` do servidor. A hipótese: sem
+ouvinte, o ASP.NET Core cria a `Activity` pelo construtor, e o `Source.Name` dela é vazio. O reconhecimento depende de o núcleo nunca ouvir a
+fonte `Microsoft.AspNetCore` (`tracing.md`), e um teste guarda isso. Se a hipótese falhar, o item volta para a Planejadora.
+
+O que se espera em cada montagem:
+
+| Montagem | Hoje | Com o desenho novo |
+|---|---|---|
+| Só o `AddNetApiFlowOtlpExport` | 40 passos e 20 `HttpClient`, órfãos. Nada do painel, do `ExcludePaths` e do 404 | Igual |
+| O mesmo, com um `traceparent` `-00` chegando | Tudo exportado, e sai `-01` | Nada exportado, e sai `-00` |
+| `AddNetApiFlowSource()` sem a instrumentação | 40 passos, órfãos | Igual |
+| `AddNetApiFlowSource()` com a instrumentação e o amostrador a 10% | Todos os passos, e `-01` em toda requisição rastreada | Só as requisições que o amostrador escolheu, com o `SERVER` e nenhum órfão |
+| A receita do README: `AddNetApiFlowOtlpExport` com a instrumentação e o `Filter` | O `SERVER`, os passos e o `HttpClient` | Igual, e o amostrador passa a valer |
+| Um `TracerProvider` separado com a instrumentação | Cada exportador com o seu | Igual, e os passos seguem a decisão da raiz |
+| Requisição rastreada sem `Activity` do servidor (`Logging.ClearProviders()`) | Os passos exportados | O passo sem pai é a raiz, e o amostrador do usuário decide. Com o amostrador padrão, igual a hoje |
+| Sem OpenTelemetry | `-01` em toda requisição rastreada | Nenhum `-01` |
+
+**O que sobra, e o README diz.** Sem a instrumentação do ASP.NET Core, ninguém decide na raiz, e o amostrador do usuário não vale para os
+passos do NetApiFlow. O pacote exporta os passos de toda requisição rastreada, como hoje, e o trace continua sem o `SERVER`. O README troca a
+frase de hoje ("The sampler of your own OpenTelemetry setup does not apply to these spans") por isso, e diz que é a instrumentação que faz o
+amostrador valer. Quando o pacote decide sozinho, uma linha de log `Information`, uma vez por processo, diz o mesmo.
+
+**O piso do OpenTelemetry desce para a `1.16.0` nesta PR.** A DEV2 mediu no D.3: a `1.16.0` compila nos dois .NET, passa os 62 testes do
+pacote e não tem vulnerabilidade conhecida. A `1.15.3` não compila, e da `1.9.0` à `1.15.2` há vulnerável. A descida vem aqui, e não no D.3,
+porque o README manda pôr a instrumentação na mesma versão do SDK que o pacote traz, e com o piso em `1.16.0` quem segue essa frase cai na
+mistura de versões que dá `MissingMethodException`. O README passa a dizer como deixar numa versão só os pacotes do OpenTelemetry que o app
+tem. O bloco é colado num app novo, nos dois .NET, com o pacote real (D-247), e a descida entra em `### Changed` do `CHANGELOG.md` (D-181).
+
+**O que muda para quem usa** é a pergunta P16, que revê a P9. Os textos que mudam juntos: o `README.md` (perto das linhas 1241 a 1260), o
+`README.pt-BR.md` (perto da linha 1254), o `src/NetApiFlow.OpenTelemetry/README.md` (linhas 32 e 33), o XML do `AddNetApiFlowOtlpExport` e
+do `AddNetApiFlowSource`, que hoje diz "and nothing else", e o `Program.cs` da sonda em
+`tests/manual-verification/Fase59ReadmeVerdadeiroVerification/ProbeApp` (linha 77). O `docs/architecture.md` muda se descrever a
+amostragem, e então o board da Miro fica afetado. A PR diz qual dos dois. O CHANGELOG diz em `### Fixed` e em `### Changed`. O `### Changed` diz também o efeito no serviço seguinte: hoje,
+uma chamada de saída de um app com o NetApiFlow leva `-01`, e um serviço seguinte com `ParentBased` grava tudo o que vem desse app. Depois,
+ela leva a marca que a amostragem do app decidiu, e esse serviço passa a gravar só o que foi amostrado.
+
+**O teste.** A tabela acima vira teste no job do pacote real, com a versão publicada como controle, nos dois .NET e no runtime 11. A linha do
+`AddNetApiFlowSource()` sem a instrumentação está nela, porque é a que o primeiro desenho quebrou. O custo do `Sample` novo é medido pela
+alocação.
 
 **143, o método HTTP comprido que cala o histórico.** A coluna `method` é `varchar(16)` no `schema.sql` dos dois bancos e no
 `SqlServerSchemaInitializer`. O REVISOR mediu no LocalDB: três requisições anônimas com um método de 20 letras fazem três gravações
@@ -278,8 +323,8 @@ varying(16)", o circuito abre na terceira, e 100 requisições comuns nos 6 s se
    conta como dado recusado, porque o pool de conexões esgotado também a lança, e esse caso precisa abrir o circuito. O corte do passo 1
    evita que ela aconteça por tamanho. O tipo de exceção público segue o exemplo da `TraceStoreSchemaMissingException` (ADR-0030). O
    gravador descarta essa trace, conta no `netapiflow.persistence.failures`, registra no log, e o circuito não anda. É API pública nova, com a linha no `PublicAPI.Unshipped.txt`.
-3. O caractere nulo numa mensagem de erro: a DEV mediu que o SQL Server o grava igual. O DEV mede no PostgreSQL, que pode recusá-lo em
-   `text`. Se recusar, o corte do passo 1 o troca.
+3. O caractere nulo numa mensagem de erro. No SQL Server, a DEV mediu que ele é gravado igual. No PostgreSQL, que pode recusá-lo em
+   `text`, a DEV mede. Se recusar, o corte do passo 1 o troca.
 
 O teste: três requisições com um método de 20 letras, e a quarta, comum, é gravada, nos dois bancos.
 
@@ -456,10 +501,10 @@ rota morta na Insights. E a linha que a #783 pôs no CHANGELOG diz "no longer li
 
 **124, os botões de quem só lê.** O dono escolheu a recomendação da P6 (D-461). Os detalhes estão no lote E, na seção do 124.
 
-**163, o `InternalsVisibleTo` para o EF Core.** O dono escolheu a recomendação da P11 (D-461). O DEV lista o que o
-`NetApiFlow.EntityFrameworkCore` usa de `internal` do núcleo, antes de mexer. Se for pouco, segue o desenho do ADR-0030 para os storages, e o
-acesso sai do `AssemblyInfo.cs`. Se não for, o acesso fica, e a PR traz a lista para a Planejadora registrar o motivo. Os dois pacotes saem
-juntos e na versão exata (D-231), como o painel.
+**163, o `InternalsVisibleTo` para o EF Core.** Fecha sem código (D-463). A DEV tirou a concessão, compilou e desfez: quatro erros, e
+nenhum uso por reflexão. Os quatro membros servem a uma coisa só, o erro do banco que chega durante a leitura e marca como erro o passo já
+fechado. Pela regra 3 do ADR-0030, a concessão fica: o pacote não é a implementação de referência de um ponto de extensão que terceiros
+implementam, e pede o núcleo na versão exata (D-231).
 
 **29, o MediatR sem registro.** Na partida, com o rastreamento ligado, o núcleo procura nos serviços registrados o tipo de nome `MediatR.IMediator`. Se achar, e o `AddNetApiFlowMediatR()` não tiver sido chamado, sai uma linha de log `Information` que diz a chamada que falta. O núcleo não ganha
 referência ao MediatR.
@@ -620,7 +665,7 @@ app. Recomendação: fica fora, e o README continua explicando a linha que falta
 desenho anterior some. Se a medição do DEV mostrar um caso em que o sinal falha, esse caso fica como `Success`, e a PR diz qual. O senhor
 aceita essa sobra, se ela aparecer?
 
-**P9. 142, a amostragem.** Para respeitar a amostragem do usuário, duas coisas mudam no `NetApiFlow.OpenTelemetry`. Os passos do
+**P9. 142, a amostragem.** (Revista pela P16, depois da medição da DEV.) Para respeitar a amostragem do usuário, duas coisas mudam no `NetApiFlow.OpenTelemetry`. Os passos do
 NetApiFlow passam a seguir o amostrador dele, e hoje o README promete o contrário. E o pacote passa a exportar também o span `SERVER` de cada
 requisição amostrada, que hoje o README manda acrescentar à mão, com a instrumentação do ASP.NET Core. Para quem usa o pacote, o backend
 recebe um span a mais por requisição amostrada, e a trace deixa de começar num passo sem pai. Para quem amostra menos de 100%, o backend
@@ -664,6 +709,18 @@ proteção fica onde o passo abre e fecha (o `Flow.Step` e os outros pontos que 
 `Activity.Current` devolvido ao que era, e sem deixar para trás a entrada do passo que o `StartStep` já tinha posto na lista. O custo de um
 `try` que não lança é quase nenhum, e a PR mede pela alocação. Se o senhor disser sim, o item volta ao lote G, e a frase do `tracing.md` muda
 com o seu ok.
+
+**P16. 142, o desenho novo, que revê a P9.** Pendente. A P9 dizia que o pacote passaria a exportar o span `SERVER`. A DEV mediu, e isso
+levou ao backend as rotas do painel, o caminho do `ExcludePaths` e, no runtime 11, a query string crua. E o exemplo do README para quem já
+tem OpenTelemetry deixou de exportar qualquer coisa. O desenho novo não exporta o `SERVER`: o pacote segue quem decidiu na raiz e só decide
+sozinho quando ninguém decidiu, exportando os passos como hoje. Para quem usa, mudam três coisas. Com a instrumentação do ASP.NET Core, o
+amostrador passa a valer para os passos. Um `traceparent` `-00` passa a ser respeitado em toda montagem. E o piso do OpenTelemetry desce
+para a `1.16.0`, com o README dizendo como alinhar as versões. Sem a instrumentação, nada muda, e o README diz que é ela que faz o amostrador
+valer. Uma consequência para quem tem tracing no serviço seguinte: hoje, uma chamada de saída de um app com o NetApiFlow leva `-01`, e um
+serviço seguinte com `ParentBased` grava tudo o que vem desse app. Depois, sem OpenTelemetry no app, ela leva `-00`, e esse serviço deixa de
+gravar o que vem dele. É o certo, porque o NetApiFlow não devia ligar a amostragem de ninguém, e já estava no `AllData` da P9. Mas quem olha
+o serviço seguinte vê o volume cair, e o CHANGELOG diz isso em `### Changed`. Recomendação: sim, porque fecha o defeito grave sem regressão
+em nenhuma montagem medida.
 
 ## Pronto quando
 

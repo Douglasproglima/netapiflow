@@ -88,7 +88,7 @@ mais `--source` com o caminho literal da pasta, nunca um nome registrado por `nu
 
 A partir da `0.6.0`, todo pacote que depende de outro pacote do NetApiFlow o pede na faixa **exata** do mesmo release (`[0.6.0]`), nunca `>= 0.6.0`. O `pack` de uma `ProjectReference` gera `>=` por padrão, então a faixa exata é configurada e **conferida por um teste que lê o `.nuspec` empacotado**. Pacote novo que nascer com `>=` falha o teste.
 
-Por quê: os pacotes são publicados juntos (D-01, ADR-0001), e o núcleo dá `InternalsVisibleTo` ao painel e ao `NetApiFlow.EntityFrameworkCore`. Os dois storages deixaram de precisar dele pelo ADR-0030, e o do EF Core é o item 163 da Fase 85, que mede se ele também pode sair (D-461). Com `>=`, quem atualiza só o núcleo pode cair em `MissingMethodException` com o satélite antigo, a mesma classe do D-140. Com a versão exata, a mistura aparece no `restore` e não na execução, com a ressalva medida abaixo.
+Por quê: os pacotes são publicados juntos (D-01, ADR-0001), e o núcleo dá `InternalsVisibleTo` ao painel e ao `NetApiFlow.EntityFrameworkCore`. Os dois storages deixaram de precisar dele pelo ADR-0030, e o do EF Core fica pela regra 3 do mesmo ADR (D-463). Com `>=`, quem atualiza só o núcleo pode cair em `MissingMethodException` com o satélite antigo, a mesma classe do D-140. Com a versão exata, a mistura aparece no `restore` e não na execução, com a ressalva medida abaixo.
 
 Isto trava o nosso próprio núcleo ao mesmo release. **Não** sobe piso de dependência de terceiro (D-181). O README diz, na instalação, que os pacotes NetApiFlow se atualizam juntos.
 

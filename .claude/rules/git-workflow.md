@@ -48,7 +48,9 @@ obrigatórios, sem force-push, sem apagar a branch. Vale até para quem administ
 O `develop` exige também `real-package / real-package`, `real-package / comparison` e `built-demo` (D-261, D-262, D-270). A `main`
 passa a exigi-los depois do merge do `release/0.6.0` (passo 10 da skill `/release`), porque o `ci.yml` dela ainda é o antigo.
 Desde 09/12/2026, por decisão do dono, o `develop` exige também o `visual-quality` (D-374). A `main` passa a exigi-lo depois do
-merge do `release/0.8.0`, pelo mesmo motivo. Um
+merge do `release/0.8.0`, pelo mesmo motivo. Desde 29/12/2026, também por decisão do dono, o `develop` exige o `net11-aot` (D-462),
+e são dez checks. A `main` passa a exigi-lo depois do merge do `release/0.9.0`. A `matrix` da #788 entra como obrigatória quando
+passar verde e estável em algumas PRs, e a auditoria avisa. Um
 job que não roda num PR só de documentação aparece como Skipped, e o Skipped satisfaz o check obrigatório. A configuração da
 proteção é da auditoria, com a autorização do dono.
 Push direto numa das duas branches é rejeitado pelo próprio GitHub, não só pela convenção abaixo.

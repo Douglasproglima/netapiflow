@@ -134,7 +134,7 @@ Configurar em Settings → Branches (ou Rulesets) para `main` e `develop`:
 
 - Exigir Pull Request antes do merge.
 - Exigir os checks do CI passando: `pr-lint`, `secret-scan`, `detect-changes`, `build-test` (matrix Linux/Windows),
-  `real-package / real-package`, `real-package / comparison`, `built-demo` e `visual-quality`.
+  `real-package / real-package`, `real-package / comparison`, `built-demo`, `visual-quality` e `net11-aot` (D-462).
 - Bloquear force push e deleção.
 
 O merge em `main` é sempre squash, por convenção. O GitHub não impõe isso: o repositório aceita também o merge
