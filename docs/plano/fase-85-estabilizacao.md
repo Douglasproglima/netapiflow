@@ -50,9 +50,10 @@ Conferida contra o `develop` em `b2a8378`, em 29/12/2026, e acertada depois da #
 
 ## A lista única
 
-**Como se sabe:** MEDIDO quer dizer que alguém rodou e viu. LIDO quer dizer só leitura do código, e a auditoria mede antes de o lote
-começar. Do 155 ao 164, menos o 158 e o 159, o registro do REVISOR não diz se ele rodou, então ficam como lidos até a auditoria medir. Nos
-itens de estrutura (160, 161, 163 e 164), a leitura do código é a prova, e a auditoria confere no código ou no catálogo do banco.
+**Como se sabe:** MEDIDO quer dizer que alguém rodou e viu. CONFERIDO quer dizer que a auditoria leu no código ou no catálogo do
+banco, que é a prova dos itens de estrutura. LIDO quer dizer só leitura. Ficam como lidos o 18 e o 19 (a DEV2 mede no lote D), o 153, o
+155, o 156 e o 157 (lote H, com o desenho antes) e o 27, o 130, o 131 e o 140 (de leitura). Pela regra 6, cada um é medido ou conferido
+antes de o lote dele começar.
 
 **Gravidade:** alta põe a API do usuário em risco, grava um segredo, muda o que sai do NetApiFlow para outros sistemas ou deixa qualquer
 um na internet calar o histórico. Média é um dado errado ou perdido dentro do NetApiFlow, na tela ou no banco, ou um custo medido grande.
@@ -87,11 +88,11 @@ Baixa é ruído, aparência ou custo pequeno.
 | 135 | O gRPC que falhou aparece como sucesso | MEDIDO | Média | E, escolha do dono |
 | 93 | O cliente que desiste no meio da resposta fica `Success` | MEDIDO | Baixa | A |
 | 117 | O SQL Server recusa a gravação de várias instâncias numa tabela nova | MEDIDO | Baixa | A |
-| 111 | O SQL do Npgsql sem limite de tamanho | LIDO | Baixa | A |
 | 166 | Os storages tratam o `Kind` da data cada um de um jeito: dois aceitam tudo como UTC, calados, e o PostgreSQL lança | MEDIDO nos três | Baixa | A |
+| 111 | O SQL do Npgsql direto sem limite de tamanho, e o README promete o corte | MEDIDO | Média (o REVISOR pôs baixa) | A |
 | 165 | Uma data muito antiga no `from` dá 500 no SQL Server e erro sem explicação no MCP | MEDIDO nos três e no MCP. Só acontece no SQL Server | Baixa | A |
 | 160 | Um índice repetido nos dois bancos | CONFERIDO no catálogo do PostgreSQL, LIDO no SQL Server | Baixa | A |
-| 161 | O DDL em dois lugares em cada storage | LIDO | Baixa | A |
+| 161 | O DDL em dois lugares em cada storage | CONFERIDO no código | Baixa | A |
 | 133 | O painel dentro de um `MapGroup` perde o script | MEDIDO | Baixa | B |
 | 134 | O caminho do painel sem a barra no começo | MEDIDO | Baixa | B |
 | 26 | A rota do OpenAPI na lista da Arquitetura, do Runner e da Insights | MEDIDO na memória e no SQL Server | Baixa | B |
@@ -113,14 +114,14 @@ Baixa é ruído, aparência ou custo pequeno.
 | 19 | O EF Core 10 com o SQL Server fora do CI | LIDO | Baixa | D |
 | 24 | O aviso do Serilog sem `writeToProviders` | MEDIDO | Baixa | Fora, pergunta P7 |
 | 162 | `DateTime` e `LogEntry.Level` como texto na API pública | MEDIDO (a parte do `Kind` virou o 166) | Decisão | Fora, pergunta P10 |
-| 163 | `InternalsVisibleTo` do núcleo para o painel e o EF Core | LIDO | Decisão | Fora, pergunta P11 |
-| 164 | As extensões fora do namespace `Microsoft.Extensions.DependencyInjection` | LIDO | Decisão | Fora, pergunta P12 |
+| 163 | `InternalsVisibleTo` do núcleo para o painel e o EF Core | CONFERIDO no código | Decisão | Fora, pergunta P11 |
+| 164 | As extensões espalhadas em vários namespaces, fora do `Microsoft.Extensions.DependencyInjection` | CONFERIDO no código | Decisão | Fora, pergunta P12 |
 | 158 | Um ouvinte de terceiro na fonte do NetApiFlow que lança faz a chamada do usuário falhar | MEDIDO, com o ouvinte de terceiro. O `StartStep` sozinho não lança | Decisão | Fora, pergunta P14 |
 
 **Onde o plano mudou a gravidade do REVISOR.** O 145 sobe para alta porque grava a chave de um serviço de terceiro no banco e na tela, e o
 ADR-0007 manda nunca gravar dado sensível. O 154 e o 159 sobem para média: o 154 muda o que o código do usuário vê, e o 159 grava um passo
 errado e faz nascer dentro do NetApiFlow a exceção que o usuário recebe. O 158 não se reproduziu como exceção do NetApiFlow e virou a
-pergunta P14.
+pergunta P14. O 111 sobe para média porque o custo medido é grande e o README promete um corte que esse caminho não faz.
 
 ## Como a fase anda
 
@@ -369,7 +370,15 @@ uma chamada por vez: seis pedidos na tela de Fluxo, o mesmo que uma requisição
 2. O painel tira a linha da lista ao vivo e não recarrega nada.
 3. **O `TraceStarted` também faz a tela recarregar.** Trocar só o evento do fim não basta: a exigência é que um descarte não leve nenhum pedido ao storage. O `/traces/live` pode ficar, porque só lê a memória.
 
-**111, o SQL do Npgsql sem limite.** O `BuildCapturedSqlTags` passa pelo mesmo corte do `MaxTagValueLength` dos outros dois caminhos.
+**111, o SQL do Npgsql sem limite.** O REVISOR mediu com o `CaptureSqlText` ligado e o `ExternalSources = Npgsql`, no PostgreSQL 16.16.
+Pelo Npgsql direto, nenhum limite corta o texto: um comando de 1 MB grava 1.048.591 caracteres na tag `sql`, e um de 100 KB, 102.415. Pelo
+EF Core, o mesmo comando grava 4.000, cortado pelo `MaxTagValueLength`. O `GET /flow/api/traces/{id}` devolve 1.049.631 bytes, contra cerca
+de 5 KB pelo EF Core. Na memória, 20 traces dessas somaram 40 MB, cerca de 2 MB por trace. No banco, de 12 KB a 1 MB por linha de passo,
+conforme o texto comprime. A tela mostra o texto inteiro, e a nota embaixo dela diz que um comando maior que o limite pode aparecer cortado.
+O README promete o corte perto da linha 273 e no exemplo perto da linha 602. Para o Npgsql direto, as três frases são falsas.
+
+O conserto: o `BuildCapturedSqlTags` passa pelo mesmo corte do `MaxTagValueLength` dos outros dois caminhos, e as três frases passam a
+valer. O teste grava um comando de 1 MB pelo Npgsql direto e confere o tamanho da tag.
 
 **146, o parâmetro que não usa o índice, no SQL Server.** O `AddWithValue` manda texto como `nvarchar`, e as colunas de id e de método são
 `varchar`. Com a collation `SQL_Latin1_General_CP1_CI_AS`, a conversão impede a busca pelo índice: o REVISOR mediu 315 leituras contra 4.
