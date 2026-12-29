@@ -687,9 +687,10 @@ um driver mais antigo, a flag é aceita mas não grava nada, e o NetApiFlow regi
 em nível `Information`, dizendo qual versão é necessária. Melhor que te deixar com a feature
 ligada e o fluxo vazio.
 
-Com o `Microsoft.Data.SqlClient` usado direto, um erro que o banco só manda enquanto o
-`ExecuteReader` lê as linhas não marca o comando. A etapa do comando fica `Success`, e a origem do
-erro aparece na etapa que o chamou. Com o EF Core, o comando é marcado.
+Com o `Microsoft.Data.SqlClient` ou o Npgsql direto, um erro que o banco só manda enquanto o seu código
+lê as linhas não marca o comando. A etapa do comando fica `Success`, e a origem do erro fica na etapa
+que o chamou. O Dapper sobre o `Microsoft.Data.SqlClient` faz o mesmo no `QueryAsync`. Com o EF Core, o
+comando é marcado.
 
 Montando o dashboard num caminho diferente do padrão, e protegendo-o:
 
