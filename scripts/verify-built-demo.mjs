@@ -6,7 +6,7 @@ import { delay, freePort } from './app-harness.mjs';
 import { findBrowser, openBrowser } from './browser-session.mjs';
 
 const MANIFEST_PATH = 'assets/demo-fixtures/manifest.json';
-export const CHECKS = { traces: 'traces-of-the-manifest', screens: 'screens', overlays: 'graph-overlays-clear-of-steps', steps: 'a-step-of-each-route-opens', repeated: 'repeated-query-shows-its-badge' };
+export const CHECKS = { traces: 'traces-of-the-manifest', screens: 'screens', overlays: 'graph-overlays-clear-of-steps', steps: 'a-step-of-each-route-opens', repeated: 'repeated-query-shows-its-badge', text: 'graph-text-inside-its-step' };
 export const CHECK_IDS = Object.values(CHECKS);
 const TRACE_ID_ROUTE = /^api\/traces\/([0-9a-f]{32})$/;
 const READY_TIMEOUT_MS = 20_000;
@@ -32,6 +32,32 @@ const READ_OVERLAY_LAYOUT = `(() => {
     steps: [...document.querySelectorAll('.flow-graph__node')].map(box),
   };
 })()`;
+
+const LANGUAGES = ['pt-BR', 'en'];
+const LANGUAGE_STORAGE_KEY = 'naf-lang';
+const TEXT_TOLERANCE_PX = 0.5;
+const STEP_MAX_WIDTH = 320;
+const READ_STEP_TEXT_LAYOUT = `document.fonts.ready.then(() => {
+  const box = (element) => { const { left, right } = element.getBoundingClientRect(); return { left, right }; };
+  const optional = (step, selector) => { const element = step.querySelector(selector); return element ? box(element) : null; };
+  return [...document.querySelectorAll('.flow-graph__node')].map((step) => ({
+    name: step.querySelector('.flow-graph__node-component').textContent.trim(),
+    width: Number(step.querySelector('.flow-graph__node-rect').getAttribute('width')),
+    operationCut: step.querySelector('.flow-graph__node-operation').textContent.trim().endsWith('…'),
+    step: box(step.querySelector('.flow-graph__node-rect')),
+    component: box(step.querySelector('.flow-graph__node-component')),
+    stateLine: box(step.querySelector('.flow-graph__node-state').parentElement),
+    operation: box(step.querySelector('.flow-graph__node-operation')),
+    duration: optional(step, '.flow-graph__node-duration'),
+    badge: optional(step, '.flow-graph__node-badge-bg'),
+    badgeText: optional(step, '.flow-graph__node-badge-text'),
+  }));
+})`;
+const ARCHITECTURE_ROUTE_COUNT = "document.querySelector('app-architecture select').options.length - 1";
+const chooseArchitectureRoute = (index) =>
+  `(() => { const select = document.querySelector('app-architecture select'); select.value = select.options[${index}].value; select.dispatchEvent(new Event('change', { bubbles: true })); return select.value; })()`;
+const architectureDrawn = (route) =>
+  `document.querySelector('app-architecture select').value === ${JSON.stringify(route)} && document.querySelectorAll('app-architecture .flow-graph__node').length > 0 && document.querySelector('app-architecture .architecture__status') === null`;
 
 const READ_LAST_STEP_NAME = "[...document.querySelectorAll('.flow-waterfall__label')].at(-1).title";
 const CLICK_LAST_STEP = "[...document.querySelectorAll('.flow-waterfall__select')].at(-1).click()";
@@ -224,6 +250,20 @@ export async function startStaticServer(directory, basePath = '/') {
   return { url: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((resolveClosed) => server.close(resolveClosed)) };
 }
 
+export function stepTextProblems(steps) {
+  const runsPast = (text, edge) => text.right > edge + TEXT_TOLERANCE_PX;
+  return steps.flatMap((step) => {
+    const operationEdge = step.duration ? step.duration.left : step.step.right;
+    return [
+      runsPast(step.component, step.step.right) && `the name of the step "${step.name}" runs past its right edge`,
+      runsPast(step.stateLine, step.step.right) && `the state line of the step "${step.name}" runs past its right edge`,
+      runsPast(step.operation, operationEdge) && `the operation of the step "${step.name}" runs ${step.duration ? 'into its duration' : 'past its right edge'}`,
+      step.operationCut && step.width < STEP_MAX_WIDTH && `the operation of the step "${step.name}" is cut, though its step is ${step.width} wide and could grow to ${STEP_MAX_WIDTH}`,
+      step.badge && runsPast(step.badgeText, step.badge.right) && `the count of the repeated query badge of the step "${step.name}" runs past the badge`,
+    ].filter(Boolean);
+  });
+}
+
 export function summarize(results, expected) {
   const clean = results.filter((result) => result.problems.length === 0).length;
   return clean === expected ? `0 errors in ${clean} of ${expected}` : `errors found: only ${clean} of ${expected} are clean`;
@@ -259,6 +299,34 @@ async function openTheLastStep(browser, url) {
   );
   await untilQuiet(watcher);
   return [...watcher.problems, ...watcher.unanswered(), ...(opened === true ? [] : [opened])];
+}
+
+async function useLanguage(browser, demoUrl, language) {
+  await browser.send('Page.navigate', { url: `${demoUrl}/` });
+  await untilTrue(browser, "document.readyState === 'complete'", 'the page did not load');
+  await browser.evaluate(`localStorage.setItem(${JSON.stringify(LANGUAGE_STORAGE_KEY)}, ${JSON.stringify(language)})`);
+}
+
+async function stepTextOfTrace(browser, url) {
+  const problems = await visit(browser, url, TRACE_READY);
+  return [...problems, ...stepTextProblems(await browser.evaluate(READ_STEP_TEXT_LAYOUT))];
+}
+
+async function stepTextOfEachArchitectureRoute(browser, url) {
+  const problems = await visit(browser, url, "document.querySelectorAll('app-architecture option').length > 1");
+  const routeCount = await browser.evaluate(ARCHITECTURE_ROUTE_COUNT);
+  const results = [];
+  for (let index = 1; index <= routeCount; index++) {
+    const watcher = createPageWatcher();
+    browser.onEvent((message) => watcher.onEvent(message));
+    const route = await browser.evaluate(chooseArchitectureRoute(index));
+    await untilQuiet(watcher);
+    const drawn = await untilTrue(browser, architectureDrawn(route), `the architecture of ${route} was not drawn`);
+    const routeProblems = [...watcher.problems, ...(drawn === true ? stepTextProblems(await browser.evaluate(READ_STEP_TEXT_LAYOUT)) : [drawn])];
+    results.push({ name: `architecture of ${route}`, problems: index === 1 ? [...problems, ...routeProblems] : routeProblems });
+  }
+
+  return results;
 }
 
 async function traceWithSpans(directory, manifest, traceIds, spanCount) {
@@ -314,6 +382,7 @@ async function main() {
   const overlays = [];
   const steps = [];
   const repeated = [];
+  const stepText = [];
   const routes = await oneTraceOfEachRoute(options.directory, manifest, traceIds);
   try {
     await browser.send('Runtime.enable');
@@ -355,6 +424,22 @@ async function main() {
       overlays.push({ name, problems });
       console.log(`${problems.length === 0 ? 'OK  ' : 'FAIL'} ${name}${problems.length > 0 ? `\n       ${problems.join('\n       ')}` : ''}`);
     }
+
+    await browser.send('Emulation.setDeviceMetricsOverride', { ...VIEWPORT, deviceScaleFactor: 1, mobile: false });
+    for (const language of LANGUAGES) {
+      await useLanguage(browser, demoUrl, language);
+      const results = [];
+      for (const traceId of traceIds) {
+        results.push({ name: `trace ${traceId}`, problems: await stepTextOfTrace(browser, `${demoUrl}/?trace=${traceId}`) });
+      }
+
+      results.push(...(await stepTextOfEachArchitectureRoute(browser, `${demoUrl}/architecture`)));
+      for (const result of results) {
+        const name = `step text in ${language}, ${result.name}`;
+        stepText.push({ name, problems: result.problems });
+        console.log(`${result.problems.length === 0 ? 'OK  ' : 'FAIL'} ${name}${result.problems.length > 0 ? `\n       ${result.problems.join('\n       ')}` : ''}`);
+      }
+    }
   } finally {
     await browser.close();
     await server.close();
@@ -365,9 +450,10 @@ async function main() {
   console.log(`${CHECKS.overlays}: ${summarize(overlays, OVERLAY_VIEWPORTS.length)}`);
   console.log(`${CHECKS.steps}: ${summarize(steps, routes.size)}`);
   console.log(`${CHECKS.repeated}: ${summarize(repeated, 1)}`);
+  console.log(`${CHECKS.text}: ${summarize(stepText, stepText.length)}`);
 
   const visitedEveryTrace = traces.length === traceIds.length;
-  const failed = [...traces, ...screens, ...overlays, ...steps, ...repeated].some((result) => result.problems.length > 0);
+  const failed = [...traces, ...screens, ...overlays, ...steps, ...repeated, ...stepText].some((result) => result.problems.length > 0);
   if (!visitedEveryTrace || failed) {
     process.exit(1);
   }

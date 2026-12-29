@@ -34,6 +34,7 @@ import { LiveTracesService } from '../../core/live-traces.service';
 import { LiveTracePlayerService } from './playback/live-trace-player.service';
 import { ReplayPlayerService } from './playback/replay-player.service';
 import { buildGraph, GraphResult, isGhostNodeId } from './graph/graph-builder';
+import { StepTextMeasure } from './graph/step-text';
 import { copyToTheClipboard } from '../../shared/clipboard';
 import { FlowGraphComponent } from './graph/flow-graph.component';
 import { rankdirHysteresis } from './graph/rankdir-hysteresis';
@@ -104,6 +105,7 @@ export class FlowPageComponent {
   private readonly api = inject(ApiService);
   private readonly config = inject(ConfigService);
   private readonly liveTracesSource = inject(LiveTracesService);
+  private readonly stepText = inject(StepTextMeasure);
   private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly language = inject(LanguageService);
   readonly livePlayer = inject(LiveTracePlayerService);
@@ -221,6 +223,7 @@ export class FlowPageComponent {
     }
 
     const rankdir = this.graphRankdir();
+    const stepTextWidth = this.stepText.width();
 
     if (this.isReplaying()) {
       return buildGraph({
@@ -230,6 +233,7 @@ export class FlowPageComponent {
         fullSpans: trace.spans,
         inProgress: this.replayPlayer.state() !== 'finished',
         rankdir,
+        stepTextWidth,
       });
     }
 
@@ -240,6 +244,7 @@ export class FlowPageComponent {
       blueprintSpans: this.liveBlueprintSpans() ?? undefined,
       inProgress: trace.status === 'Running',
       rankdir,
+      stepTextWidth,
     });
   });
 

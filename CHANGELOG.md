@@ -62,6 +62,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `NetApiFlow.Dashboard`: Insights says from when its numbers count when the oldest stored execution is well after the start of the window, as with the default retention of 24 hours and the window of 7 days. The dead routes then say "since" that date, and so does the Architecture page when a route has no execution.
 - `NetApiFlow.Dashboard`: the logo of the menu is 40 px, the smallest size at which the brand keeps the rings and the center of the mark. It was 36 px.
 - `NetApiFlow.Dashboard`: the package no longer carries the code that answers the static demo from recorded files. The main script of the dashboard is 5,132 bytes smaller.
+- `NetApiFlow.Dashboard`: the graph measures the text of each step in its real font, in one place for the Flow and the Architecture pages, after the fonts load. A step no longer grows for an operation and then cuts it, as `GetShippingStatus` shown as `GetShippingStat…`.
 
 ## [0.8.0] - 2026-12-22
 

@@ -3772,5 +3772,26 @@
       "test": "InsightsComponent the part of the window the stored executions cover says from when the numbers count, and the dead routes too, when the oldest stored execution is well after the start of the window"
     },
     "job": "build-test"
+  },
+  {
+    "id": "step-operation-cut-though-the-step-grew-for-it",
+    "defect": "The graph sized a step by one count of letters and cut its operation by another, so a step grew for an operation and still cut it, as GetShippingStatus shown as GetShippingStat…",
+    "fixedIn": "#PR",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/graph/flow-graph.component.spec.ts",
+      "test": "FlowGraphComponent operation tooltip shows the whole operation of a step made wide enough for it, beside its duration"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "step-text-not-measured-in-the-real-font",
+    "defect": "The width of a graph step came from a count of letters and not from the text in the real font, so the built demo cut 86 operations in steps that could still grow",
+    "fixedIn": "#PR",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "graph-text-inside-its-step"
+    },
+    "job": "built-demo"
   }
 ]

@@ -1,5 +1,10 @@
 import { buildArchitectureGraph } from './architecture-graph-builder';
 import { ArchitectureMap } from '../../core/models';
+import {
+  STATE_LINE_SEPARATOR,
+  StepTextWidth,
+  estimatedStepTextWidth,
+} from '../flow/graph/step-text';
 
 const CONDITIONAL_MAP: ArchitectureMap = {
   totalExecutions: 412,
@@ -45,31 +50,49 @@ const CONDITIONAL_MAP: ArchitectureMap = {
 };
 
 describe('buildArchitectureGraph', () => {
-  it('makes a node wide enough for the longest state name beside its component type', () => {
-    const textStartPx = 63;
-    const narrowestCharPx = 5.3;
+  describe('makes a node wide enough for the longest state name beside its component type', () => {
+    const stateLineStartPx = 63;
     const rightMarginPx = 10;
+    const measuredStateLinePx = 190;
 
-    const [node] = buildArchitectureGraph({
-      totalExecutions: 1,
-      nodes: [{ component: 'C', operation: 'Op', type: 'Repository', executionCount: 1 }],
-      edges: [],
-    }).nodes;
+    function widthOfARepositoryStep(stateLine: string): number {
+      const stepTextWidth: StepTextWidth = (text, role) =>
+        text === stateLine ? measuredStateLinePx : estimatedStepTextWidth(text, role);
+      return buildArchitectureGraph(
+        {
+          totalExecutions: 1,
+          nodes: [{ component: 'C', operation: 'Op', type: 'Repository', executionCount: 1 }],
+          edges: [],
+        },
+        stepTextWidth,
+      ).nodes[0].width;
+    }
 
-    expect(node.width).toBeGreaterThanOrEqual(
-      textStartPx + 'Não executado · Repository'.length * narrowestCharPx + rightMarginPx,
-    );
+    it('in English, as in Completed · Repository', () => {
+      expect(
+        widthOfARepositoryStep(`Completed${STATE_LINE_SEPARATOR}Repository`),
+      ).toBeGreaterThanOrEqual(stateLineStartPx + measuredStateLinePx + rightMarginPx);
+    });
+
+    it('in Portuguese, as in Não executado · Repository', () => {
+      expect(
+        widthOfARepositoryStep(`Não executado${STATE_LINE_SEPARATOR}Repository`),
+      ).toBeGreaterThanOrEqual(stateLineStartPx + measuredStateLinePx + rightMarginPx);
+    });
   });
 
   it('returns an empty graph when the route had no execution in the window', () => {
-    const result = buildArchitectureGraph({ totalExecutions: 0, nodes: [], edges: [] });
+    const result = buildArchitectureGraph(
+      { totalExecutions: 0, nodes: [], edges: [] },
+      estimatedStepTextWidth,
+    );
 
     expect(result.nodes).toEqual([]);
     expect(result.edges).toEqual([]);
   });
 
   it('translates every node, embedding the occurrence percentage only below 100%', () => {
-    const result = buildArchitectureGraph(CONDITIONAL_MAP);
+    const result = buildArchitectureGraph(CONDITIONAL_MAP, estimatedStepTextWidth);
 
     const byComponent = (component: string) => result.nodes.find((n) => n.component === component)!;
 
@@ -80,7 +103,7 @@ describe('buildArchitectureGraph', () => {
   });
 
   it('carries no sequence, duration or N+1 count, and a uniform completed state', () => {
-    const result = buildArchitectureGraph(CONDITIONAL_MAP);
+    const result = buildArchitectureGraph(CONDITIONAL_MAP, estimatedStepTextWidth);
 
     for (const node of result.nodes) {
       expect(node.sequence).toBeNull();
@@ -91,7 +114,7 @@ describe('buildArchitectureGraph', () => {
   });
 
   it('maps every edge to the matching source/target node ids', () => {
-    const result = buildArchitectureGraph(CONDITIONAL_MAP);
+    const result = buildArchitectureGraph(CONDITIONAL_MAP, estimatedStepTextWidth);
 
     const idOf = (component: string) => result.nodes.find((n) => n.component === component)!.id;
 
@@ -114,8 +137,8 @@ describe('buildArchitectureGraph', () => {
   });
 
   it('lays out top-to-bottom instead of left-to-right when rankdir is TB', () => {
-    const resultTb = buildArchitectureGraph(CONDITIONAL_MAP, 'TB');
-    const resultLr = buildArchitectureGraph(CONDITIONAL_MAP, 'LR');
+    const resultTb = buildArchitectureGraph(CONDITIONAL_MAP, estimatedStepTextWidth, 'TB');
+    const resultLr = buildArchitectureGraph(CONDITIONAL_MAP, estimatedStepTextWidth, 'LR');
 
     const byComponent = (result: typeof resultTb, component: string) =>
       result.nodes.find((n) => n.component === component)!;
@@ -140,6 +163,7 @@ describe('buildArchitectureGraph', () => {
           ],
           edges: [],
         },
+        estimatedStepTextWidth,
         'LR',
       );
       return result.nodes[0].operation;

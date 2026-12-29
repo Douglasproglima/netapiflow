@@ -14,6 +14,7 @@ import { downloadTextFile } from '../../shared/download-file';
 import { FlowGraphComponent } from '../flow/graph/flow-graph.component';
 import { rankdirHysteresis } from '../flow/graph/rankdir-hysteresis';
 import { buildArchitectureGraph } from './architecture-graph-builder';
+import { StepTextMeasure } from '../flow/graph/step-text';
 import { architectureMapToMermaid } from './architecture-mermaid';
 
 const WINDOWS: readonly PeriodPreset[] = ['24h', '7d', '30d'];
@@ -98,6 +99,7 @@ function inlineComputedPresentation(live: Element, cloned: Element): void {
 export class ArchitectureComponent {
   private readonly api = inject(ApiService);
   private readonly config = inject(ConfigService);
+  private readonly stepText = inject(StepTextMeasure);
 
   readonly windows = WINDOWS;
   readonly window = signal<PeriodPreset>(DEFAULT_WINDOW);
@@ -147,7 +149,7 @@ export class ArchitectureComponent {
 
   readonly graph = computed(() =>
     this.map()
-      ? buildArchitectureGraph(this.map()!, this.graphRankdir())
+      ? buildArchitectureGraph(this.map()!, this.stepText.width(), this.graphRankdir())
       : { nodes: [], edges: [] },
   );
 
