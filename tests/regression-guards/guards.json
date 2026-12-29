@@ -3750,5 +3750,16 @@
       "test": "HistoryComponent copying the trace id of a row says it could not copy, and shows the whole id, when the browser refuses"
     },
     "job": "build-test"
+  },
+  {
+    "id": "demo-ignores-the-history-filters",
+    "defect": "The demo answered every filter of the History with the whole recorded list, so filtering by Error showed successes and the total did not change",
+    "fixedIn": "#PR",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/core/demo-fixture.interceptor.spec.ts",
+      "test": "demoFixtureInterceptor the trace list of the History answers the Error filter with the errors only, and a total that counts them"
+    },
+    "job": "build-test"
   }
 ]
