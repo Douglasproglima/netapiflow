@@ -78,9 +78,9 @@ O que falta, nesta ordem:
 1. **As PRs do DEV no `develop`.** Cada uma com a linha no `CHANGELOG.md`, se muda o que o usuário vê, e a revisão da auditoria:
    - a #779, em que o `MapNetApiFlowDashboard` sem o registro dele falha na partida. **Já entrou,** no `c4c6d04`;
    - a #782, dos métodos que o `DispatchProxy` não sabe chamar, como os que recebem `Span`. O serviço respondia 500, e passa a ficar sem etapa, com um aviso no log. **Já entrou,** no `6b784b2`;
-   - a das datas sem fuso, na REST e no MCP, e a do `/endpoints`, que listava rota nunca rastreada;
+   - a #783, das datas sem fuso, na REST e no MCP, e do `/endpoints`, que listava rota nunca rastreada. Traz também a 84.8;
    - a #781, do painel e dos textos que ficam no código. **Já entrou,** no `96cee16`;
-   - as Tarefas 84.7 e 84.8, que o dono pôs na versão em 29/12/2026: o menu que para depois do logout, e o 404 que o próprio painel grava num app com `PathBase`.
+   - as Tarefas 84.7 e 84.8, que o dono pôs na versão em 29/12/2026: o menu que para depois do logout, numa PR própria, e o 404 que o próprio painel grava num app com `PathBase`, na #783.
 2. **A segunda passada da `REVISOR-0.9.0`,** sobre o que entrou depois da primeira. Um achado dela é decidido antes de seguir: conserto agora, ou roadmap com o motivo.
 3. **O `develop` dentro da `release/0.9.0`,** por merge, sem reescrever a branch. Conferir que as linhas novas do `CHANGELOG.md` caíram na seção `[0.9.0]`,
    e que o `[Unreleased]` ficou vazio. A #781 regravou as fixtures da demo, com a versão `0.8.0` do `develop`: conferir que
@@ -233,6 +233,8 @@ vê os dois. O "Erros" sobe ao vivo, sem recarregar. **Limite:** falta o `net10.
 - O controle: com a chave errada, o Datadog responde 403, e nada daquele serviço aparece.
 
 O código da exportação não muda mais nesta versão, e por isso a auditoria decidiu que vale para o pacote final.
+
+**A limpeza desse teste está feita,** com o ok do dono, pelo relato da auditoria: a chave usada foi cancelada e responde 403 na validação, e a variável do Windows foi apagada.
 
 ### 5. A comparação com a `0.8.0`
 

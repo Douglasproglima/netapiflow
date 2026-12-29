@@ -532,6 +532,10 @@ ao `OpenApiDocumentPath`. O trace `(unmatched)` 404 é gravado.
 
 **O conserto.** No momento em que o roteamento falha (`OpenWhenRoutingFailed`, no `FlowRequestState`), o caminho já está relativo ao `PathBase`. Se ele é o `OpenApiDocumentPath`, a requisição não é rastreada.
 
+**O que este desenho não viu, e a auditoria achou no pacote real, em 29/12/2026.** Num `WebApplication` com só `app.UsePathBase(...)`, sem `UseRouting` explícito, o roteamento roda duas vezes. Na primeira, o caminho
+ainda é o inteiro, e o trace já é aberto. Só na segunda o caminho está relativo. O conserto tem de valer nos dois casos: na segunda falha, o trace que já foi aberto é descartado. O teste ganha esse app, além do que chama
+o `UseRouting` depois do `UsePathBase`.
+
 1. **Só o `OpenApiDocumentPath` ganha isso.** O `ExcludePaths` e o `IncludePaths` continuam comparando o caminho inteiro num 404, como o README diz. Mudar os dois mudaria a configuração de quem já escreveu o
    prefixo.
 2. A resposta também não leva o `X-NetApiFlow-TraceId`, porque não há trace.
