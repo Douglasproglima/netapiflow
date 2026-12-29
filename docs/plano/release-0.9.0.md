@@ -1,7 +1,7 @@
 # O release da `0.9.0`: a checklist, passo a passo
 
 **Estado em 28/12/2026: aprovada pela auditoria (D-434).** Escrita cedo, com só uma PR de código da versão aberta. As partes que
-dependem das Fases 81, 82 e 84 dizem isso.
+dependem das Fases 81, 82 e 84 dizem isso. **As quatro fases fecharam até 29/12/2026 (D-456),** e a #772 é a última mudança de código prevista.
 
 Quem segue é a auditoria, com a `DEV-0.9.0` como `EXECUTORA-RELEASE` nos passos de código (D-272, D-429). Esta página junta a skill `/release` com o
 que é próprio da `0.9.0`. Em conflito, vale a skill para o passo e esta página para o que a versão muda. O molde é o `release-0.8.0.md`, e o que não
@@ -37,6 +37,22 @@ de quem pediu.
 | 10 | O custo, pela D-396: medição só se uma PR acrescentou trabalho ao caminho de cada requisição. Fora disso, basta o teste de alocação do CI | A auditoria |
 | 11 | Os alertas de segurança do repositório lidos no dia. Hoje há um aberto, o do `domutils`. Um achado novo no produto espera a severidade do dono | A auditoria e o dono |
 
+**Onde os portões estão, em 29/12/2026:**
+
+| # | Estado |
+|---|---|
+| 1 | Fechado, com a Fase 84 (D-456) |
+| 2 e 4 | O inventário está fechado, com as matrizes. Falta o mapa do CI, com o CI do corte |
+| 3 | Os blocos 1 e 3 refeitos com o `0.9.0-audit.19`. Falta o resto |
+| 5 | As três medições refeitas com o `0.9.0-audit.19`, abaixo |
+| 8 | Visto pela auditoria no `6e6649a`: o `[Unreleased]` cobria as doze PRs de comportamento. Depois disso só a #772 mudou o pacote de um jeito que se vê, com a linha dela em `### Fixed`. **Repete-se no corte** |
+| 9 | Visto pela auditoria no `6e6649a`: nem o que está publicado nem o site falam da `0.9.0` no futuro. **Repete-se no corte** |
+| 11 | Visto pela auditoria: o único alerta aberto é o do `domutils`. **Repete-se no corte** |
+
+O 6, o 7 e o 10 não têm registro aqui ainda.
+
+**O `0.9.0-audit.19`** tem a mesma árvore do `develop` em `fb7b3be`, comparada pelo hash. Se outra mudança de código entrar antes do corte, o que ele provou se refaz.
+
 ## O que a versão fecha quando chega à `main`
 
 - **O alerta 9 do Dependabot, do `domutils`** (severidade média, só de desenvolvimento). A correção está no `develop` desde a #719 (`c9696f6`), e o alerta
@@ -54,7 +70,7 @@ O texto é da Executora, na PR de cada tarefa. Esta lista serve ao portão 8.
 | `### Removed` | O `IncludePatterns` e o `ExcludePatterns`, com o substituto de cada um (81.2). O atributo `sql` do export OTLP, com o que trocar (81.0) |
 | `### Changed` | O `persistence.failures`: o que deixa de contar, o que continua e para onde mover o alerta (81.1). As variáveis `OTEL_EXPORTER_OTLP_TRACES_*`, que passam a valer (82.3) |
 | `### Added` | Os dois botões do painel (84.0). O texto do SQL nos detalhes do passo, com o aviso do valor escrito no comando (84.1) |
-| `### Fixed` | O `db.query.text` do usuário que sumia do passo (81.0, caso 7). O cliente que desiste com o EF Core (82.1). A origem do erro de uma exceção embrulhada, com o que muda para quem lê o `isErrorOrigin` pela API, e o controller que devolve um 5xx sem exceção (82.7). O erro que o banco só manda na leitura, com o EF Core, dizendo que a mensagem do banco passa a ser gravada (82.8). O passo que abre sem o banco e o painel que continua depois de um erro (82.2). O `GET` em `/flow/mcp` (82.4). A legenda do gráfico, que cobria o primeiro passo (84.3) |
+| `### Fixed` | O `db.query.text` do usuário que sumia do passo (81.0, caso 7). O cliente que desiste com o EF Core (82.1). A origem do erro de uma exceção embrulhada, com o que muda para quem lê o `isErrorOrigin` pela API, e o controller que devolve um 5xx sem exceção (82.7). O erro que o banco só manda na leitura, com o EF Core, dizendo que a mensagem do banco passa a ser gravada (82.8). O passo que abre sem o banco e o painel que continua depois de um erro (82.2). O `GET` em `/flow/mcp` (82.4). A legenda do gráfico, que cobria o primeiro passo (84.3). A linha de uma execução em andamento, sem o estilo do tema (84.6) |
 | Sem linha | O teste do stream (82.0): a causa era do teste, e o pacote não mudou. Os textos do README (82.5), o script da demo (82.6) e a demo (84.2) |
 
 ## As três medições da Fase 81 (portão 5)
@@ -88,6 +104,17 @@ foi pelo `ITraceStore`, sem a API REST e sem o painel. A lista, o filtro por rot
 
 O corte refaz as três medições, e esta tabela não as substitui.
 
+**As três medições, refeitas com o `0.9.0-audit.19`** pela auditoria, em `net10.0`, contra a `0.8.0` do nuget.org:
+
+| O que | PostgreSQL 17 | SQL Server LocalDB |
+|---|---|---|
+| O export do EF Core | Só o `db.query.text`. Na `0.8.0`, os dois | Igual |
+| O export do comando direto | Pelo Npgsql, nem `sql` nem `db.query.text`, igual à `0.8.0` | Pelo `SqlClient`, só o `db.query.text`. Na `0.8.0`, os dois |
+| O passo do usuário com um `sql` próprio | Sai como foi gravado | Igual |
+| O passo do usuário com as duas tags | As duas na API. A `0.8.0` perdia o `db.query.text` | Igual |
+| O banco gravado pela `0.8.0`, com 40 traces | As 40 abrem, com a tag `sql`. Com mais 40 da versão nova, são 80, e a `0.8.0` lê as 80 de volta | Igual |
+| O EF Core `0.8.0` com o núcleo novo | O `sql` na API, o export manda os dois, e o log avisa `CoreVersionDiffers`. O build avisa `NU1608` | Igual |
+
 ## O roteiro do núcleo fixo (portão 3)
 
 O pacote é o `0.9.0-audit.<N>` do `develop` do corte, nunca o número real (D-153, D-174). Os blocos 0, 1, 3 e 4 valem como estão no `release-0.7.0.md`, com
@@ -103,10 +130,10 @@ As sete telas do painel no host vivo e as mesmas na demo construída, nos dois t
 - **O que conta como certo:** o nome do passo clicado, a duração e o status estão nos detalhes, e o console não tem erro. Tela aberta não basta. É
   preciso ler o que está nela.
 - Depois do clique, voltar ao resumo e clicar em outro passo. O item 105 era isso: o segundo clique não fazia nada.
-- **Por que esta linha existe:** na demo, o clique num passo abre os detalhes vazios (item 110). As fixtures da `0.5.3` à `0.8.0` não têm nenhuma rota de
+- **Por que esta linha existe:** até a 84.2, o clique num passo da demo abria os detalhes vazios (item 110). As fixtures da `0.5.3` à `0.8.0` não têm nenhuma rota de
   passo, e ninguém viu, porque o CI e as pessoas abriam as traces e não clicavam.
 
-**Onde cada estado novo tem de aparecer.** A tabela fecha com a Fase 84.
+**Onde cada estado novo tem de aparecer.** A tabela fechou com a Fase 84.
 
 | Estado | Tarefa | Onde conferir |
 |---|---|---|
@@ -118,6 +145,7 @@ As sete telas do painel no host vivo e as mesmas na demo construída, nos dois t
 | A confirmação de limpar, cancelada e aceita | 84.0 | O host vivo com um banco real |
 | A legenda do gráfico em linha, sem cobrir nenhum passo, com e sem a faixa de erro, e no replay | 84.3 | O host vivo, na lista de conferência da tarefa. A demo, em `1440x900` e em `390x844` |
 | A requisição que falhou, com a etapa e a mensagem | 84.2 | A demo, na primeira página do Histórico |
+| A linha de uma execução em andamento, com uma rota curta e uma longa, no estilo do tema | 84.6 | O host vivo, com duas requisições presas, também em `390x844` |
 | Um passo de uma trace em memória, com o banco parado e com o banco travado: abre em cerca de 2 segundos, sem a mediana, e ela volta com o banco | 82.2 | O host vivo |
 | Um passo que não abriu: a mensagem "This step could not be opened", nos dois idiomas, e o clique seguinte que pede o passo de novo | 82.2 | O host vivo, com o storage falhando e a trace fora da memória |
 | Um passo que não existe mais: a mensagem "This step no longer exists", sem mandar clicar | 82.2 | O host vivo, depois de limpar as traces com uma aberta |
@@ -128,6 +156,16 @@ As sete telas do painel no host vivo e as mesmas na demo construída, nos dois t
 | O mesmo no SQL Server, com a chave `IDENTITY` e o `UNIQUE` em outra coluna: a faixa aponta o comando, com a mensagem do banco | 82.8 | O host vivo |
 | Uma falha tratada e, depois, outra que derruba a requisição: a faixa aponta a segunda | 82.7 | O host vivo |
 | Um controller que devolve `Problem()`, sem exceção: o passo dele em erro, e a faixa nele | 82.7 | O host vivo |
+
+### O que já foi refeito com o `0.9.0-audit.19`
+
+| Bloco | Resultado |
+|---|---|
+| 1, o Quick start, em `net10.0` e `net8.0` | Compila com 0 aviso. O `GET /hello` tem o passo `Endpoint`, e o Executor lista as rotas |
+| 3, `Host` e `Origin` | Os alheios dão 403, e o próprio dá 200. Os três cabeçalhos de segurança estão lá |
+| 3, em `Production` | O painel e a API dão 404. O `POST` em `/flow/mcp`, sem o MCP montado, dá 405. A rota do app dá 200 |
+
+O bloco 2, as telas no host vivo, está com a auditoria.
 
 ### 5. A comparação com a `0.8.0`
 
@@ -236,7 +274,25 @@ Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.15`, do `develop` em `0a
 | Autorização, o `IFlowAccessFilter` que recusa | 403, na API e na página do painel, e no MCP |
 | Autorização, o proxy com a `Origin` errada | Não chega aos botões: o `main.js` leva 403, e a página abre em branco. Igual na `0.8.0`, em `Development` e em `Production`. O README passou a dizer isso |
 
-**Faltam:** a 84.6, a demo, depois da 84.2, e refazer o mapa do CI com o CI do corte.
+**Falta:** refazer o mapa do CI com o CI do corte.
+
+**A demo construída.** Medida pela auditoria no `96b81ac`, o head da #771. Uma vista é uma tela, um tema, um tamanho e um idioma.
+
+| O que | Resultado |
+|---|---|
+| Um clique em cada passo | 149 de 149, em português e em inglês, com o nome, o status, a mensagem e o comando iguais aos da fixture. A demo do `6e6649a` dava 0 de 148. Refeito com a 84.6, em português: 149 de 149 |
+| A requisição que falhou | Três traces de `GET /api/orders/{id:int}/confirm`, nas posições 9, 10 e 11 da primeira página do Histórico. A faixa diz "Origem do erro: OrderService · HTTP 500", o repositório e o banco ficam verdes, e a mensagem é "Order 2 is not Pending (current status: Shipped)." |
+| As vistas | 88 de 88, em 11 telas, sem erro no console, sem pedido com falha e sem rolagem lateral |
+| Os cliques em `1440x900` | O Fluxo 19 de 19, o trace com erro 26 de 26 e o Histórico 50 de 50. Sem erro também nos Componentes (8), nos Insights (11), na Arquitetura (12), no Executor (17), no Diff (9) e na gaveta aberta (20, sem os cinco controles que ficam atrás dela) |
+| O Executor e os Insights | O Executor manda o pedido 1 do confirm e recebe 200. O confirm aparece em "Top erros", com 3 de 14 |
+| A primeira tela | Continua no estado vazio, e a execução mais nova é um 200. O cartão "Erros" vai de 0 para 3, em vermelho. A demo passa de 108 para 111 traces: 98 com sucesso, 10 canceladas e 3 com erro |
+| O que vai para o site | Um comando só, um `SELECT` de `Orders` por id, com o marcador `@__id_0`. Nenhum IP, caminho de máquina, e-mail nem nome de pessoa nas fixtures |
+
+**O que se perdeu:** a rota `/slow` aparecia três vezes na primeira página do Histórico e agora aparece uma, na posição 6. A explicação do tempo continua abrindo nela.
+
+**A linha de uma execução em andamento (84.6).** Medida pela auditoria com o `0.9.0-audit.19`, num app em `net10.0`, com uma rota curta e uma longa presas, em `1440x900` e `390x844`, no claro e no escuro: 4 de 4. O fundo é transparente, sem borda, a rota sai na
+fonte mono e "Em execução" na cor `--naf-flow-text`. O menor contraste é 6,49. O fundo muda ao passar o mouse, o foco é visível, o Enter abre o trace, também em 390, e não há rolagem lateral. Sobram duas diferenças para a lista de "Execuções recentes", que a
+auditoria aceitou: o canto de 12 px, e não 10, e a rota em 13 px, e não 12.
 
 **As telas do painel instalado.** Medidas pela auditoria com o `0.9.0-audit.18`, em `net10.0`, com o PostgreSQL 17, 43 traces no começo e rotas de sucesso, erro 500, 404, lenta, com seis consultas iguais e cancelada. Uma vista é um tema, um tamanho e
 um idioma: são oito por tela. As 96 montaram sem erro no console, sem pedido com falha, sem rolagem lateral, sem texto por traduzir e sem controle visível sem nome.
@@ -309,10 +365,10 @@ cobertos. Nas 15 aberturas, o fim foi o certo. A `0.8.0` usa o mesmo cálculo da
 | Job | O que mostrou |
 |---|---|
 | `build-test`, no ubuntu e no Windows | Verdes. No ubuntu, em `net10.0`: 500 testes no núcleo, 759 de integração, 260 de storage e 251 do MCP |
-| O registro de guardas | 308 linhas, e cada uma conferida |
+| O registro de guardas | 308 linhas, e cada uma conferida. Na #772, são 311 |
 | `real-package` | 35 cenários, e os 35 passaram |
 | `real-package / comparison` | 23 cenários, sem nenhuma diferença, e nenhuma era esperada |
-| `built-demo` | As traces e as seis telas sem erro |
+| `built-demo` | As traces e as seis telas sem erro. Na #772, também as 3 posições da legenda e um passo de cada uma das 8 rotas |
 | `visual-quality` e `secret-scan` | Verdes. O `secret-scan` rodou também na #765, só de documentação |
 
 Os samples e o storage de uma versão anterior continuam sem job. A prova deles é manual, a da tabela de cima.
@@ -382,8 +438,10 @@ O inventário refaz as matrizes inteiras. Estas são as linhas em que o resultad
 | 82.7 | Nada | A coluna "a origem do erro" entra para o EF Core, o SqlClient, o Npgsql direto, o `HttpClient`, o MediatR e o `AddFlowTracked`, com e sem embrulho. No export OTLP, a tag `netapiflow.error.origin` sai num passo só quando a exceção é embrulhada, e em nenhum quando a origem é o `HttpClient` ou o Npgsql direto, porque o span é da biblioteca. No MCP, o `get_trace` devolve o mesmo valor. O `get_component_stats` pode contar mais erros, nos casos 6 e 7. No `NetApiFlow.Testing`, o `ShouldHaveNoErrors` passa a falhar nos mesmos casos | Nada | O `duplicate-key` no `real-package`, nos dois bancos, com a chave definida pelo app. Roda só no build novo, então o `comparison` não o vê. O `real-package` deixa de rodar no piso do Npgsql, e quem o prova é o `NetApiFlow.Storage.Tests` |
 | 82.8 | Nada | O EF Core ganha o erro na leitura, na escrita e na consulta, nos dois bancos, no EF Core 8, 9 e 10. O stream e o `IFlowEventListener` recebem dois eventos do mesmo passo. O banco guarda uma trace só, já corrigida. No OTLP, o lote e o que manda na hora podem diferir. O `get_component_stats` e o `ShouldHaveNoErrors` veem o erro. O `SqlClient` direto e o Dapper ficam como na `0.8.0` (item 120) | Nada | O `duplicate-key` usa a chave `IDENTITY` nos dois bancos. **O EF Core 8 e o 10 com o SQL Server não estão em nenhum job:** o `real-package` e o projeto do SqlClient usam o 9, e os outros dois só rodam com o SQLite e o PostgreSQL. A auditoria os mediu com o pacote, no fechamento da Fase 82 |
 | 84.0 | Os botões por cookie e por JWT, com a `DashboardWritePolicy`. Com o `IFlowAccessFilter`, quem ele só deixa ler vê os botões e recebe 403 no clique (item 124) | Os dois storages: a limpeza zera as tabelas para todas as instâncias, e a fila de gravação não se esvazia (item 123) | Nada. Atrás de um proxy que troca o `Host`, a página abre em branco | Os testes do painel. Nenhum job abre os botões, porque a demo não os mostra |
-| 84.1 | Quem lê o painel lê o comando, também quem só lê | Os dois bancos, pelo EF Core, pelo `SqlClient` e pelo Npgsql: a tela mostra a tag `sql` como está guardada. O REST, o stream, o MCP, os storages e o OTLP não mudam | Nada | Os testes do painel. Nenhum job abre um passo com o comando até a 84.2 |
+| 84.1 | Quem lê o painel lê o comando, também quem só lê | Os dois bancos, pelo EF Core, pelo `SqlClient` e pelo Npgsql: a tela mostra a tag `sql` como está guardada. O REST, o stream, o MCP, os storages e o OTLP não mudam | Nada | Os testes do painel. O `built-demo` abre um passo de cada rota e não confere o comando. Quem confere que a demo tem o comando gravado é o teste das fixtures |
 | 84.3 | Nada | Nada | Nada | O `built-demo` mede o retângulo da legenda, dos botões de zoom e dos passos em três tamanhos de janela |
+| 84.2 | Nada | Nada | Nada no pacote. A demo do site, sob o caminho base dela, é manual, no passo 14 da skill `/release` | O `built-demo` abre um passo de cada rota. Os testes das fixtures conferem a requisição que falhou e o comando |
+| 84.6 | Nada | Nada | Nada | Nenhum job vê a linha, porque a demo não tem execução em andamento. É manual |
 
 **O que o CI não prova em nenhuma das linhas acima, e o inventário faz à mão:**
 
@@ -457,7 +515,7 @@ roadmap. Uma correção de código refaz o núcleo fixo com um pacote novo.
 
 - Não li o `ci.yml` nem o `release.yml` para esta página. A lista de checks obrigatórios da `main` eu li na API do GitHub em 28/12/2026: são nove, com o
   `visual-quality`.
-- O `CHANGELOG.md`, a tabela dos estados e as linhas do inventário saem dos planos das fases, e não do código. Fecham com a Fase 84.
+- O `CHANGELOG.md`, a tabela dos estados e as linhas do inventário saem dos planos das fases, e não do código. O `CHANGELOG.md` eu comparei com o texto da página de Release (#746), e não com o código.
 - O aviso `CoreVersionDiffers` da terceira medição vem do que a `0.8.0` registrou (80.1), e não de um teste meu.
 
 ## Anexo: o que cada PR da `0.9.0` muda nas matrizes
@@ -488,3 +546,5 @@ confere com sonda onde precisar. **A lista cresce a cada merge.** PR só de docu
 | #764 | `13bbb8c` | Nada | Nada | Nada | O `secret-scan` roda em toda PR, também na que só muda documentação |
 | #766 | `fa64281` | Quem abre o painel passa a ler o comando do passo de banco, com o `CaptureSqlText` ligado | Nada no .NET. O painel mostra a tag `sql` que já existia | Nada | 11 testes novos no painel, um deles com um arquivo exportado pela `0.8.0` publicada |
 | #767 | `f910737` | Nada | Nada | Nada | O cenário `graph-overlays-clear-of-steps`, no `built-demo`, com a linha no `guards.json` |
+| #771 | `35e8648` | Nada | Nada no .NET. A demo ganha uma requisição que falhou, o comando SQL e os detalhes do passo. O código do interceptador vai também no pacote do painel, sem ser ligado: 0,82 kB | Nada | O cenário `a-step-of-each-route-opens`, no `built-demo`, e os testes das fixtures. Guardas novas: `D84-demo-without-a-failed-request` e `D84-demo-step-opens-empty` |
+| #772 | `fb7b3be` | Nada | Nada. Só o estilo da linha de uma execução em andamento | Nada | Nada. Sem guarda, porque um teste de unidade não vê estilo |

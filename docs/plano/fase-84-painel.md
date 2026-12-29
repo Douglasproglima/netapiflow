@@ -1,6 +1,6 @@
 # Fase 84: o painel (D-430, quarta fase da `0.9.0`)
 
-**Estado (28/12/2026):** aberta (D-449). A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450). A 84.0 (#761), a 84.4 (#763) e a 84.5 (#764) estão entregues (D-452), a 84.1 (#766) também (D-453), e a 84.3 (#767) também (D-454). Faltam a 84.6, que entrou em 28/12/2026 (D-455), e a 84.2, nesta ordem.
+**Estado (29/12/2026): fechada** (D-456). Abriu em 28/12/2026 (D-449). A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450). A 84.0 (#761), a 84.4 (#763) e a 84.5 (#764) estão entregues (D-452), a 84.1 (#766) também (D-453), e a 84.3 (#767) também (D-454). A 84.2 (#771) e a 84.6 (#772), que entrou em 28/12/2026 por decisão do dono (D-455), fecharam a fase (D-456).
 
 | Tarefa | Item | O que faz | Classe (D-142) |
 |---|---|---|---|
@@ -9,8 +9,8 @@
 | 84.3 | 121 | A legenda do gráfico não cobre mais o primeiro passo | Mecânica. **Entregue** (#767, D-454). O ponto de parada não foi atingido |
 | 84.4 | 122 | Um teste da 82.8 deixa de cancelar por tempo fixo | Mecânica, só teste. **Entregue** (#763, D-452) |
 | 84.5 | 125 | A varredura de segredos roda em toda PR | Mecânica, só o CI. **Entregue** (#764, D-452) |
-| 84.6 | 127 | A linha de uma execução em andamento ganha estilo | Mecânica, só estilo. Entra antes da 84.2 (D-455) |
-| 84.2 | 100 e 110 | A demo mostra uma requisição que falhou, e o clique num passo funciona nela | Mecânica. É sempre a última da fase |
+| 84.6 | 127 | A linha de uma execução em andamento ganha estilo | Mecânica, só estilo. **Entregue** (#772, D-456) |
+| 84.2 | 100 e 110 | A demo mostra uma requisição que falhou, e o clique num passo funciona nela | Mecânica. **Entregue** (#771, D-456) |
 
 O que este plano diz do código vem de leitura do `develop` em `eaf35b6`, sem rodar, salvo onde o texto diz outra coisa.
 
@@ -385,7 +385,7 @@ check obrigatório.
 
 ## Tarefa 84.6: a linha de uma execução em andamento ganha estilo (item 127)
 
-**Por decisão do dono,** em 28/12/2026 (D-455). PR própria, que entra antes da 84.2 fechar.
+**Por decisão do dono,** em 28/12/2026 (D-455). PR própria. O plano a punha antes da 84.2, e ela entrou depois.
 
 **A causa.** Com nenhum trace aberto e uma requisição rodando, a tela de Fluxo lista as execuções em andamento. Cada linha é um botão com a classe `flow-workspace__live-item`, do `flow-page.component.scss`, que só define `display`, `gap`, `width` e
 `text-align`. Sem fundo, borda, fonte nem cor, o navegador usa os dele: fundo cinza, borda preta e Arial. É assim desde a `0.1.0`.
@@ -481,7 +481,7 @@ a 82.7 muda é a regra da faixa na tela, e ela aponta o mesmo passo. As 10 trace
 Os textos do site que citam os números da demo mudam com o release, e não aqui.
 
 **Consumidores:** a demo, com o `npm run build:demo` e o `verify-built-demo.mjs`; o site, que recebe as fixtures no release; o `scripts/README.md`,
-que descreve os cenários. O `CHANGELOG.md` não muda, porque nada do pacote muda. O painel instalado não muda, porque o interceptador só entra na demo. Os samples também não: a variável
+que descreve os cenários. O `CHANGELOG.md` não muda, porque nada do pacote muda. O comportamento do painel instalado não muda, porque o interceptador só é ligado na demo. **O tamanho muda:** o código dele vai no pacote dos dois, e o pacote inicial do painel foi de 611,26 para 612,08 kB. Este plano dizia que o painel instalado não mudava em nada, e estava errado (item 129). Os samples também não: a variável
 é da receita do gravador. O README, o MCP, a API pública, o app do usuário e o board da Miro não são afetados.
 
 **Pronto quando:** a demo construída mostra o erro na primeira página do Histórico, o clique num passo abre os detalhes dele, o passo do
@@ -503,10 +503,22 @@ banco mostra o comando, todas as traces dela abrem sem erro de rede, com o núme
 É da auditoria: os dois botões e o texto do SQL com o pacote real num banco real, com um usuário que escreve e um que só lê, um arquivo
 exportado pela `0.8.0` aberto no painel, a legenda do gráfico nos tamanhos da 84.3, e a demo construída num navegador.
 
+**Fechada pela auditoria (D-456).** O que cobre cada ponto, com os dados no `release-0.9.0.md`:
+
+| Ponto | Onde foi provado |
+|---|---|
+| Os dois botões, com quem escreve e com quem só lê | A conferência da 84.0, com o PostgreSQL 17 |
+| O comando SQL num banco real, e o arquivo exportado pela `0.8.0` | A lista da 84.1, com o PostgreSQL 17 e o LocalDB |
+| A legenda do gráfico | A lista da 84.3, da G1 à G9 |
+| A demo construída, num navegador | A lista da 84.2, no `96b81ac`, e os 149 passos de novo com a 84.6 |
+| A linha de uma execução em andamento | A conferência da 84.6, com o `0.9.0-audit.19` |
+
+O pacote inicial do painel foi de 606,57 kB, no começo da fase, para 612,08 kB. O ponto de parada, 650 kB, não foi atingido. O `docs/architecture.md` não mudou desde o `8d6a87d`.
+
 ## Versionamento e fluxo
 
-- `0.9.0`, a partir do `develop`. Uma PR por tarefa, na ordem 84.0, 84.1, 84.3, 84.6 e 84.2. A 84.4 é só de teste e entra logo depois de abrir a 84.0. A 84.5 é só do CI e vem depois da 84.4. **A 84.2 é a última da fase,** depois de tudo que muda a tela ou as respostas gravadas, para a demo
-  ser regravada uma vez só.
+- `0.9.0`, a partir do `develop`. Uma PR por tarefa, na ordem 84.0, 84.1, 84.3, 84.6 e 84.2. A 84.4 é só de teste e entra logo depois de abrir a 84.0. A 84.5 é só do CI e vem depois da 84.4. **A 84.2 seria a última da fase,** depois de tudo que muda a tela ou as respostas gravadas, para a demo
+  ser regravada uma vez só. Na prática, a 84.6 entrou depois dela. A demo não precisou ser regravada, porque a 84.6 só muda estilo, e a auditoria refez os cliques nela.
 - A Executora abre a PR e para. O merge é da auditoria (D-198), e termina com a limpeza do ambiente.
 
 ## Fora de escopo
