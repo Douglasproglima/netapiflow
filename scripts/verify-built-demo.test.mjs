@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { baseHrefProblem, createPageWatcher, describeEvent, startStaticServer, summarize, tracesOfManifest } from './verify-built-demo.mjs';
+import { baseHrefProblem, createPageWatcher, describeEvent, startStaticServer, stepTextProblems, summarize, tracesOfManifest } from './verify-built-demo.mjs';
 
 const TRACE_ID = '4bf92f3577b34da6a3ce929d0e0e4736';
 
@@ -122,4 +122,26 @@ test('baseHrefProblem_WhenTheBuildAndTheArgumentDiffer_NamesBothValues', () => {
   assert.match(problem, /"\/netapiflow-site\/demo\/"/);
   assert.match(problem, /"\/"/);
   assert.equal(baseHrefProblem('<base href="/">', '/'), undefined);
+});
+
+test('stepTextProblems_ReportsATextPastTheStepAndAnOperationCutBeforeTheStepIsAtItsWidest', () => {
+  const clean = {
+    name: 'OrderService',
+    width: 240,
+    operationCut: false,
+    step: { left: 0, right: 240 },
+    component: { left: 48, right: 150 },
+    stateLine: { left: 63, right: 200 },
+    operation: { left: 48, right: 160 },
+    duration: { left: 170, right: 230 },
+    badge: null,
+    badgeText: null,
+  };
+
+  assert.deepEqual(stepTextProblems([clean]), []);
+  assert.deepEqual(stepTextProblems([{ ...clean, stateLine: { left: 63, right: 245 }, operationCut: true }]), [
+    'the state line of the step "OrderService" runs past its right edge',
+    'the operation of the step "OrderService" is cut, though its step is 240 wide and could grow to 320',
+  ]);
+  assert.deepEqual(stepTextProblems([{ ...clean, width: 320, operationCut: true }]), []);
 });

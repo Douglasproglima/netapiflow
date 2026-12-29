@@ -3741,6 +3741,137 @@
     "job": "build-test"
   },
   {
+    "id": "flow-page-asks-the-live-list-twice",
+    "defect": "On the Flow page, each trace event sent two equal GET /traces/live, one for the in-progress count of the topbar and one for the live list",
+    "fixedIn": "#794",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.live-traces.spec.ts",
+      "test": "the in-progress count of the topbar and the live list of the Flow page share one GET /traces/live for each trace event"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "flow-copy-trace-id-fails-silently",
+    "defect": "The Copy trace ID button of the Flow page said nothing when the browser refused the copy or the page had no clipboard",
+    "fixedIn": "#794",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent copying the trace ID says it could not copy, and shows the whole ID, when the browser refuses"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "history-copy-trace-id-fails-silently",
+    "defect": "The Copy trace id button of the History said nothing when the browser refused the copy or the page had no clipboard",
+    "fixedIn": "#794",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/history/history.component.spec.ts",
+      "test": "HistoryComponent copying the trace id of a row says it could not copy, and shows the whole id, when the browser refuses"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "demo-ignores-the-history-filters",
+    "defect": "The demo answered every filter of the History with the whole recorded list, so filtering by Error showed successes and the total did not change",
+    "fixedIn": "#794",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/core/demo-fixture.interceptor.spec.ts",
+      "test": "demoFixtureInterceptor the trace list of the History answers the Error filter with the errors only, and a total that counts them"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "insights-claims-a-window-the-storage-does-not-cover",
+    "defect": "Insights spoke of the whole window, such as routes with no execution in 7 days, when the stored executions covered far less of it, as with the default retention of 24 hours",
+    "fixedIn": "#794",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/insights/insights.component.spec.ts",
+      "test": "InsightsComponent the part of the window the stored executions cover says from when the numbers count, and the dead routes too, when the oldest stored execution is well after the start of the window"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "step-operation-cut-though-the-step-grew-for-it",
+    "defect": "The graph sized a step by one count of letters and cut its operation by another, so a step grew for an operation and still cut it, as GetShippingStatus shown as GetShippingStat…",
+    "fixedIn": "#794",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/graph/flow-graph.component.spec.ts",
+      "test": "FlowGraphComponent operation tooltip shows the whole operation of a step made wide enough for it, beside its duration"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "step-text-not-measured-in-the-real-font",
+    "defect": "The width of a graph step came from a count of letters and not from the text in the real font, so the built demo cut 86 operations in steps that could still grow",
+    "fixedIn": "#794",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "graph-text-inside-its-step"
+    },
+    "job": "built-demo"
+  },
+  {
+    "id": "flow-live-list-not-asked-again",
+    "defect": "The shared live list kept the last answer while the topbar listened, so the Flow page no longer asked for it when the list reappeared or after the event stream reconnected, and a finished request stayed in progress",
+    "fixedIn": "#794",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.live-traces.spec.ts",
+      "test": "the in-progress count of the topbar and the live list of the Flow page asks again"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "flow-live-list-keeps-a-failed-answer",
+    "defect": "A failed GET /traces/live on another screen stuck: the Flow page showed the error and leaving and coming back did not ask again",
+    "fixedIn": "#794",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/app.live-traces.spec.ts",
+      "test": "the in-progress count of the topbar and the live list of the Flow page does not keep a failed answer"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "flow-copy-imported-trace-id-silent",
+    "defect": "Copying the trace id of an imported trace said nothing, neither copied nor failed, because the page compared it with the trace of the address, which the import clears",
+    "fixedIn": "#794",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent copying the trace ID says the ID of an imported trace was copied"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "copy-notice-not-announced-twice",
+    "defect": "A second copy with the same result left the text of the status region unchanged, so a screen reader did not announce it",
+    "fixedIn": "#794",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent copying the trace ID empties the notice before saying it again"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "demo-list-keeps-the-recorded-time",
+    "defect": "The demo filtered the History list by the shifted time but answered with the recorded one, so the last hour listed rows of the recording day and the coverage notice of Insights vanished a week after the recording",
+    "fixedIn": "#794",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/core/demo-fixture.interceptor.spec.ts",
+      "test": "demoFixtureInterceptor the trace list of the History gives each trace the time the period counts it at"
+    },
+    "job": "build-test"
+  },
+  {
     "id": "secret-of-a-known-service-kept-whole",
     "defect": "The letters-only secret of a Slack webhook, the short secret of a Zapier catch hook and the token of a Discord webhook were recorded whole in the operation of an outbound step",
     "fixedIn": "#800",

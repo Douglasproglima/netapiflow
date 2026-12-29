@@ -1,31 +1,9 @@
 import * as dagre from '@dagrejs/dagre';
-import { ArchitectureMap, ComponentType } from '../../core/models';
-import {
-  GraphEdge,
-  GraphNode,
-  GraphResult,
-  stateAndTypeWidthFor,
-} from '../flow/graph/graph-builder';
+import { ArchitectureMap } from '../../core/models';
+import { GraphEdge, GraphNode, GraphResult } from '../flow/graph/graph-builder';
+import { StepTextWidth, stepWidthFor } from '../flow/graph/step-text';
 
-const NODE_WIDTH = 184;
-const NODE_MAX_WIDTH = 320;
 const NODE_HEIGHT = 60;
-const NODE_LEFT_INSET_PX = 48;
-const NODE_RIGHT_MARGIN_PX = 10;
-const COMPONENT_CHAR_WIDTH_PX = 6.8;
-const MONO_CHAR_WIDTH_PX = 6.3;
-
-function nodeWidthFor(component: string, operationLabel: string, type: ComponentType): number {
-  const operationWidth =
-    NODE_LEFT_INSET_PX + operationLabel.length * MONO_CHAR_WIDTH_PX + NODE_RIGHT_MARGIN_PX;
-  const componentWidth =
-    NODE_LEFT_INSET_PX + component.length * COMPONENT_CHAR_WIDTH_PX + NODE_RIGHT_MARGIN_PX;
-
-  return Math.min(
-    NODE_MAX_WIDTH,
-    Math.max(NODE_WIDTH, operationWidth, componentWidth, stateAndTypeWidthFor(type)),
-  );
-}
 
 function nodeId(component: string, operation: string): string {
   return `${component}::${operation}`;
@@ -60,6 +38,7 @@ function operationLabelFor(
  */
 export function buildArchitectureGraph(
   map: ArchitectureMap,
+  stepTextWidth: StepTextWidth,
   rankdir: 'LR' | 'TB' = 'LR',
 ): GraphResult {
   if (map.nodes.length === 0) {
@@ -81,7 +60,15 @@ export function buildArchitectureGraph(
     );
     operationLabelById.set(id, operationLabel);
     layoutGraph.setNode(id, {
-      width: nodeWidthFor(node.component, operationLabel, node.type),
+      width: stepWidthFor(
+        {
+          component: node.component,
+          operation: operationLabel,
+          type: node.type,
+          durationLabel: '',
+        },
+        stepTextWidth,
+      ),
       height: NODE_HEIGHT,
     });
   }

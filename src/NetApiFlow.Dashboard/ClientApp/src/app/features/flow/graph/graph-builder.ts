@@ -1,6 +1,7 @@
 import * as dagre from '@dagrejs/dagre';
 import { ComponentType, FlowSpan, FlowStatus, NodeVisualState } from '../../../core/models';
 import { formatDurationMicros } from '../../../shared/duration-format';
+import { StepTextWidth, stepWidthFor } from './step-text';
 
 export interface GraphNode {
   id: string;
@@ -67,20 +68,10 @@ export interface GraphBuilderInput {
    * ratio, never by this pure function. Defaults to `'LR'`.
    */
   rankdir?: 'LR' | 'TB';
+  stepTextWidth: StepTextWidth;
 }
 
-const NODE_WIDTH = 184;
-const NODE_MAX_WIDTH = 320;
 const NODE_HEIGHT = 60;
-const NODE_LEFT_INSET_PX = 48;
-const NODE_RIGHT_MARGIN_PX = 10;
-const NODE_DURATION_GAP_PX = 8;
-const NODE_STATE_LEFT_INSET_PX = 63;
-const STATE_AND_TYPE_CHAR_WIDTH_PX = 5.8;
-const LONGEST_STATE_LABEL_CHARS = 'Não executado'.length;
-const STATE_TYPE_SEPARATOR_CHARS = ' · '.length;
-const COMPONENT_CHAR_WIDTH_PX = 6.8;
-const MONO_CHAR_WIDTH_PX = 6.3;
 const GHOST_ID_PREFIX = 'ghost-';
 
 /**
@@ -89,36 +80,6 @@ const GHOST_ID_PREFIX = 'ghost-';
  * adding if real usage shows this number wrong.
  */
 export const N_PLUS_ONE_THRESHOLD = 3;
-
-export function stateAndTypeWidthFor(type: ComponentType): number {
-  return (
-    NODE_STATE_LEFT_INSET_PX +
-    (LONGEST_STATE_LABEL_CHARS + STATE_TYPE_SEPARATOR_CHARS + type.length) *
-      STATE_AND_TYPE_CHAR_WIDTH_PX +
-    NODE_RIGHT_MARGIN_PX
-  );
-}
-
-function nodeWidthFor(
-  component: string,
-  operation: string,
-  type: ComponentType,
-  durationMicros: number | null,
-): number {
-  const durationLabel = durationMicros === null ? '' : formatDurationMicros(durationMicros);
-  const operationAndDurationWidth =
-    NODE_LEFT_INSET_PX +
-    operation.length * MONO_CHAR_WIDTH_PX +
-    (durationLabel ? NODE_DURATION_GAP_PX + durationLabel.length * MONO_CHAR_WIDTH_PX : 0) +
-    NODE_RIGHT_MARGIN_PX;
-  const componentWidth =
-    NODE_LEFT_INSET_PX + component.length * COMPONENT_CHAR_WIDTH_PX + NODE_RIGHT_MARGIN_PX;
-
-  return Math.min(
-    NODE_MAX_WIDTH,
-    Math.max(NODE_WIDTH, operationAndDurationWidth, componentWidth, stateAndTypeWidthFor(type)),
-  );
-}
 
 /** Ghost nodes (inferred from the blueprint, never actually executed) carry this id prefix. */
 export function isGhostNodeId(id: string): boolean {
@@ -183,7 +144,16 @@ export function buildGraph(input: GraphBuilderInput): GraphResult {
   const visit = (node: MergedNode, parentId: string | null): void => {
     flatNodes.push(node);
     layoutGraph.setNode(node.id, {
-      width: nodeWidthFor(node.component, node.operation, node.type, node.durationMicros),
+      width: stepWidthFor(
+        {
+          component: node.component,
+          operation: node.operation,
+          type: node.type,
+          durationLabel:
+            node.durationMicros === null ? '' : formatDurationMicros(node.durationMicros),
+        },
+        input.stepTextWidth,
+      ),
       height: NODE_HEIGHT,
     });
     if (parentId !== null) {
