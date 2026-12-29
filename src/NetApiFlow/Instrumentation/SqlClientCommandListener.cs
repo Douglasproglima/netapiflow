@@ -156,6 +156,43 @@ internal sealed partial class SqlClientCommandListener
 
     private readonly record struct PendingCommand(FlowStep Step, FlowRequestState? Request);
 
+    internal void CloseCommandsLeftOpen(string traceId, Exception? failure, bool clientAbortWasSwallowed)
+    {
+        if (_pendingSteps.IsEmpty)
+        {
+            return;
+        }
+
+        foreach (var (operationId, pending) in _pendingSteps)
+        {
+            if (pending.Request?.TraceId != traceId || !_pendingSteps.TryRemove(operationId, out _))
+            {
+                continue;
+            }
+
+            CloseLeftOpen(pending.Step, failure, clientAbortWasSwallowed);
+        }
+    }
+
+    private static void CloseLeftOpen(FlowStep step, Exception? failure, bool clientAbortWasSwallowed)
+    {
+        if (failure is not null)
+        {
+            step.MarkError(failure);
+        }
+        else if (clientAbortWasSwallowed)
+        {
+            step.MarkCancelledByTheClient();
+        }
+        else
+        {
+            step.MarkErrorThatStaysInTheStep(new InvalidOperationException(
+                "NetApiFlow: the SQL command did not report its end before the request finished."));
+        }
+
+        step.Dispose();
+    }
+
     private bool InARequestOfThisHost => FlowTraceResolver.ForCurrentActivity()?.RecordsTo(_recorder) == true;
 
     private static FlowStep OpenStepLeavingTheCallerActivityCurrent(string operation)
@@ -187,12 +224,6 @@ internal sealed partial class SqlClientCommandListener
         step.Dispose();
     }
 
-    /// <summary>
-    /// A NetApiFlow step is already open around this command when <c>NetApiFlow.EntityFrameworkCore</c>'s
-    /// interceptor opened one, so recording a second would double every EF Core query. Same rule the
-    /// Npgsql path applies, checked here against the ambient step because the driver creates no
-    /// activity of its own to compare parents with.
-    /// </summary>
     private static object? Find(IReadOnlyList<KeyValuePair<string, object>> payload, string key)
     {
         for (var i = 0; i < payload.Count; i++)

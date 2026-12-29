@@ -16,7 +16,7 @@ internal sealed class InMemoryDeployAnnotationStore : IDeployAnnotationStore
     public ValueTask<IReadOnlyList<DeployAnnotation>> QueryAsync(DateTime from, DateTime until, CancellationToken cancellationToken)
     {
         var matching = _annotations.Values
-            .Where(a => a.Timestamp >= from && a.Timestamp <= until)
+            .Where(a => StoredInstant.Of(a.Timestamp) >= StoredInstant.Of(from) && StoredInstant.Of(a.Timestamp) <= StoredInstant.Of(until))
             .OrderBy(a => a.Timestamp)
             .ToList();
 

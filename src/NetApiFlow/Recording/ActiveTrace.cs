@@ -1,4 +1,5 @@
 using NetApiFlow.Domain;
+using NetApiFlow.Storage;
 
 namespace NetApiFlow.Recording;
 
@@ -19,7 +20,7 @@ internal sealed class ActiveTrace(string traceId, string method, string routeTem
 
     public string RouteTemplate { get; set; } = routeTemplate;
 
-    public DateTime StartedAtUtc { get; } = startedAtUtc;
+    public DateTime StartedAtUtc { get; } = StoredInstant.Of(startedAtUtc);
 
     public bool Truncated { get; private set; }
 
