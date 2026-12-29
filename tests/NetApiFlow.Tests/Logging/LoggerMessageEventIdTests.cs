@@ -50,6 +50,8 @@ public sealed class LoggerMessageEventIdTests
         new("PostgreSqlSchemaVerifier.cs", 321449974, "SchemaMissing"),
         new("SqlServerSchemaVerifier.cs", 1104412306, "CheckFailed"),
         new("SqlServerSchemaVerifier.cs", 321449974, "SchemaMissing"),
+        new("SamplingWhenNobodyDecides.cs", 1729384650, "ExportingEveryTracedRequest"),
+        new("SamplingWhenNobodyDecides.cs", 1729384651, "SamplingFailed"),
     ];
 
     [Fact]

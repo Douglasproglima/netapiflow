@@ -117,8 +117,12 @@ it was drawn from. When the two disagree, this file is right.
   is corrected to the template of the branch endpoint when it matches, or dropped from the
   recorder, with none of its steps, when that endpoint is excluded.
 - **`FlowActivityListener`**: bridges `System.Diagnostics.Activity` into `FlowRecorder`. Every
-  `Flow.Step(...)` call becomes an `Activity`; this listener is the only place that decides,
-  per span, whether to record it (`ActivityListener.Sample`). It takes no OpenTelemetry SDK
+  `Flow.Step(...)` call becomes an `Activity`; this listener decides, per span, whether NetApiFlow
+  records it (`ActivityListener.Sample`). It answers `AllData` and never sets the `Recorded` bit, so the
+  sampling of the request decides what an exporter receives. The sources it observes come from
+  `TrackedActivitySources`, where each live listener of a host with `Enabled = true` also registers the
+  `ExternalSources` and the `ILoggerFactory` of the app, which `NetApiFlow.OpenTelemetry` reads. The processor
+  logs its decision through the `ILoggerFactory` of the host that registered last. It takes no OpenTelemetry SDK
   dependency (see [ADR-0002](adr/0002-activitysource-nativo-sem-otel-sdk.md)). When
   `ExternalSources` is enabled, it also observes `HttpClient`'s own `ActivitySource` and maps
   outbound calls to a sanitized `Http` span (see [ADR-0012](adr/0012-ingestao-httpclient-via-activitysource-externo.md)).
@@ -168,9 +172,16 @@ it was drawn from. When the two disagree, this file is right.
   `GetLastSuccessfulAsync` take a `routeKey`, and both SQL stores index `(method, route_key)`.
 - **`NetApiFlow.OpenTelemetry`**: `AddNetApiFlowOtlpExport` registers a `TracerProvider` that
   observes the `"NetApiFlow"` `ActivitySource` (and `"System.Net.Http"` when asked) and exports it
-  over OTLP. The exporter reads each `Activity` on its own, so neither `Limits.MaxSpansPerTrace` nor tail
-  sampling applies to it, and it also reads a `Flow.Step` opened outside a request. The exported volume can
-  exceed what the dashboard shows. With `Enabled = false`, or for an excluded path, nothing is exported.
+  over OTLP. `AddNetApiFlowSource` adds only the source to a tracing the app already has. Both add, once per
+  tracer provider, `SamplingWhenNobodyDecides`: a processor with one `ActivityListener` per process, over the
+  sources the core tracks (`"NetApiFlow"` and the ones the `ExternalSources` of a live host turns on, read from
+  `TrackedActivitySources`, so it works on a tracer provider built outside the host too). When no listener of
+  `"Microsoft.AspNetCore"` created the request `Activity` and no `traceparent` came in, it answers
+  `AllDataAndRecorded`, so the steps and the calls out of every traced request are exported, as before. In any
+  other case it stays out, and they follow the sampling of the request. The exporter reads each `Activity` on its
+  own, so neither `Limits.MaxSpansPerTrace` nor tail sampling applies to it, and it also reads a `Flow.Step`
+  opened outside a request. The exported volume can exceed what the dashboard shows. With `Enabled = false`,
+  nothing is exported. An excluded path exports nothing only while nothing samples the request.
 - **`NetApiFlow.Testing`**: `GetFlowTrace` reads the `X-NetApiFlow-TraceId` header off a response
   and returns the trace from the recorder's recently-completed buffer, and assertions such as
   `ShouldHaveNoErrors`, `ShouldCallAtMost`, `ShouldNeverCall` and `ShouldHaveCalled` run on it.

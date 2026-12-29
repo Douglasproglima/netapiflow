@@ -3937,6 +3937,103 @@
     "job": "build-test"
   },
   {
+    "id": "calls-out-marked-recorded-without-opentelemetry",
+    "defect": "Every step of a traced request was marked recorded, so an app without OpenTelemetry called out with -01 even when the request came in with -00 or with no traceparent",
+    "fixedIn": "#798",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.TraceparentMarkTests.TracedRequest_WithoutOpenTelemetry_CallsOutWithTheMarkThatCameIn"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "otlp-export-ignores-a-not-recorded-traceparent",
+    "defect": "AddNetApiFlowOtlpExport exported the steps of a request that came in with a traceparent saying not to record, and called out as recorded",
+    "fixedIn": "#798",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.OpenTelemetry.Tests",
+      "test": "NetApiFlow.OpenTelemetry.Tests.StepsFollowTheRootTests.AddNetApiFlowOtlpExport_WithAnIncomingTraceparentThatSaysNotToRecord_ExportsNoStepAndCallsOutWithoutTheRecordedMark"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "steps-ignore-the-sampler-of-the-app",
+    "defect": "With the ASP.NET Core instrumentation, the steps of NetApiFlow were exported even for a request the sampler of the app had dropped",
+    "fixedIn": "#798",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.OpenTelemetry.Tests",
+      "test": "NetApiFlow.OpenTelemetry.Tests.StepsFollowTheRootTests.AddNetApiFlowSource_WithTheAspNetCoreInstrumentationAndASamplerThatDropsTheRequest_ExportsNoStep"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "steps-ignore-the-sampler-against-the-published-package",
+    "defect": "In a new app with the ASP.NET Core instrumentation and a sampler at 10%, every traced request exported its steps and called out with -01, seen against the published package",
+    "fixedIn": "#798",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "sampling:source-with-instrumentation-at-10-percent"
+    },
+    "job": "comparison"
+  },
+  {
+    "id": "call-out-outside-a-step-left-unrecorded",
+    "defect": "With nothing sampling the request, a call out that NetApiFlow tracks and no step encloses, as in an endpoint written as a RequestDelegate, was neither marked recorded nor exported, while 0.8.0 did both",
+    "fixedIn": "#798",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.OpenTelemetry.Tests",
+      "test": "NetApiFlow.OpenTelemetry.Tests.StepsFollowTheRootTests.AddNetApiFlowSource_WithoutTheAspNetCoreInstrumentation_MarksACallOutThatNoStepEnclosesAsRecorded"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "call-out-outside-a-step-against-the-published-package",
+    "defect": "In a new app with AddNetApiFlowSource, the System.Net.Http source and HttpClient in ExternalSources, a call out from an endpoint with no step was not exported and called out with -00, while the published package exported it with -01",
+    "fixedIn": "#798",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "sampling:source-tracking-calls-out"
+    },
+    "job": "comparison"
+  },
+  {
+    "id": "sampling-log-failure-reaches-user-code",
+    "defect": "With AddNetApiFlowSource and no ASP.NET Core instrumentation, a log provider that threw on the sampling log made the exception leave Flow.Step in user code, and the request failed",
+    "fixedIn": "#798",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.OpenTelemetry.Tests",
+      "test": "NetApiFlow.OpenTelemetry.Tests.StepsFollowTheRootTests.AddNetApiFlowSource_WhenALogProviderThrowsOnTheSamplingLog_AnswersEveryRequest"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "call-out-outside-a-step-with-a-provider-built-outside-the-host",
+    "defect": "With AddNetApiFlowSource on a tracer provider built by Sdk.CreateTracerProviderBuilder, a call out that no step encloses was not recorded, because the processor read ExternalSources from the service provider of the SDK",
+    "fixedIn": "#798",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.OpenTelemetry.Tests",
+      "test": "NetApiFlow.OpenTelemetry.Tests.StepsFollowTheRootTests.AddNetApiFlowSource_OnATracerProviderBuiltOutsideTheHost_MarksACallOutThatNoStepEnclosesAsRecorded"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "disabled-host-sources-reach-the-sampling-of-another-host",
+    "defect": "A host with Enabled = false registered its ExternalSources for the sampling processor, so a call out of another host that does not track HttpClient was recorded and exported",
+    "fixedIn": "#798",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.OpenTelemetry.Tests",
+      "test": "NetApiFlow.OpenTelemetry.Tests.StepsFollowTheRootTests.AddNetApiFlowSource_NextToADisabledHostThatTracksHttpClient_LeavesACallOutOfAHostThatDoesNotTrackItUnrecorded"
+    },
+    "job": "build-test"
+  },
+  {
     "id": "traces-lost-at-shutdown",
     "defect": "When the app stopped, the traces still in the persistence queue and the ones of the requests still running were lost with no log or count, in every way of setting up the host",
     "fixedIn": "#807",
