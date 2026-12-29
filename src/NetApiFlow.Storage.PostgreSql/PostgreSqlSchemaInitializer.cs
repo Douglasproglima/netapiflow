@@ -6,7 +6,7 @@ namespace NetApiFlow.Storage.PostgreSql;
 /// <summary>Creates the schema on first use, equivalent to <c>schema.sql</c>.</summary>
 internal static class PostgreSqlSchemaInitializer
 {
-    private const long SchemaCreationLockKey = 0x4E_45_54_41_50_49_46;
+    private const int NetApiFlowAdvisoryLockClass = 0x4E_41_50_49;
 
     public static async Task EnsureCreatedAsync(NpgsqlConnection connection, string tracesTable, string spansTable, CancellationToken cancellationToken)
     {
@@ -63,7 +63,7 @@ internal static class PostgreSqlSchemaInitializer
     private static async Task CreateOneInstanceAtATimeAsync(NpgsqlConnection connection, string sql, CancellationToken cancellationToken)
     {
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        await using (var lockCommand = new NpgsqlCommand($"SELECT pg_advisory_xact_lock({SchemaCreationLockKey})", connection, transaction))
+        await using (var lockCommand = new NpgsqlCommand($"SELECT pg_advisory_xact_lock({NetApiFlowAdvisoryLockClass}, hashtext(current_schema()))", connection, transaction))
         {
             await lockCommand.ExecuteNonQueryAsync(cancellationToken);
         }

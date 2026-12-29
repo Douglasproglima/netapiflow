@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using NetApiFlow.Storage.PostgreSql;
 using NetApiFlow.Storage.SqlServer;
+using Npgsql;
 using Shouldly;
 
 namespace NetApiFlow.Storage.Tests;
@@ -37,6 +38,61 @@ public abstract class ConcurrentSchemaCreationTestsBase
 [Collection(PostgreSqlTestGroup.Name)]
 public sealed class PostgreSqlConcurrentSchemaCreationTests(PostgreSqlContainerFixture fixture) : ConcurrentSchemaCreationTestsBase
 {
+    [Fact]
+    public async Task FirstUse_WhileTheSchemaOfAnotherAppIsBeingCreated_DoesNotWaitForIt()
+    {
+        var busyApp = await CreateSchemaAsync();
+        var otherApp = await CreateSchemaAsync();
+        await StoreIn(busyApp).GetAsync("warm-up", CancellationToken.None);
+        await using var rival = new NpgsqlConnection(fixture.ConnectionString);
+        await rival.OpenAsync();
+        await using var holdingTheTable = await rival.BeginTransactionAsync();
+        await ExecuteAsync(rival, $"LOCK TABLE {busyApp}.netapiflow_traces IN ACCESS SHARE MODE");
+
+        var blockedStart = StoreIn(busyApp).GetAsync("warm-up", CancellationToken.None).AsTask();
+        await WaitUntilSomeoneWaitsForALockAsync(blockedStart);
+
+        await StoreIn(otherApp).GetAsync("warm-up", CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+
+        await holdingTheTable.RollbackAsync();
+        await blockedStart;
+    }
+
+    private ITraceStore StoreIn(string schema) =>
+        new ServiceCollection()
+            .AddNetApiFlowPostgreSqlStorage(new NpgsqlConnectionStringBuilder(fixture.ConnectionString) { SearchPath = schema }.ConnectionString)
+            .BuildServiceProvider()
+            .GetRequiredService<ITraceStore>();
+
+    private async Task<string> CreateSchemaAsync()
+    {
+        var schema = $"s{Guid.NewGuid():N}";
+        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await ExecuteAsync(connection, $"CREATE SCHEMA {schema}");
+        return schema;
+    }
+
+    private static async Task ExecuteAsync(NpgsqlConnection connection, string sql)
+    {
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    private async Task WaitUntilSomeoneWaitsForALockAsync(Task blockedStart)
+    {
+        await using var observer = new NpgsqlConnection(fixture.ConnectionString);
+        await observer.OpenAsync();
+        await using var command = new NpgsqlCommand("SELECT COUNT(*) FROM pg_locks WHERE NOT granted", observer);
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while ((long)(await command.ExecuteScalarAsync())! == 0)
+        {
+            blockedStart.IsCompleted.ShouldBeFalse();
+            DateTime.UtcNow.ShouldBeLessThan(deadline);
+            await Task.Delay(TimeSpan.FromMilliseconds(50));
+        }
+    }
+
     protected override IServiceCollection AddStorage(IServiceCollection services, string tablePrefix) =>
         services.AddNetApiFlowPostgreSqlStorage(fixture.ConnectionString, options => options.TablePrefix = tablePrefix);
 }

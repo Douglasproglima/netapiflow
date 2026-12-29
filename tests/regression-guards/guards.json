@@ -4024,5 +4024,27 @@
       "test": "NetApiFlow.Storage.Tests.SqlServerTraceStoreTests.QueryAsync_WithAPageFarBeyondTheEnd_ReturnsNoItemsAndTheRightTotal"
     },
     "job": "build-test"
+  },
+  {
+    "id": "schema-creation-lock-shared-across-schemas",
+    "defect": "The schema creation lock of PostgreSQL made apps in different schemas of one database wait for each other",
+    "fixedIn": "bugfix/stabilization-batch-a",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlConcurrentSchemaCreationTests.FirstUse_WhileTheSchemaOfAnotherAppIsBeingCreated_DoesNotWaitForIt"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "sqlserver-save-lost-on-deadlock-of-the-bulk-metadata",
+    "defect": "A deadlock in the metadata query of the bulk insert arrives as InvalidOperationException and the save was not tried again",
+    "fixedIn": "bugfix/stabilization-batch-a",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerDeadlockedSaveTests.SaveAsync_WhenTheWriteIsTheVictimOfADeadlock_WritesTheTraceAgain"
+    },
+    "job": "build-test"
   }
 ]
