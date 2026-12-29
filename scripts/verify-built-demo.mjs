@@ -6,7 +6,7 @@ import { delay, freePort } from './app-harness.mjs';
 import { findBrowser, openBrowser } from './browser-session.mjs';
 
 const MANIFEST_PATH = 'assets/demo-fixtures/manifest.json';
-export const CHECKS = { traces: 'traces-of-the-manifest', screens: 'screens', overlays: 'graph-overlays-clear-of-steps' };
+export const CHECKS = { traces: 'traces-of-the-manifest', screens: 'screens', overlays: 'graph-overlays-clear-of-steps', steps: 'a-step-of-each-route-opens' };
 export const CHECK_IDS = Object.values(CHECKS);
 const TRACE_ID_ROUTE = /^api\/traces\/([0-9a-f]{32})$/;
 const READY_TIMEOUT_MS = 20_000;
@@ -31,6 +31,8 @@ const READ_OVERLAY_LAYOUT = `(() => {
   };
 })()`;
 
+const READ_LAST_STEP_NAME = "[...document.querySelectorAll('.flow-waterfall__label')].at(-1).title";
+const CLICK_LAST_STEP = "[...document.querySelectorAll('.flow-waterfall__select')].at(-1).click()";
 const TRACE_READY = "document.querySelectorAll('.flow-graph__node').length > 0";
 const CHOOSE_FIRST_ARCHITECTURE_ROUTE =
   "(() => { const select = document.querySelector('app-architecture select'); select.value = select.options[1].value; select.dispatchEvent(new Event('change', { bubbles: true })); })()";
@@ -225,6 +227,38 @@ export function summarize(results, expected) {
   return clean === expected ? `0 errors in ${clean} of ${expected}` : `errors found: only ${clean} of ${expected} are clean`;
 }
 
+async function oneTraceOfEachRoute(directory, manifest, traceIds) {
+  const byRoute = new Map();
+  for (const traceId of traceIds) {
+    const fixture = join(directory, dirname(MANIFEST_PATH), manifest.routes[`api/traces/${traceId}`]);
+    const { method, routeTemplate } = JSON.parse(await readFile(fixture, 'utf8'));
+    byRoute.set(`${method} ${routeTemplate}`, traceId);
+  }
+
+  return byRoute;
+}
+
+async function openTheLastStep(browser, url) {
+  const watcher = createPageWatcher();
+  browser.onEvent((message) => watcher.onEvent(message));
+  await browser.send('Page.navigate', { url });
+  const drawn = await untilTrue(browser, "document.querySelectorAll('.flow-waterfall__select').length > 0", 'the steps of the trace were not listed');
+  if (drawn !== true) {
+    return [...watcher.problems, drawn];
+  }
+
+  await untilQuiet(watcher);
+  const name = await browser.evaluate(READ_LAST_STEP_NAME);
+  await browser.evaluate(CLICK_LAST_STEP);
+  const opened = await untilTrue(
+    browser,
+    `document.querySelector('.flow-details h2')?.textContent.trim() === ${JSON.stringify(name)}`,
+    `the details of the step "${name}" did not open`,
+  );
+  await untilQuiet(watcher);
+  return [...watcher.problems, ...watcher.unanswered(), ...(opened === true ? [] : [opened])];
+}
+
 async function traceWithSpans(directory, manifest, traceIds, spanCount) {
   for (const traceId of traceIds) {
     const fixture = join(directory, dirname(MANIFEST_PATH), manifest.routes[`api/traces/${traceId}`]);
@@ -262,6 +296,8 @@ async function main() {
   const traces = [];
   const screens = [];
   const overlays = [];
+  const steps = [];
+  const routes = await oneTraceOfEachRoute(options.directory, manifest, traceIds);
   try {
     await browser.send('Runtime.enable');
     await browser.send('Log.enable');
@@ -284,6 +320,12 @@ async function main() {
       console.log(`${problems.length === 0 ? 'OK  ' : 'FAIL'} screen ${name}${problems.length > 0 ? `\n       ${problems.join('\n       ')}` : ''}`);
     }
 
+    for (const [route, traceId] of routes) {
+      const problems = await openTheLastStep(browser, `${demoUrl}/?trace=${traceId}`);
+      steps.push({ name: route, problems });
+      console.log(`${problems.length === 0 ? 'OK  ' : 'FAIL'} step of ${route}${problems.length > 0 ? `\n       ${problems.join('\n       ')}` : ''}`);
+    }
+
     for (const viewport of OVERLAY_VIEWPORTS) {
       await browser.send('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1, mobile: false });
       const problems = await visit(browser, `${demoUrl}/?trace=${overlayTraceId}`, TRACE_READY);
@@ -300,9 +342,10 @@ async function main() {
   console.log(`\n${CHECKS.traces}: ${summarize(traces, traceIds.length)}`);
   console.log(`${CHECKS.screens}: ${summarize(screens, SCREENS.length)}`);
   console.log(`${CHECKS.overlays}: ${summarize(overlays, OVERLAY_VIEWPORTS.length)}`);
+  console.log(`${CHECKS.steps}: ${summarize(steps, routes.size)}`);
 
   const visitedEveryTrace = traces.length === traceIds.length;
-  const failed = [...traces, ...screens, ...overlays].some((result) => result.problems.length > 0);
+  const failed = [...traces, ...screens, ...overlays, ...steps].some((result) => result.problems.length > 0);
   if (!visitedEveryTrace || failed) {
     process.exit(1);
   }

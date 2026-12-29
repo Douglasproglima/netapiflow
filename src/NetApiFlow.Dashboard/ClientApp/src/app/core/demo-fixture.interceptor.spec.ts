@@ -86,6 +86,41 @@ describe('demoFixtureInterceptor', () => {
     expect((await result)?.traceId).toBe('t1');
   });
 
+  const RECORDED_TRACE = {
+    traceId: 't1',
+    spans: [
+      { spanId: 'a', parentSpanId: null, component: 'Orders', operation: 'Get' },
+      { spanId: 'b', parentSpanId: 'a', component: 'OrderService', operation: 'Confirm' },
+    ],
+  };
+
+  it('answers a step of a recorded trace from that trace, not from the list fallback', async () => {
+    const result = firstValue(api.getSpan('t1', 'b'));
+    flushManifest();
+
+    httpMock.expectOne('assets/demo-fixtures/traces_t1.json').flush(RECORDED_TRACE);
+
+    const detail = await result;
+    expect(detail.span.operation).toBe('Confirm');
+    expect(detail.ancestors.map((ancestor) => ancestor.operation)).toEqual(['Get']);
+  });
+
+  it.each([
+    ['a step the trace does not have', 't1', true],
+    ['a step of a trace that was not recorded', 'unknown', false],
+  ])('answers 404 for %s', (_, traceId, readsTheTrace) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let failure: HttpErrorResponse | undefined;
+
+    api.getSpan(traceId, 'z').subscribe({ error: (error: HttpErrorResponse) => (failure = error) });
+    flushManifest();
+    if (readsTheTrace) {
+      httpMock.expectOne('assets/demo-fixtures/traces_t1.json').flush(RECORDED_TRACE);
+    }
+
+    expect(failure?.status).toBe(404);
+  });
+
   it('answers 204 with no body for a trace that has no earlier execution', async () => {
     const http = TestBed.inject(HttpClient);
     const result = firstValue(

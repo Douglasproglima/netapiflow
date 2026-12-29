@@ -1,0 +1,88 @@
+{
+  "traceId": "e3aa21b93634c5336ccc485b9b963a77",
+  "method": "GET",
+  "routeTemplate": "/api/orders/{id:int}/slow",
+  "httpStatus": 200,
+  "status": "Success",
+  "startedAt": "2026-12-29T02:30:25.770074Z",
+  "endedAt": "2026-12-29T02:30:26.089680Z",
+  "durationMicros": 319606,
+  "spanCount": 4,
+  "truncated": false,
+  "errorMessage": null,
+  "tags": {
+    "w3c.trace_id": "7bb761fd87308e5b1c68fa9195884832"
+  },
+  "spans": [
+    {
+      "spanId": "f74f97d227b48071",
+      "parentSpanId": null,
+      "sequence": 1,
+      "component": "OrdersController",
+      "operation": "GetSlowly",
+      "type": "Controller",
+      "startedAt": "2026-12-29T02:30:25.770600Z",
+      "endedAt": "2026-12-29T02:30:26.089518Z",
+      "durationMicros": 318917,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    },
+    {
+      "spanId": "fe482e2abfdff84d",
+      "parentSpanId": "f74f97d227b48071",
+      "sequence": 2,
+      "component": "OrderService",
+      "operation": "GetSlowlyAsync",
+      "type": "Service",
+      "startedAt": "2026-12-29T02:30:25.770624Z",
+      "endedAt": "2026-12-29T02:30:26.089496Z",
+      "durationMicros": 318872,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    },
+    {
+      "spanId": "7369b8e72574a6d6",
+      "parentSpanId": "fe482e2abfdff84d",
+      "sequence": 3,
+      "component": "OrderRepository",
+      "operation": "FindAsync",
+      "type": "Repository",
+      "startedAt": "2026-12-29T02:30:26.083966Z",
+      "endedAt": "2026-12-29T02:30:26.089473Z",
+      "durationMicros": 5506,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    },
+    {
+      "spanId": "45d2555a7eb96677",
+      "parentSpanId": "7369b8e72574a6d6",
+      "sequence": 4,
+      "component": "EntityFrameworkCore",
+      "operation": "SELECT Orders",
+      "type": "Database",
+      "startedAt": "2026-12-29T02:30:26.085045Z",
+      "endedAt": "2026-12-29T02:30:26.089176Z",
+      "durationMicros": 4131,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {
+        "sql": "SELECT o.\"Id\", o.\"Amount\", o.\"CustomerName\", o.\"Status\"\r\nFROM \"Orders\" AS o\r\nWHERE o.\"Id\" = @__id_0\r\nLIMIT 1"
+      },
+      "logs": []
+    }
+  ]
+}

@@ -1,35 +1,15 @@
 {
   "items": [
     {
-      "traceId": "f921014970625b5db9c72385921215eb",
+      "traceId": "e3aa21b93634c5336ccc485b9b963a77",
       "method": "GET",
       "routeTemplate": "/api/orders/{id:int}/slow",
       "httpStatus": 200,
       "status": "Success",
-      "startedAt": "2026-12-19T23:55:58.856249Z",
-      "durationMicros": 309863,
-      "truncated": false
-    },
-    {
-      "traceId": "d7deac726451d84bb53cb1da5af2f46a",
-      "method": "GET",
-      "routeTemplate": "/api/orders/{id:int}/slow",
-      "httpStatus": 200,
-      "status": "Success",
-      "startedAt": "2026-12-19T23:55:48.757458Z",
-      "durationMicros": 302933,
-      "truncated": false
-    },
-    {
-      "traceId": "69ff6181c277ab2fb7672a3c2e80d7b9",
-      "method": "GET",
-      "routeTemplate": "/api/orders/{id:int}/slow",
-      "httpStatus": 200,
-      "status": "Success",
-      "startedAt": "2026-12-19T23:55:48.191826Z",
-      "durationMicros": 564530,
+      "startedAt": "2026-12-29T02:30:25.770074Z",
+      "durationMicros": 319606,
       "truncated": false
     }
   ],
-  "totalCount": 3
+  "totalCount": 1
 }

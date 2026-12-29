@@ -1,29 +1,29 @@
 {
-  "totalExecutions": 11,
+  "totalExecutions": 14,
   "nodes": [
     {
       "component": "OrdersController",
       "operation": "Confirm",
       "type": "Controller",
-      "executionCount": 11
+      "executionCount": 14
     },
     {
       "component": "OrderService",
       "operation": "GetWithBusinessRuleAsync",
       "type": "Service",
-      "executionCount": 11
+      "executionCount": 14
     },
     {
       "component": "OrderRepository",
       "operation": "FindAsync",
       "type": "Repository",
-      "executionCount": 11
+      "executionCount": 14
     },
     {
       "component": "EntityFrameworkCore",
       "operation": "SELECT Orders",
       "type": "Database",
-      "executionCount": 11
+      "executionCount": 14
     }
   ],
   "edges": [
@@ -32,21 +32,21 @@
       "fromOperation": "Confirm",
       "toComponent": "OrderService",
       "toOperation": "GetWithBusinessRuleAsync",
-      "callCount": 11
+      "callCount": 14
     },
     {
       "fromComponent": "OrderService",
       "fromOperation": "GetWithBusinessRuleAsync",
       "toComponent": "OrderRepository",
       "toOperation": "FindAsync",
-      "callCount": 11
+      "callCount": 14
     },
     {
       "fromComponent": "OrderRepository",
       "fromOperation": "FindAsync",
       "toComponent": "EntityFrameworkCore",
       "toOperation": "SELECT Orders",
-      "callCount": 11
+      "callCount": 14
     }
   ]
 }
