@@ -108,6 +108,19 @@ public class StepsFollowTheRootTests
     }
 
     [Fact]
+    public async Task AddNetApiFlowSource_NextToADisabledHostThatTracksHttpClient_LeavesACallOutOfAHostThatDoesNotTrackItUnrecorded()
+    {
+        await using var disabledHost = await StartAsync(builder => builder.Services.Configure<NetApiFlowOptions>(options =>
+        {
+            options.Enabled = false;
+            options.ExternalSources = ExternalActivitySource.HttpClient;
+        }));
+        await using var app = await StartAsync(builder => builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing.AddNetApiFlowSource()));
+
+        (await app.GetTestClient().GetStringAsync(CallOutOutsideAStepRoute)).ShouldNotBe(bool.TrueString);
+    }
+
+    [Fact]
     public async Task AddNetApiFlowSource_WhenALogProviderThrowsOnTheSamplingLog_AnswersEveryRequest()
     {
         var logProvider = new LoggerProviderThatThrowsFor(SamplingLogCategory);

@@ -3988,5 +3988,16 @@
       "test": "NetApiFlow.OpenTelemetry.Tests.StepsFollowTheRootTests.AddNetApiFlowSource_OnATracerProviderBuiltOutsideTheHost_MarksACallOutThatNoStepEnclosesAsRecorded"
     },
     "job": "build-test"
+  },
+  {
+    "id": "disabled-host-sources-reach-the-sampling-of-another-host",
+    "defect": "A host with Enabled = false registered its ExternalSources for the sampling processor, so a call out of another host that does not track HttpClient was recorded and exported",
+    "fixedIn": "#798",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.OpenTelemetry.Tests",
+      "test": "NetApiFlow.OpenTelemetry.Tests.StepsFollowTheRootTests.AddNetApiFlowSource_NextToADisabledHostThatTracksHttpClient_LeavesACallOutOfAHostThatDoesNotTrackItUnrecorded"
+    },
+    "job": "build-test"
   }
 ]
