@@ -174,7 +174,8 @@ internal sealed partial class NetApiFlowMiddleware(
     }
 
     private static bool ClientAbortWasSwallowedByTheFramework(HttpContext context, FlowRequestState state) =>
-        state.ClientAbortedTheRequest && context.Response.StatusCode == StatusCodes.Status499ClientClosedRequest;
+        state.ClientAbortedTheRequest
+        && (context.Response.HasStarted || context.Response.StatusCode == StatusCodes.Status499ClientClosedRequest);
 
     private static Exception? FailureSwallowedByAnExceptionPage(HttpContext context) =>
         context.Features.Get<IExceptionHandlerFeature>()?.Error

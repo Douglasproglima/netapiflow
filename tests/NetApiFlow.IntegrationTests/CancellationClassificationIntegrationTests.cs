@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NetApiFlow.Domain;
@@ -31,7 +32,8 @@ public class CancellationClassificationIntegrationTests
 
     private static async Task<(IHost Host, HttpClient Client, CompletedTraces Completed, TaskCompletionSource ClientCancelHandlerWaiting)> CreateHostAsync(
         string environment = "Production",
-        ExceptionHandling exceptionHandling = ExceptionHandling.None)
+        ExceptionHandling exceptionHandling = ExceptionHandling.None,
+        bool captureMinimalApiEndpoints = true)
     {
         var completed = new CompletedTraces();
         var clientCancelHandlerWaiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -45,7 +47,13 @@ public class CancellationClassificationIntegrationTests
                 webBuilder.ConfigureServices(services =>
                 {
                     services.AddRouting();
-                    services.AddNetApiFlow(o => o.IncludePaths("/**"));
+                    services.AddControllers().AddApplicationPart(typeof(DownloadGivenUpController).Assembly);
+                    services.AddSingleton(clientCancelHandlerWaiting);
+                    services.AddNetApiFlow(o =>
+                    {
+                        o.IncludePaths("/**");
+                        o.CaptureMinimalApiEndpoints = captureMinimalApiEndpoints;
+                    });
                 });
                 webBuilder.Configure(app =>
                 {
@@ -61,6 +69,9 @@ public class CancellationClassificationIntegrationTests
                     app.UseRouting();
                     app.UseEndpoints(endpoints =>
                     {
+                        endpoints.MapControllers();
+                        endpoints.MapGet("/client-reads-it-all", () => "ok");
+
                         endpoints.MapGet("/client-cancel", async (HttpContext context) =>
                         {
                             clientCancelHandlerWaiting.TrySetResult();
@@ -159,6 +170,52 @@ public class CancellationClassificationIntegrationTests
     }
 
     [Theory]
+    [InlineData("Development", ExceptionHandling.DeveloperExceptionPage, "/client-cancel-after-headers", true)]
+    [InlineData("Development", ExceptionHandling.DeveloperExceptionPage, "/client-cancel-after-headers", false)]
+    [InlineData("Development", ExceptionHandling.DeveloperExceptionPage, "/download-given-up", true)]
+    [InlineData("Production", ExceptionHandling.ExceptionHandlerMiddleware, "/client-cancel-after-headers", true)]
+    [InlineData("Production", ExceptionHandling.ExceptionHandlerMiddleware, "/client-cancel-after-headers", false)]
+    [InlineData("Production", ExceptionHandling.ExceptionHandlerMiddleware, "/download-given-up", true)]
+    [InlineData("Production", ExceptionHandling.None, "/client-cancel-after-headers", true)]
+    [InlineData("Production", ExceptionHandling.None, "/download-given-up", true)]
+    public async Task ClientGivingUpOnAResponseThatStarted_CompletesTraceAndStepsAsCancelled(
+        string environment,
+        ExceptionHandling exceptionHandling,
+        string route,
+        bool captureMinimalApiEndpoints)
+    {
+        var (host, client, completed, clientCancelHandlerWaiting) =
+            await CreateHostAsync(environment, exceptionHandling, captureMinimalApiEndpoints);
+        using var _host = host;
+        using var _client = client;
+
+        var response = await client.GetAsync(route, HttpCompletionOption.ResponseHeadersRead);
+        await clientCancelHandlerWaiting.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        response.Dispose();
+
+        var trace = await completed.WaitForAsync(route);
+        trace.Status.ShouldBe(FlowStatus.Cancelled);
+        trace.HttpStatus.ShouldBe(StatusCodes.Status202Accepted);
+        var detail = host.Services.GetRequiredService<FlowRecorder>().GetRecentlyCompleted(trace.TraceId)!;
+        detail.Spans.ShouldAllBe(span => span.Status == FlowStatus.Cancelled);
+        (detail.Spans.Count > 0).ShouldBe(captureMinimalApiEndpoints || route == "/download-given-up");
+    }
+
+    [Fact]
+    public async Task ClientDisconnectingAfterReadingTheWholeResponse_CompletesTraceAsSuccess()
+    {
+        var (host, client, completed, _) = await CreateHostAsync("Development", ExceptionHandling.DeveloperExceptionPage);
+        using var _host = host;
+
+        using (client)
+        {
+            (await client.GetStringAsync("/client-reads-it-all")).ShouldBe("ok");
+        }
+
+        (await completed.WaitForAsync("/client-reads-it-all")).Status.ShouldBe(FlowStatus.Success);
+    }
+
+    [Theory]
     [InlineData("Development", ExceptionHandling.DeveloperExceptionPage)]
     [InlineData("Production", ExceptionHandling.ExceptionHandlerMiddleware)]
     [InlineData("Production", ExceptionHandling.None)]
@@ -210,5 +267,18 @@ public class CancellationClassificationIntegrationTests
 
         var trace = await completed.WaitForAsync("/internal-timeout");
         trace.Status.ShouldBe(FlowStatus.Timeout);
+    }
+}
+
+public class DownloadGivenUpController : ControllerBase
+{
+    [HttpGet("/download-given-up")]
+    public async Task Download([FromServices] TaskCompletionSource headersSent)
+    {
+        Response.StatusCode = StatusCodes.Status202Accepted;
+        await Response.StartAsync();
+        await Response.Body.FlushAsync();
+        headersSent.TrySetResult();
+        await Task.Delay(Timeout.InfiniteTimeSpan, HttpContext.RequestAborted);
     }
 }

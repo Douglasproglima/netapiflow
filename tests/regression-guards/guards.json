@@ -4384,5 +4384,16 @@
       "test": "NetApiFlow.IntegrationTests.ClearingTracesWithASlowStoreTests.ClearingTraces_DiscardsTheQueueAndWaitsForTheSaveInProgress"
     },
     "job": "build-test"
+  },
+  {
+    "id": "client-gave-up-mid-response-recorded-as-success",
+    "defect": "A client giving up on a response that had started ended the trace as Success when an exception page or handler swallowed the cancellation",
+    "fixedIn": "bugfix/stabilization-batch-a2",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.CancellationClassificationIntegrationTests.ClientGivingUpOnAResponseThatStarted_CompletesTraceAndStepsAsCancelled"
+    },
+    "job": "build-test"
   }
 ]
