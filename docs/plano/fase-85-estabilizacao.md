@@ -26,6 +26,7 @@ Conferida contra o `develop` em `b2a8378`, em 29/12/2026. Situação de cada ite
 - **19, metade entregue.** O EF Core 10 roda no CI com o PostgreSQL. Falta com o SQL Server.
 - **93 é mais largo.** Medido na `0.8.0` publicada, em `net10.0`: acontece também em `Production` com o `UseExceptionHandler`.
 - **27 cresceu.** O laço de espera está repetido em mais de dez arquivos de teste, e não em três.
+- **Dois itens novos,** de 29/12/2026, que entram no roadmap com os números 139 e 140. Os dois são dívida e estão nos lotes A e C.
 - **133 e 134 reproduzidos** na `0.8.0` publicada: a página abre com 200, e o script dela dá 404.
 
 ## Como a fase anda
@@ -35,8 +36,8 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 | Lote | Quem | Itens | Começa quando |
 |---|---|---|---|
 | D, testes automáticos e CI | `DEV2-0.9.0` | matriz, CI mais curto, 18, 19 | Já. Não muda o que o usuário vê |
-| A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111 | O dono aprovar a lista e a #783 entrar |
-| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129 | O dono aprovar a lista |
+| A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, e o 139 se a medição confirmar | O dono aprovar a lista e a #783 entrar |
+| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140 | O dono aprovar a lista |
 | B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 28, 27 | O lote A entrar |
 | E, mudança de comportamento | `DEV-0.9.0` | 135, 118, 116, 120 | O dono escolher, e o lote A entrar, porque os dois mexem no middleware |
 
@@ -136,7 +137,8 @@ O projeto novo leva a linha própria no `Directory.Packages.props`, sem `Version
 3. O que sobrar conta no `netapiflow.persistence.dropped` e sai numa linha de log, com o número.
 4. Com o banco fora do ar, não espera: conta, registra e sai.
 
-O teste é com um storage lento: param dez requisições na fila, e as dez são gravadas. Outro prova que um storage travado não segura o desligamento além do prazo. **Conferir** que o servidor HTTP para antes do `PersistenceWriter`, para nenhuma requisição chegar depois de a fila fechar.
+O teste é com um storage lento: param dez requisições na fila, e as dez são gravadas. Outro prova que um storage travado não segura o desligamento além do prazo. **A ordem de parada se mede antes.** No `WebApplication`, o servidor HTTP deve parar
+primeiro. No `Host.CreateDefaultBuilder` e com o `ServicesStopConcurrently`, ele pode parar depois. A requisição que chega com a fila já fechada conta no `netapiflow.persistence.dropped` e entra no número do log. Ela não some calada.
 
 **126, o comando que não fecha.** Primeiro medir, depois consertar. O DEV registra a hora do aviso `WriteCommandAfter` e a hora em que o `await` volta ao app, com o driver `6.1.8` e o mais novo. O que vale no fim:
 
@@ -160,12 +162,23 @@ tabela nova, sem nenhuma perda.
 O ASP.NET engole a exceção, e o 499 só é escrito quando a resposta não começou. O caminho sugerido: se o cliente desistiu e o passo da rota terminou `Cancelled`, a trace é `Cancelled`. O HTTP continua 200, que foi o enviado. O controle: um cliente que desconecta depois de a rota
 terminar bem continua `Success`.
 
+**Sem o passo da rota,** com o `CaptureMinimalApiEndpoints = false`, vale a mesma regra com qualquer passo da raiz da trace: se um deles terminou `Cancelled` e o cliente desistiu, a trace é `Cancelled`. Se a trace não tem passo nenhum, nada distingue a desistência de uma
+resposta completa, e ela continua `Success`. O README diz isso na linha da opção.
+
+**139, o descarte que finge um sucesso.** Só entra se a auditoria confirmar na medição. Num app com `UsePathBase`, uma rota excluída do rastreamento é publicada como `(unmatched)` e descartada em seguida, e o descarte manda um `TraceCompleted` com `Success`. A tela de Fluxo recarrega tudo a cada chamada dessas,
+como a de um health check. O `contratos.md` descreve esse evento como de propósito, então o contrato muda junto:
+
+1. O `FlowEventType` ganha `TraceDiscarded = 6`, no fim, e o descarte passa a usá-lo. É API pública nova.
+2. O painel tira a linha da lista ao vivo e não recarrega nada.
+3. **O `TraceStarted` também faz a tela recarregar.** Trocar só o evento do fim não basta: a medição conta os pedidos por tipo, e o conserto garante que um descarte não leve nenhum pedido ao storage.
+
 **111, o SQL do Npgsql sem limite.** O `BuildCapturedSqlTags` passa pelo mesmo corte do `MaxTagValueLength` dos outros dois caminhos.
 
 ## Lote B: rotas e registro
 
 **133, o painel dentro de um `MapGroup`.** O caminho base passa a ser o da rota de verdade, com o prefixo do grupo, e não o texto recebido. Uma convenção do endpoint enxerga o caminho completo. O mesmo valor vale para o `<base href>`, o caminho do cookie, o
-`DashboardBasePath` e a exclusão das rotas do painel. Sem este último, o painel gravaria os próprios pedidos. Quem confere é a linha 7 da matriz.
+`DashboardBasePath` e a exclusão das rotas do painel. Sem este último, o painel gravaria os próprios pedidos. O prefixo só se conhece depois do `MapNetApiFlowDashboard`, quando o grupo monta os endpoints, e o valor
+tem de estar certo antes da primeira requisição gravada. O teste faz do painel a primeira requisição do app e confere que ela não foi gravada. A linha 7 da matriz confere o resto.
 
 **134, o caminho sem barra.** `"flow"`, `"/flow"` e `"/flow/"` dão no mesmo. O valor é acertado na entrada do `MapNetApiFlowDashboard`. O mesmo vale para o MCP, se ele tiver o defeito.
 
@@ -193,6 +206,9 @@ referência ao MediatR.
 **17, os dois avisos visuais.** `tiny-text` no Runner e `flat-type-hierarchy` em Insights. Se o código diverge do guia, o código muda. Se segue o guia, a PR mostra a linha do guia, e o aviso fica registrado como aceito.
 
 **129, o código da demo no pacote.** O build do painel troca o interceptador por um arquivo vazio, como já faz com o `environment`. A PR diz os bytes de antes e de depois.
+
+**140, a largura do nó do grafo.** Hoje ela é uma conta pelo número de letras, repetida no `graph-builder.ts` e no `architecture-graph-builder.ts`, com a mesma largura média para toda letra. Foi ali que a #781 errou duas vezes. O texto passa a ser medido de verdade (`measureText` do canvas, com a fonte do nó), num
+lugar só, usado pelas duas telas. A fonte precisa estar carregada antes da medida. O teste usa os textos que já escaparam da caixa, em português e em inglês.
 
 ## Lote E e item 124: uma escolha pronta para o dono
 
