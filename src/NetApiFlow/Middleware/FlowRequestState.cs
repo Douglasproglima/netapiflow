@@ -81,8 +81,14 @@ internal sealed class FlowRequestState
 
     public void OpenWhenRoutingFailed(FlowRecorder recorder)
     {
-        if (!RecordsTo(recorder) || _decided || _finished || !_traceByFullPath)
+        if (!RecordsTo(recorder) || _finished || !_traceByFullPath)
         {
+            return;
+        }
+
+        if (_decided)
+        {
+            DiscardTheOpenApiDocumentPublishedBeforeThePathBase(_response.HttpContext);
             return;
         }
 
@@ -102,6 +108,31 @@ internal sealed class FlowRequestState
         {
             _decider.LogFailure(exception);
         }
+    }
+
+    private void DiscardTheOpenApiDocumentPublishedBeforeThePathBase(HttpContext context)
+    {
+        if (!_publishedWhenRoutingFailed || _routeSettled || !IsTheOpenApiDocument(context.Request.Path) || IsReExecution(context))
+        {
+            return;
+        }
+
+        try
+        {
+            DiscardThePublishedTrace(context);
+        }
+        catch (Exception exception)
+        {
+            _decider.LogFailure(exception);
+        }
+    }
+
+    private void DiscardThePublishedTrace(HttpContext context)
+    {
+        _routeSettled = true;
+        Discarded = true;
+        context.Items.Remove(FlowHttpContextItems.TraceStarted);
+        _recorder.DiscardPublished(TraceId);
     }
 
     private bool IsTheOpenApiDocument(PathString pathRelativeToPathBase) =>
@@ -151,9 +182,7 @@ internal sealed class FlowRequestState
         {
             if (!_decider.ShouldTraceMatchedEndpoint(context.GetEndpoint(), context.Request.Path.Value ?? "/"))
             {
-                Discarded = true;
-                context.Items.Remove(FlowHttpContextItems.TraceStarted);
-                _recorder.DiscardPublished(TraceId);
+                DiscardThePublishedTrace(context);
                 return;
             }
 

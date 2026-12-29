@@ -3530,5 +3530,16 @@
       "test": "NetApiFlow.IntegrationTests.PathBaseTracingTests.OpenApiDocumentPath_ThatNothingAnswers_IsNeverTraced"
     },
     "job": "build-test"
+  },
+  {
+    "id": "openapi-404-recorded-when-routing-runs-before-the-path-base",
+    "defect": "In a WebApplication with UsePathBase, routing fails once before the PathBase is applied, so the dashboard's own request for a missing OpenAPI document was recorded",
+    "fixedIn": "#783",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.OpenApiDocumentUnderWebApplicationTests.TheMissingDocument_IsNeverTraced_AndAnotherMissingPathIs"
+    },
+    "job": "build-test"
   }
 ]
