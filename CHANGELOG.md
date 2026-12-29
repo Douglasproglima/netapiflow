@@ -72,6 +72,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `NetApiFlow.Dashboard`: the graph measures the text of each step in its real font, in one place for the Flow and the Architecture pages, after the fonts load. A step no longer grows for an operation and then cuts it, as `GetShippingStatus` shown as `GetShippingStat…`.
 - `NetApiFlow.Dashboard`: the titles of the Insights cards are 14 px, the size the design guide sets for a card title. They were 16 px.
 - `NetApiFlow.Dashboard`: the Flow page no longer asks for the OpenAPI document on every load. In an app without one, that put a 404 in the browser console each time. The action form now asks each time it appears: at once on the Runner and on a Flow page wide enough to show the form beside the graph, and below 1600 px only when its drawer opens.
+- `NetApiFlow`: a method that `DecorateFlowTracked` or `TrackFlowByConvention` tracks, and whose `Task` fails with more than one exception, such as a `Task.WhenAll`, now hands the caller every exception, as without NetApiFlow. It handed only the first, and the step recorded `System.AggregateException` instead of the type that the caller's `await` receives.
 
 ## [0.8.0] - 2026-12-22
 

@@ -102,28 +102,46 @@ internal class FlowInterceptorProxy : DispatchProxy
         return result;
     }
 
-    private static async Task WrapTask(Task task, FlowStep step)
+    private static Task WrapTask(Task task, FlowStep step)
     {
-        try
-        {
-            await task.ConfigureAwait(false);
-        }
-        finally
+        if (task.IsCompleted)
         {
             CloseSpan(task, step);
+            return task;
         }
+
+        return task.ContinueWith(
+                static (completed, stepToClose) =>
+                {
+                    CloseSpan(completed, (FlowStep)stepToClose!);
+                    return completed;
+                },
+                step,
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default)
+            .Unwrap();
     }
 
-    private static async Task<T> WrapTaskGeneric<T>(Task<T> task, FlowStep step)
+    private static Task<T> WrapTaskGeneric<T>(Task<T> task, FlowStep step)
     {
-        try
-        {
-            return await task.ConfigureAwait(false);
-        }
-        finally
+        if (task.IsCompleted)
         {
             CloseSpan(task, step);
+            return task;
         }
+
+        return task.ContinueWith(
+                static (completed, stepToClose) =>
+                {
+                    CloseSpan(completed, (FlowStep)stepToClose!);
+                    return completed;
+                },
+                step,
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default)
+            .Unwrap();
     }
 
     private static ValueTask WrapValueTask(ValueTask valueTask, FlowStep step)
@@ -142,7 +160,8 @@ internal class FlowInterceptorProxy : DispatchProxy
     {
         if (task.IsFaulted && task.Exception is not null)
         {
-            step.MarkError(task.Exception.GetBaseException());
+            var exceptionTheAwaitThrows = task.Exception.InnerExceptions[0];
+            step.MarkError(exceptionTheAwaitThrows);
         }
         else if (task.IsCanceled)
         {

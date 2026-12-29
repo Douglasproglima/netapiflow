@@ -40,6 +40,10 @@ public class FlowInterceptorProxyTests
 
         Task FaultTaskAsync();
 
+        Task FaultWithTwoExceptionsAsync();
+
+        Task<int[]> FaultWithTwoExceptionsOfTAsync();
+
         Task CancelTaskAsync();
 
         Task<int> CancelTaskOfTAsync();
@@ -70,6 +74,36 @@ public class FlowInterceptorProxyTests
         }
 
         public Task FaultTaskAsync() => Task.FromException(new InvalidOperationException("task boom"));
+
+        public TaskCompletionSource Gate { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task? LastReturned { get; private set; }
+
+        public Task FaultWithTwoExceptionsAsync()
+        {
+            var returned = Task.WhenAll(FaultWhenTheGateOpens(new InvalidOperationException("first")), FaultWhenTheGateOpens(new ArgumentException("second")));
+            LastReturned = returned;
+            return returned;
+        }
+
+        public Task<int[]> FaultWithTwoExceptionsOfTAsync()
+        {
+            var returned = Task.WhenAll(FaultWhenTheGateOpens<int>(new InvalidOperationException("first")), FaultWhenTheGateOpens<int>(new ArgumentException("second")));
+            LastReturned = returned;
+            return returned;
+        }
+
+        private async Task FaultWhenTheGateOpens(Exception exception)
+        {
+            await Gate.Task;
+            throw exception;
+        }
+
+        private async Task<T> FaultWhenTheGateOpens<T>(Exception exception)
+        {
+            await Gate.Task;
+            throw exception;
+        }
 
         public Task CancelTaskAsync() => Task.FromCanceled(new CancellationToken(true));
 
@@ -202,6 +236,48 @@ public class FlowInterceptorProxyTests
 
         var span = recorder.GetActiveTrace(traceId)!.Spans.Single(s => s.Operation == nameof(IWorker.FaultTaskAsync));
         span.Status.ShouldBe(FlowStatus.Error);
+    }
+
+    [Fact]
+    public async Task Invoke_WhenTaskFaultsWithTwoExceptions_ReturnsBothAndRecordsTheOneTheAwaitThrows()
+    {
+        var (recorder, listener, traceId, root) = Arrange();
+        using var _ = listener;
+        using var __ = root;
+        var target = new Worker();
+        var proxy = FlowInterceptorProxy.Create<IWorker, Worker>(target, ComponentType.Service);
+
+        var throughTheProxy = proxy.FaultWithTwoExceptionsAsync();
+        throughTheProxy.IsCompleted.ShouldBeFalse();
+        target.Gate.SetResult();
+        var thrownToTheCaller = await Record.ExceptionAsync(() => throughTheProxy);
+
+        var withoutTheProxy = target.LastReturned!;
+        withoutTheProxy.Exception!.InnerExceptions.Count.ShouldBe(2);
+        throughTheProxy.Exception!.InnerExceptions.ShouldBe(withoutTheProxy.Exception.InnerExceptions);
+        var span = recorder.GetActiveTrace(traceId)!.Spans.Single(s => s.Operation == nameof(IWorker.FaultWithTwoExceptionsAsync));
+        span.ErrorType.ShouldBe(thrownToTheCaller!.GetType().FullName);
+    }
+
+    [Fact]
+    public async Task Invoke_WhenTaskOfTFaultsWithTwoExceptions_ReturnsBothAndRecordsTheOneTheAwaitThrows()
+    {
+        var (recorder, listener, traceId, root) = Arrange();
+        using var _ = listener;
+        using var __ = root;
+        var target = new Worker();
+        var proxy = FlowInterceptorProxy.Create<IWorker, Worker>(target, ComponentType.Service);
+
+        var throughTheProxy = proxy.FaultWithTwoExceptionsOfTAsync();
+        throughTheProxy.IsCompleted.ShouldBeFalse();
+        target.Gate.SetResult();
+        var thrownToTheCaller = await Record.ExceptionAsync(() => throughTheProxy);
+
+        var withoutTheProxy = target.LastReturned!;
+        withoutTheProxy.Exception!.InnerExceptions.Count.ShouldBe(2);
+        throughTheProxy.Exception!.InnerExceptions.ShouldBe(withoutTheProxy.Exception.InnerExceptions);
+        var span = recorder.GetActiveTrace(traceId)!.Spans.Single(s => s.Operation == nameof(IWorker.FaultWithTwoExceptionsOfTAsync));
+        span.ErrorType.ShouldBe(thrownToTheCaller!.GetType().FullName);
     }
 
     [Fact]
