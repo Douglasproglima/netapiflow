@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NetApiFlow.Domain;
 using NetApiFlow.Recording;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -76,18 +77,8 @@ public class SpanCancelledByTheClientTests
     private static async Task<FlowTraceDetail> TheCompletedTraceAsync(WebApplication app, Task<string> completedTrace)
     {
         var traceId = await completedTrace.WaitAsync(Patience);
-        var deadline = DateTime.UtcNow + Patience;
-        while (DateTime.UtcNow < deadline)
-        {
-            if (Flow.GetRecentTrace(app.Services, traceId) is { } detail)
-            {
-                return detail;
-            }
-
-            await Task.Delay(50);
-        }
-
-        throw new TimeoutException($"The trace {traceId} was not found.");
+        return await Eventually.ValueAsync(() => Flow.GetRecentTrace(app.Services, traceId), Patience)
+            ?? throw new TimeoutException($"The trace {traceId} was not found.");
     }
 
     [Theory]
@@ -225,18 +216,10 @@ internal sealed class RecordingEventListener : IFlowEventListener
 
     public async Task WaitForTheTraceToCompleteAsync(TimeSpan patience)
     {
-        var deadline = DateTime.UtcNow + patience;
-        while (DateTime.UtcNow < deadline)
+        if (!await Eventually.TrueAsync(() => _received.Any(flowEvent => flowEvent.Type == FlowEventType.TraceCompleted), patience))
         {
-            if (_received.Any(flowEvent => flowEvent.Type == FlowEventType.TraceCompleted))
-            {
-                return;
-            }
-
-            await Task.Delay(20);
+            throw new TimeoutException("The trace did not complete.");
         }
-
-        throw new TimeoutException("The trace did not complete.");
     }
 }
 

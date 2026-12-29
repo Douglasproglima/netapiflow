@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS netapiflow_spans (
     PRIMARY KEY (trace_id, span_id)
 );
 
-CREATE INDEX IF NOT EXISTS ix_netapiflow_spans_trace_id ON netapiflow_spans (trace_id);
+DROP INDEX IF EXISTS ix_netapiflow_spans_trace_id;
 
 CREATE TABLE IF NOT EXISTS netapiflow_deploy_annotations (
     id varchar(64) PRIMARY KEY,

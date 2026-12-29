@@ -12,6 +12,7 @@ using NetApiFlow.Dashboard;
 using NetApiFlow.Dashboard.Endpoints;
 using NetApiFlow.Domain;
 using NetApiFlow.Recording;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -47,25 +48,19 @@ public class TailSamplingIntegrationTests
 
     private static async Task<HashSet<string>> WaitForTraceIdsAsync(HttpClient client, int expectedCount, TimeSpan timeout)
     {
-        var deadline = DateTime.UtcNow + timeout;
-        HashSet<string> traceIds;
-        do
-        {
-            var response = await client.GetAsync("/flow/api/traces?pageSize=100");
-            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            traceIds = doc.RootElement.GetProperty("items")
-                .EnumerateArray()
-                .Select(item => item.GetProperty("traceId").GetString()!)
-                .ToHashSet();
-
-            if (traceIds.Count >= expectedCount)
+        HashSet<string> traceIds = [];
+        await Eventually.TrueAsync(
+            async () =>
             {
-                break;
-            }
-
-            await Task.Delay(20);
-        }
-        while (DateTime.UtcNow < deadline);
+                var response = await client.GetAsync("/flow/api/traces?pageSize=100");
+                using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                traceIds = doc.RootElement.GetProperty("items")
+                    .EnumerateArray()
+                    .Select(item => item.GetProperty("traceId").GetString()!)
+                    .ToHashSet();
+                return traceIds.Count >= expectedCount;
+            },
+            timeout);
 
         return traceIds;
     }

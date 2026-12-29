@@ -3,7 +3,7 @@
 Automatic tracking of MediatR requests as NetApiFlow steps, via a pipeline behavior.
 
 Register the behavior next to MediatR's own registration. Without `AddNetApiFlowMediatR()`, no
-MediatR step is recorded.
+MediatR step is recorded, and the app logs one line at `Information` at startup that names the call.
 
 ```csharp
 using NetApiFlow.MediatR;

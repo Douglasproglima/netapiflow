@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NetApiFlow.Domain;
 using NetApiFlow.Recording;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -77,21 +78,10 @@ public class MinimalApiEndpointStepNameTests
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var traceId = response.Headers.GetValues("X-NetApiFlow-TraceId").Single();
-        await WaitUntilAsync(() => finished.ContainsKey(traceId));
+        (await Eventually.TrueAsync(() => finished.ContainsKey(traceId), TimeSpan.FromSeconds(5))).ShouldBeTrue();
 
         var (finishedTrace, finishedSpans) = finished[traceId];
         return (finishedTrace, finishedSpans.Single(span => span.Type == ComponentType.Endpoint));
-    }
-
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(5);
-        while (!condition() && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(10);
-        }
-
-        condition().ShouldBeTrue();
     }
 
     private static IHost CreateHost()

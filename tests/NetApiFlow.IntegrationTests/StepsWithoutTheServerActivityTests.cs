@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NetApiFlow.Domain;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -115,19 +116,7 @@ public class StepsWithoutTheServerActivityTests
         (await app.StoredAsync(response)).Spans.ShouldContain(span => span.Type == ComponentType.Http);
     }
 
-    private static async Task<FlowTraceDetail> WaitForTheTraceAsync(IServiceProvider services, string traceId)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(15);
-        while (DateTime.UtcNow < deadline)
-        {
-            if (Flow.GetRecentTrace(services, traceId) is { } detail)
-            {
-                return detail;
-            }
-
-            await Task.Delay(50);
-        }
-
-        throw new TimeoutException($"The trace {traceId} did not complete in 15 seconds.");
-    }
+    private static async Task<FlowTraceDetail> WaitForTheTraceAsync(IServiceProvider services, string traceId) =>
+        await Eventually.ValueAsync(() => Flow.GetRecentTrace(services, traceId), TimeSpan.FromSeconds(15))
+        ?? throw new TimeoutException($"The trace {traceId} did not complete in 15 seconds.");
 }

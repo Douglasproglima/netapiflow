@@ -13,6 +13,7 @@ using NetApiFlow;
 using NetApiFlow.Domain;
 using NetApiFlow.EntityFrameworkCore;
 using NetApiFlow.Storage;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -602,18 +603,11 @@ public sealed class ErrorWhileReadingTests(SqlServerContainerFixture fixture)
     private static async Task<FlowTraceDetail> StoredAsync(WebApplication app, string? after)
     {
         var store = app.Services.GetRequiredService<ITraceStore>();
-        var deadline = DateTime.UtcNow.AddSeconds(30);
-        while (true)
-        {
-            var stored = (await store.QueryAsync(new TraceQuery(), CancellationToken.None)).Items;
-            if (stored.Count > 0 && stored[0].TraceId != after)
-            {
-                return (await store.GetAsync(stored[0].TraceId, CancellationToken.None))!;
-            }
-
-            DateTime.UtcNow.ShouldBeLessThan(deadline, "the trace was never stored");
-            await Task.Delay(20);
-        }
+        var newest = await Eventually.ValueAsync(
+            async () => (await store.QueryAsync(new TraceQuery(), CancellationToken.None)).Items is [var latest, ..] && latest.TraceId != after ? latest : null,
+            TimeSpan.FromSeconds(30));
+        newest.ShouldNotBeNull("the trace was never stored");
+        return (await store.GetAsync(newest.TraceId, CancellationToken.None))!;
     }
 
     private sealed class ReaderOpened(TaskCompletionSource opened) : DbCommandInterceptor
@@ -662,15 +656,8 @@ public sealed class ErrorWhileReadingTests(SqlServerContainerFixture fixture)
 
         public int CompletedTraces => _completedTraces;
 
-        public async Task UntilATraceCompletesAsync()
-        {
-            var deadline = DateTime.UtcNow.AddSeconds(20);
-            while (CompletedTraces == 0)
-            {
-                DateTime.UtcNow.ShouldBeLessThan(deadline, "no trace completed");
-                await Task.Delay(20);
-            }
-        }
+        public async Task UntilATraceCompletesAsync() =>
+            (await Eventually.TrueAsync(() => CompletedTraces > 0, TimeSpan.FromSeconds(20))).ShouldBeTrue("no trace completed");
 
         public ValueTask OnEventAsync(FlowEvent flowEvent, CancellationToken cancellationToken)
         {

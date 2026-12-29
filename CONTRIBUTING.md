@@ -9,8 +9,7 @@ document explains how to build it locally and how to send a change.
   `net8.0` and `net10.0`, so the tests need both runtimes installed.
 - Node, in the version of `src/NetApiFlow.Dashboard/ClientApp/.nvmrc` (`nvm use` inside that folder).
   The dashboard package embeds the built Angular app. In a new clone, the tests whose host uses the
-  dashboard fail with `Could not load the embedded file manifest` until you run `npm ci` and
-  `npm run build` in `ClientApp`.
+  dashboard fail until you run `npm ci` and `npm run build` in `ClientApp`, and the error says so.
 - Docker, for the tests that start PostgreSQL and SQL Server in containers
   (`NetApiFlow.Storage.Tests`, `NetApiFlow.Npgsql.IntegrationTests`, `NetApiFlow.Npgsql8.IntegrationTests`,
   `NetApiFlow.Npgsql10.IntegrationTests`, `NetApiFlow.SqlClient.IntegrationTests` and

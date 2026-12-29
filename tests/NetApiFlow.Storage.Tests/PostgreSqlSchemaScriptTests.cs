@@ -143,6 +143,27 @@ public sealed class PostgreSqlSchemaScriptTests(PostgreSqlContainerFixture fixtu
         (await ReadRouteKeyAsync(tablePrefix, "old-1")).ShouldBe(keyAfterFirstRun);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Schema_OfAnEarlierVersionWithTheRepeatedIndexOfTheSpans_LosesThatIndex(bool throughTheStore)
+    {
+        var tablePrefix = NewPrefix("i");
+        await RunAsync(StorageSchemaScripts.PostgreSql(tablePrefix));
+        await RunAsync($"CREATE INDEX ix_{tablePrefix}spans_trace_id ON {tablePrefix}spans (trace_id)");
+
+        if (throughTheStore)
+        {
+            await BuildStores(tablePrefix, autoCreateSchema: true).Traces.GetAsync("warm-up", CancellationToken.None);
+        }
+        else
+        {
+            await RunAsync(StorageSchemaScripts.PostgreSql(tablePrefix));
+        }
+
+        (await ReadCatalogAsync(tablePrefix)).ShouldNotContain(line => line.Contains("spans_trace_id", StringComparison.Ordinal));
+    }
+
     public static IEnumerable<object[]> RouteTemplates() => SchemaScriptTestData.RouteTemplates();
 
     private static string NewPrefix(string letter) => $"{letter}{Guid.NewGuid():N}_";
@@ -244,7 +265,7 @@ public sealed class PostgreSqlSchemaScriptTests(PostgreSqlContainerFixture fixtu
 
         await using (var columns = new NpgsqlCommand(
             """
-            SELECT 'column ' || replace(table_name, @prefix, '') || '.' || column_name || ' ' || data_type
+            SELECT 'column ' || replace(table_name, @prefix, '') || '.' || column_name || ' ' || data_type || '(' || coalesce(character_maximum_length::text, '') || ')'
                 || ' nullable=' || is_nullable || ' default=' || coalesce(column_default, '')
             FROM information_schema.columns
             WHERE table_schema = current_schema() AND table_name LIKE @like
