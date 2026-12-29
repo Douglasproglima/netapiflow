@@ -300,4 +300,25 @@ public class ErrorMessageSanitizerTests
 
         stopwatch.ElapsedMilliseconds.ShouldBeLessThan(100);
     }
+
+    [Theory]
+    [InlineData("POST https://hooks.slack.com/services/" + "TEAM/CHANNEL/ZxkQmNpLvRtYwBcJaHgFdSeQ failed with 404", "POST https://hooks.slack.com/services/*/*/* failed with 404")]
+    [InlineData("Could not reach https://api.telegram.org/bot123456:" + "ABC-DEF1234ghIkl-zyx57W2v1u123ew11/getMe.", "Could not reach https://api.telegram.org/*/getMe.")]
+    [InlineData("Callback https://api.example.com/reset/Xq3-_k9ZpL2mN8vB4cR7tY1wE6uI0oPa?lang=pt expired", "Callback https://api.example.com/reset/*?lang=pt expired")]
+    [InlineData("GET https://api.example.com/orders/42 returned 500", "GET https://api.example.com/orders/42 returned 500")]
+    [InlineData("Payload {\\\"url\\\":\\\"https://hooks.slack.com/services/" + "TEAM/CHANNEL/ZxkQmNpLvRtYwBcJaHgFdSeQ\\\"}", "Payload {\\\"url\\\":\\\"https://hooks.slack.com/services/*/*/*\\\"}")]
+    [InlineData("Webhook `https://hooks.slack.com/services/" + "TEAM/CHANNEL/ZxkQmNpLvRtYwBcJaHgFdSeQ` rejected", "Webhook `https://hooks.slack.com/services/*/*/*` rejected")]
+    [InlineData("Options {Url=https://hooks.slack.com/services/" + "TEAM/CHANNEL/ZxkQmNpLvRtYwBcJaHgFdSeQ}", "Options {Url=https://hooks.slack.com/services/*/*/*}")]
+    [InlineData("See <https://hooks.slack.com/services/" + "TEAM/CHANNEL/ZxkQmNpLvRtYwBcJaHgFdSeQ|webhook>", "See <https://hooks.slack.com/services/*/*/*|webhook>")]
+    [InlineData("Bad https://hooks.slack.com/services/" + "TEAM/CHANNEL/ZxkQmNpLvRtYwBcJaHgFdSeQ^ here", "Bad https://hooks.slack.com/services/*/*/*^ here")]
+    [InlineData("Failed (https://hooks.slack.com/services/" + "TEAM/CHANNEL/ZxkQmNpLvRtYwBcJaHgFdSeQ)", "Failed (https://hooks.slack.com/services/*/*/*)")]
+    [InlineData("Failed 'https://hooks.slack.com/services/" + "TEAM/CHANNEL/ZxkQmNpLvRtYwBcJaHgFdSeQ'", "Failed 'https://hooks.slack.com/services/*/*/*'")]
+    [InlineData("Failed \"https://hooks.slack.com/services/" + "TEAM/CHANNEL/ZxkQmNpLvRtYwBcJaHgFdSeQ\"", "Failed \"https://hooks.slack.com/services/*/*/*\"")]
+    [InlineData("POST HTTPS://HOOKS.SLACK.COM:443/services/" + "TEAM/CHANNEL/ZxkQmNpLvRtYwBcJaHgFdSeQ failed", "POST HTTPS://HOOKS.SLACK.COM:443/services/*/*/* failed")]
+    [InlineData("POST https://hooks.slack.com./services/" + "TEAM/CHANNEL/ZxkQmNpLvRtYwBcJaHgFdSeQ failed", "POST https://hooks.slack.com./services/*/*/* failed")]
+    [InlineData("Sending HTTP request POST https://discord.com/api/v10/channels/123/messages", "Sending HTTP request POST https://discord.com/api/v10/channels/123/messages")]
+    public void Sanitize_AMessageWithAUrlThatCarriesASecretInItsPath_MasksItAsInTheOutboundPath(string message, string expected)
+    {
+        ErrorMessageSanitizer.Sanitize(message, ErrorMessageSanitizer.LongestConfigurableLength).ShouldBe(expected);
+    }
 }

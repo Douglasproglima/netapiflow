@@ -38,7 +38,7 @@ internal static partial class ErrorMessageSanitizer
             return null;
         }
 
-        var sanitized = LimitInput(message);
+        var sanitized = OutboundUrlSanitizer.MaskSecretsInUrlsOf(LimitInput(message));
         sanitized = AuthorizationRegex().Replace(sanitized, RedactPair);
         sanitized = CookieRegex().Replace(sanitized, RedactPair);
         sanitized = SecretKeyValueRegex().Replace(sanitized, RedactPair);

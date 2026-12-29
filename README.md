@@ -674,16 +674,44 @@ wins, from configuration or from code, including setting it back to
 
 `HttpClient` covers outbound calls (ADR-0012). The outbound call is recorded as `HttpClient`, with the
 operation `GET host[:port]/path`: no scheme, and the query string and the fragment are never
-captured, same guarantee as every other span. A path segment that looks like a secret shows as `*`:
-16 or more characters mixing letters and digits, or the `<number>:<text>` form of a Telegram bot token.
-`api.telegram.org/bot123456:AAH.../sendMessage` is recorded as `api.telegram.org/*/sendMessage`, and
-`/api/orders/42` stays as it is. The length is counted after decoding the segment, so
-`/produtos/promoção` stays as it is too. A GUID in the path also becomes `*`: it is not a route, and the
-mask keeps the number of different operations small.
+captured, same guarantee as every other span. A path segment that holds a secret shows as `*`.
 
-The mask is a heuristic, not a guarantee. It misses a secret made only of letters (about 1 in 68 Slack
-webhooks), a secret shorter than 16 characters (a Zapier hook has 7) and a secret in the host name. If
-one of your calls carries a secret like these in the path, leave `HttpClient` out of `ExternalSources`.
+The mask knows where four services put the key in the URL, and masks it whatever it looks like:
+
+| Service | Host | Masked |
+|---|---|---|
+| Slack incoming webhook | `hooks.slack.com` | the three segments after `/services/` |
+| Discord webhook | `discord.com`, `discordapp.com` | the id and the token after `/api/webhooks/` or `/api/v{n}/webhooks/` |
+| Telegram bot | `api.telegram.org` | the `bot<token>` segment, also under `/file/` |
+| Zapier catch hook | `hooks.zapier.com`, `zapier.com` | the two segments after `/hooks/catch/` |
+
+So `api.telegram.org/bot123456:AAH.../sendMessage` is recorded as `api.telegram.org/*/sendMessage`.
+
+On any other host, a segment becomes `*` when it has a run of 16 or more letters, digits, `-`, `_`, `+`,
+`=` and escaped `/` that mixes letters and digits. A run made of words and numbers stays: every piece
+between `-`, `_`, `+`, `/` and `=` is a number or a word in lowercase, in uppercase or with only the first
+letter in uppercase. So `dotnet-10-whats-new`, `report-2024-12-29.pdf` and `dotnet+aspnetcore+2024` stay,
+and a JWT, a base64 token, a `ghp_` or `sk_live_` token and a GUID become `*`. A word that mixes the case
+inside it does not count as a word, so `iOS-17-release-notes` is recorded as `*`. A Slack token (`xoxb-`,
+`xoxp-`, `xoxa-` followed by a digit) and a Telegram bot token (`bot<digits>:<token>`) become `*` by their
+shape, on any host, when the segment has a run of 16 characters or more. So `xoxb-1234` stays. A GUID is not a route, and masking it keeps the number of
+different operations small. `/api/orders/42` stays as it is. The run is read after decoding the
+segment, so `/produtos/promoção` stays as it is too.
+
+The same rule runs on every URL inside an error or log message, so the failure of such a call does not
+bring the key back.
+
+The mask is a heuristic, not a guarantee. On a host it does not know, it misses a secret made only of
+letters, a secret shorter than 16 characters and a secret in the host name. Measured with 100,000
+random tokens of each kind, it missed 1.7% of the 24-character base64url tokens, 0.4% of the
+32-character ones and 2.8% of the standard base64 tokens of 16 bytes. Every one of them had no digit.
+
+If one of your calls carries a secret like these, leave `HttpClient` out of `ExternalSources`. That keeps
+the call out of the trace, but not its URL out of a message: the message of an exception, and a log line
+that `LogCorrelation` records, reach the dashboard with only the mask on them. In a message, the mask reads
+only a URL that starts with `http://` or `https://`. It does not read a URL with no scheme
+(`hooks.slack.com/services/...`), a URL inside JSON with escaped slashes (`https:\/\/...`), or a URL
+encoded in the query of another (`?target=https%3A%2F%2F...`).
 
 `Npgsql` covers SQL commands (ADR-0018), recorded as a `Database` span named after the command
 type and the main table it touches, for example `SELECT Users`. When you also use
@@ -1430,7 +1458,9 @@ the value of any `key=value`, `key: value` or JSON `"key": "value"` pair whose k
 `password`, `passwd`, `pwd`, `token`, `secret`, `api-key` (also `api_key` and `apikey`),
 `passphrase`, `private_key` or `authorization`, in any case. A key inside brackets, such as
 `config[password]`, counts. The Azure keys `AccountKey`, `SharedAccessKey`,
-`SharedAccessSignature` count too, and so does a `sig=` in a signed URL.
+`SharedAccessSignature` count too, and so does a `sig=` in a signed URL. A URL in the message loses the
+path segments that hold a secret, with the rule of the outbound `HttpClient` call described in
+[Configuration](#configuration).
 
 How a value ends:
 
