@@ -64,6 +64,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 143 | Um método HTTP comprido cala o histórico por 30 s | MEDIDO no SQL Server e no PostgreSQL | Alta | F |
 | 144 | O storage em memória cresce sem teto entre as passadas da retenção | MEDIDO | Alta | F |
 | 145 | Um segredo no caminho da URL de saída é gravado | MEDIDO | Alta (o REVISOR pôs média) | F |
+| 167 | O que a máscara do 145 não pega: segredo só de letras, curto, no subdomínio ou numa mensagem, e o que ela mascara sem ser segredo | MEDIDO pela auditoria com o pacote real | Alta | F |
 | 132 | As traces em andamento e na fila se perdem no desligamento, nas cinco montagens | MEDIDO | Média | A |
 | 126 | O passo do SqlClient direto às vezes fica `Running` | MEDIDO | Média | A |
 | 123 | O histórico volta depois da limpeza | MEDIDO | Média | A |
@@ -83,6 +84,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 153 | Uma conexão e uma transação por trace, sem lote | LIDO | Média | H |
 | 29 | O MediatR sem registro não avisa | MEDIDO | Média | B |
 | 18 | Os pisos nunca medidos | LIDO | Média | D |
+| 168 | O `.trx` do `net8.0` é sobrescrito pelo do `net10.0`, e o registro de guardas só vê o `net10.0` | MEDIDO pela DEV | Média | D |
 | 116 | A falha que o app tratou pinta a rota de vermelho | MEDIDO | Média | E, escolha do dono |
 | 120 | O erro na leitura não marca o comando | MEDIDO | Média | E, escolha do dono |
 | 135 | O gRPC que falhou aparece como sucesso | MEDIDO | Média | E, escolha do dono |
@@ -128,8 +130,8 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 
 | Lote | Quem | Itens | Começa quando |
 |---|---|---|---|
-| D, testes automáticos e CI | `DEV2-0.9.0` | D.1 (entregue), matriz, 18, 19 | Já começou. Não muda o que o usuário vê |
-| F, os graves | `DEV-0.9.0` | 142, 143, 144, 145 | Já pode começar (D-461). O 142 vem numa segunda PR, depois da P16 |
+| D, testes automáticos e CI | `DEV2-0.9.0` | D.1 (entregue), matriz, 18, 19, 168 | Já começou. Não muda o que o usuário vê |
+| F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Já pode começar (D-461). O 142 vem numa segunda PR e o 167 numa terceira, as duas aprovadas pelo dono (D-464) |
 | A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161 | O lote F entrar |
 | C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141 | Já pode começar (D-461). A DEV2 o faz depois do D |
 | G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
@@ -217,6 +219,23 @@ O PostgreSQL já roda com o EF Core 10 no CI. Falta o par com o SQL Server, em `
 O projeto novo leva a linha própria no `Directory.Packages.props`, sem `VersionOverride`.
 
 **Pronto quando:** os mesmos testes passam no EF Core 9 e no 10.
+
+### D.5. O registro de guardas cego para o `net8.0` (item 168)
+
+A DEV achou na #790. O `build-test` grava um `.trx` por projeto com nome fixo (`--logger "trx;LogFileName=$1.trx"`), e o do `net10.0`
+sobrescreve o do `net8.0`: o `dotnet test` avisa que sobrescreve. O passo `Check that every regression guard still exists and passes`
+(`scripts/check-regression-guards.mjs`) só vê os testes do `net10.0`. Dois efeitos. Um teste que só existe no `net8.0` não pode ganhar linha
+no `guards.json`, porque o passo não o acha. E um teste listado que passa no `net10.0` e falha no `net8.0` conta como verde no passo. O
+`build-test` ainda falha nesse caso, mas pelo `dotnet test`, e não pelo registro. O caso de agora é o teste do `url.full` do
+`HttpClientActivityTagBackfill`, que guarda o token do Telegram no export do .NET 8 e ficou sem linha.
+
+O conserto: um `.trx` por framework, com o nome do framework no arquivo, e o passo lendo todos. Uma guarda passa só se for achada e passar
+em cada framework em que existe. O passo falha também quando faltam arquivos: ele conta os `.trx` que esperava (cada projeto em cada
+um dos frameworks dele, porque alguns só têm o `net10.0`) e para se vier menos, para o mesmo nome repetido não voltar a esconder metade dos testes sem ninguém ver. O
+`check-regression-guards.test.mjs` ganha o caso com dois `.trx`, em que a guarda falha só no `net8.0` e o passo fica vermelho, visto
+falhando antes do conserto. A linha da guarda da #790 entra quando isto estiver no `develop`.
+
+**Pronto quando:** o passo lê os dois frameworks, e a guarda da #790 tem linha.
 
 ## Lote F: os graves
 
@@ -343,6 +362,45 @@ mediu os dois gravados por inteiro.
 O conserto: cada segmento do caminho que pareça um segredo vira `*`. Parece segredo o segmento com 16 caracteres ou mais que mistura letra
 e dígito, e o formato `<número>:<texto>` do Telegram. Os casos do teste são os dois do REVISOR e um caminho comum (`/api/orders/42`), que
 não muda. O CHANGELOG diz em `### Changed` que o caminho de uma chamada de saída pode aparecer com `*`.
+
+**167, o que a máscara do 145 não pega.** A #790 segue a regra do 145 à letra. A auditoria testou com o pacote real, e uma leitura
+independente achou o resto. Escapam inteiros:
+
+- Um segredo só de letras. O do webhook do Slack tem 24 caracteres entre letras e dígitos, e cerca de 1 em cada 68 sai sem nenhum dígito. A
+  auditoria provou com o pacote real: `ZxkQmNpLvRtYwBcJaHgFdSeQ` saiu inteiro.
+- Um segredo curto. O do Zapier (`hooks.zapier.com/hooks/catch/<conta>/<segredo>/`) tem 7 caracteres.
+- Um segredo no subdomínio, como no Pipedream (`<segredo>.m.pipedream.net`). A regra não olha o host.
+- Uma URL dentro de uma mensagem de exceção ou de log. O `ErrorMessageSanitizer` não tem a regra do caminho.
+
+E ela mascara o que não é segredo. A forma do Telegram pega métodos do Google, como `/v3/projects/123456:translateText` e `/v2:batch`. A
+regra dos 16 caracteres pega slug e arquivo com número, como `dotnet-10-whats-new` e `report-2024-12-29.pdf`. O acento escapado
+(`promo%C3%A7%C3%A3o`) a DEV corrige na própria #790.
+
+O conserto tem três partes.
+
+1. **Uma regra por serviço conhecido.** Onde o serviço põe a chave na URL, a regra sabe onde ela está e mascara sem adivinhar:
+   `hooks.slack.com/services/` (os três segmentos), `discord.com/api/webhooks/` e `discordapp.com/api/webhooks/` (o id e o token),
+   `api.telegram.org/bot` (o segmento `bot<token>`, e o método fica), `hooks.zapier.com/hooks/catch/` (a conta e o segredo) e
+   `*.m.pipedream.net` (o primeiro nome do host vira `*`). A lista fica num lugar só, e a PR diz de qual documentação do serviço veio cada
+   forma.
+2. **A regra genérica fica para o resto, com menos falso positivo.** Ela passa a medir o trecho contínuo de letras e dígitos, e não o
+   segmento inteiro. Parece segredo o trecho de 16 ou mais caracteres que mistura letra e dígito. A forma `<número>:<texto>` sai da regra
+   genérica e fica só na regra do Telegram. Quais caracteres separam um trecho do outro, o DEV decide por uma tabela medida: os falsos
+   positivos acima não mudam, e nenhum token de formato conhecido escapa (base64url de 24 e de 32 caracteres, JWT, `ghp_`, `sk_live_`).
+3. **A mesma regra na mensagem de erro e de log.** O `ErrorMessageSanitizer` aplica as regras do caminho e do host às URLs que acha numa
+   mensagem, com o mesmo código do `OutboundUrlSanitizer`.
+
+No .NET 8, o próprio NetApiFlow escreve o `url.full` na `Activity` do runtime (`HttpClientActivityTagBackfill`), e a #790 já aplica a
+máscara ali. As regras novas valem também ali. No .NET 10, quem escreve é o runtime, e o `url.full` do span dele, exportado com o
+`IncludeHttpClientSource`, sai como o runtime o escreveu. O NetApiFlow não muda a `Activity` de outro, pela mesma razão do 142. O README já
+avisa disso, e o padrão do `IncludeHttpClientSource` continua `false`.
+
+O que sobra é a pergunta P17: um segredo curto ou só de letras, num serviço que a lista não conhece, continua passando. Não há como
+reconhecer um segredo qualquer sem mascarar também o que não é.
+
+O teste usa uma tabela de URLs nos dois .NET: um caso por serviço conhecido, com o segredo só de letras do Slack e o curto do Zapier, os
+falsos positivos acima, os tokens de formato conhecido e uma mensagem de exceção com uma URL dentro. O README diz quais serviços a máscara
+conhece pela forma, e o CHANGELOG diz em `### Changed`.
 
 ## Lote A: gravação e storage
 
@@ -710,7 +768,7 @@ proteção fica onde o passo abre e fecha (o `Flow.Step` e os outros pontos que 
 `try` que não lança é quase nenhum, e a PR mede pela alocação. Se o senhor disser sim, o item volta ao lote G, e a frase do `tracing.md` muda
 com o seu ok.
 
-**P16. 142, o desenho novo, que revê a P9.** Pendente. A P9 dizia que o pacote passaria a exportar o span `SERVER`. A DEV mediu, e isso
+**P16. 142, o desenho novo, que revê a P9.** Respondida em 29/12/2026: sim, como recomendado (D-464). A P9 dizia que o pacote passaria a exportar o span `SERVER`. A DEV mediu, e isso
 levou ao backend as rotas do painel, o caminho do `ExcludePaths` e, no runtime 11, a query string crua. E o exemplo do README para quem já
 tem OpenTelemetry deixou de exportar qualquer coisa. O desenho novo não exporta o `SERVER`: o pacote segue quem decidiu na raiz e só decide
 sozinho quando ninguém decidiu, exportando os passos como hoje. Para quem usa, mudam três coisas. Com a instrumentação do ASP.NET Core, o
@@ -721,6 +779,11 @@ serviço seguinte com `ParentBased` grava tudo o que vem desse app. Depois, sem 
 gravar o que vem dele. É o certo, porque o NetApiFlow não devia ligar a amostragem de ninguém, e já estava no `AllData` da P9. Mas quem olha
 o serviço seguinte vê o volume cair, e o CHANGELOG diz isso em `### Changed`. Recomendação: sim, porque fecha o defeito grave sem regressão
 em nenhuma montagem medida.
+
+**P17. 167, a sobra da máscara.** Respondida em 29/12/2026: aceita pelo nome, como recomendado (D-464). A máscara passa a conhecer pela forma exata os serviços que põem a chave na URL: o Slack, o
+Discord, o Telegram, o Zapier e o Pipedream. O resto fica com a regra genérica. Um segredo curto ou só de letras, num serviço que a lista não
+conhece, continua passando, porque não há como reconhecer um segredo qualquer sem mascarar também o que não é. O README diz isso.
+Recomendação: aceitar pelo nome.
 
 ## Pronto quando
 
