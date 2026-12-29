@@ -87,6 +87,12 @@ internal sealed class FlowRequestState
         }
 
         _decided = true;
+        if (IsTheOpenApiDocument(_response.HttpContext.Request.Path))
+        {
+            ReleaseReservation();
+            return;
+        }
+
         try
         {
             Open(_response.HttpContext, NetApiFlowMiddleware.UnmatchedRouteTemplate);
@@ -97,6 +103,9 @@ internal sealed class FlowRequestState
             _decider.LogFailure(exception);
         }
     }
+
+    private bool IsTheOpenApiDocument(PathString pathRelativeToPathBase) =>
+        string.Equals(pathRelativeToPathBase.Value, _options.OpenApiDocumentPath, StringComparison.OrdinalIgnoreCase);
 
     public void OpenForTheMatchedEndpoint(HttpContext context)
     {

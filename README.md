@@ -804,6 +804,9 @@ the full path, `PathBase` included, because there is no endpoint to read it from
 with the prefix: `ExcludePaths("/api/site.css")`. A static file served as an endpoint, with
 `MapStaticAssets()`, is an endpoint and follows the first rule.
 
+`OpenApiDocumentPath` is also left out when nothing answers it. The dashboard asks for the document even
+when your app serves none, and that 404 is not recorded under a `PathBase` either.
+
 The routes of the dashboard (its pages, its REST API and its stream) and of the MCP server are never
 traced, with or without a `PathBase`. They are told apart by what they are, not by their text. Mark
 your own routes the same way, whatever the patterns say:
