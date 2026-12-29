@@ -28,6 +28,13 @@ public class DashboardWritePolicyTests
         public ValueTask<bool> AuthorizeAsync(HttpContext context) => ValueTask.FromResult(true);
     }
 
+    private sealed class LetEveryoneReadAndNobodyWrite : IFlowAccessFilter
+    {
+        public ValueTask<bool> AuthorizeAsync(HttpContext context) => ValueTask.FromResult(true);
+
+        public ValueTask<bool> AuthorizeWriteAsync(HttpContext context) => ValueTask.FromResult(false);
+    }
+
     private static async Task<IHost> StartAsync(
         string? writePolicy,
         bool withAuthorization = true,
@@ -156,6 +163,18 @@ public class DashboardWritePolicyTests
 
         (await ClearTracesAsync(client)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await WriteAllowedAsync(client)).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task WithAnAccessFilterThatLetsOnlyRead_TheWritingRoutesAnswer403AndWriteAllowedIsFalse()
+    {
+        using var host = await StartAsync(writePolicy: null, configureServices: services => services.AddSingleton<IFlowAccessFilter, LetEveryoneReadAndNobodyWrite>());
+        var client = Client(host, asWriter: true);
+
+        (await client.GetAsync("/flow/api/traces")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await ClearTracesAsync(client)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await MarkDeployAsync(client)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await WriteAllowedAsync(client)).ShouldBeFalse();
     }
 
     [Fact]

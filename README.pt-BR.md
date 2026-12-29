@@ -952,11 +952,12 @@ comportamento.
 > avaliam essa política, quem falha nela recebe 403 com um `problem+json`, e o `GET /flow/api/config`
 > responde `writeAllowed: false` para esse usuário. Quem falha nela não vê os dois botões. A leitura
 > continua tão aberta quanto antes. Um `IFlowAccessFilter` registrado continua decidindo sozinho e a
-> política não é lida, então nesse caso ponha a mesma decisão no filtro, que enxerga o método de toda
-> requisição. O painel não consegue perguntar ao filtro antes, então quem ele só deixa ler ainda vê os dois
-> botões, e o clique mostra que o servidor recusou. Se o filtro decide pelo método, deixe passar dois `POST`
-> para quem só pode ler: o `/flow/mcp`, porque o MCP manda tudo por `POST`, e o `/flow/api/session`, a troca
-> do token descrita abaixo.
+> política não é lida. O `AuthorizeWriteAsync` dele decide as duas rotas que escrevem e o `writeAllowed` do
+> `GET /flow/api/config`, então quem ele só deixa ler não vê os dois botões. Um filtro que não o implementa
+> responde `true`, e quem o `AuthorizeAsync` admite pode escrever, como antes. Um filtro que recusa as escritas
+> no `AuthorizeAsync`, pelo método da requisição, continua funcionando, mas os dois botões aparecem. Se o seu
+> faz isso, deixe passar dois `POST` para quem só pode ler: o `/flow/mcp`, porque o MCP manda tudo por `POST`, e
+> o `/flow/api/session`, a troca do token descrita abaixo.
 >
 > **Uma aplicação com `FallbackPolicy` que exige usuário autenticado** (comum em API com JWT)
 > recebe no dashboard o desafio do esquema de autenticação dela, em qualquer ambiente: **401** com

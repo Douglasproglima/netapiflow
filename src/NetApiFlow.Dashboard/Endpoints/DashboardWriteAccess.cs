@@ -19,8 +19,13 @@ internal static partial class DashboardWriteAccess
     public static async ValueTask<bool> IsAllowedAsync(HttpContext httpContext)
     {
         var services = httpContext.RequestServices;
+        if (services.GetService<IFlowAccessFilter>() is { } accessFilter)
+        {
+            return await accessFilter.AuthorizeWriteAsync(httpContext);
+        }
+
         var policy = services.GetRequiredService<IOptions<NetApiFlowOptions>>().Value.DashboardWritePolicy;
-        if (policy is null || services.GetService<IFlowAccessFilter>() is not null)
+        if (policy is null)
         {
             return true;
         }

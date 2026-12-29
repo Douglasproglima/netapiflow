@@ -3946,5 +3946,16 @@
       "test": "NetApiFlow.IntegrationTests.DashboardStaticFilesTests.MapNetApiFlowDashboard_WithOrWithoutTheSlashes_ServesTheShellAndTheApiAtTheSamePath"
     },
     "job": "build-test"
+  },
+  {
+    "id": "read-only-filter-sees-the-buttons-that-write",
+    "defect": "With an IFlowAccessFilter registered, writeAllowed was always true and the routes that write never asked the filter about a write, so someone it let only read saw the buttons to clear the traces and to mark a deploy",
+    "fixedIn": "bugfix/stabilization-batch-b",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardWritePolicyTests.WithAnAccessFilterThatLetsOnlyRead_TheWritingRoutesAnswer403AndWriteAllowedIsFalse"
+    },
+    "job": "build-test"
   }
 ]

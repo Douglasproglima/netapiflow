@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `NetApiFlow`: `IFlowAccessFilter.AuthorizeWriteAsync`. With a filter registered, the dashboard asks it before clearing the traces or marking a deploy, and to decide whether to show those two buttons. Before, someone the filter let only read saw the buttons, and the click got a refusal. The method answers `true` unless the filter implements it, so a filter written before works as it did.
 - `NetApiFlow.Dashboard`: with `CaptureSqlText` on, the details of a database step show the SQL command, with a button to copy it. Everyone who opens the dashboard reads it, including a value written inside the command itself (SQL built by joining strings, or a `const` in an EF Core query).
 - `NetApiFlow`: `TraceStoreDataRejectedException`. A storage throws it when the database refuses the data of one trace. NetApiFlow discards that trace, counts it in `netapiflow.persistence.failures` and saves the next ones, without the 30-second pause it makes when the database fails. The warning in the log comes at most once every 30 seconds, with the number of traces refused in between. The PostgreSQL and SQL Server storages throw it for the data errors of their database.
 - `NetApiFlow.Dashboard`: two buttons on the History screen, to clear all traces and to mark a deploy. Both ask first, and are hidden from someone the `DashboardWritePolicy` refuses. The demo does not show them.
