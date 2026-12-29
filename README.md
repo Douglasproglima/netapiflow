@@ -567,10 +567,16 @@ slowest executions across the entire history.
 `/insights` is an aggregated view across every traceable route of the host API, for a chosen time
 window (last 24 hours, last 7 days by default, or last 30 days): the slowest routes by p95
 duration, the routes with the most errors, and dead routes, those that exist in the host API but
-never ran in the chosen window. All three come from `GET /metrics/routes` and `GET /endpoints`;
-slowest and top errors are two different sortings of the same payload, and dead routes is the
-dashboard cross-referencing it against every route the host API exposes. That includes the route that
-serves your OpenAPI document (`GET /openapi/{documentName}.json`), which always shows up as dead.
+did not run in the window. The slowest routes and the top errors are two sortings of
+`GET /metrics/routes`. Dead routes is the dashboard comparing it with every route the host API
+exposes, from `GET /endpoints`. That includes the route that serves your OpenAPI document
+(`GET /openapi/{documentName}.json`), which always shows up as dead.
+
+The storage can hold less than the window, because `Retention.MaxTraces` and `Retention.MaxAge`
+(24 hours by default) limit what it keeps. So the dashboard also asks for the oldest execution stored
+in the window, with `GET /traces?from=<start of the window>&sort=startedAt&order=asc&pageSize=1`.
+When that execution is later than the first 5% of the window, Insights says that the numbers only
+cover the executions since its date, and a dead route is one that did not run since then.
 
 ## Architecture map
 

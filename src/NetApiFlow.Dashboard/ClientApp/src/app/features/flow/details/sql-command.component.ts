@@ -1,6 +1,7 @@
 import { Component, input, linkedSignal } from '@angular/core';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { TranslationKey } from '../../../core/i18n/translations';
+import { copyToTheClipboard } from '../../../shared/clipboard';
 
 @Component({
   selector: 'app-sql-command',
@@ -19,21 +20,9 @@ export class SqlCommandComponent {
 
   async copy(): Promise<void> {
     const spanId = this.spanId();
-    const outcome = await this.writeToTheClipboard();
+    const copied = await copyToTheClipboard(this.command());
     if (spanId === this.spanId()) {
-      this.copyOutcome.set(outcome);
-    }
-  }
-
-  private async writeToTheClipboard(): Promise<TranslationKey> {
-    try {
-      if (!navigator.clipboard) {
-        return 'details.sql.copyFailed';
-      }
-      await navigator.clipboard.writeText(this.command());
-      return 'details.sql.copied';
-    } catch {
-      return 'details.sql.copyFailed';
+      this.copyOutcome.set(copied ? 'details.sql.copied' : 'details.sql.copyFailed');
     }
   }
 }

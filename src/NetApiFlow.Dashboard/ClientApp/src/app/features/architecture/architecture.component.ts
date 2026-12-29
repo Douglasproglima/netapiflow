@@ -1,17 +1,20 @@
 import { RadioGroupKeyboardDirective } from '../../shared/radio-group-keyboard.directive';
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, catchError, firstValueFrom, of, switchMap } from 'rxjs';
+import { Subject, catchError, firstValueFrom, map, of, switchMap } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { ConfigService } from '../../core/config.service';
 import { ArchitectureMap, EndpointDescriptor } from '../../core/models';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { TranslationKey } from '../../core/i18n/translations';
 import { PeriodPreset, periodPresetFrom } from '../../shared/period-preset';
+import { formatStartedAtShort } from '../../shared/started-at-format';
+import { oldestStoredSince, startOfTheCoveredPart } from '../../shared/window-coverage';
 import { downloadTextFile } from '../../shared/download-file';
 import { FlowGraphComponent } from '../flow/graph/flow-graph.component';
 import { rankdirHysteresis } from '../flow/graph/rankdir-hysteresis';
 import { buildArchitectureGraph } from './architecture-graph-builder';
+import { StepTextMeasure } from '../flow/graph/step-text';
 import { architectureMapToMermaid } from './architecture-mermaid';
 
 const WINDOWS: readonly PeriodPreset[] = ['24h', '7d', '30d'];
@@ -96,6 +99,7 @@ function inlineComputedPresentation(live: Element, cloned: Element): void {
 export class ArchitectureComponent {
   private readonly api = inject(ApiService);
   private readonly config = inject(ConfigService);
+  private readonly stepText = inject(StepTextMeasure);
 
   readonly windows = WINDOWS;
   readonly window = signal<PeriodPreset>(DEFAULT_WINDOW);
@@ -109,6 +113,13 @@ export class ArchitectureComponent {
   readonly map = signal<ArchitectureMap | null>(null);
   readonly tailSamplingEnabled = signal(false);
   readonly successSampleRate = signal(0);
+
+  readonly coveredSince = signal<string | null>(null);
+
+  readonly coveredSinceLabel = computed(() => {
+    const since = this.coveredSince();
+    return since ? formatStartedAtShort(new Date(since)) : null;
+  });
 
   readonly totalExecutionsKey = computed<TranslationKey>(() =>
     this.map()?.totalExecutions === 1
@@ -138,7 +149,7 @@ export class ArchitectureComponent {
 
   readonly graph = computed(() =>
     this.map()
-      ? buildArchitectureGraph(this.map()!, this.graphRankdir())
+      ? buildArchitectureGraph(this.map()!, this.stepText.width(), this.graphRankdir())
       : { nodes: [], edges: [] },
   );
 
@@ -166,6 +177,16 @@ export class ArchitectureComponent {
       .pipe(
         switchMap(({ method, routeTemplate, from }) =>
           this.api.getArchitecture(method, routeTemplate, { from }).pipe(
+            switchMap((architecture) =>
+              architecture.totalExecutions > 0
+                ? of({ architecture, coveredSince: null })
+                : oldestStoredSince(this.api, from).pipe(
+                    map((oldest) => ({
+                      architecture,
+                      coveredSince: startOfTheCoveredPart(from, oldest, Date.now()),
+                    })),
+                  ),
+            ),
             catchError(() => {
               this.map.set(null);
               this.error.set('architecture.error');
@@ -175,9 +196,10 @@ export class ArchitectureComponent {
         ),
         takeUntilDestroyed(),
       )
-      .subscribe((map) => {
-        if (map) {
-          this.map.set(map);
+      .subscribe((result) => {
+        if (result) {
+          this.map.set(result.architecture);
+          this.coveredSince.set(result.coveredSince);
         }
         this.loading.set(false);
       });

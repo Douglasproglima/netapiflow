@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { FlowGraphComponent } from './flow-graph.component';
 import { buildGraph } from './graph-builder';
+import { estimatedStepTextWidth } from './step-text';
 import { ComponentType, FlowSpan, FlowStatus } from '../../../core/models';
 
 function span(
@@ -51,6 +52,7 @@ describe('FlowGraphComponent', () => {
       spans,
       traceStatus: 'Success',
       slowThresholdMicros: 250_000,
+      stepTextWidth: estimatedStepTextWidth,
     });
 
     const fixture = TestBed.createComponent(FlowGraphComponent);
@@ -82,6 +84,7 @@ describe('FlowGraphComponent', () => {
       spans,
       traceStatus: 'Success',
       slowThresholdMicros: 250_000,
+      stepTextWidth: estimatedStepTextWidth,
     });
 
     const fixture = TestBed.createComponent(FlowGraphComponent);
@@ -106,6 +109,7 @@ describe('FlowGraphComponent', () => {
       spans,
       traceStatus: 'Success',
       slowThresholdMicros: 250_000,
+      stepTextWidth: estimatedStepTextWidth,
     });
 
     const fixture = TestBed.createComponent(FlowGraphComponent);
@@ -139,6 +143,7 @@ describe('FlowGraphComponent', () => {
       spans,
       traceStatus: 'Success',
       slowThresholdMicros: 250_000,
+      stepTextWidth: estimatedStepTextWidth,
     });
 
     const fixture = TestBed.createComponent(FlowGraphComponent);
@@ -261,20 +266,42 @@ describe('FlowGraphComponent', () => {
     ];
 
     const graphs = [
-      buildGraph({ spans: realStatesSpans, traceStatus: 'Success', slowThresholdMicros: 250_000 }),
-      buildGraph({ spans: slowSpans, traceStatus: 'Success', slowThresholdMicros: 250_000 }),
-      buildGraph({ spans: errorSpans, traceStatus: 'Error', slowThresholdMicros: 250_000 }),
-      buildGraph({ spans: runningSpans, traceStatus: 'Running', slowThresholdMicros: 250_000 }),
+      buildGraph({
+        spans: realStatesSpans,
+        traceStatus: 'Success',
+        slowThresholdMicros: 250_000,
+        stepTextWidth: estimatedStepTextWidth,
+      }),
+      buildGraph({
+        spans: slowSpans,
+        traceStatus: 'Success',
+        slowThresholdMicros: 250_000,
+        stepTextWidth: estimatedStepTextWidth,
+      }),
+      buildGraph({
+        spans: errorSpans,
+        traceStatus: 'Error',
+        slowThresholdMicros: 250_000,
+        stepTextWidth: estimatedStepTextWidth,
+      }),
+      buildGraph({
+        spans: runningSpans,
+        traceStatus: 'Running',
+        slowThresholdMicros: 250_000,
+        stepTextWidth: estimatedStepTextWidth,
+      }),
       buildGraph({
         spans: waitingReal,
         traceStatus: 'Running',
         slowThresholdMicros: 250_000,
+        stepTextWidth: estimatedStepTextWidth,
         blueprintSpans: waitingBlueprint,
       }),
       buildGraph({
         spans: notExecutedReal,
         traceStatus: 'Success',
         slowThresholdMicros: 250_000,
+        stepTextWidth: estimatedStepTextWidth,
         blueprintSpans: notExecutedBlueprint,
       }),
     ];
@@ -327,6 +354,7 @@ describe('FlowGraphComponent', () => {
       spans: liveSpans,
       traceStatus: 'Success',
       slowThresholdMicros: 250_000,
+      stepTextWidth: estimatedStepTextWidth,
     });
 
     const fixture = TestBed.createComponent(FlowGraphComponent);
@@ -355,6 +383,7 @@ describe('FlowGraphComponent', () => {
       spans: replaySpans,
       traceStatus: 'Running',
       slowThresholdMicros: 250_000,
+      stepTextWidth: estimatedStepTextWidth,
     });
     fixture.componentRef.setInput('nodes', replayGraph.nodes);
     fixture.componentRef.setInput('edges', replayGraph.edges);
@@ -382,6 +411,7 @@ describe('FlowGraphComponent', () => {
         spans,
         traceStatus: 'Success',
         slowThresholdMicros: 250_000,
+        stepTextWidth: estimatedStepTextWidth,
       });
       const fixture = TestBed.createComponent(FlowGraphComponent);
       fixture.componentRef.setInput('nodes', nodes);
@@ -417,6 +447,40 @@ describe('FlowGraphComponent', () => {
 
       expect(nodeFor(root, shortOperation).querySelector('title')).toBeNull();
     });
+
+    it('shows the whole operation of a step made wide enough for it, beside its duration', async () => {
+      const operations = [
+        'GetShippingStatus',
+        'GetSummaryAsync',
+        'GetManyInParallelAsync',
+        'GetWithBusinessRuleAsync',
+      ];
+      const spans = operations.map((operation, index) =>
+        span({
+          spanId: `s${index}`,
+          parentSpanId: index === 0 ? null : 's0',
+          sequence: index,
+          component: 'OrderService',
+          operation,
+          durationMicros: 12_345,
+        }),
+      );
+      const { nodes, edges } = buildGraph({
+        spans,
+        traceStatus: 'Success',
+        slowThresholdMicros: 250_000,
+        stepTextWidth: estimatedStepTextWidth,
+      });
+      const fixture = TestBed.createComponent(FlowGraphComponent);
+      fixture.componentRef.setInput('nodes', nodes);
+      fixture.componentRef.setInput('edges', edges);
+      await fixture.whenStable();
+
+      const shown = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.flow-graph__node-operation'),
+      ).map((label) => label.textContent);
+      expect(shown).toEqual(operations);
+    });
   });
 
   describe('N+1 badge', () => {
@@ -444,7 +508,12 @@ describe('FlowGraphComponent', () => {
           ),
         ];
         const fixture = TestBed.createComponent(FlowGraphComponent);
-        const graph = buildGraph({ spans, traceStatus: 'Success', slowThresholdMicros: 250_000 });
+        const graph = buildGraph({
+          spans,
+          traceStatus: 'Success',
+          slowThresholdMicros: 250_000,
+          stepTextWidth: estimatedStepTextWidth,
+        });
         fixture.componentRef.setInput('nodes', graph.nodes);
         fixture.componentRef.setInput('edges', graph.edges);
         await fixture.whenStable();
@@ -501,6 +570,7 @@ describe('FlowGraphComponent', () => {
         spans,
         traceStatus: 'Success',
         slowThresholdMicros: 250_000,
+        stepTextWidth: estimatedStepTextWidth,
       });
 
       const fixture = TestBed.createComponent(FlowGraphComponent);
@@ -530,7 +600,12 @@ describe('FlowGraphComponent', () => {
       const spans: FlowSpan[] = [
         span({ spanId: 'root', parentSpanId: null, sequence: 0, component: 'C', operation: 'Op' }),
       ];
-      return buildGraph({ spans, traceStatus: 'Success', slowThresholdMicros: 250_000 });
+      return buildGraph({
+        spans,
+        traceStatus: 'Success',
+        slowThresholdMicros: 250_000,
+        stepTextWidth: estimatedStepTextWidth,
+      });
     }
 
     function rootAndChild() {
@@ -544,7 +619,12 @@ describe('FlowGraphComponent', () => {
           operation: 'Op2',
         }),
       ];
-      return buildGraph({ spans, traceStatus: 'Success', slowThresholdMicros: 250_000 });
+      return buildGraph({
+        spans,
+        traceStatus: 'Success',
+        slowThresholdMicros: 250_000,
+        stepTextWidth: estimatedStepTextWidth,
+      });
     }
 
     it('does not auto-fit again after a manual zoom, even when a new node changes the viewBox', async () => {

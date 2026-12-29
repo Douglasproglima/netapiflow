@@ -10,7 +10,8 @@ import {
 import { inject } from '@angular/core';
 import { Observable, catchError, map, of, shareReplay, switchMap, throwError } from 'rxjs';
 import { buildLocalSpanDetail } from '../features/flow/details/local-span-detail';
-import { FlowTraceDetail } from './models';
+import { filterTheRecordedList } from './demo-trace-list';
+import { FlowTraceDetail, FlowTraceSummary, PagedResult } from './models';
 
 export const DEMO_FIXTURES_PATH = 'assets/demo-fixtures';
 export const DEMO_MANIFEST_PATH = `${DEMO_FIXTURES_PATH}/manifest.json`;
@@ -19,6 +20,7 @@ export const TRACE_ID_HEADER = 'X-NetApiFlow-TraceId';
 const ROUTES_RECORDED_WITHOUT_TIME_WINDOW = new Set(['api/architecture']);
 const TIME_WINDOW_PARAMETERS = ['from', 'to'];
 const SPAN_ROUTE = /^(api\/traces\/[^/]+)\/spans\/([^/]+)$/;
+const TRACE_LIST_ROUTE = 'api/traces';
 
 export interface DemoSampleResponse {
   method: string;
@@ -56,6 +58,22 @@ export function demoFixtureInterceptor(
       const span = SPAN_ROUTE.exec(normalizeKey(request.url));
       if (span) {
         return answerFromRecordedTrace(http, manifest.routes[span[1]], span[2], request);
+      }
+
+      const recordedList = recordedListToFilter(manifest, request);
+      if (recordedList) {
+        return http
+          .get<PagedResult<FlowTraceSummary>>(`${DEMO_FIXTURES_PATH}/${recordedList}`)
+          .pipe(
+            map(
+              (recorded) =>
+                new HttpResponse({
+                  body: filterTheRecordedList(recorded, request.params, Date.now()),
+                  status: 200,
+                  url: request.urlWithParams,
+                }),
+            ),
+          );
       }
 
       const file = resolveFixtureFile(manifest, request);
@@ -195,6 +213,19 @@ function isParameter(segment: string): boolean {
 
 function literalSegmentCount(template: string): number {
   return pathSegments(template).filter((segment) => !isParameter(segment)).length;
+}
+
+function recordedListToFilter(
+  manifest: DemoManifest,
+  request: HttpRequest<unknown>,
+): string | undefined {
+  if (!isDashboardApiRequest(request) || normalizeKey(request.url) !== TRACE_LIST_ROUTE) {
+    return undefined;
+  }
+
+  const recordedWithThisQuery =
+    request.params.keys().length > 0 && manifest.routes[normalizeKey(request.urlWithParams)];
+  return recordedWithThisQuery ? undefined : manifest.routes[TRACE_LIST_ROUTE];
 }
 
 function isRecordedAsNoContent(manifest: DemoManifest, request: HttpRequest<unknown>): boolean {

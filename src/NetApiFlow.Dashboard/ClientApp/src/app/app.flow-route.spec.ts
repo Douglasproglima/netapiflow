@@ -35,6 +35,7 @@ describe('the shell on the Flow route', () => {
           useValue: {
             state: signal<'connecting' | 'open' | 'closed'>('open'),
             events$: new Subject<FlowEvent>().asObservable(),
+            reconnected$: new Subject<void>().asObservable(),
             connect: vi.fn(),
             disconnect: vi.fn(),
           },

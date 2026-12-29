@@ -208,6 +208,16 @@
   }
 }
 
+.flow-workspace__copy-outcome {
+  font-size: 0.75rem;
+  color: var(--naf-text-muted);
+  overflow-wrap: anywhere;
+
+  @media (max-width: 767px) {
+    display: none;
+  }
+}
+
 .flow-workspace__copy {
   border: 0;
   background: none;

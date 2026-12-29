@@ -50,8 +50,8 @@ Conferida contra o `develop` em `b2a8378`, em 29/12/2026, e acertada depois da #
 ## A lista única
 
 **Como se sabe:** MEDIDO quer dizer que alguém rodou e viu. CONFERIDO quer dizer que a auditoria leu no código ou no catálogo do
-banco, que é a prova dos itens de estrutura. LIDO quer dizer só leitura. Ficam como lidos o 18 e o 19 (a DEV2 mede no lote D), o 153, o
-155, o 156 e o 157 (lote H, com o desenho antes) e o 27 e o 130 (de leitura). Pela regra 6, cada um é medido ou conferido
+banco, que é a prova dos itens de estrutura. LIDO quer dizer só leitura. Ficam como lidos o 153, o 156 e
+o 157 (lote H, com o desenho antes) e o 27 e o 130 (de leitura). Pela regra 6, cada um é medido ou conferido
 antes de o lote dele começar.
 
 **Gravidade:** alta põe a API do usuário em risco, grava um segredo, muda o que sai do NetApiFlow para outros sistemas ou deixa qualquer
@@ -64,6 +64,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 143 | Um método HTTP comprido cala o histórico por 30 s | MEDIDO no SQL Server e no PostgreSQL | Alta | F |
 | 144 | O storage em memória cresce sem teto entre as passadas da retenção | MEDIDO | Alta | F |
 | 145 | Um segredo no caminho da URL de saída é gravado | MEDIDO | Alta (o REVISOR pôs média) | F |
+| 167 | O que a máscara do 145 não pega: segredo só de letras, curto, no subdomínio ou numa mensagem, e o que ela mascara sem ser segredo | MEDIDO pela auditoria com o pacote real | Alta | F |
 | 132 | As traces em andamento e na fila se perdem no desligamento, nas cinco montagens | MEDIDO | Média | A |
 | 126 | O passo do SqlClient direto às vezes fica `Running` | MEDIDO | Média | A |
 | 123 | O histórico volta depois da limpeza | MEDIDO | Média | A |
@@ -82,7 +83,9 @@ Baixa é ruído, aparência ou custo pequeno.
 | 152 | As estatísticas somam em C#, e cada clique num passo as pede | MEDIDO | Média | H |
 | 153 | Uma conexão e uma transação por trace, sem lote | LIDO | Média | H |
 | 29 | O MediatR sem registro não avisa | MEDIDO | Média | B |
-| 18 | Os pisos nunca medidos | LIDO | Média | D |
+| 18 | Os pisos nunca medidos | MEDIDO e entregue (#791) | Média | D |
+| 168 | O `.trx` do `net8.0` é sobrescrito pelo do `net10.0`, e o registro de guardas só vê o `net10.0` | Entregue (#795) | Média | D |
+| 172 | A spec de Componentes falha às vezes com o texto em inglês: o idioma vaza de outra spec | MEDIDO pela DEV2, uma falha em duas rodadas | Média | D |
 | 116 | A falha que o app tratou pinta a rota de vermelho | MEDIDO | Média | E, escolha do dono |
 | 120 | O erro na leitura não marca o comando | MEDIDO | Média | E, escolha do dono |
 | 135 | O gRPC que falhou aparece como sucesso | MEDIDO | Média | E, escolha do dono |
@@ -107,10 +110,13 @@ Baixa é ruído, aparência ou custo pequeno.
 | 129 | O código da demo vai no pacote | MEDIDO | Baixa | C |
 | 140 | A largura do nó do grafo é uma conta pelo número de letras | CONFERIDO no código | Baixa | C |
 | 141 | A tela de Fluxo pede o `/traces/live` duas vezes | MEDIDO | Baixa | C |
-| 155 | O `GeneratedRegex` com `NonBacktracking` não gera código | LIDO | Baixa | G |
+| 169 | Num app sem documento OpenAPI, o painel pede o `/openapi/v1.json` em toda carga da tela de Fluxo, e o navegador mostra um 404 | MEDIDO pela auditoria | Baixa | C |
+| 170 | A demo grava só a primeira página da lista: o Histórico mostra 50 traces, e as métricas dizem 113 | MEDIDO pela auditoria | Baixa | C |
+| 171 | A medida do texto do nó copia à mão as fontes do estilo e só foi provada no Chromium | LIDO pela auditoria, na revisão da #794 | Baixa | C |
+| 155 | O `GeneratedRegex` com `NonBacktracking` não gera código | MEDIDO pela auditoria | Baixa | G |
 | 156 | O `ConcurrentDictionary.Count` a cada requisição | LIDO | Baixa | H |
 | 157 | O `CompleteTrace` copia os passos três vezes | LIDO | Baixa | H |
-| 19 | O EF Core 10 com o SQL Server fora do CI | LIDO | Baixa | D |
+| 19 | O EF Core 10 com o SQL Server fora do CI | Entregue (#791) | Baixa | D |
 | 24 | O aviso do Serilog sem `writeToProviders` | MEDIDO | Baixa | Fora, aceito pelo nome (P7) |
 | 162 | `DateTime` e `LogEntry.Level` como texto na API pública | MEDIDO (a parte do `Kind` virou o 166) | Decisão | Fora, num ADR antes da `1.0` (P10) |
 | 163 | `InternalsVisibleTo` do núcleo para o EF Core | CONFERIDO no código, e medido pela DEV | Baixa | Fecha sem código (D-463) |
@@ -128,10 +134,10 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 
 | Lote | Quem | Itens | Começa quando |
 |---|---|---|---|
-| D, testes automáticos e CI | `DEV2-0.9.0` | D.1 (entregue), matriz, 18, 19 | Já começou. Não muda o que o usuário vê |
-| F, os graves | `DEV-0.9.0` | 142, 143, 144, 145 | Já pode começar (D-461). O 142 vem numa segunda PR, depois da P16 |
+| D, testes automáticos e CI | `DEV2-0.9.0` | D.1, matriz, 18, 19, 168 (entregues), 172 | Falta o 172. Não muda o que o usuário vê |
+| F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Já pode começar (D-461). O 142 vem numa segunda PR e o 167 numa terceira, as duas aprovadas pelo dono (D-464) |
 | A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161 | O lote F entrar |
-| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141 | Já pode começar (D-461). A DEV2 o faz depois do D |
+| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169, 170, 171 | Entregue na #794 (`833d167`), menos o 169, o 170 e o 171, que vêm numa PR pequena da DEV2 |
 | G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
 | B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 28, 27 | O lote A entrar |
 | H, desempenho, com desenho antes | `DEV2-0.9.0` | 151, 152, 153, 156, 157 | O desenho de cada item fechar com a Planejadora, e os lotes A e G entrarem |
@@ -164,6 +170,8 @@ próprio, em paralelo, só no Ubuntu, e a conferência do formato passou a rodar
 obrigatória, e isso é da auditoria.
 
 ### D.2. A matriz de combinações
+
+**Entregue** (#788).
 
 Um job novo, `matrix`, dentro do `real-package.yml`, em paralelo com os outros. Oito apps `WebApplication` com o pacote real, abertos num navegador:
 
@@ -204,6 +212,9 @@ Um job novo, `matrix`, dentro do `real-package.yml`, em paralelo com os outros. 
 
 ### D.3. Os pisos nunca medidos (item 18)
 
+**Entregue** (#791): o MCP desce para `2.2.0`, o `Npgsql` para `8.0.3` e o `FileProviders.Embedded` para `8.0.0` no `net8.0`. O
+OpenTelemetry fica em `1.20.1`, e a descida para `1.16.0` vai com o 142.
+
 Um por vez, no jeito do D-181: compilar contra a candidata, rodar a suíte daquele pacote e rodar `dotnet list package --vulnerable --include-transitive`. Os que faltam: `OpenTelemetry.Extensions.Hosting` e o exportador OTLP `1.20.1`,
 `ModelContextProtocol.AspNetCore` `2.3.1`, `Npgsql` `8.0.5`, `MediatR` `12.5.0` e `Microsoft.Extensions.FileProviders.Embedded` nos dois .NET.
 
@@ -213,10 +224,56 @@ Se um piso menor funciona e não tem vulnerabilidade, o piso desce. Se não, a t
 
 ### D.4. O EF Core 10 com o SQL Server (item 19)
 
+**Entregue** (#791).
+
 O PostgreSQL já roda com o EF Core 10 no CI. Falta o par com o SQL Server, em `net10.0`, com os testes de comando, de origem do erro e de cancelamento que já existem, ligados por link, como o `NetApiFlow.Npgsql10.IntegrationTests` faz.
 O projeto novo leva a linha própria no `Directory.Packages.props`, sem `VersionOverride`.
 
 **Pronto quando:** os mesmos testes passam no EF Core 9 e no 10.
+
+### D.5. O registro de guardas cego para o `net8.0` (item 168)
+
+**Entregue** (#795, squash `d96369b`): o passo espera 22 `.trx` e acha as 343 guardas, e a do `url.full` do .NET 8, da #790, passa no
+`.trx` do `net8.0`.
+
+A DEV achou na #790. O `build-test` grava um `.trx` por projeto com nome fixo (`--logger "trx;LogFileName=$1.trx"`), e o do `net10.0`
+sobrescreve o do `net8.0`: o `dotnet test` avisa que sobrescreve. O passo `Check that every regression guard still exists and passes`
+(`scripts/check-regression-guards.mjs`) só vê os testes do `net10.0`. Dois efeitos. Um teste que só existe no `net8.0` não pode ganhar linha
+no `guards.json`, porque o passo não o acha. E um teste listado que passa no `net10.0` e falha no `net8.0` conta como verde no passo. O
+`build-test` ainda falha nesse caso, mas pelo `dotnet test`, e não pelo registro. O caso de agora é o teste do `url.full` do
+`HttpClientActivityTagBackfill`, que guarda o token do Telegram no export do .NET 8 e ficou sem linha.
+
+O conserto: um `.trx` por framework, com o nome do framework no arquivo, e o passo lendo todos. Uma guarda passa só se for achada e passar
+em cada framework em que existe. O passo falha também quando faltam arquivos: ele conta os `.trx` que esperava (cada projeto em cada
+um dos frameworks dele, porque alguns só têm o `net10.0`) e para se vier menos, para o mesmo nome repetido não voltar a esconder metade dos testes sem ninguém ver. O
+`check-regression-guards.test.mjs` ganha o caso com dois `.trx`, em que a guarda falha só no `net8.0` e o passo fica vermelho, visto
+falhando antes do conserto. A linha da guarda da #790 entra quando isto estiver no `develop`.
+
+**Pronto quando:** o passo lê os dois frameworks, e a guarda da #790 tem linha.
+
+### D.6. A spec que depende da ordem (item 172)
+
+A DEV2 achou no `npm run test:ci` do painel. A spec de Componentes falhou uma vez com o texto em inglês onde esperava português, e passou na
+rodada seguinte (907 de 907). É anterior ao lote C. Um teste intermitente trava PR no CI sem defeito nenhum no código, e ensina a rodar de
+novo até passar, que é o hábito que esconde uma falha de verdade.
+
+A leitura aponta o caminho, sem prova. O `LanguageService` lê o idioma de `localStorage` (`naf-lang`) quando é criado, e o padrão é
+`pt-BR`. A spec de Componentes conta com o padrão. Dez specs mexem no idioma, entre elas a `app.spec.ts`, a do `LanguageService`, a do
+Histórico e a do Fluxo. Uma que troca para `en` e não limpa, rodando antes no mesmo ambiente, deixa a de Componentes em inglês.
+
+O conserto:
+
+1. **Reproduzir antes.** Rodar a suíte com a ordem aleatória do Vitest, com a semente anotada, até achar uma ordem que falha. Se o
+   construtor do Angular não deixar passar a opção, rodar a spec de Componentes logo depois de cada uma das que mexem no idioma. A PR diz
+   qual spec deixava o idioma trocado e a ordem que falhava.
+2. **Isolar o estado em um lugar só.** Um passo comum a toda spec limpa o idioma guardado antes de cada teste, para nenhuma spec depender da
+   ordem. A spec que deixava o idioma trocado também passa a limpar o que mexe.
+3. **A spec de Componentes diz o idioma que espera**, em vez de contar com o padrão.
+
+A prova é a ordem que falhava passando, e a suíte com ordem aleatória passando em várias sementes, com o resultado na PR. O item não ganha
+linha no `guards.json`: o defeito é do teste, e a guarda é o passo comum do item 2. A PR diz isso, como pede o D-266.
+
+**Pronto quando:** a ordem que falhava passa, e nenhuma spec do painel depende do idioma deixado por outra.
 
 ## Lote F: os graves
 
@@ -251,8 +308,11 @@ termina antes do `SERVER`.
 
 1. **No núcleo, o `Sample` devolve `AllData`,** como no primeiro desenho. O núcleo nunca liga a marca de gravado. Sem o pacote, nenhum
    `-01` sai por causa do NetApiFlow.
-2. **O pacote decide a raiz só quando ninguém decidiu.** O `NetApiFlow.OpenTelemetry` registra um `ActivityListener` próprio na fonte
-   `NetApiFlow`, pelas duas entradas (`AddNetApiFlowOtlpExport` e `AddNetApiFlowSource`), uma vez por processo. No `Sample` de um passo, ele
+2. **O pacote decide a raiz só quando ninguém decidiu.** O `NetApiFlow.OpenTelemetry` registra um `ActivityListener` próprio nas fontes
+   que o núcleo rastreia (a `NetApiFlow` e as que o `ExternalSources` do app liga, `System.Net.Http` e `Npgsql`), pelas duas entradas (`AddNetApiFlowOtlpExport` e
+   `AddNetApiFlowSource`), uma vez por processo. A auditoria mediu na #798 o que acontece quando ele ouve só a `NetApiFlow`: sem a
+   instrumentação, a chamada de saída fora de um passo (um endpoint `RequestDelegate`) deixou de ser exportada (20 de 40, contra 40 da
+   `0.8.0`), e o serviço chamado perdeu os passos (40, contra 60). No `Sample` de um passo, ele
    olha a `Activity` do servidor da requisição. Se ela chegou com `traceparent`, o serviço anterior decidiu. Se algum ouvinte escuta a fonte
    `Microsoft.AspNetCore` (a instrumentação do ASP.NET Core do usuário, um `TracerProvider` separado, outro agente), quem decidiu foi ele.
    Nos dois casos o pacote não participa, e o passo segue a decisão. Só quando não há `traceparent` e ninguém ouve a fonte do servidor, o
@@ -264,10 +324,18 @@ termina antes do `SERVER`.
    README, que existe desde a `0.6.0` e não muda: a instrumentação do ASP.NET Core, com o `Filter` do painel. Aí a raiz é decidida pelo
    amostrador do usuário, e os passos o seguem.
 
-**Antes de codar, o DEV mede como reconhecer que ninguém ouve a fonte do servidor,** no .NET 8, no 10 e no runtime 11, e mede junto a
-requisição rastreada sem `Activity` do servidor. A hipótese: sem
-ouvinte, o ASP.NET Core cria a `Activity` pelo construtor, e o `Source.Name` dela é vazio. O reconhecimento depende de o núcleo nunca ouvir a
-fonte `Microsoft.AspNetCore` (`tracing.md`), e um teste guarda isso. Se a hipótese falhar, o item volta para a Planejadora.
+**Como reconhecer que ninguém decidiu, medido pela DEV** no .NET 8.0.34, no 10.0.16 e no runtime 11.0.1. Sem ouvinte da fonte
+`Microsoft.AspNetCore`, o ASP.NET Core cria a `Activity` do servidor pelo construtor, e o `Source.Name` dela é vazio. Com a instrumentação ou
+um `TracerProvider`, é `Microsoft.AspNetCore`. A regra, no `Sample` do passo: subir até o ancestral local mais alto. Se ele for a
+`Microsoft.AspNetCore.Hosting.HttpRequestIn` com `ParentId`, o passo segue o pai. Sem `ParentId` e com o `Source.Name` preenchido, também
+segue. Sem `ParentId` e com o `Source.Name` vazio, o pacote responde `AllDataAndRecorded`. Sem esse ancestral, o passo é a raiz, e o
+amostrador do usuário decide. O reconhecimento depende de o núcleo nunca ouvir a fonte `Microsoft.AspNetCore` (`tracing.md`), e um teste
+guarda isso.
+
+Duas decisões da auditoria, dentro do desenho aprovado. Um ouvinte cru da fonte do servidor que responde `None` conta como "ninguém
+decidiu", porque o critério é o `Source.Name` da `Activity`, e não o `HasListeners`, que vale para o processo inteiro. E sem `Activity` do
+servidor, com o `Logging.ClearProviders()`, um `-00` que chega não é lido por ninguém: o passo é a raiz. É o limite que este plano já aceita,
+e o README diz.
 
 O que se espera em cada montagem:
 
@@ -276,6 +344,7 @@ O que se espera em cada montagem:
 | Só o `AddNetApiFlowOtlpExport` | 40 passos e 20 `HttpClient`, órfãos. Nada do painel, do `ExcludePaths` e do 404 | Igual |
 | O mesmo, com um `traceparent` `-00` chegando | Tudo exportado, e sai `-01` | Nada exportado, e sai `-00` |
 | `AddNetApiFlowSource()` sem a instrumentação | 40 passos, órfãos | Igual |
+| Chamada de saída fora de um passo (endpoint `RequestDelegate`), sem a instrumentação | 40 `HttpClient` exportados, e o serviço chamado grava 60 passos | Igual |
 | `AddNetApiFlowSource()` com a instrumentação e o amostrador a 10% | Todos os passos, e `-01` em toda requisição rastreada | Só as requisições que o amostrador escolheu, com o `SERVER` e nenhum órfão |
 | A receita do README: `AddNetApiFlowOtlpExport` com a instrumentação e o `Filter` | O `SERVER`, os passos e o `HttpClient` | Igual, e o amostrador passa a valer |
 | Um `TracerProvider` separado com a instrumentação | Cada exportador com o seu | Igual, e os passos seguem a decisão da raiz |
@@ -343,6 +412,54 @@ mediu os dois gravados por inteiro.
 O conserto: cada segmento do caminho que pareça um segredo vira `*`. Parece segredo o segmento com 16 caracteres ou mais que mistura letra
 e dígito, e o formato `<número>:<texto>` do Telegram. Os casos do teste são os dois do REVISOR e um caminho comum (`/api/orders/42`), que
 não muda. O CHANGELOG diz em `### Changed` que o caminho de uma chamada de saída pode aparecer com `*`.
+
+**167, o que a máscara do 145 não pega.** A #790 segue a regra do 145 à letra. A auditoria testou com o pacote real, e uma leitura
+independente achou o resto. Escapam inteiros:
+
+- Um segredo só de letras. O do webhook do Slack tem 24 caracteres entre letras e dígitos, e cerca de 1 em cada 68 sai sem nenhum dígito. A
+  auditoria provou com o pacote real: `ZxkQmNpLvRtYwBcJaHgFdSeQ` saiu inteiro.
+- Um segredo curto. O do Zapier (`hooks.zapier.com/hooks/catch/<conta>/<segredo>/`) tem 7 caracteres.
+- Um segredo no subdomínio, como no Pipedream (`<segredo>.m.pipedream.net`). A regra não olha o host.
+- Uma URL dentro de uma mensagem de exceção ou de log. O `ErrorMessageSanitizer` não tem a regra do caminho.
+
+E ela mascara o que não é segredo. A forma do Telegram pega métodos do Google, como `/v3/projects/123456:translateText` e `/v2:batch`. A
+regra dos 16 caracteres pega slug e arquivo com número, como `dotnet-10-whats-new` e `report-2024-12-29.pdf`. O acento escapado
+(`promo%C3%A7%C3%A3o`) a DEV corrige na própria #790.
+
+O conserto tem três partes.
+
+1. **Uma regra por serviço conhecido.** Onde o serviço põe a chave na URL, a regra sabe onde ela está e mascara sem adivinhar. A lista,
+   lida pela DEV na documentação oficial de cada serviço (D-465):
+   - Slack: `hooks.slack.com/services/`, os três segmentos (docs.slack.dev, incoming webhooks).
+   - Discord: `/api/webhooks/{id}/{token}` e `/api/v{n}/webhooks/{id}/{token}`, o id e o token
+     (docs.discord.com/developers/resources/webhook), no `discord.com` e no `discordapp.com`. O domínio antigo ainda responde, e uma URL
+     antiga guardada na configuração aparece numa mensagem de erro.
+   - Telegram: `api.telegram.org/bot<token>/` e `api.telegram.org/file/bot<token>/`, o segmento `bot<token>`. O método e o caminho do
+     arquivo ficam (core.telegram.org/bots/api).
+   - Zapier: `/hooks/catch/{conta}/{segredo}/`, a conta e o segredo, que pode ter vírgulas, no `hooks.zapier.com` e no `zapier.com`
+     (help.zapier.com, artigo 8496288690317).
+
+   O Pipedream saiu da lista. Os Workflows dele foram descontinuados, estão fora do ar desde 04/12/2026, e não há documentação viva da forma
+   `<segredo>.m.pipedream.net`. Era a única regra que olhava o host, e com ela sai: um segredo no nome do host passa a ser sobra, como na
+   P17. A lista fica num lugar só, e a PR diz de qual documentação veio cada forma.
+2. **A regra genérica fica para o resto, com menos falso positivo.** Ela passa a medir o trecho contínuo de letras e dígitos, e não o
+   segmento inteiro. Parece segredo o trecho de 16 ou mais caracteres que mistura letra e dígito. A forma `<número>:<texto>` sai da regra
+   genérica e fica só na regra do Telegram. Quais caracteres separam um trecho do outro, o DEV decide por uma tabela medida: os falsos
+   positivos acima não mudam, e nenhum token de formato conhecido escapa (base64url de 24 e de 32 caracteres, JWT, `ghp_`, `sk_live_`).
+3. **A mesma regra na mensagem de erro e de log.** O `ErrorMessageSanitizer` aplica as regras do caminho e do host às URLs que acha numa
+   mensagem, com o mesmo código do `OutboundUrlSanitizer`.
+
+No .NET 8, o próprio NetApiFlow escreve o `url.full` na `Activity` do runtime (`HttpClientActivityTagBackfill`), e a #790 já aplica a
+máscara ali. As regras novas valem também ali. No .NET 10, quem escreve é o runtime, e o `url.full` do span dele, exportado com o
+`IncludeHttpClientSource`, sai como o runtime o escreveu. O NetApiFlow não muda a `Activity` de outro, pela mesma razão do 142. O README já
+avisa disso, e o padrão do `IncludeHttpClientSource` continua `false`.
+
+O que sobra é a pergunta P17: um segredo curto ou só de letras, num serviço que a lista não conhece, continua passando, e um segredo no nome
+do host também (D-465). Não há como reconhecer um segredo qualquer sem mascarar também o que não é.
+
+O teste usa uma tabela de URLs nos dois .NET: um caso por serviço conhecido, com o segredo só de letras do Slack e o curto do Zapier, os
+falsos positivos acima, os tokens de formato conhecido e uma mensagem de exceção com uma URL dentro. O README diz quais serviços a máscara
+conhece pela forma, e o CHANGELOG diz em `### Changed`.
 
 ## Lote A: gravação e storage
 
@@ -515,6 +632,9 @@ referência ao MediatR.
 
 ## Lote C: painel e demo
 
+**Entregue** na #794 (squash `833d167`), testada pela auditoria com o pacote real (`audit.34` contra o `audit.32`). Faltam o 169, o 170 e
+o 171, numa PR pequena da DEV2.
+
 **107, o período que a tela não cobre.** Insights diz de quando é a execução mais antiga que entrou na conta, quando ela é mais nova que o período escolhido. A frase "sem execução" fala desse intervalo real. Vale também para as outras telas que somam por período, se tiverem o mesmo texto.
 
 **128, o botão de copiar.** Os dois botões usam o aviso que o botão do comando SQL já tem, nos dois idiomas. O código de copiar passa a ser um só.
@@ -532,6 +652,29 @@ linha 235), e o `tokens.md`, na linha 131, diz que abaixo de 40 px os anéis e o
 `architecture-graph-builder.ts` (linhas 15 a 22) e o `flow-graph.component.ts` (perto das linhas 34, 276 e 300). A auditoria conferiu os
 dois últimos, e a Planejadora, o primeiro. Foi ali que a #781 errou duas vezes. O texto passa a ser medido de verdade (`measureText` do canvas, com a fonte do nó), num
 lugar só, usado pelas duas telas. A fonte precisa estar carregada antes da medida. O teste usa os textos que já escaparam da caixa, em português e em inglês.
+
+**169, o documento OpenAPI pedido em toda carga da tela de Fluxo.** A auditoria achou no teste da #794, e já estava no `audit.29`. Num app sem documento
+OpenAPI, o painel pede o `/openapi/v1.json` a cada carga da tela de Fluxo, e o navegador mostra um 404 no console. Quem pede é o formulário
+do Runner (`endpoint-form.component.ts`), que também mora na tela de Fluxo como diálogo e carrega o documento no construtor, com o diálogo
+fechado. O conserto: o formulário pede o documento só quando aparece, na tela do Runner ou com o diálogo aberto, e uma vez por carga da
+página. No Runner, o 404 continua aparecendo, porque ali a tela mostra o aviso de que o documento não carregou. O teste conta zero pedidos ao
+documento com a tela de Fluxo aberta e o diálogo fechado.
+
+**170, a demo com a lista pela metade.** A auditoria achou na revisão da #794. O `scripts/generate-demo-fixtures.mjs` grava o
+`api/traces` uma vez, sem página, e baixa o detalhe só das traces dessa primeira página. O `traces.json` da demo ficou com 50 itens e
+`totalCount` 113. Com o filtro do 108, o Histórico sem filtro passa a mostrar 50, enquanto o `metrics.json` diz 113 e cada rota do Insights
+diz 21 execuções. O conserto é no gravador: seguir as páginas até o fim e gravar o detalhe de todas. O `verify-built-demo` passa a comparar o
+total do Histórico com o total das métricas, que é a prova do "com o número dito" do D-251 e vale também para o site, que usa as mesmas
+fixtures.
+
+**171, a medida do texto do nó.** O `step-text.ts`, novo na #794 para o 140, copia à mão as famílias, os tamanhos e os pesos do
+`_tokens.scss` e do `flow-graph.component.scss`. Se um token mudar, a medida diverge sem aviso, e o texto volta a ser cortado ou a sobrar
+espaço. Ele também mede com `OffscreenCanvas`, provado só no Chromium, onde roda o `built-demo`. O conserto: a medida lê a fonte do estilo
+calculado de um elemento com a mesma classe do texto do nó, e mede com um canvas do documento, que existe em todo navegador. A cópia sai, e
+não há o que comparar. A estimativa por letra fica para quando não há canvas, como nos testes do `jsdom`. A prova é a do 140, que mede o
+texto no navegador e continua passando.
+
+O 169, o 170 e o 171 vêm juntos numa PR pequena da DEV2, depois do merge da #794, que a auditoria quis revisar sem crescer.
 
 **141, o pedido em dobro.** Na tela de Fluxo, cada evento faz sair dois `/traces/live` iguais, com 1 ms de diferença, um do `app.ts` e outro do `flow-page.component.ts`. Os dois passam a usar uma fonte só, compartilhada. O teste conta um pedido por evento.
 
@@ -561,7 +704,9 @@ com as mesmas exceções da original, e o passo grava o tipo que o `await` de qu
 sem o proxy.
 
 **155, o `GeneratedRegex` que não gera código.** Com o `RegexOptions.NonBacktracking`, o gerador não escreve o código e só cria o `Regex`
-em tempo de execução. São 15 casos, pela leitura. O atributo promete o que não faz. O conserto: manter o `NonBacktracking`, porque o texto
+em tempo de execução. São 15 casos, medidos pela auditoria no `RegexGenerator.g.cs` do `net10.0`: 13 no núcleo (2 no `SqlCommandDescriber` e 11 no
+`ErrorMessageSanitizer`), todos com a nota de que o código não foi gerado por causa do `NonBacktracking`, e 2 no `FlowDbCommandInterceptor` do
+EF Core. O atributo promete o que não faz. O conserto: manter o `NonBacktracking`, porque o texto
 vem de fora (a mensagem de erro, a URL), e trocar o atributo por um campo `static readonly`. Nada muda para quem usa, e o item não tem
 guarda de teste.
 
@@ -710,7 +855,7 @@ proteção fica onde o passo abre e fecha (o `Flow.Step` e os outros pontos que 
 `try` que não lança é quase nenhum, e a PR mede pela alocação. Se o senhor disser sim, o item volta ao lote G, e a frase do `tracing.md` muda
 com o seu ok.
 
-**P16. 142, o desenho novo, que revê a P9.** Pendente. A P9 dizia que o pacote passaria a exportar o span `SERVER`. A DEV mediu, e isso
+**P16. 142, o desenho novo, que revê a P9.** Respondida em 29/12/2026: sim, como recomendado (D-464). A P9 dizia que o pacote passaria a exportar o span `SERVER`. A DEV mediu, e isso
 levou ao backend as rotas do painel, o caminho do `ExcludePaths` e, no runtime 11, a query string crua. E o exemplo do README para quem já
 tem OpenTelemetry deixou de exportar qualquer coisa. O desenho novo não exporta o `SERVER`: o pacote segue quem decidiu na raiz e só decide
 sozinho quando ninguém decidiu, exportando os passos como hoje. Para quem usa, mudam três coisas. Com a instrumentação do ASP.NET Core, o
@@ -721,6 +866,12 @@ serviço seguinte com `ParentBased` grava tudo o que vem desse app. Depois, sem 
 gravar o que vem dele. É o certo, porque o NetApiFlow não devia ligar a amostragem de ninguém, e já estava no `AllData` da P9. Mas quem olha
 o serviço seguinte vê o volume cair, e o CHANGELOG diz isso em `### Changed`. Recomendação: sim, porque fecha o defeito grave sem regressão
 em nenhuma montagem medida.
+
+**P17. 167, a sobra da máscara.** Respondida em 29/12/2026: aceita pelo nome, como recomendado (D-464). A máscara passa a conhecer pela forma exata os serviços que põem a chave na URL: o Slack, o
+Discord, o Telegram, o Zapier e o Pipedream. O resto fica com a regra genérica. Um segredo curto ou só de letras, num serviço que a lista não
+conhece, continua passando, porque não há como reconhecer um segredo qualquer sem mascarar também o que não é. O README diz isso.
+Recomendação: aceitar pelo nome. Depois da resposta, o Pipedream saiu da lista, porque o serviço saiu do ar, e entraram as formas do Discord
+com a versão e do Zapier no `zapier.com` (D-465).
 
 ## Pronto quando
 

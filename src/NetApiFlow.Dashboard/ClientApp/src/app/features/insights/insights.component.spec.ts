@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideHttpClient } from '@angular/common/http';
 import { InsightsComponent } from './insights.component';
 import { DashboardConfig, EndpointDescriptor, RouteStat } from '../../core/models';
+import { formatStartedAtShort } from '../../shared/started-at-format';
 
 const CONFIG: DashboardConfig = {
   slowThresholdMicros: 250_000,
@@ -42,14 +43,33 @@ const ENDPOINTS: EndpointDescriptor[] = [
   { method: 'DELETE', routeTemplate: '/api/orders/{id}', displayName: 'DELETE /api/orders/{id}' },
 ];
 
+const HOUR_MS = 60 * 60 * 1000;
+
+function flushOldestStored(httpMock: HttpTestingController, oldestStartedAt: string | null): void {
+  httpMock
+    .expectOne(
+      (req) =>
+        req.url === 'api/traces' &&
+        req.params.get('sort') === 'startedAt' &&
+        req.params.get('order') === 'asc' &&
+        req.params.get('pageSize') === '1',
+    )
+    .flush({
+      totalCount: oldestStartedAt ? 1 : 0,
+      items: oldestStartedAt ? [{ traceId: 'oldest', startedAt: oldestStartedAt }] : [],
+    });
+}
+
 function flushInitial(
   httpMock: HttpTestingController,
   stats: RouteStat[],
   endpoints: EndpointDescriptor[],
   config: DashboardConfig = CONFIG,
+  oldestStartedAt: string | null = new Date(Date.now() - 7 * 24 * HOUR_MS + 60_000).toISOString(),
 ): void {
   httpMock.expectOne((req) => req.url === 'api/metrics/routes').flush(stats);
   httpMock.expectOne((req) => req.url === 'api/endpoints').flush(endpoints);
+  flushOldestStored(httpMock, oldestStartedAt);
   httpMock.expectOne((req) => req.url === 'api/config').flush(config);
 }
 
@@ -171,6 +191,7 @@ describe('InsightsComponent', () => {
     const fixture = TestBed.createComponent(InsightsComponent);
     await fixture.whenStable();
     httpMock.expectOne((req) => req.url === 'api/endpoints');
+    httpMock.expectOne((req) => req.url === 'api/traces');
     httpMock.expectOne((req) => req.url === 'api/config');
     httpMock
       .expectOne((req) => req.url === 'api/metrics/routes')
@@ -197,6 +218,7 @@ describe('InsightsComponent', () => {
     expect(hoursAgo).toBeLessThan(25);
     routesReq.flush([]);
     httpMock.expectOne((req) => req.url === 'api/endpoints').flush([]);
+    flushOldestStored(httpMock, null);
   });
 
   it('always reflects the latest window, never a stale response that arrives after a newer one (M4)', async () => {
@@ -209,6 +231,7 @@ describe('InsightsComponent', () => {
     await fixture.whenStable();
     const firstRoutesReq = httpMock.expectOne((req) => req.url === 'api/metrics/routes');
     const firstEndpointsReq = httpMock.expectOne((req) => req.url === 'api/endpoints');
+    const firstOldestReq = httpMock.expectOne((req) => req.url === 'api/traces');
 
     fixture.componentInstance.selectWindow('30d');
     await fixture.whenStable();
@@ -217,13 +240,54 @@ describe('InsightsComponent', () => {
     // window's request starts.
     expect(firstRoutesReq.cancelled).toBe(true);
     expect(firstEndpointsReq.cancelled).toBe(true);
+    expect(firstOldestReq.cancelled).toBe(true);
 
     const secondRoutesReq = httpMock.expectOne((req) => req.url === 'api/metrics/routes');
     const secondEndpointsReq = httpMock.expectOne((req) => req.url === 'api/endpoints');
     secondRoutesReq.flush([ROUTE_STATS[0]]);
     secondEndpointsReq.flush(ENDPOINTS);
+    flushOldestStored(httpMock, null);
     await fixture.whenStable();
 
     expect(fixture.componentInstance.routeStats()).toEqual([ROUTE_STATS[0]]);
+  });
+
+  describe('the part of the window the stored executions cover', () => {
+    it('says from when the numbers count, and the dead routes too, when the oldest stored execution is well after the start of the window', async () => {
+      const oldest = new Date(Date.now() - 20 * HOUR_MS).toISOString();
+      const fixture = TestBed.createComponent(InsightsComponent);
+      await fixture.whenStable();
+      flushInitial(httpMock, ROUTE_STATS, ENDPOINTS, CONFIG, oldest);
+      await fixture.whenStable();
+
+      const since = formatStartedAtShort(new Date(oldest));
+      const page = fixture.nativeElement as HTMLElement;
+      expect(page.querySelector('.insights__coverage')?.textContent?.trim()).toBe(
+        `Os números só cobrem as execuções desde ${since}, a mais antiga guardada nesta janela.`,
+      );
+      expect(page.textContent).toContain(`Sem execução desde ${since}.`);
+    });
+
+    it('says the same when every route ran', async () => {
+      const oldest = new Date(Date.now() - 20 * HOUR_MS).toISOString();
+      const fixture = TestBed.createComponent(InsightsComponent);
+      await fixture.whenStable();
+      flushInitial(httpMock, ROUTE_STATS, ENDPOINTS.slice(0, 2), CONFIG, oldest);
+      await fixture.whenStable();
+
+      expect(fixture.nativeElement.textContent).toContain(
+        `Toda rota rastreável foi executada desde ${formatStartedAtShort(new Date(oldest))}.`,
+      );
+    });
+
+    it('says nothing about it when the stored executions reach the start of the window', async () => {
+      const fixture = TestBed.createComponent(InsightsComponent);
+      await fixture.whenStable();
+      flushInitial(httpMock, ROUTE_STATS, ENDPOINTS);
+      await fixture.whenStable();
+
+      expect(fixture.nativeElement.querySelector('.insights__coverage')).toBeNull();
+      expect(fixture.nativeElement.textContent).not.toContain('desde');
+    });
   });
 });

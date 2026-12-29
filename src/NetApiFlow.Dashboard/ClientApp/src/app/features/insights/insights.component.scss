@@ -21,6 +21,10 @@
   opacity: 0.8;
 }
 
+.insights__coverage {
+  margin: 0;
+}
+
 .insights__status--error {
   color: var(--naf-danger);
 }
@@ -30,7 +34,6 @@
 
   h2 {
     margin: 0 0 0.75rem;
-    font-size: 1rem;
   }
 }
 

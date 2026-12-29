@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { checkGuard, checkRegistry, parseNodeTest, parseTrx, parseVitest, structuralProblems } from './check-regression-guards.mjs';
+import { checkGuard, checkRegistry, loadDotnet, missingRuns, parseExpectedRuns, parseNodeTest, parseTrx, parseVitest, structuralProblems } from './check-regression-guards.mjs';
 
 const TRX = `<?xml version="1.0" encoding="UTF-8"?>
 <TestRun>
@@ -41,7 +44,7 @@ const NODE_TEST = `<?xml version="1.0" encoding="utf-8"?>
 
 function sources(overrides = {}) {
   return {
-    dotnet: new Map([['Tests', parseTrx(TRX)]]),
+    dotnet: new Map([['Tests', new Map([['net10.0', parseTrx(TRX)]])]]),
     vitest: parseVitest(VITEST),
     nodeTest: parseNodeTest(NODE_TEST),
     scenarios: { 'real-package': new Set(['a', 'd', 'nuspec:NetApiFlow']), comparison: new Set(['status-page']), 'built-demo': new Set(['screens']) },
@@ -188,4 +191,38 @@ test('checkRegistry_ListsTheProblemOfEveryGuardThatFailed', () => {
   assert.equal(problems.length, 2);
   assert.ok(problems[0].startsWith('S6b:'));
   assert.ok(problems[1].startsWith('Q2:'));
+});
+
+function trxWith(testName, outcome) {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<TestRun>
+  <Results>
+    <UnitTestResult executionId="1" testId="1" testName="${testName}" outcome="${outcome}" />
+  </Results>
+</TestRun>`;
+}
+
+test('loadDotnet_WithOneTrxPerFramework_FailsAGuardThatPassesOnNet10AndFailsOnNet8', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'guards-trx-'));
+  try {
+    await writeFile(join(directory, 'Tests_net8.0_20261229120000.trx'), trxWith('Tests.UrlTests.Masks_the_token', 'Failed'));
+    await writeFile(join(directory, 'Tests_net10.0_20261229120001.trx'), trxWith('Tests.UrlTests.Masks_the_token', 'Passed'));
+
+    const problems = checkRegistry([dotnetGuard('Tests.UrlTests.Masks_the_token')], sources({ dotnet: await loadDotnet(directory) }));
+
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /"Tests\.UrlTests\.Masks_the_token on net8\.0" is Failed, not Passed/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('missingRuns_WhenAFrameworkOfAProjectHasNoTrx_NamesTheProjectAndTheFramework', () => {
+  const dotnet = new Map([['Tests', new Map([['net10.0', []]])]]);
+  const expected = parseExpectedRuns('Tests net8.0\nTests net10.0\n\nOther net10.0\n');
+
+  assert.deepEqual(missingRuns(expected, dotnet), [
+    'The run has no .trx of Tests on net8.0, so the guards of its tests on net8.0 were not checked.',
+    'The run has no .trx of Other on net10.0, so the guards of its tests on net10.0 were not checked.',
+  ]);
 });

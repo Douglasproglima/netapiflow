@@ -7,6 +7,7 @@ const KINDS = ['dotnet', 'vitest', 'node-test', 'ci-scenario'];
 const JOBS = ['build-test', 'real-package', 'comparison', 'built-demo'];
 const REQUIRED_FIELDS = ['id', 'defect', 'fixedIn', 'guard', 'job'];
 const PASSED_BY_KIND = { dotnet: 'Passed', vitest: 'passed', 'node-test': 'passed' };
+const TRX_FILE_NAME = /^(?<project>.+?)_(?<framework>net\d+\.\d+)_.+\.trx$/;
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -98,12 +99,22 @@ export function checkGuard(guard, sources) {
   const { kind } = guard.guard;
 
   if (kind === 'dotnet') {
-    const trx = sources.dotnet.get(guard.guard.project);
-    if (trx === undefined) {
+    const resultsByFramework = sources.dotnet.get(guard.guard.project);
+    if (resultsByFramework === undefined) {
       return `${guard.id}: the results of ${guard.guard.project} are not in the run, so the guard cannot be found.`;
     }
 
-    return outcomeProblem(guard, dotnetMatches(trx, guard.guard.test), guard.guard.test, PASSED_BY_KIND.dotnet, (result) => result.outcome);
+    const found = [...resultsByFramework]
+      .map(([framework, results]) => ({ framework, results: dotnetMatches(results, guard.guard.test) }))
+      .filter(({ results }) => results.length > 0);
+    if (found.length === 0) {
+      return outcomeProblem(guard, [], guard.guard.test, PASSED_BY_KIND.dotnet, (result) => result.outcome);
+    }
+
+    const problems = found
+      .map(({ framework, results }) => outcomeProblem(guard, results, `${guard.guard.test} on ${framework}`, PASSED_BY_KIND.dotnet, (result) => result.outcome))
+      .filter((problem) => problem !== undefined);
+    return problems.length > 0 ? problems.join('\n') : undefined;
   }
 
   if (kind === 'vitest') {
@@ -154,13 +165,38 @@ export function checkRegistry(guards, sources) {
   return guards.map((guard) => checkGuard(guard, sources)).filter((problem) => problem !== undefined);
 }
 
-async function loadDotnet(directory) {
+export async function loadDotnet(directory) {
   const sources = new Map();
   for (const name of (await readdir(directory)).filter((file) => file.endsWith('.trx'))) {
-    sources.set(basename(name, '.trx'), parseTrx(await readFile(join(directory, name), 'utf8')));
+    const run = TRX_FILE_NAME.exec(name)?.groups;
+    if (run === undefined) {
+      throw new Error(`The file ${name} does not name its framework, so the results of one framework can hide the other. Write it with --logger "trx;LogFilePrefix=<project>", which names it <project>_<framework>_<time>.trx.`);
+    }
+
+    const resultsByFramework = sources.get(run.project) ?? new Map();
+    const results = parseTrx(await readFile(join(directory, name), 'utf8'));
+    resultsByFramework.set(run.framework, [...(resultsByFramework.get(run.framework) ?? []), ...results]);
+    sources.set(run.project, resultsByFramework);
   }
 
   return sources;
+}
+
+export function parseExpectedRuns(text) {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .map((line) => {
+      const [project, framework] = line.split(/\s+/);
+      return { project, framework };
+    });
+}
+
+export function missingRuns(expected, dotnet) {
+  return expected
+    .filter(({ project, framework }) => !dotnet.get(project)?.has(framework))
+    .map(({ project, framework }) => `The run has no .trx of ${project} on ${framework}, so the guards of its tests on ${framework} were not checked.`);
 }
 
 async function loadScenarios() {
@@ -194,11 +230,13 @@ async function main() {
   const vitestResult = options.vitest && existsSync(options.vitest) ? parseVitest(JSON.parse(await readFile(options.vitest, 'utf8'))) : undefined;
   const nodeTestResult = options['node-test'] && existsSync(options['node-test']) ? parseNodeTest(await readFile(options['node-test'], 'utf8')) : undefined;
   const sources = { dotnet: await loadDotnet(options.trx), vitest: vitestResult, nodeTest: nodeTestResult, scenarios: await loadScenarios() };
+  const expectedRuns = parseExpectedRuns(await readFile(options['expected-trx'], 'utf8'));
 
-  const problems = checkRegistry(guards, sources);
+  const guardProblems = checkRegistry(guards, sources);
+  const problems = [...missingRuns(expectedRuns, sources.dotnet), ...guardProblems];
   const vitestGuards = guards.filter((guard) => guard.guard?.kind === 'vitest').length;
 
-  console.log(`${guards.length} regression guards, ${guards.length - problems.length} found and passing.`);
+  console.log(`${expectedRuns.length} test runs expected, one .trx each. ${guards.length} regression guards, ${guards.length - guardProblems.length} found and passing.`);
   if (vitestResult === undefined && vitestGuards > 0) {
     console.log(`${vitestGuards} of them are vitest guards, which were not checked: this run has no vitest report, because the dashboard did not change.`);
   }
@@ -215,15 +253,19 @@ function parseArguments(argumentList) {
   for (let index = 0; index < argumentList.length; index += 2) {
     const name = argumentList[index];
     const value = argumentList[index + 1];
-    if (name === '--guards' || name === '--trx' || name === '--vitest' || name === '--node-test') {
+    if (name === '--guards' || name === '--trx' || name === '--expected-trx' || name === '--vitest' || name === '--node-test') {
       options[name.slice(2)] = value;
     } else {
-      throw new Error(`Unknown argument "${name}". Use --trx <folder of .trx files> [--vitest <report.json>] [--node-test <junit.xml>] [--guards <guards.json>].`);
+      throw new Error(`Unknown argument "${name}". Use --trx <folder of .trx files> --expected-trx <file> [--vitest <report.json>] [--node-test <junit.xml>] [--guards <guards.json>].`);
     }
   }
 
   if (!options.trx) {
     throw new Error('Pass --trx, the folder with the .trx files of the dotnet test run.');
+  }
+
+  if (!options['expected-trx']) {
+    throw new Error('Pass --expected-trx, the file with one line "<project> <framework>" for each test run, written by the Test step.');
   }
 
   return options;

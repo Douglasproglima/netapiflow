@@ -54,7 +54,7 @@ O princípio é o do D-172: o pacote pede a **menor versão que funciona**.
   `Microsoft.Data.SqlClient` `6.1.8` só em `NetApiFlow.SqlClient.IntegrationTests` (D-172). A exceção
   são os pacotes de teste que dividem família com um piso (`Microsoft.EntityFrameworkCore.Sqlite`,
   por exemplo): ficam fora do Dependabot junto com a família e sobem à mão.
-- **Segundo precedente (D-285, ampliado na Fase 72):** `Npgsql.EntityFrameworkCore.PostgreSQL` tem três linhas `PackageVersion`, escolhidas por `$(MSBuildProjectName)`: `9.0.4` para os projetos de sempre, `8.0.10` para `NetApiFlow.Npgsql8.IntegrationTests` e `10.0.0` para `NetApiFlow.Npgsql10.IntegrationTests`. O de `8.0.10` resolve o `Npgsql` `8.0.5` e o EF Core `8.0.10`, os pisos publicados, nos dois TFMs (medido pela auditoria na #540). O de `10.0.0` só existe em `net10.0`, porque o provider 10 não tem `net8.0`, e o `Npgsql` `10.0.0` chega por ele, sem referência direta e com a pinagem transitiva desligada. A linha do `Npgsql` `8.0.5`, piso do `NetApiFlow.Storage.PostgreSql`, fica como está. Sem `VersionOverride`.
+- **Segundo precedente (D-285, ampliado na Fase 72):** `Npgsql.EntityFrameworkCore.PostgreSQL` tem três linhas `PackageVersion`, escolhidas por `$(MSBuildProjectName)`: `9.0.4` para os projetos de sempre, `8.0.10` para `NetApiFlow.Npgsql8.IntegrationTests` e `10.0.0` para `NetApiFlow.Npgsql10.IntegrationTests`. O de `8.0.10` resolve o EF Core `8.0.10`, o piso publicado, e o `Npgsql` `8.0.5`, nos dois TFMs (medido pela auditoria na #540). O de `10.0.0` só existe em `net10.0`, porque o provider 10 não tem `net8.0`, e o `Npgsql` `10.0.0` chega por ele, sem referência direta e com a pinagem transitiva desligada. O piso do `Npgsql` no `NetApiFlow.Storage.PostgreSql` é `8.0.3` desde a #791 (item 18, D-461), porque da `8.0.0` à `8.0.2` há o GHSA-x9vc-6hfv-hg8c. Quem roda no piso é o `NetApiFlow.Storage.Tests`, que resolve o `8.0.3` (lido no `project.assets.json`). Sem `VersionOverride`.
 
 ## Atualização
 
@@ -70,9 +70,9 @@ lista exata está em `.github/dependabot.yml`. Hoje: `MediatR`, `Microsoft.Data.
 `ModelContextProtocol*`, `Npgsql*`, `OpenTelemetry*` e `System.Text.Json`. Pacote novo em `src/` que entre no `.nuspec`
 entra nessa lista na mesma PR.
 
-**O `System.Text.Json` é piso só no `net8.0` do `NetApiFlow.Mcp` (D-378).** O `ModelContextProtocol.AspNetCore` `2.3.1`, piso
-do pacote, traz o `System.Text.Json` `10.0.13` para um app `net8.0`, e essa versão tem dois alertas de severidade alta
-(GHSA-jhxf-6qff-p2jg e GHSA-mr7c-36pq-2g89). Nenhuma `2.x` do MCP com `net8.0` chega ao `10.0.16`, então o pacote declara o
+**O `System.Text.Json` é piso só no `net8.0` do `NetApiFlow.Mcp` (D-378).** O `ModelContextProtocol.AspNetCore`, piso
+do pacote (`2.3.1` quando a D-378 decidiu, `2.2.0` desde a #791), traz para um app `net8.0` um `System.Text.Json` anterior ao
+`10.0.16`. Na `2.3.1` era o `10.0.13`, com dois alertas de severidade alta (GHSA-jhxf-6qff-p2jg e GHSA-mr7c-36pq-2g89). Nenhuma `2.x` do MCP com `net8.0` chega ao `10.0.16`, então o pacote declara o
 `10.0.16` direto, com a `PackageReference` condicionada ao `net8.0`. É a segunda regra do piso: o piso atual tinha
 vulnerabilidade conhecida. No `net10.0`, o `System.Text.Json` vem com o framework, e o pacote não traz cópia dele.
 

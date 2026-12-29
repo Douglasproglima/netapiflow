@@ -81,6 +81,11 @@
                 </svg>
               </button>
             </span>
+            <span class="flow-workspace__copy-outcome" role="status">
+              @if (traceIdCopyOutcome(); as outcome) {
+                {{ outcome | t: { id: trace.traceId } }}
+              }
+            </span>
             <span class="flow-workspace__graph-header-end flow-workspace__graph-header-end--full">
               @if (isFollowingLiveRunning()) {
                 <button mat-stroked-button type="button" (click)="toggleLivePause()">
