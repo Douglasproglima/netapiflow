@@ -284,7 +284,7 @@ termina antes do `SERVER`.
 1. **No núcleo, o `Sample` devolve `AllData`,** como no primeiro desenho. O núcleo nunca liga a marca de gravado. Sem o pacote, nenhum
    `-01` sai por causa do NetApiFlow.
 2. **O pacote decide a raiz só quando ninguém decidiu.** O `NetApiFlow.OpenTelemetry` registra um `ActivityListener` próprio nas fontes
-   que o núcleo rastreia (`NetApiFlow`, `System.Net.Http` e `Npgsql`), pelas duas entradas (`AddNetApiFlowOtlpExport` e
+   que o núcleo rastreia (a `NetApiFlow` e as que o `ExternalSources` do app liga, `System.Net.Http` e `Npgsql`), pelas duas entradas (`AddNetApiFlowOtlpExport` e
    `AddNetApiFlowSource`), uma vez por processo. A auditoria mediu na #798 o que acontece quando ele ouve só a `NetApiFlow`: sem a
    instrumentação, a chamada de saída fora de um passo (um endpoint `RequestDelegate`) deixou de ser exportada (20 de 40, contra 40 da
    `0.8.0`), e o serviço chamado perdeu os passos (40, contra 60). No `Sample` de um passo, ele

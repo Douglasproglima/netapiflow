@@ -514,7 +514,8 @@ diretamente, sem depender do pipeline do dashboard. ADR-0016. Formalizado na rev
 OpenTelemetry, e os spans do NetApiFlow vão só para os exportadores do app (Fase 66, B7, D-276).
 
 Desde a `0.9.0`, ele registra também um processador no provider (item 142, D-464). O processador liga, uma vez por processo, um
-`ActivityListener` das fontes que o núcleo rastreia (`NetApiFlow`, `System.Net.Http` e `Npgsql`), e esse ouvinte decide o bit `Recorded`
+`ActivityListener` das fontes que o núcleo rastreia: a `NetApiFlow` e as que o `ExternalSources` do app liga (`System.Net.Http` com a flag
+`HttpClient`, `Npgsql` com a flag `Npgsql`; o padrão é `ExternalActivitySource.None`). Esse ouvinte decide o bit `Recorded`
 só quando ninguém decidiu a requisição. Ninguém decidiu quando a `Activity` local mais alta é a do servidor
 (`Microsoft.AspNetCore.Hosting.HttpRequestIn`), sem `traceparent` e com o `Source.Name` vazio, que é o sinal de que nenhum ouvinte da fonte
 `Microsoft.AspNetCore` a criou. Aí ele responde `AllDataAndRecorded`. Em qualquer outro caso, não participa:
