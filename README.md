@@ -803,9 +803,9 @@ on `MapHealthChecks()`, and it wins over `ExcludePaths`, `IncludePaths` and `Wit
 on the same endpoint. A controller marked by attribute has no equivalent.
 
 What was measured: Kestrel with and without `UsePathBase`, IIS Express with the ASP.NET Core Module
-v2, in-process and out-of-process, and nginx in front of Kestrel. Where the framework sets the
+v2, in-process and out-of-process, and nginx and YARP in front of Kestrel. Where the framework sets the
 `PathBase` before NetApiFlow runs (IIS) or the proxy cuts the prefix, the problem never existed: it
-came from `UsePathBase` called in your own code. What was not measured: the full IIS and YARP.
+came from `UsePathBase` called in your own code. What was not measured: the full IIS.
 
 ### Running without DDL permission
 
@@ -857,7 +857,7 @@ exception is logged at `Debug`.
 >
 > - `.RequireAuthorization("YourPolicy")`, chained on `app.MapNetApiFlowDashboard(...)`.
 > - A custom `IFlowAccessFilter` registered in DI, checked on every request
->   regardless of environment.
+>   regardless of environment. A request it refuses gets a **403**, on the API and on the page.
 >
 > There is no "partially open" default. If neither is configured, production always 404s.
 >
@@ -978,15 +978,28 @@ setting in its own host filtering, so once the list names specific hosts, keep `
 the application answers 400 to `localhost` itself.
 
 Behind a reverse proxy the application has to see the original `Host`. Otherwise the `Origin` the
-browser sends does not match it and a `DELETE` gets 403. Keep the `Host` in the proxy
-(`proxy_set_header Host $http_host;` in nginx), or call `UseForwardedHeaders` with
-`ForwardedHeaders.XForwardedHost` before the dashboard and let the proxy send `X-Forwarded-Host`.
+browser sends does not match it, the script of the page gets a 403, and the dashboard opens blank.
+Keep the `Host` in the proxy (`proxy_set_header Host $http_host;` in nginx), or call
+`UseForwardedHeaders` with `ForwardedHeaders.XForwardedHost` before the dashboard and let the proxy
+send `X-Forwarded-Host`. YARP replaces the `Host` by default and already sends that header, so there
+`ForwardedHeaders.XForwardedHost` in the application is enough.
 A proxy that ends TLS needs nothing for the scheme, because it is not compared.
 
 A proxy that cuts a prefix from the path, so that `/shop/flow` reaches the application as `/flow`, has
 to send `X-Forwarded-Prefix: /shop`, and the application needs `ForwardedHeaders.XForwardedPrefix` in
 `UseForwardedHeaders`, before the dashboard. Without it the dashboard looks for its files at the wrong
 path.
+
+In YARP, adding the header is not enough, because YARP has its own rule for it. Turn that rule off in
+the transforms of the route and set the header yourself:
+
+```json
+"Transforms": [
+  { "PathRemovePrefix": "/shop" },
+  { "X-Forwarded": "Set", "Prefix": "Off" },
+  { "RequestHeader": "X-Forwarded-Prefix", "Set": "/shop" }
+]
+```
 
 ### The trace id header
 
@@ -1081,10 +1094,10 @@ the case, and `route` ignores a trailing slash but not the case.
 > `.RequireAuthorization(...)` or a custom `IFlowAccessFilter`, exactly like
 > [Dashboard security in production](#dashboard-security-in-production). A method that the endpoint does
 > not serve responds **405**, which tells that the route exists. By default, with no session, the endpoint
-> serves only `POST`, so `GET`, `DELETE` and `PUT` answer 405. If your app keeps MCP sessions, the
-> endpoint serves `GET` and `DELETE` too, and only `PUT` answers 405. With no session, a `GET` from
-> someone without access gets the same answer as the `POST`: 404, or the answer of your authorization
-> policy.
+> serves only `POST`, so `GET`, `HEAD`, `DELETE` and `PUT` answer 405. If your app keeps MCP sessions, the
+> endpoint serves `GET` and `DELETE` too, and `HEAD` and `PUT` answer 405. With no session, a `GET` from
+> someone without access gets the same answer as the `POST`: 404, the answer of your authorization
+> policy, or **403** when your `IFlowAccessFilter` refuses the request.
 > An AI agent reading trace data is the same exposure risk as the visual dashboard.
 >
 > The three tools exist only on the NetApiFlow endpoint. An app that hosts its own MCP server
