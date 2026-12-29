@@ -241,7 +241,29 @@ Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.15`, do `develop` em `0a
 | Autorização, o `IFlowAccessFilter` que recusa | 403, na API e na página do painel, e no MCP |
 | Autorização, o proxy com a `Origin` errada | Não chega aos botões: o `main.js` leva 403, e a página abre em branco. Igual na `0.8.0`, em `Development` e em `Production`. O README passou a dizer isso |
 
-**Faltam:** a F21, depois da 84.1, o mapa do CI, que vem com o CI do corte, e as telas com a demo, depois da 84.2.
+**Faltam:** a F21, depois da 84.1, as telas com a demo, depois da 84.2, e refazer o mapa do CI com o CI do corte.
+
+**O que a `0.8.0` deixou sem cobrir, medido em 28/12/2026 com o `0.9.0-audit.15`:**
+
+| O que | Resultado |
+|---|---|
+| Um `ITraceStore` compilado contra a `0.6.0` | Carrega e responde às nove rotas de leitura e ao `DELETE`, em `net8.0` e `net10.0`. O `cancelledCount` sai `null`, como o contrato diz |
+| O `SampleApi.Controllers`, com o PostgreSQL 17, em `net10.0` | Os nove cenários do README dele, com os passos como a tabela diz. O export com a desistência ficou `Cancelled`. O `shipping-status` deu 500, porque a API do GitHub recusou o IP por limite de chamadas, e a trace mostra isso: o `HttpClient` em `Error`, com a origem no serviço. **Falta a marca de lento do `/slow`,** que é da tela |
+| O `SampleApi.MinimalMediatR`, em `net8.0` | Cinco cenários, com os passos como a tabela diz |
+| A troca do token junto de um `IFlowAccessFilter` | Está na matriz de autorização, abaixo |
+
+**O mapa do CI,** no run da #764, que rodou os nove jobs:
+
+| Job | O que mostrou |
+|---|---|
+| `build-test`, no ubuntu e no Windows | Verdes. No ubuntu, em `net10.0`: 500 testes no núcleo, 759 de integração, 260 de storage e 251 do MCP |
+| O registro de guardas | 308 linhas, e cada uma conferida |
+| `real-package` | 35 cenários, e os 35 passaram |
+| `real-package / comparison` | 23 cenários, sem nenhuma diferença, e nenhuma era esperada |
+| `built-demo` | As traces e as seis telas sem erro |
+| `visual-quality` e `secret-scan` | Verdes. O `secret-scan` rodou também na #765, só de documentação |
+
+Os samples e o storage de uma versão anterior continuam sem job. A prova deles é manual, a da tabela de cima.
 
 **O README frase a frase.** A auditoria leu o README em inglês inteiro contra o `CHANGELOG.md` da `0.9.0` e contra o que mediu. Os dois idiomas têm a mesma estrutura: 38 seções, 39 blocos, 7 tabelas e 51 itens de lista. O guia do Datadog confere. Dos
 READMEs dos pacotes, só o do `NetApiFlow.Mcp` mudou desde a `v0.8.0`, e a F17 o cobre. Quatro frases que não mudaram tocam em código que mudou, e foram medidas no `0.9.0-audit.15`, iguais em `net8.0` e `net10.0`:
