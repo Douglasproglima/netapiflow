@@ -1658,4 +1658,107 @@ describe('FlowPageComponent', () => {
     expect(fixture.componentInstance.selectedSpanDetail()?.span.spanId).toBe('s1');
     expect(page.querySelector('app-flow-details-panel [role="alert"]')).toBeNull();
   });
+  describe('copying the trace ID', () => {
+    const TRACE_ID = '0af7651916cd43dd8448eb211c80319c';
+
+    function stubClipboard(writeText: ((text: string) => Promise<void>) | null): void {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: writeText ? { writeText } : undefined,
+      });
+    }
+
+    afterEach(() => Reflect.deleteProperty(navigator, 'clipboard'));
+
+    async function copyTheTraceId(): Promise<string | undefined> {
+      configure(TRACE_ID);
+      const fixture = TestBed.createComponent(FlowPageComponent);
+      await fixture.whenStable();
+      flushAllConfigRequests();
+      httpMock.expectOne(`api/traces/${TRACE_ID}`).flush(makeTrace(TRACE_ID));
+      flushWorkspaceChildRequests();
+      await fixture.whenStable();
+      await flushLiveBlueprint(fixture);
+      const page = fixture.nativeElement as HTMLElement;
+      page.querySelector<HTMLButtonElement>('.flow-workspace__copy')!.click();
+      await fixture.whenStable();
+      const outcome = page.querySelector('.flow-workspace__copy-outcome');
+      expect(outcome?.getAttribute('role')).toBe('status');
+      return outcome?.textContent?.trim();
+    }
+
+    it('says the ID was copied', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      stubClipboard(writeText);
+
+      expect(await copyTheTraceId()).toBe('ID do trace copiado.');
+      expect(writeText).toHaveBeenCalledWith(TRACE_ID);
+    });
+
+    it('says it could not copy, and shows the whole ID, when the browser refuses', async () => {
+      stubClipboard(() => Promise.reject(new DOMException('denied', 'NotAllowedError')));
+
+      expect(await copyTheTraceId()).toBe(`Não deu para copiar. O ID completo é ${TRACE_ID}.`);
+    });
+
+    it('says the same on a page with no clipboard, as on an HTTP address other than localhost', async () => {
+      stubClipboard(null);
+
+      expect(await copyTheTraceId()).toBe(`Não deu para copiar. O ID completo é ${TRACE_ID}.`);
+    });
+
+    it('says the ID of an imported trace was copied', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      stubClipboard(writeText);
+      configure(TRACE_ID);
+      const fixture = TestBed.createComponent(FlowPageComponent);
+      await fixture.whenStable();
+      flushAllConfigRequests();
+      httpMock.expectOne(`api/traces/${TRACE_ID}`).flush(makeTrace(TRACE_ID));
+      flushWorkspaceChildRequests();
+      await fixture.whenStable();
+      await flushLiveBlueprint(fixture);
+      await fixture.componentInstance.onImportFileSelected(
+        fileSelectEvent(JSON.stringify(makeTrace('imported-1'))),
+      );
+      await fixture.whenStable();
+      const page = fixture.nativeElement as HTMLElement;
+
+      page.querySelector<HTMLButtonElement>('.flow-workspace__copy')!.click();
+      await fixture.whenStable();
+
+      expect(writeText).toHaveBeenCalledWith('imported-1');
+      expect(page.querySelector('.flow-workspace__copy-outcome')?.textContent?.trim()).toBe(
+        'ID do trace copiado.',
+      );
+    });
+
+    it('empties the notice before saying it again, so that a second copy is announced too', async () => {
+      stubClipboard(vi.fn().mockResolvedValue(undefined));
+      configure(TRACE_ID);
+      const fixture = TestBed.createComponent(FlowPageComponent);
+      await fixture.whenStable();
+      flushAllConfigRequests();
+      httpMock.expectOne(`api/traces/${TRACE_ID}`).flush(makeTrace(TRACE_ID));
+      flushWorkspaceChildRequests();
+      await fixture.whenStable();
+      await flushLiveBlueprint(fixture);
+      const page = fixture.nativeElement as HTMLElement;
+      const copyButton = page.querySelector<HTMLButtonElement>('.flow-workspace__copy')!;
+      const region = page.querySelector('.flow-workspace__copy-outcome')!;
+      copyButton.click();
+      await fixture.whenStable();
+      const textsSeen: string[] = [];
+      const observer = new MutationObserver(() => textsSeen.push(region.textContent!.trim()));
+      observer.observe(region, { childList: true, subtree: true, characterData: true });
+
+      copyButton.click();
+      await fixture.whenStable();
+      await fixture.whenStable();
+      observer.disconnect();
+
+      expect(textsSeen).toContain('');
+      expect(region.textContent!.trim()).toBe('ID do trace copiado.');
+    });
+  });
 });

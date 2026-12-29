@@ -14,6 +14,7 @@ import {
 import { select, Selection } from 'd3-selection';
 import { zoom, zoomIdentity, D3ZoomEvent, ZoomBehavior } from 'd3-zoom';
 import { GraphEdge, GraphNode } from './graph-builder';
+import { StepTextMeasure, badgeWidthFor, visibleOperation } from './step-text';
 import { ContainerSize, computeGraphViewBox } from './flow-graph-viewbox';
 import {
   GRAPH_NODE_VISUAL_STATES,
@@ -30,9 +31,6 @@ const ZOOM_STEP_FACTOR = 1.3;
  * Renders the output of graph-builder as plain SVG (no ready-made graph-rendering library, dagre
  * is layout-only). Zoom and pan via d3-zoom.
  */
-const BADGE_TEXT_X_PX = 19;
-const BADGE_CHAR_WIDTH_PX = 6.7;
-const BADGE_END_PADDING_PX = 7;
 
 @Component({
   selector: 'app-flow-graph',
@@ -41,6 +39,7 @@ const BADGE_END_PADDING_PX = 7;
 })
 export class FlowGraphComponent implements AfterViewInit, OnDestroy {
   private readonly language = inject(LanguageService);
+  private readonly stepText = inject(StepTextMeasure);
   private readonly hostElementRef = inject(ElementRef<HTMLElement>);
 
   readonly nodes = input.required<GraphNode[]>();
@@ -271,11 +270,7 @@ export class FlowGraphComponent implements AfterViewInit, OnDestroy {
   }
 
   badgeWidth(count: number): number {
-    return (
-      BADGE_TEXT_X_PX +
-      this.nPlusOneBadgeLabel(count).length * BADGE_CHAR_WIDTH_PX +
-      BADGE_END_PADDING_PX
-    );
+    return badgeWidthFor(this.nPlusOneBadgeLabel(count), this.stepText.width());
   }
 
   nPlusOneAriaLabel(count: number): string {
@@ -286,29 +281,13 @@ export class FlowGraphComponent implements AfterViewInit, OnDestroy {
     return node.durationMicros === null ? '' : formatDurationMicros(node.durationMicros);
   }
 
-  // `.flow-graph__node-operation` is 10.5px monospace, so every character has the same advance
-  // width — no need for canvas-based text measurement to decide where it would overlap the
-  // duration label that shares its baseline.
-  private static readonly MONO_CHAR_WIDTH_PX = 6.6;
-  private static readonly NODE_LEFT_INSET_PX = 48;
-  private static readonly NODE_RIGHT_MARGIN_PX = 10;
-  private static readonly DURATION_GAP_PX = 12;
-
   nodeOperationLabel(node: GraphNode): string {
-    const duration = this.nodeDuration(node);
-    const durationWidth = duration
-      ? duration.length * FlowGraphComponent.MONO_CHAR_WIDTH_PX + FlowGraphComponent.DURATION_GAP_PX
-      : 0;
-    const availablePx =
-      node.width -
-      FlowGraphComponent.NODE_LEFT_INSET_PX -
-      FlowGraphComponent.NODE_RIGHT_MARGIN_PX -
-      durationWidth;
-    const maxChars = Math.max(4, Math.floor(availablePx / FlowGraphComponent.MONO_CHAR_WIDTH_PX));
-
-    return node.operation.length <= maxChars
-      ? node.operation
-      : `${node.operation.slice(0, maxChars - 1)}…`;
+    return visibleOperation(
+      node.operation,
+      this.nodeDuration(node),
+      node.width,
+      this.stepText.width(),
+    );
   }
 
   operationTooltip(node: GraphNode): string | null {

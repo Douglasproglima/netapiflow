@@ -29,6 +29,8 @@ import {
   TraceSortField,
 } from '../../core/models';
 import { HistoryRow, mergeTraceRowsWithDeployMarkers } from './deploy-timeline';
+import { copyToTheClipboard } from '../../shared/clipboard';
+import { nextRender } from '../../shared/next-render';
 import { formatDurationMicros } from '../../shared/duration-format';
 import { httpMethodTagClass } from '../../shared/http-method-style';
 import { NODE_STATE_PRESENTATION } from '../../shared/node-state-presentation';
@@ -269,6 +271,7 @@ export class HistoryComponent {
   readonly successSampleRate = signal(0);
   readonly filtersOpen = signal(false);
   readonly canWrite = signal(false);
+  readonly copyNotice = signal<{ key: TranslationKey; traceId: string } | null>(null);
   readonly writeNotice = signal<{ key: TranslationKey; params?: Record<string, string> } | null>(
     null,
   );
@@ -710,9 +713,15 @@ export class HistoryComponent {
     return row.kind === 'trace' ? `trace-${row.trace.traceId}` : `deploy-${row.deploy.id}`;
   }
 
-  copyTraceId(traceId: string, event: Event): void {
+  async copyTraceId(traceId: string, event: Event): Promise<void> {
     event.stopPropagation();
-    void navigator.clipboard?.writeText(traceId);
+    const copying = copyToTheClipboard(traceId);
+    if (this.copyNotice() !== null) {
+      this.copyNotice.set(null);
+      await nextRender(this.injector);
+    }
+    const copied = await copying;
+    this.copyNotice.set({ key: copied ? 'copyTraceId.copied' : 'copyTraceId.failed', traceId });
   }
 
   isSelected(traceId: string): boolean {

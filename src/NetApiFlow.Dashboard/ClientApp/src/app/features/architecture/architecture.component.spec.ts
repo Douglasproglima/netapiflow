@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { ArchitectureComponent } from './architecture.component';
 import { ArchitectureMap, DashboardConfig, EndpointDescriptor } from '../../core/models';
 import { LanguageService } from '../../core/i18n/language.service';
+import { formatStartedAtShort } from '../../shared/started-at-format';
 
 const ENDPOINTS: EndpointDescriptor[] = [
   { method: 'GET', routeTemplate: '/api/orders/{id}', displayName: 'GET /api/orders/{id}' },
@@ -26,6 +27,21 @@ function selectRoute(
   fixture.componentInstance.selectRoute({
     target: { value: `${method} ${route}` },
   } as unknown as Event);
+}
+
+function flushOldestStored(httpMock: HttpTestingController, oldestStartedAt: string | null): void {
+  httpMock
+    .expectOne(
+      (req) =>
+        req.url === 'api/traces' &&
+        req.params.get('sort') === 'startedAt' &&
+        req.params.get('order') === 'asc' &&
+        req.params.get('pageSize') === '1',
+    )
+    .flush({
+      totalCount: oldestStartedAt ? 1 : 0,
+      items: oldestStartedAt ? [{ traceId: 'oldest', startedAt: oldestStartedAt }] : [],
+    });
 }
 
 async function selectRouteWithGraph(
@@ -169,10 +185,32 @@ describe('ArchitectureComponent', () => {
 
     const emptyMap: ArchitectureMap = { totalExecutions: 0, nodes: [], edges: [] };
     httpMock.expectOne((req) => req.url === 'api/architecture').flush(emptyMap);
+    flushOldestStored(httpMock, null);
     await fixture.whenStable();
 
     expect(fixture.nativeElement.textContent).toContain(
       'Nenhuma execução registrada para esta rota nesta janela.',
+    );
+  });
+
+  it('says since when there is no execution, when the oldest stored execution is well after the start of the window', async () => {
+    const oldest = new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString();
+    const fixture = TestBed.createComponent(ArchitectureComponent);
+    await fixture.whenStable();
+    httpMock.expectOne((req) => req.url === 'api/endpoints').flush(ENDPOINTS);
+    httpMock.expectOne((req) => req.url === 'api/config').flush(CONFIG);
+    await fixture.whenStable();
+
+    selectRoute(fixture, 'GET', '/api/orders/{id}');
+    await fixture.whenStable();
+    httpMock
+      .expectOne((req) => req.url === 'api/architecture')
+      .flush({ totalExecutions: 0, nodes: [], edges: [] } satisfies ArchitectureMap);
+    flushOldestStored(httpMock, oldest);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      `Nenhuma execução registrada para esta rota desde ${formatStartedAtShort(new Date(oldest))}.`,
     );
   });
 
@@ -230,6 +268,7 @@ describe('ArchitectureComponent', () => {
     expect(hoursAgo).toBeGreaterThan(23);
     expect(hoursAgo).toBeLessThan(25);
     secondReq.flush({ totalExecutions: 0, nodes: [], edges: [] } satisfies ArchitectureMap);
+    flushOldestStored(httpMock, null);
   });
 
   it('always reflects the latest route, never a stale response that arrives after a newer one (M4)', async () => {

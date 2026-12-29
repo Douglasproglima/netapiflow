@@ -572,10 +572,16 @@ ver as execuções mais lentas de todo o histórico.
 `/insights` é uma visão agregada sobre toda rota rastreável da API hospedeira, numa janela de
 tempo escolhida (últimas 24 horas, últimos 7 dias por padrão, ou últimos 30 dias): as rotas mais
 lentas por p95, as rotas com mais erros, e rotas mortas, aquelas que existem na API hospedeira mas
-não rodaram na janela escolhida. As três vêm de `GET /metrics/routes` e `GET /endpoints`. Rotas
-mais lentas e top erros são duas ordenações diferentes do mesmo payload, e rotas mortas é o
-dashboard cruzando esse payload com toda rota que a API hospedeira expõe. Isso inclui a rota que serve o
-seu documento OpenAPI (`GET /openapi/{documentName}.json`), que sempre aparece como morta.
+não rodaram na janela. Rotas mais lentas e top erros são duas ordenações de `GET /metrics/routes`.
+Rotas mortas é o dashboard comparando esse resultado com toda rota que a API hospedeira expõe, que
+vem de `GET /endpoints`. Isso inclui a rota que serve o seu documento OpenAPI
+(`GET /openapi/{documentName}.json`), que sempre aparece como morta.
+
+O storage pode guardar menos que a janela, porque `Retention.MaxTraces` e `Retention.MaxAge`
+(24 horas por padrão) limitam o que ele mantém. Por isso o dashboard também pede a execução mais
+antiga guardada na janela, com `GET /traces?from=<início da janela>&sort=startedAt&order=asc&pageSize=1`.
+Quando essa execução é mais nova que os primeiros 5% da janela, o Insights avisa que os números só
+cobrem as execuções desde a data dela, e rota morta passa a ser a que não rodou desde então.
 
 ## Mapa de arquitetura
 

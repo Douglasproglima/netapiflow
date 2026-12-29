@@ -57,7 +57,13 @@
     <p class="architecture__status architecture__status--error" role="alert">{{ error() | t }}</p>
   } @else if (map(); as map) {
     @if (map.totalExecutions === 0) {
-      <p class="architecture__status">{{ 'architecture.empty' | t }}</p>
+      <p class="architecture__status">
+        @if (coveredSinceLabel(); as since) {
+          {{ 'architecture.emptySince' | t: { date: since } }}
+        } @else {
+          {{ 'architecture.empty' | t }}
+        }
+      </p>
     } @else {
       <div class="architecture__summary">
         <p class="architecture__total">

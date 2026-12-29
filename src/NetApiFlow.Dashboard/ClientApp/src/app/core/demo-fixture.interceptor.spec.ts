@@ -13,7 +13,7 @@ import {
   demoFixtureInterceptor,
   resetDemoManifestCache,
 } from './demo-fixture.interceptor';
-import { StatsQuery } from './models';
+import { FlowStatus, FlowTraceSummary, PagedResult, StatsQuery, TraceQuery } from './models';
 
 const MANIFEST = {
   routes: {
@@ -192,7 +192,9 @@ describe('demoFixtureInterceptor', () => {
     flushManifest();
 
     for (const [file] of calls) {
-      httpMock.expectOne(`assets/demo-fixtures/${file}`).flush([]);
+      httpMock
+        .expectOne(`assets/demo-fixtures/${file}`)
+        .flush(file === 'traces.json' ? { items: [], totalCount: 0 } : []);
     }
 
     await Promise.all(calls.map(([, pending]) => pending));
@@ -226,6 +228,98 @@ describe('demoFixtureInterceptor', () => {
     requests.forEach((request) => request.flush({ nodes: [], edges: [], totalExecutions: 0 }));
 
     expect((await Promise.all(results)).length).toBe(timeWindows.length);
+  });
+
+  describe('the trace list of the History', () => {
+    const RECORDED_AT = Date.parse('2026-01-01T12:00:00.000000Z');
+    const A_WEEK_AFTER_THE_RECORDING = RECORDED_AT + 7 * 24 * 60 * 60 * 1000;
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(A_WEEK_AFTER_THE_RECORDING);
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    function recorded(
+      traceId: string,
+      status: FlowStatus,
+      secondsBeforeTheLast: number,
+      overrides: Partial<FlowTraceSummary> = {},
+    ): FlowTraceSummary {
+      return {
+        traceId,
+        method: 'GET',
+        routeTemplate: '/api/orders/{id:int}',
+        httpStatus: status === 'Error' ? 500 : 200,
+        status,
+        startedAt: new Date(RECORDED_AT - secondsBeforeTheLast * 1000).toISOString(),
+        durationMicros: 1000 + secondsBeforeTheLast,
+        truncated: false,
+        ...overrides,
+      };
+    }
+
+    const RECORDED_LIST: PagedResult<FlowTraceSummary> = {
+      totalCount: 113,
+      items: [
+        recorded('a', 'Success', 0),
+        recorded('b', 'Error', 1),
+        recorded('c', 'Success', 2, { routeTemplate: '/api/orders/sequential' }),
+        recorded('d', 'Cancelled', 3),
+        recorded('e', 'Error', 4, { routeTemplate: '/api/orders/sequential' }),
+        recorded('f', 'Success', 5),
+      ],
+    };
+
+    async function listOf(query: TraceQuery): Promise<PagedResult<FlowTraceSummary>> {
+      const result = firstValue(api.getTraces(query));
+      flushManifest();
+      httpMock.expectOne('assets/demo-fixtures/traces.json').flush(RECORDED_LIST);
+      return result;
+    }
+
+    const idsOf = (page: PagedResult<FlowTraceSummary>) => page.items.map((trace) => trace.traceId);
+
+    it('answers the Error filter with the errors only, and a total that counts them', async () => {
+      const page = await listOf({ status: 'Error', page: 1, pageSize: 50 });
+
+      expect(idsOf(page)).toEqual(['b', 'e']);
+      expect(page.totalCount).toBe(2);
+    });
+
+    it('filters by route the way the API does, where {id} finds {id:int}', async () => {
+      const page = await listOf({ route: '/api/orders/{id}', page: 1, pageSize: 50 });
+
+      expect(idsOf(page)).toEqual(['a', 'b', 'd', 'f']);
+      expect(page.totalCount).toBe(4);
+    });
+
+    it('takes the period as if the last recorded trace had just happened', async () => {
+      const twoSecondsAgo = new Date(A_WEEK_AFTER_THE_RECORDING - 2_500).toISOString();
+
+      const page = await listOf({ from: twoSecondsAgo, page: 1, pageSize: 50 });
+
+      expect(idsOf(page)).toEqual(['a', 'b', 'c']);
+    });
+
+    it('gives each trace the time the period counts it at, so the last hour shows times of the last hour', async () => {
+      const anHourAgo = new Date(A_WEEK_AFTER_THE_RECORDING - 60 * 60 * 1000).toISOString();
+
+      const page = await listOf({ from: anHourAgo, page: 1, pageSize: 2 });
+
+      expect(page.items.map((trace) => trace.startedAt)).toEqual([
+        new Date(A_WEEK_AFTER_THE_RECORDING).toISOString(),
+        new Date(A_WEEK_AFTER_THE_RECORDING - 1000).toISOString(),
+      ]);
+    });
+
+    it('sorts and pages the list, so the oldest trace can be asked for alone', async () => {
+      const page = await listOf({ sort: 'startedAt', order: 'asc', page: 1, pageSize: 1 });
+
+      expect(idsOf(page)).toEqual(['f']);
+      expect(page.totalCount).toBe(6);
+    });
   });
 
   it('falls back to a recorded trace for an id the recording never captured', async () => {
