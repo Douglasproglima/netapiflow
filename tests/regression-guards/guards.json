@@ -3936,5 +3936,27 @@
       "test": "NetApiFlow.Storage.Tests.PostgreSqlSchemaScriptTests.Schema_OfAnEarlierVersionWithTheRepeatedIndexOfTheSpans_LosesThatIndex"
     },
     "job": "build-test"
+  },
+  {
+    "id": "concurrent-schema-creation-sqlserver",
+    "defect": "Instances starting together on an empty SQL Server database failed saves with errors 2714, 2705 or 1913 while creating the schema",
+    "fixedIn": "bugfix/stabilization-batch-a",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerConcurrentSchemaCreationTests.FirstUse_ByInstancesStartingTogetherOnAnEmptyDatabase_SucceedsInAllOfThem"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "concurrent-schema-creation-postgresql",
+    "defect": "Instances starting together on an empty PostgreSQL database failed saves with 23505 on pg_type while creating the schema",
+    "fixedIn": "bugfix/stabilization-batch-a",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlConcurrentSchemaCreationTests.FirstUse_ByInstancesStartingTogetherOnAnEmptyDatabase_SucceedsInAllOfThem"
+    },
+    "job": "build-test"
   }
 ]

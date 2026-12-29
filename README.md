@@ -848,7 +848,8 @@ came from `UsePathBase` called in your own code. What was not measured: the full
 ### Running without DDL permission
 
 By default the storage creates and upgrades its tables on first use, with a `CREATE TABLE`, an
-`ALTER TABLE` and an `UPDATE` against your application's database. If the database user of your
+`ALTER TABLE` and an `UPDATE` against your application's database. Several instances of your app can start together against an empty database,
+because they create the tables one at a time. If the database user of your
 application cannot run DDL, turn that off and create the tables yourself (same `using` as above):
 
 ```csharp

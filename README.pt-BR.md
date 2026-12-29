@@ -858,7 +858,8 @@ chamado no seu próprio código. O que não foi medido: o IIS completo.
 ### Rodando sem permissão de DDL
 
 Por padrão o storage cria e atualiza as próprias tabelas no primeiro uso, com um `CREATE TABLE`, um
-`ALTER TABLE` e um `UPDATE` no banco da sua aplicação. Se o usuário de banco da aplicação não pode
+`ALTER TABLE` e um `UPDATE` no banco da sua aplicação. Várias instâncias da sua app podem subir juntas contra um
+banco vazio, porque criam as tabelas uma de cada vez. Se o usuário de banco da aplicação não pode
 rodar DDL, desligue isso e crie as tabelas você mesmo (com o mesmo `using` de cima):
 
 ```csharp

@@ -6,6 +6,8 @@ namespace NetApiFlow.Storage.PostgreSql;
 /// <summary>Creates the schema on first use, equivalent to <c>schema.sql</c>.</summary>
 internal static class PostgreSqlSchemaInitializer
 {
+    private const long SchemaCreationLockKey = 0x4E_45_54_41_50_49_46;
+
     public static async Task EnsureCreatedAsync(NpgsqlConnection connection, string tracesTable, string spansTable, CancellationToken cancellationToken)
     {
         var sql = $"""
@@ -55,8 +57,23 @@ internal static class PostgreSqlSchemaInitializer
             DROP INDEX IF EXISTS ix_{spansTable}_trace_id;
             """;
 
-        await using var command = new NpgsqlCommand(sql, connection);
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        await CreateOneInstanceAtATimeAsync(connection, sql, cancellationToken);
+    }
+
+    private static async Task CreateOneInstanceAtATimeAsync(NpgsqlConnection connection, string sql, CancellationToken cancellationToken)
+    {
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using (var lockCommand = new NpgsqlCommand($"SELECT pg_advisory_xact_lock({SchemaCreationLockKey})", connection, transaction))
+        {
+            await lockCommand.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using (var command = new NpgsqlCommand(sql, connection, transaction))
+        {
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     /// <summary>
@@ -111,7 +128,6 @@ internal static class PostgreSqlSchemaInitializer
             CREATE INDEX IF NOT EXISTS ix_{deployAnnotationsTable}_timestamp ON {deployAnnotationsTable} (timestamp);
             """;
 
-        await using var command = new NpgsqlCommand(sql, connection);
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        await CreateOneInstanceAtATimeAsync(connection, sql, cancellationToken);
     }
 }

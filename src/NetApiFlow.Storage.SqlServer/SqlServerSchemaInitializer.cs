@@ -6,6 +6,9 @@ namespace NetApiFlow.Storage.SqlServer;
 /// <summary>Creates the schema on first use, equivalent to <c>schema.sql</c>.</summary>
 internal static class SqlServerSchemaInitializer
 {
+    private const string SchemaCreationLockName = "NetApiFlow.SchemaCreation";
+    private const int SchemaCreationLockTimeoutMilliseconds = 25_000;
+
     public static async Task EnsureCreatedAsync(SqlConnection connection, string tracesTable, string spansTable, CancellationToken cancellationToken)
     {
         var sql = $"""
@@ -73,8 +76,27 @@ internal static class SqlServerSchemaInitializer
             END;
             """;
 
-        await using var command = new SqlCommand(sql, connection);
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        await CreateOneInstanceAtATimeAsync(connection, sql, cancellationToken);
+    }
+
+    private static async Task CreateOneInstanceAtATimeAsync(SqlConnection connection, string sql, CancellationToken cancellationToken)
+    {
+        await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
+        await using (var lockCommand = new SqlCommand($"""
+            DECLARE @granted int;
+            EXEC @granted = sp_getapplock @Resource = '{SchemaCreationLockName}', @LockMode = 'Exclusive', @LockTimeout = {SchemaCreationLockTimeoutMilliseconds};
+            IF @granted < 0 THROW 50000, 'NetApiFlow: another instance is still creating the schema. The next use tries again.', 1;
+            """, connection, transaction))
+        {
+            await lockCommand.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using (var command = new SqlCommand(sql, connection, transaction))
+        {
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     /// <summary>
@@ -132,8 +154,7 @@ internal static class SqlServerSchemaInitializer
             END;
             """;
 
-        await using var command = new SqlCommand(sql, connection);
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        await CreateOneInstanceAtATimeAsync(connection, sql, cancellationToken);
     }
 
     private static string SafeIndexName(string tableName) => tableName.Replace("dbo.", string.Empty, StringComparison.Ordinal);
