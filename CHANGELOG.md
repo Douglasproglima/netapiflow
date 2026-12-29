@@ -10,6 +10,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - `NetApiFlow.Dashboard`: with `CaptureSqlText` on, the details of a database step show the SQL command, with a button to copy it. Everyone who opens the dashboard reads it, including a value written inside the command itself (SQL built by joining strings, or a `const` in an EF Core query).
+- `NetApiFlow`: `TraceStoreDataRejectedException`. A storage throws it when the database refuses the data of one trace. NetApiFlow discards that trace, counts it in `netapiflow.persistence.failures` and saves the next ones, without the 30-second pause it makes when the database fails. The PostgreSQL and SQL Server storages throw it for the data errors of their database.
 - `NetApiFlow.Dashboard`: two buttons on the History screen, to clear all traces and to mark a deploy. Both ask first, and are hidden from someone the `DashboardWritePolicy` refuses. The demo does not show them.
 
 ### Changed
@@ -25,6 +26,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `NetApiFlow.Storage.PostgreSql`, `NetApiFlow.Storage.SqlServer`: a request with an HTTP method longer than 16 characters no longer stops the history. Its save failed, and three of them in a row made NetApiFlow discard every trace for 30 seconds, which anyone on the internet could repeat. The method is cut to 16 characters, and in SQL Server the route to 400. With PostgreSQL, a NUL character in an error message, a tag or a log line no longer makes the save fail: it is saved as `\uFFFD`.
 - `NetApiFlow`: the in-memory storage, the default one, keeps at most `Retention.MaxTraces` traces at every save. Between two retention passes, five minutes apart, it grew without limit, and an API under load could run out of memory.
 - `NetApiFlow.Dashboard`: under `UsePathBase`, the Flow page of an idle app no longer requests its own API over and over.
 - `NetApiFlow.Dashboard`: a `from`, `to` or `before` date without a time zone is read as UTC. With PostgreSQL storage it answered 500.

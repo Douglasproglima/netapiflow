@@ -93,6 +93,10 @@ internal sealed partial class PersistenceWriter : BackgroundService
                 TraceSaved?.Invoke(trace);
                 RecordSuccess();
             }
+            catch (TraceStoreDataRejectedException ex) when (!stoppingToken.IsCancellationRequested)
+            {
+                RecordRejected(trace.TraceId, ex);
+            }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 RecordFailure(trace.TraceId, ex);
@@ -126,6 +130,15 @@ internal sealed partial class PersistenceWriter : BackgroundService
             Log.PersistenceSuspended(_logger, traceId, exception.GetType().Name, exception.Message, _failuresInARow, _retryInterval.TotalSeconds);
         }
 
+        Log.PersistenceFailureDetail(_logger, traceId, exception);
+    }
+
+    private void RecordRejected(string traceId, TraceStoreDataRejectedException exception)
+    {
+        Interlocked.Increment(ref _failureCount);
+        _metrics.PersistenceFailures.Add(1);
+        var databaseError = exception.InnerException ?? exception;
+        Log.PersistenceRejected(_logger, traceId, databaseError.GetType().Name, databaseError.Message);
         Log.PersistenceFailureDetail(_logger, traceId, exception);
     }
 
@@ -164,6 +177,13 @@ internal sealed partial class PersistenceWriter : BackgroundService
             Level = LogLevel.Warning,
             Message = "NetApiFlow: the store failed to save trace {TraceId} ({ExceptionType}: {ExceptionMessage}). {FailuresInARow} saves failed in a row, so traces are discarded for {RetryAfterSeconds} seconds and then tried again. The count is netapiflow.persistence.failures.")]
         public static partial void PersistenceSuspended(ILogger logger, string traceId, string exceptionType, string exceptionMessage, int failuresInARow, double retryAfterSeconds);
+
+        [LoggerMessage(
+            EventId = 1287364519,
+            EventName = "PersistenceRejected",
+            Level = LogLevel.Warning,
+            Message = "NetApiFlow: the store refused the data of trace {TraceId} ({ExceptionType}: {ExceptionMessage}). That trace is discarded, and the next traces are saved normally. The count is netapiflow.persistence.failures.")]
+        public static partial void PersistenceRejected(ILogger logger, string traceId, string exceptionType, string exceptionMessage);
 
         [LoggerMessage(EventId = 1471619021, EventName = "PersistenceFailureDetail", Level = LogLevel.Debug, Message = "NetApiFlow: failed to persist trace {TraceId}")]
         public static partial void PersistenceFailureDetail(ILogger logger, string traceId, Exception exception);

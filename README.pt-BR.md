@@ -880,6 +880,12 @@ gravação que funciona registra uma linha com quantos traces não foram gravado
 falhas não há essa linha: cada uma já registrou o seu aviso. O mesmo acontece quando o banco está
 inalcançável. A exceção completa é registrada em `Debug`.
 
+Um trace cujo dado o banco recusa é diferente: ele é descartado sozinho, com um aviso e uma contagem em
+`netapiflow.persistence.failures`, e o trace seguinte é gravado normalmente, sem pausa. Antes de gravar, os
+storages do PostgreSQL e do SQL Server cortam o método HTTP em 16 caracteres, e o do SQL Server corta também
+a rota em 400. O do PostgreSQL troca ainda o caractere NUL, que ele recusa em texto, por `\uFFFD`. Um storage
+escrito por você pode lançar `TraceStoreDataRejectedException` para ter o mesmo comportamento.
+
 ## Segurança do dashboard em produção
 
 > **O dashboard mostra detalhe interno de implementação da sua API: nome de componente, nome de

@@ -101,6 +101,22 @@ public class PersistenceWriterFailureTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_WhenTheStoreRejectsTheDataOfThreeTracesInARow_KeepsTheCircuitClosedAndSavesTheNext()
+    {
+        await using var harness = await Harness.StartAsync();
+        harness.StoreRejectsTheDataOnCalls(1, 2, 3);
+
+        harness.Complete("t1", "t2", "t3", "t4");
+        await harness.WaitForSavedAsync(1);
+
+        harness.SaveCalls.ShouldBe(4);
+        harness.Writer.FailureCount.ShouldBe(3);
+        harness.PersistenceFailureMeasurements.ShouldBe(3);
+        harness.Logs.Count(line => line.Level == LogLevel.Warning && line.Message.Contains("refused", StringComparison.Ordinal)).ShouldBe(3);
+        harness.Logs.Where(line => line.Level >= LogLevel.Warning && line.HasException).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task ExecuteAsync_WhenTheStoreNeverFails_LogsNothingAndSavesEveryTrace()
     {
         await using var harness = await Harness.StartAsync();
@@ -121,6 +137,7 @@ public class PersistenceWriterFailureTests
         private long _persistenceFailureMeasurements;
         private int _saveCalls;
         private volatile Func<int, bool> _failsOnCall = _ => true;
+        private volatile Func<int, bool> _rejectsTheDataOnCall = _ => false;
 
         private Harness(NetApiFlowOptions flowOptions)
         {
@@ -155,6 +172,12 @@ public class PersistenceWriterFailureTests
 
         public void StoreFailsOnCalls(params int[] calls) => _failsOnCall = call => calls.Contains(call);
 
+        public void StoreRejectsTheDataOnCalls(params int[] calls)
+        {
+            _failsOnCall = _ => false;
+            _rejectsTheDataOnCall = call => calls.Contains(call);
+        }
+
         public void Complete(params string[] traceIds)
         {
             foreach (var traceId in traceIds)
@@ -178,6 +201,11 @@ public class PersistenceWriterFailureTests
         private ValueTask Save(FlowTrace trace)
         {
             var call = Interlocked.Increment(ref _saveCalls);
+            if (_rejectsTheDataOnCall(call))
+            {
+                return ValueTask.FromException(new TraceStoreDataRejectedException(new InvalidOperationException("value too long for type character varying(16)")));
+            }
+
             if (_failsOnCall(call))
             {
                 return ValueTask.FromException(new InvalidOperationException("relation \"netapiflow_traces\" does not exist"));

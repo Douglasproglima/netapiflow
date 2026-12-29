@@ -871,6 +871,12 @@ logs one line with how many traces were not saved. After one or two failures the
 each of them already logged its warning. The same happens when the database is unreachable. The full
 exception is logged at `Debug`.
 
+A trace whose data the database refuses is different: it is discarded alone, with a warning and a count in
+`netapiflow.persistence.failures`, and the next trace is saved normally, with no pause. Before saving, the
+PostgreSQL and SQL Server storages cut the HTTP method to 16 characters, and SQL Server also cuts the route
+to 400. PostgreSQL also replaces the NUL character, which it refuses in text, with `\uFFFD`. A storage
+written by you can throw `TraceStoreDataRejectedException` to get the same behavior.
+
 ## Dashboard security in production
 
 > **The dashboard shows internal implementation details of your API: component names, operation
