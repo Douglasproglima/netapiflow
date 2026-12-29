@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using NetApiFlow.Sanitization;
 
 namespace NetApiFlow.Instrumentation;
 
@@ -87,7 +88,7 @@ internal sealed partial class HttpClientActivityTagBackfill
         }
 
         Activity.Current?.SetTag(HttpClientActivityTagNames.Method, request.Method.Method);
-        Activity.Current?.SetTag(HttpClientActivityTagNames.UrlFull, WithoutQueryOrFragment(request.RequestUri));
+        Activity.Current?.SetTag(HttpClientActivityTagNames.UrlFull, WithoutQueryFragmentOrSecretSegments(request.RequestUri));
     }
 
     [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = PayloadPropertiesArePreserved)]
@@ -115,8 +116,8 @@ internal sealed partial class HttpClientActivityTagBackfill
         Activity.Current?.SetTag(HttpClientActivityTagNames.ErrorType, exceptionTypeName);
     }
 
-    private static string? WithoutQueryOrFragment(Uri? uri) =>
-        uri is null ? null : $"{uri.Scheme}://{uri.Authority}{uri.AbsolutePath}";
+    private static string? WithoutQueryFragmentOrSecretSegments(Uri? uri) =>
+        uri is null ? null : $"{uri.Scheme}://{uri.Authority}{OutboundUrlSanitizer.MaskSegmentsThatLookLikeASecret(uri.AbsolutePath)}";
 
     private static partial class Log
     {

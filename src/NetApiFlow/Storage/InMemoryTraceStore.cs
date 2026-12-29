@@ -1,20 +1,52 @@
 using System.Collections.Concurrent;
+using Microsoft.Extensions.Options;
 using NetApiFlow.Domain;
 using NetApiFlow.Routing;
 
 namespace NetApiFlow.Storage;
 
-/// <summary>Default <see cref="ITraceStore"/>: keeps every trace and its spans in memory until retention removes it.</summary>
-internal sealed class InMemoryTraceStore : ITraceStore
+/// <summary>
+/// Default <see cref="ITraceStore"/>: keeps every trace and its spans in memory. Above <see cref="RetentionOptions.MaxTraces"/>,
+/// each save drops the trace saved longest ago, and the retention pass removes the ones older than <see cref="RetentionOptions.MaxAge"/>.
+/// </summary>
+internal sealed class InMemoryTraceStore(IOptions<NetApiFlowOptions> options) : ITraceStore
 {
     private sealed record Entry(FlowTrace Trace, IReadOnlyList<FlowSpan> Spans);
 
     private readonly ConcurrentDictionary<string, Entry> _entries = new();
+    private readonly Queue<string> _savedOldestFirst = new();
+
+    public InMemoryTraceStore()
+        : this(Options.Create(new NetApiFlowOptions()))
+    {
+    }
 
     public ValueTask SaveAsync(FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
     {
-        _entries[trace.TraceId] = new Entry(trace, spans);
+        var entry = new Entry(trace, spans);
+        lock (_savedOldestFirst)
+        {
+            if (_entries.TryAdd(trace.TraceId, entry))
+            {
+                _savedOldestFirst.Enqueue(trace.TraceId);
+            }
+            else
+            {
+                _entries[trace.TraceId] = entry;
+            }
+
+            DropTheSavedLongestAgoAbove(options.Value.Retention.MaxTraces);
+        }
+
         return ValueTask.CompletedTask;
+    }
+
+    private void DropTheSavedLongestAgoAbove(int maxTraces)
+    {
+        while (_entries.Count > maxTraces && _savedOldestFirst.TryDequeue(out var savedLongestAgo))
+        {
+            _entries.TryRemove(savedLongestAgo, out _);
+        }
     }
 
     public ValueTask<FlowTraceDetail?> GetAsync(string traceId, CancellationToken cancellationToken) =>
@@ -251,7 +283,21 @@ internal sealed class InMemoryTraceStore : ITraceStore
             }
         }
 
+        ForgetTheRemovedInTheSaveOrder();
         return ValueTask.FromResult(removed);
+    }
+
+    private void ForgetTheRemovedInTheSaveOrder()
+    {
+        lock (_savedOldestFirst)
+        {
+            var stillHeld = _savedOldestFirst.Where(_entries.ContainsKey).ToList();
+            _savedOldestFirst.Clear();
+            foreach (var traceId in stillHeld)
+            {
+                _savedOldestFirst.Enqueue(traceId);
+            }
+        }
     }
 
     private static List<FlowTrace> ApplySort(List<FlowTrace> traces, TraceQuery query)

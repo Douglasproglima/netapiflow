@@ -9,6 +9,12 @@ namespace NetApiFlow.Storage.SqlServer;
 
 internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
 {
+    private const int MethodColumnLength = 16;
+    private const int RouteColumnLength = 400;
+    private const int InvalidColumnLengthFromTheBulkCopy = 4815;
+    private const int StringWouldBeTruncated = 8152;
+    private const int StringWouldBeTruncatedNamingTheColumn = 2628;
+
     private readonly string _connectionString;
     private readonly string _tracesTable;
     private readonly string _spansTable;
@@ -36,6 +42,21 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
     public async ValueTask SaveAsync(FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
     {
         await using var connection = await OpenConnectionAsync(cancellationToken);
+        try
+        {
+            await WriteAsync(connection, trace, spans, cancellationToken);
+        }
+        catch (SqlException exception) when (IsDataTheDatabaseRefuses(exception))
+        {
+            throw new TraceStoreDataRejectedException(exception);
+        }
+    }
+
+    private static bool IsDataTheDatabaseRefuses(SqlException exception) =>
+        exception.Number is InvalidColumnLengthFromTheBulkCopy or StringWouldBeTruncated or StringWouldBeTruncatedNamingTheColumn;
+
+    private async Task WriteAsync(SqlConnection connection, FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
+    {
         await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(cancellationToken);
 
         using (var bulkCopy = new SqlBulkCopy(connection, SqlBulkCopyOptions.Default, transaction) { DestinationTableName = _tracesTable })
@@ -561,11 +582,12 @@ internal sealed class SqlServerTraceStore : ITraceStore, IDisposable
         table.Columns.Add("error_message", typeof(string));
         table.Columns.Add("tags", typeof(string));
 
+        var routeTemplate = ColumnText.CutTo(trace.RouteTemplate, RouteColumnLength);
         table.Rows.Add(
             trace.TraceId,
-            trace.Method,
-            trace.RouteTemplate,
-            RouteTemplateNormalizer.NormalizeForComparison(trace.RouteTemplate),
+            ColumnText.CutTo(trace.Method, MethodColumnLength),
+            routeTemplate,
+            ColumnText.CutTo(RouteTemplateNormalizer.NormalizeForComparison(routeTemplate), RouteColumnLength),
             (object?)trace.HttpStatus ?? DBNull.Value,
             trace.Status.ToString(),
             new DateTimeOffset(DateTime.SpecifyKind(trace.StartedAt, DateTimeKind.Utc)),

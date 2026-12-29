@@ -101,6 +101,41 @@ public class PersistenceWriterFailureTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_WhenTheStoreRejectsTheDataOfThreeTracesInARow_KeepsTheCircuitClosedAndSavesTheNext()
+    {
+        await using var harness = await Harness.StartAsync();
+        harness.StoreRejectsTheDataOnCalls(1, 2, 3);
+
+        harness.Complete("t1", "t2", "t3", "t4");
+        await harness.WaitForSavedAsync(1);
+
+        harness.SaveCalls.ShouldBe(4);
+        harness.Writer.FailureCount.ShouldBe(3);
+        harness.PersistenceFailureMeasurements.ShouldBe(3);
+        harness.Logs.Count(line => line.Level == LogLevel.Warning && line.Message.Contains("refused", StringComparison.Ordinal)).ShouldBe(1);
+        harness.Logs.Where(line => line.Level >= LogLevel.Warning && line.HasException).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_WhenTheStoreRejectsTheDataOfEveryTrace_WarnsOncePerIntervalWithTheCountOfTheSilencedOnes()
+    {
+        await using var harness = await Harness.StartAsync();
+        harness.StoreRejectsTheDataOnCalls([.. Enumerable.Range(1, 10)]);
+
+        harness.Complete([.. Enumerable.Range(1, 9).Select(i => $"t{i}")]);
+        await harness.WaitForFailuresAsync(9);
+        harness.Clock.Advance(PersistenceWriter.RefusedDataWarningInterval + TimeSpan.FromSeconds(1));
+        harness.Complete("t10");
+        await harness.WaitForFailuresAsync(10);
+
+        var warnings = harness.Logs.Where(line => line.Level == LogLevel.Warning && line.Message.Contains("refused", StringComparison.Ordinal)).ToList();
+        warnings.Count.ShouldBe(2);
+        warnings[0].Message.ShouldContain("trace t1 ");
+        warnings[1].Message.ShouldContain("trace t10 ");
+        warnings[1].Message.ShouldContain("8 more traces were refused");
+    }
+
+    [Fact]
     public async Task ExecuteAsync_WhenTheStoreNeverFails_LogsNothingAndSavesEveryTrace()
     {
         await using var harness = await Harness.StartAsync();
@@ -121,6 +156,7 @@ public class PersistenceWriterFailureTests
         private long _persistenceFailureMeasurements;
         private int _saveCalls;
         private volatile Func<int, bool> _failsOnCall = _ => true;
+        private volatile Func<int, bool> _rejectsTheDataOnCall = _ => false;
 
         private Harness(NetApiFlowOptions flowOptions)
         {
@@ -155,6 +191,12 @@ public class PersistenceWriterFailureTests
 
         public void StoreFailsOnCalls(params int[] calls) => _failsOnCall = call => calls.Contains(call);
 
+        public void StoreRejectsTheDataOnCalls(params int[] calls)
+        {
+            _failsOnCall = _ => false;
+            _rejectsTheDataOnCall = call => calls.Contains(call);
+        }
+
         public void Complete(params string[] traceIds)
         {
             foreach (var traceId in traceIds)
@@ -178,6 +220,11 @@ public class PersistenceWriterFailureTests
         private ValueTask Save(FlowTrace trace)
         {
             var call = Interlocked.Increment(ref _saveCalls);
+            if (_rejectsTheDataOnCall(call))
+            {
+                return ValueTask.FromException(new TraceStoreDataRejectedException(new InvalidOperationException("value too long for type character varying(16)")));
+            }
+
             if (_failsOnCall(call))
             {
                 return ValueTask.FromException(new InvalidOperationException("relation \"netapiflow_traces\" does not exist"));

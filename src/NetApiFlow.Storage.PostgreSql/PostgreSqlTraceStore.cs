@@ -9,6 +9,9 @@ namespace NetApiFlow.Storage.PostgreSql;
 
 internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
 {
+    private const int MethodColumnLength = 16;
+    private const string DataExceptionClass = "22";
+
     private readonly PostgreSqlConnections _connections;
     private readonly string _tracesTable;
     private readonly string _spansTable;
@@ -45,6 +48,18 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
     public async ValueTask SaveAsync(FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
     {
         await using var connection = await OpenConnectionAsync(cancellationToken);
+        try
+        {
+            await WriteAsync(connection, trace, spans, cancellationToken);
+        }
+        catch (PostgresException exception) when (exception.SqlState.StartsWith(DataExceptionClass, StringComparison.Ordinal))
+        {
+            throw new TraceStoreDataRejectedException(exception);
+        }
+    }
+
+    private async Task WriteAsync(NpgsqlConnection connection, FlowTrace trace, IReadOnlyList<FlowSpan> spans, CancellationToken cancellationToken)
+    {
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
 
         await WriteTraceAsync(connection, trace, cancellationToken);
@@ -64,9 +79,10 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
 
         await importer.StartRowAsync(cancellationToken);
         await importer.WriteAsync(trace.TraceId, NpgsqlDbType.Varchar, cancellationToken);
-        await importer.WriteAsync(trace.Method, NpgsqlDbType.Varchar, cancellationToken);
-        await importer.WriteAsync(trace.RouteTemplate, NpgsqlDbType.Text, cancellationToken);
-        await importer.WriteAsync(RouteTemplateNormalizer.NormalizeForComparison(trace.RouteTemplate), NpgsqlDbType.Text, cancellationToken);
+        var routeTemplate = PostgreSqlText.WithoutNul(trace.RouteTemplate);
+        await importer.WriteAsync(ColumnText.CutTo(PostgreSqlText.WithoutNul(trace.Method), MethodColumnLength), NpgsqlDbType.Varchar, cancellationToken);
+        await importer.WriteAsync(routeTemplate, NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(RouteTemplateNormalizer.NormalizeForComparison(routeTemplate), NpgsqlDbType.Text, cancellationToken);
         await WriteNullableAsync(importer, trace.HttpStatus, NpgsqlDbType.Integer, cancellationToken);
         await importer.WriteAsync(trace.Status.ToString(), NpgsqlDbType.Varchar, cancellationToken);
         await importer.WriteAsync(trace.StartedAt, NpgsqlDbType.TimestampTz, cancellationToken);
@@ -74,8 +90,8 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
         await WriteNullableAsync(importer, trace.DurationMicros, NpgsqlDbType.Bigint, cancellationToken);
         await importer.WriteAsync(trace.SpanCount, NpgsqlDbType.Integer, cancellationToken);
         await importer.WriteAsync(trace.Truncated, NpgsqlDbType.Boolean, cancellationToken);
-        await WriteNullableAsync(importer, trace.ErrorMessage, NpgsqlDbType.Text, cancellationToken);
-        await importer.WriteAsync(SerializeTags(trace.Tags), NpgsqlDbType.Jsonb, cancellationToken);
+        await WriteNullableAsync(importer, PostgreSqlText.WithoutNul(trace.ErrorMessage), NpgsqlDbType.Text, cancellationToken);
+        await importer.WriteAsync(SerializeTags(PostgreSqlText.WithoutNul(trace.Tags)), NpgsqlDbType.Jsonb, cancellationToken);
         await importer.CompleteAsync(cancellationToken);
     }
 
@@ -92,18 +108,18 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
             await spanImporter.WriteAsync(span.SpanId, NpgsqlDbType.Varchar, cancellationToken);
             await WriteNullableAsync(spanImporter, span.ParentSpanId, NpgsqlDbType.Varchar, cancellationToken);
             await spanImporter.WriteAsync(span.Sequence, NpgsqlDbType.Integer, cancellationToken);
-            await spanImporter.WriteAsync(span.Component, NpgsqlDbType.Text, cancellationToken);
-            await spanImporter.WriteAsync(span.Operation, NpgsqlDbType.Text, cancellationToken);
+            await spanImporter.WriteAsync(PostgreSqlText.WithoutNul(span.Component), NpgsqlDbType.Text, cancellationToken);
+            await spanImporter.WriteAsync(PostgreSqlText.WithoutNul(span.Operation), NpgsqlDbType.Text, cancellationToken);
             await spanImporter.WriteAsync(span.Type.ToString(), NpgsqlDbType.Varchar, cancellationToken);
             await spanImporter.WriteAsync(span.StartedAt, NpgsqlDbType.TimestampTz, cancellationToken);
             await WriteNullableAsync(spanImporter, span.EndedAt, NpgsqlDbType.TimestampTz, cancellationToken);
             await WriteNullableAsync(spanImporter, span.DurationMicros, NpgsqlDbType.Bigint, cancellationToken);
             await spanImporter.WriteAsync(span.Status.ToString(), NpgsqlDbType.Varchar, cancellationToken);
-            await WriteNullableAsync(spanImporter, span.ErrorType, NpgsqlDbType.Text, cancellationToken);
-            await WriteNullableAsync(spanImporter, span.ErrorMessage, NpgsqlDbType.Text, cancellationToken);
+            await WriteNullableAsync(spanImporter, PostgreSqlText.WithoutNul(span.ErrorType), NpgsqlDbType.Text, cancellationToken);
+            await WriteNullableAsync(spanImporter, PostgreSqlText.WithoutNul(span.ErrorMessage), NpgsqlDbType.Text, cancellationToken);
             await spanImporter.WriteAsync(span.IsErrorOrigin, NpgsqlDbType.Boolean, cancellationToken);
-            await spanImporter.WriteAsync(SerializeTags(span.Tags), NpgsqlDbType.Jsonb, cancellationToken);
-            await spanImporter.WriteAsync(SerializeLogs(span.Logs), NpgsqlDbType.Jsonb, cancellationToken);
+            await spanImporter.WriteAsync(SerializeTags(PostgreSqlText.WithoutNul(span.Tags)), NpgsqlDbType.Jsonb, cancellationToken);
+            await spanImporter.WriteAsync(SerializeLogs(PostgreSqlText.WithoutNul(span.Logs)), NpgsqlDbType.Jsonb, cancellationToken);
         }
 
         await spanImporter.CompleteAsync(cancellationToken);

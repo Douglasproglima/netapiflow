@@ -3563,5 +3563,159 @@
       "test": "NetApiFlow.IntegrationTests.OpenApiDocumentUnderWebApplicationTests.TheRequestsOfTheDashboard_NeverEnterTheLiveList"
     },
     "job": "build-test"
+  },
+  {
+    "id": "in-memory-store-above-max-traces",
+    "defect": "The in-memory storage applied Retention.MaxTraces only in the retention pass, every five minutes, and grew without limit in between",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.InMemoryTraceStoreTests.SaveAsync_TenTimesMaxTraces_NeverHoldsMoreThanMaxTracesAndKeepsTheNewest"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "secret-in-the-path-of-an-outbound-url",
+    "defect": "A secret in the path of an outbound URL (a Telegram bot token, the secret of a Slack webhook) was recorded whole in the operation of the step and in its error message",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Sanitization.OutboundUrlSanitizerTests.SanitizeHostAndPath_MasksEachPathSegmentThatLooksLikeASecret"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "long-method-stops-the-history-postgresql",
+    "defect": "In PostgreSQL, three requests with an HTTP method longer than the method column opened the persistence circuit, and no trace was saved for 30 seconds",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlStoredTextTests.ThreeRequestsWithATwentyLetterMethod_DoNotStopTheNextRequestFromBeingSaved"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "long-method-stops-the-history-sqlserver",
+    "defect": "In SQL Server, three requests with an HTTP method longer than the method column opened the persistence circuit, and no trace was saved for 30 seconds",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerStoredTextTests.ThreeRequestsWithATwentyLetterMethod_DoNotStopTheNextRequestFromBeingSaved"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "text-longer-than-its-column-postgresql",
+    "defect": "The PostgreSQL storage sent the method uncut, and the database refused the whole trace",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlStoredTextTests.SaveAsync_AValueOneCharacterLongerThanEachBoundedColumnTheRequestFills_SavesTheTraceCutToTheColumn"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "text-longer-than-its-column-sqlserver",
+    "defect": "The SQL Server storage sent the method and the route uncut, and the whole trace was refused",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerStoredTextTests.SaveAsync_AValueOneCharacterLongerThanEachBoundedColumnTheRequestFills_SavesTheTraceCutToTheColumn"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "nul-character-refused-by-postgresql",
+    "defect": "A NUL character in an error message, a tag or a log line made PostgreSQL refuse the whole trace",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlStoredTextTests.SaveAsync_ANulCharacterInAnyTextOfTheTrace_SavesItAsTheReplacementCharacter"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "data-refused-counts-as-an-outage-postgresql",
+    "defect": "A data error of PostgreSQL counted as a database failure and moved the persistence circuit",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlStoredTextTests.SaveAsync_DataTheDatabaseRefuses_ThrowsTraceStoreDataRejectedExceptionAndSavesNothingOfTheTrace"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "data-refused-counts-as-an-outage-sqlserver",
+    "defect": "A data error of SQL Server counted as a database failure and moved the persistence circuit",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerStoredTextTests.SaveAsync_DataTheDatabaseRefuses_ThrowsTraceStoreDataRejectedExceptionAndSavesNothingOfTheTrace"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "data-refused-opens-the-persistence-circuit",
+    "defect": "Three traces whose data the database refused opened the circuit meant for a database that is down",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Storage.PersistenceWriterFailureTests.ExecuteAsync_WhenTheStoreRejectsTheDataOfThreeTracesInARow_KeepsTheCircuitClosedAndSavesTheNext"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "refused-data-warns-on-every-trace",
+    "defect": "A warning was logged for every trace whose data the store refused, with no limit, so one bad input on every request flooded the log",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Storage.PersistenceWriterFailureTests.ExecuteAsync_WhenTheStoreRejectsTheDataOfEveryTrace_WarnsOncePerIntervalWithTheCountOfTheSilencedOnes"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "accented-path-masked-as-a-secret",
+    "defect": "An outbound path segment with accents, such as promoção, was measured in its escaped form and masked as a secret",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Sanitization.OutboundUrlSanitizerTests.SanitizeHostAndPath_MasksEachPathSegmentThatLooksLikeASecret"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "column-cut-splits-an-emoji-postgresql",
+    "defect": "Cutting a text to its column could leave half of an emoji, and the PostgreSQL storage failed the whole save with an EncoderFallbackException",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlStoredTextTests.SaveAsync_ACutThatWouldSplitAnEmojiInTwo_SavesTheTextUpToTheCharacterBeforeTheEmoji"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "column-cut-splits-an-emoji-sqlserver",
+    "defect": "Cutting a text to its column could leave half of an emoji, saved by SQL Server as a question mark",
+    "fixedIn": "#790",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerStoredTextTests.SaveAsync_ACutThatWouldSplitAnEmojiInTwo_SavesTheTextUpToTheCharacterBeforeTheEmoji"
+    },
+    "job": "build-test"
   }
 ]

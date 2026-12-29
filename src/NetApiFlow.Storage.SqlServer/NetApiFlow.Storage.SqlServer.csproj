@@ -25,6 +25,7 @@
     <Compile Include="..\Shared\Storage\SchemaMissingDeployAnnotationStore.cs" Link="Shared\Storage\SchemaMissingDeployAnnotationStore.cs" />
     <Compile Include="..\Shared\Routing\RouteTemplateNormalizer.cs" Link="Shared\Routing\RouteTemplateNormalizer.cs" />
     <Compile Include="..\Shared\Storage\SchemaScript.cs" Link="Shared\Storage\SchemaScript.cs" />
+    <Compile Include="..\Shared\Storage\ColumnText.cs" Link="Shared\Storage\ColumnText.cs" />
     <Compile Include="..\Shared\Versioning\CoreVersionCheck.cs" Link="Shared\Versioning\CoreVersionCheck.cs" />
   </ItemGroup>
 
