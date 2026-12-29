@@ -3,11 +3,18 @@ using Microsoft.Extensions.FileProviders;
 
 namespace NetApiFlow.Dashboard.StaticFiles;
 
-/// <summary>Resolves the Angular client's compiled output, embedded in this assembly.</summary>
 internal static class DashboardEmbeddedFiles
 {
-    private static readonly Assembly Assembly = typeof(DashboardEmbeddedFiles).Assembly;
+    private const string EmbeddedFilesManifest = "Microsoft.Extensions.FileProviders.Embedded.Manifest.xml";
 
-    /// <summary>Creates a file provider rooted at the embedded <c>wwwroot</c> (the Angular build output).</summary>
-    public static IFileProvider CreateFileProvider() => new ManifestEmbeddedFileProvider(Assembly, "wwwroot");
+    private const string AngularClientNotBuilt =
+        "NetApiFlow.Dashboard was built without its Angular client, so the dashboard has no files to serve. "
+        + "Run 'npm ci' and then 'npm run build' in src/NetApiFlow.Dashboard/ClientApp, and build again.";
+
+    public static IFileProvider CreateFileProvider() => CreateFileProvider(typeof(DashboardEmbeddedFiles).Assembly);
+
+    internal static IFileProvider CreateFileProvider(Assembly assembly) =>
+        assembly.GetManifestResourceInfo(EmbeddedFilesManifest) is null
+            ? throw new InvalidOperationException(AngularClientNotBuilt)
+            : new ManifestEmbeddedFileProvider(assembly, "wwwroot");
 }

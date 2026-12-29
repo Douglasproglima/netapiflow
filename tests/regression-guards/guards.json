@@ -3968,5 +3968,16 @@
       "test": "NetApiFlow.IntegrationTests.MediatRRegistrationCheckTests.Start_WithMediatRRegistered_TellsOnceWhenAddNetApiFlowMediatRIsMissing"
     },
     "job": "build-test"
+  },
+  {
+    "id": "dashboard-without-the-angular-build-says-nothing-useful",
+    "defect": "A dashboard built without ClientApp/dist failed with 'Could not load the embedded file manifest', which names neither the folder nor the commands that build it",
+    "fixedIn": "bugfix/stabilization-batch-b",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardEmbeddedFilesTests.CreateFileProvider_ForAnAssemblyBuiltWithoutTheAngularClient_SaysTheFolderAndTheTwoCommandsThatBuildIt"
+    },
+    "job": "build-test"
   }
 ]
