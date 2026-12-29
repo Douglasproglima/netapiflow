@@ -44,6 +44,8 @@ public class FlowInterceptorProxyTests
 
         Task<int[]> FaultWithTwoExceptionsOfTAsync();
 
+        Task<string> TimeOutLikeHttpClientAsync();
+
         Task ReturnNullTaskAsync();
 
         Task<int> ReturnNullTaskOfTAsync();
@@ -93,6 +95,15 @@ public class FlowInterceptorProxyTests
         public Task<int[]> FaultWithTwoExceptionsOfTAsync()
         {
             var returned = Task.WhenAll(FaultWhenTheGateOpens<int>(new InvalidOperationException("first")), FaultWhenTheGateOpens<int>(new ArgumentException("second")));
+            LastReturned = returned;
+            return returned;
+        }
+
+        public Task<string> TimeOutLikeHttpClientAsync()
+        {
+            var returned = FaultWhenTheGateOpens<string>(new TaskCanceledException(
+                "The request was canceled due to the configured HttpClient.Timeout of 100 seconds elapsing.",
+                new TimeoutException("The operation was canceled.")));
             LastReturned = returned;
             return returned;
         }
@@ -341,6 +352,26 @@ public class FlowInterceptorProxyTests
         var span = recorder.GetActiveTrace(traceId)!.Spans.Single(s => s.Operation == nameof(IWorker.CancelTaskAsync));
         span.Status.ShouldBe(FlowStatus.Error);
         span.ErrorType.ShouldBe(typeof(TaskCanceledException).FullName);
+    }
+
+    [Fact]
+    public async Task Invoke_WhenTheTaskIsCanceledByAnHttpClientTimeout_HandsTheCallerTheSameExceptionWithItsTimeout()
+    {
+        var (_, listener, _, root) = Arrange();
+        using var _ = listener;
+        using var __ = root;
+        var target = new Worker();
+        var proxy = FlowInterceptorProxy.Create<IWorker, Worker>(target, ComponentType.Service);
+
+        var throughTheProxy = proxy.TimeOutLikeHttpClientAsync();
+        throughTheProxy.IsCompleted.ShouldBeFalse();
+        target.Gate.SetResult();
+        var thrownToTheCaller = await Record.ExceptionAsync(() => throughTheProxy);
+
+        var thrownWithoutTheProxy = await Record.ExceptionAsync(() => target.LastReturned!);
+        throughTheProxy.IsCanceled.ShouldBeTrue();
+        thrownToTheCaller.ShouldBeSameAs(thrownWithoutTheProxy);
+        thrownToTheCaller.ShouldBeOfType<TaskCanceledException>().InnerException.ShouldBeOfType<TimeoutException>();
     }
 
     [Fact]

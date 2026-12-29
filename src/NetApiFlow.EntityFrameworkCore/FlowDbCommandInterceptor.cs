@@ -13,9 +13,12 @@ namespace NetApiFlow.EntityFrameworkCore;
 /// is enabled. Parameter values are never recorded, under any configuration. The message of a database
 /// error is recorded, and the database can write a value in it.
 /// </summary>
-public sealed partial class FlowDbCommandInterceptor(IOptions<NetApiFlowOptions> options) : DbCommandInterceptor, IDbCommandInterceptor
+public sealed class FlowDbCommandInterceptor(IOptions<NetApiFlowOptions> options) : DbCommandInterceptor, IDbCommandInterceptor
 {
     private const string QueryTextTag = "db.query.text";
+
+    private static readonly Regex CommandTypeRegex = new(@"^\s*(SELECT|INSERT|UPDATE|DELETE)\b", RegexOptions.IgnoreCase | RegexOptions.NonBacktracking);
+    private static readonly Regex MainTableRegex = new(@"\b(?:FROM|INTO|UPDATE)\s+(?:[`""\[]?\w+[`""\]]?\s*\.\s*)*[`""\[]?(\w+)[`""\]]?", RegexOptions.IgnoreCase | RegexOptions.NonBacktracking);
 
     private readonly IOptions<NetApiFlowOptions> _options = options ?? throw new ArgumentNullException(nameof(options));
     private readonly ConcurrentDictionary<Guid, FlowStep> _steps = new();
@@ -199,18 +202,12 @@ public sealed partial class FlowDbCommandInterceptor(IOptions<NetApiFlowOptions>
 
     internal static string DescribeCommand(string commandText)
     {
-        var typeMatch = CommandTypeRegex().Match(commandText);
+        var typeMatch = CommandTypeRegex.Match(commandText);
         var commandType = typeMatch.Success ? typeMatch.Groups[1].Value.ToUpperInvariant() : "SQL";
 
-        var tableMatch = MainTableRegex().Match(commandText);
+        var tableMatch = MainTableRegex.Match(commandText);
         var table = tableMatch.Success ? tableMatch.Groups[1].Value : "Unknown";
 
         return $"{commandType} {table}";
     }
-
-    [GeneratedRegex(@"^\s*(SELECT|INSERT|UPDATE|DELETE)\b", RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
-    private static partial Regex CommandTypeRegex();
-
-    [GeneratedRegex(@"\b(?:FROM|INTO|UPDATE)\s+(?:[`""\[]?\w+[`""\]]?\s*\.\s*)*[`""\[]?(\w+)[`""\]]?", RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
-    private static partial Regex MainTableRegex();
 }

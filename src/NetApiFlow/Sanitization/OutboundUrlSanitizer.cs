@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace NetApiFlow.Sanitization;
 
-internal static partial class OutboundUrlSanitizer
+internal static class OutboundUrlSanitizer
 {
     private const int MaxLength = 300;
     private const int ShortestSecretLength = 16;
@@ -12,6 +12,7 @@ internal static partial class OutboundUrlSanitizer
 
     private static readonly char[] EndOfAuthority = ['/', '?', '#'];
     private static readonly char[] EndOfPath = ['?', '#'];
+    private static readonly Regex UrlInText = new(@"https?://[^\s""'<>\\`{}|^]*[^\s""'<>.,;:!?)\]\\`{}|^]", RegexOptions.IgnoreCase | RegexOptions.NonBacktracking);
 
     public static string? SanitizeHostAndPath(string? url)
     {
@@ -53,11 +54,11 @@ internal static partial class OutboundUrlSanitizer
             return text;
         }
 
-        foreach (var match in UrlInText().EnumerateMatches(text))
+        foreach (var match in UrlInText.EnumerateMatches(text))
         {
             if (UrlMayHoldASecret(text.AsSpan(match.Index, match.Length)))
             {
-                return UrlInText().Replace(text, static url => MaskSecretsInUrl(url.Value));
+                return UrlInText.Replace(text, static url => MaskSecretsInUrl(url.Value));
             }
         }
 
@@ -216,7 +217,4 @@ internal static partial class OutboundUrlSanitizer
     }
 
     private static bool IsPartOfARun(char character) => char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '+' or '=' or '/';
-
-    [GeneratedRegex(@"https?://[^\s""'<>\\`{}|^]*[^\s""'<>.,;:!?)\]\\`{}|^]", RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
-    private static partial Regex UrlInText();
 }

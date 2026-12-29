@@ -103,17 +103,10 @@ public class DisposedListenerTests
     [Fact]
     public void HttpClientActivityTagBackfill_AfterDispose_WritesNoFurtherTag()
     {
-        var options = Options.Create(new NetApiFlowOptions
-        {
-            ExternalSources = ExternalActivitySource.HttpClient,
-        });
-
         using var activity = new Activity("outbound");
         activity.Start();
 
-        var subject = new HttpClientActivityTagBackfill(
-            options,
-            NullLogger<HttpClientActivityTagBackfill>.Instance);
+        var subject = new HttpClientActivityTagBackfill(NullLogger<HttpClientActivityTagBackfill>.Instance);
 
         subject.OnNext(new KeyValuePair<string, object?>(
             "System.Net.Http.HttpRequestOut.Start",

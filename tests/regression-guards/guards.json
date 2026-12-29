@@ -4395,5 +4395,16 @@
       "test": "NetApiFlow.Storage.Tests.PostgreSqlDeployAnnotationStoreTests.SaveAsync_WithATimestampOfAnyKind_KeepsTheInstant"
     },
     "job": "build-test"
+  },
+  {
+    "id": "background-httpclient-call-sends-a-traceparent",
+    "defect": "On net8.0, NetApiFlow subscribed to the HttpClient diagnostics always, so an HttpClient call in a BackgroundService got an Activity and sent a traceparent, also with the default options and with Enabled = false",
+    "fixedIn": "#815",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.OutboundCallOutsideARequestTests.HttpClientCall_FromABackgroundService_SendsNoTraceparent"
+    },
+    "job": "build-test"
   }
 ]

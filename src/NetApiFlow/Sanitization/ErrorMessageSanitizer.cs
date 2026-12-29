@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace NetApiFlow.Sanitization;
 
-internal static partial class ErrorMessageSanitizer
+internal static class ErrorMessageSanitizer
 {
     internal const int DefaultLength = 300;
     internal const int LongestConfigurableLength = DefaultLength;
@@ -31,6 +31,18 @@ internal static partial class ErrorMessageSanitizer
         + KeyCharacters + "|" + KeyCharacters + @"(?:accountkey|sharedaccesskey|sharedaccesssignature))"
         + KeyQuoteAndSeparator + "(?:" + QuotedValue + @"|(?<unquoted>(?:bearer[ \t]+)?[^\s;]+))";
 
+    private static readonly Regex CnpjRegex = new(@"\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b", RegexOptions.NonBacktracking);
+    private static readonly Regex CpfRegex = new(@"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b", RegexOptions.NonBacktracking);
+    private static readonly Regex LongNumberRegex = new(@"\b\d{12,}\b", RegexOptions.NonBacktracking);
+    private static readonly Regex EmailRegex = new(@"[\w.+-]+@[\w-]+\.[\w.-]+", RegexOptions.NonBacktracking);
+    private static readonly Regex AuthorizationRegex = new(AuthorizationPattern, RegexOptions.NonBacktracking | RegexOptions.IgnoreCase);
+    private static readonly Regex CookieRegex = new(CookiePattern, RegexOptions.NonBacktracking | RegexOptions.IgnoreCase);
+    private static readonly Regex SecretKeyValueRegex = new(SecretKeyPattern, RegexOptions.NonBacktracking | RegexOptions.IgnoreCase);
+    private static readonly Regex SignatureQueryRegex = new(@"\bsig=[^\s&;]+", RegexOptions.NonBacktracking | RegexOptions.IgnoreCase);
+    private static readonly Regex BearerTokenRegex = new(@"\bBearer[ \t]+[^\s;]+", RegexOptions.NonBacktracking | RegexOptions.IgnoreCase);
+    private static readonly Regex JwtRegex = new(@"\beyJ[\w-]+\.[\w-]+\.[\w-]*", RegexOptions.NonBacktracking);
+    private static readonly Regex UrlUserInfoRegex = new(@"(://[^\s/:@]+:)[^\s/@]+@", RegexOptions.NonBacktracking);
+
     public static string? Sanitize(string? message, int maxLength = DefaultLength)
     {
         if (message is null)
@@ -39,17 +51,17 @@ internal static partial class ErrorMessageSanitizer
         }
 
         var sanitized = OutboundUrlSanitizer.MaskSecretsInUrlsOf(LimitInput(message));
-        sanitized = AuthorizationRegex().Replace(sanitized, RedactPair);
-        sanitized = CookieRegex().Replace(sanitized, RedactPair);
-        sanitized = SecretKeyValueRegex().Replace(sanitized, RedactPair);
-        sanitized = SignatureQueryRegex().Replace(sanitized, "sig=" + RedactedValue);
-        sanitized = BearerTokenRegex().Replace(sanitized, "Bearer " + RedactedValue);
-        sanitized = JwtRegex().Replace(sanitized, RedactedJwt);
-        sanitized = UrlUserInfoRegex().Replace(sanitized, "$1" + RedactedValue + "@");
-        sanitized = CnpjRegex().Replace(sanitized, "[redacted-cnpj]");
-        sanitized = CpfRegex().Replace(sanitized, "[redacted-cpf]");
-        sanitized = LongNumberRegex().Replace(sanitized, "[redacted-number]");
-        sanitized = EmailRegex().Replace(sanitized, "[redacted-email]");
+        sanitized = AuthorizationRegex.Replace(sanitized, RedactPair);
+        sanitized = CookieRegex.Replace(sanitized, RedactPair);
+        sanitized = SecretKeyValueRegex.Replace(sanitized, RedactPair);
+        sanitized = SignatureQueryRegex.Replace(sanitized, "sig=" + RedactedValue);
+        sanitized = BearerTokenRegex.Replace(sanitized, "Bearer " + RedactedValue);
+        sanitized = JwtRegex.Replace(sanitized, RedactedJwt);
+        sanitized = UrlUserInfoRegex.Replace(sanitized, "$1" + RedactedValue + "@");
+        sanitized = CnpjRegex.Replace(sanitized, "[redacted-cnpj]");
+        sanitized = CpfRegex.Replace(sanitized, "[redacted-cpf]");
+        sanitized = LongNumberRegex.Replace(sanitized, "[redacted-number]");
+        sanitized = EmailRegex.Replace(sanitized, "[redacted-email]");
 
         return TruncateWithoutSplittingASurrogatePair(sanitized, maxLength);
     }
@@ -96,37 +108,4 @@ internal static partial class ErrorMessageSanitizer
         var length = char.IsHighSurrogate(message[maxLength - 1]) ? maxLength - 1 : maxLength;
         return message[..length];
     }
-
-    [GeneratedRegex(@"\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b", RegexOptions.NonBacktracking)]
-    private static partial Regex CnpjRegex();
-
-    [GeneratedRegex(@"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b", RegexOptions.NonBacktracking)]
-    private static partial Regex CpfRegex();
-
-    [GeneratedRegex(@"\b\d{12,}\b", RegexOptions.NonBacktracking)]
-    private static partial Regex LongNumberRegex();
-
-    [GeneratedRegex(@"[\w.+-]+@[\w-]+\.[\w.-]+", RegexOptions.NonBacktracking)]
-    private static partial Regex EmailRegex();
-
-    [GeneratedRegex(AuthorizationPattern, RegexOptions.NonBacktracking | RegexOptions.IgnoreCase)]
-    private static partial Regex AuthorizationRegex();
-
-    [GeneratedRegex(CookiePattern, RegexOptions.NonBacktracking | RegexOptions.IgnoreCase)]
-    private static partial Regex CookieRegex();
-
-    [GeneratedRegex(SecretKeyPattern, RegexOptions.NonBacktracking | RegexOptions.IgnoreCase)]
-    private static partial Regex SecretKeyValueRegex();
-
-    [GeneratedRegex(@"\bsig=[^\s&;]+", RegexOptions.NonBacktracking | RegexOptions.IgnoreCase)]
-    private static partial Regex SignatureQueryRegex();
-
-    [GeneratedRegex(@"\bBearer[ \t]+[^\s;]+", RegexOptions.NonBacktracking | RegexOptions.IgnoreCase)]
-    private static partial Regex BearerTokenRegex();
-
-    [GeneratedRegex(@"\beyJ[\w-]+\.[\w-]+\.[\w-]*", RegexOptions.NonBacktracking)]
-    private static partial Regex JwtRegex();
-
-    [GeneratedRegex(@"(://[^\s/:@]+:)[^\s/@]+@", RegexOptions.NonBacktracking)]
-    private static partial Regex UrlUserInfoRegex();
 }

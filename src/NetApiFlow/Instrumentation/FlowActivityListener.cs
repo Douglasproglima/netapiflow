@@ -21,7 +21,7 @@ internal sealed partial class FlowActivityListener : IDisposable
     private readonly IDisposable? _liveHost;
     private int _disposed;
 #if NET8_0
-    private readonly HttpClientActivityTagBackfill _httpClientActivityTagBackfill;
+    private readonly HttpClientActivityTagBackfill? _httpClientActivityTagBackfill;
 #endif
 
     private int MaxErrorMessageLength => _options.Value.Limits.MaxErrorMessageLength;
@@ -46,7 +46,10 @@ internal sealed partial class FlowActivityListener : IDisposable
 
         ActivitySource.AddActivityListener(_listener);
 #if NET8_0
-        _httpClientActivityTagBackfill = new HttpClientActivityTagBackfill(options, loggerFactory.CreateLogger<HttpClientActivityTagBackfill>());
+        var tracksHttpClient = _registeredAsEnabled && options.Value.ExternalSources.HasFlag(ExternalActivitySource.HttpClient);
+        _httpClientActivityTagBackfill = tracksHttpClient
+            ? new HttpClientActivityTagBackfill(loggerFactory.CreateLogger<HttpClientActivityTagBackfill>())
+            : null;
 #endif
         if (_registeredAsEnabled)
         {
@@ -66,7 +69,7 @@ internal sealed partial class FlowActivityListener : IDisposable
         _listener.Dispose();
         _liveHost?.Dispose();
 #if NET8_0
-        _httpClientActivityTagBackfill.Dispose();
+        _httpClientActivityTagBackfill?.Dispose();
 #endif
     }
 
