@@ -623,6 +623,10 @@ O `Retention.MaxAge` é aplicado por uma passada em segundo plano que roda a cad
 primeira passada vem 5 minutos depois de a aplicação subir. Até lá, um trace mais velho que o
 `MaxAge` ainda aparece na lista.
 
+Com o storage em memória, que é o padrão, o `Retention.MaxTraces` vale a cada gravação: quando entra um
+trace novo acima do limite, sai o que foi gravado há mais tempo. Os storages SQL aplicam o `MaxTraces` na
+mesma passada de 5 minutos.
+
 Com o `CaptureSqlText` ligado, o painel mostra o comando nos detalhes de um passo de banco, e quem abre
 o painel lê esse comando. Um valor escrito dentro do próprio comando aparece junto: um SQL montado
 juntando texto, ou uma consulta do EF Core que usa uma `const` ou um `static readonly`, que o EF Core

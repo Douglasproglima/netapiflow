@@ -3563,5 +3563,16 @@
       "test": "NetApiFlow.IntegrationTests.OpenApiDocumentUnderWebApplicationTests.TheRequestsOfTheDashboard_NeverEnterTheLiveList"
     },
     "job": "build-test"
+  },
+  {
+    "id": "in-memory-store-above-max-traces",
+    "defect": "The in-memory storage applied Retention.MaxTraces only in the retention pass, every five minutes, and grew without limit in between",
+    "fixedIn": "#PR",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.InMemoryTraceStoreTests.SaveAsync_TenTimesMaxTraces_NeverHoldsMoreThanMaxTracesAndKeepsTheNewest"
+    },
+    "job": "build-test"
   }
 ]

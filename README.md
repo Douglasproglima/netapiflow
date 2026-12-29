@@ -616,6 +616,10 @@ builder.Services.AddNetApiFlow(options =>
 `Retention.MaxAge` is applied by a background pass that runs every 5 minutes, and the first pass comes 5
 minutes after the app starts. Until then, a trace older than `MaxAge` is still listed.
 
+With the in-memory storage, the default one, `Retention.MaxTraces` holds at every save: when a new trace
+comes in above the limit, the one saved longest ago leaves. The SQL storages apply `MaxTraces` in the same
+5-minute pass.
+
 With `CaptureSqlText` on, the dashboard shows the command in the details of a database step, and
 everyone who opens the dashboard reads it. A value written inside the command itself shows up with it:
 SQL built by joining strings, or an EF Core query that uses a `const` or a `static readonly`, which EF
