@@ -2970,7 +2970,7 @@
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Tests",
-      "test": "NetApiFlow.Tests.Deprecation.ObsoleteMessageTests.EveryObsoleteInSrc_NamesItsReplacementAndTheVersionItLeaves"
+      "test": "NetApiFlow.Tests.Deprecation.ObsoleteMessageTests.EveryFormOfTheObsoleteAttribute_IsReadAndOnlyACompleteMessageIsAccepted"
     },
     "job": "build-test"
   },
@@ -3192,5 +3192,201 @@
       "test": "NetApiFlow.IntegrationTests.ErrorMessageTagLimitTests.TheErrorMessageTagOfAStepInARequest_FollowsTheConfiguredLimit"
     },
     "job": "build-test"
+  },
+  {
+    "id": "81-0-user-step-query-text",
+    "defect": "A step of the user with both a sql tag and a db.query.text tag lost db.query.text on the FlowSpan, so the REST API, the SSE stream, the MCP and the storages did not show it",
+    "fixedIn": "#726",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Instrumentation.FlowActivityListenerTests.Sample_OfAStepOfTheUserWithBothTagsOfDifferentValues_KeepsBoth"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-1-efcore-client-abort",
+    "defect": "With EF Core on SQL Server, a request the client aborted during a command ended the steps above it as Error, and a SaveChangesAsync also ended the trace as Error",
+    "fixedIn": "#736",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.SqlClient.IntegrationTests",
+      "test": "NetApiFlow.SqlClient.IntegrationTests.SqlClientCommandCancelledByTheClientIntegrationTests.EntityFramework_WhenTheClientAbortsTheRequest_LeavesEveryStepAndTheTraceCancelled"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-2-step-without-storage",
+    "defect": "A step of a trace in memory answered 503 when the trace storage could not give its median",
+    "fixedIn": "#738",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.StorageSchemaMissingRestTests.AStepOfATraceStillInMemory_WhenTheTablesAreMissing_OpensWithoutTheMedianAndWarnsOnce"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-2-panel-survives-a-failed-step",
+    "defect": "After one failed step lookup the panel stopped asking for any step until the page was reloaded",
+    "fixedIn": "#738",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent opens a step again on the next click after the lookup of a step failed"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-4-mcp-get-answered-by-the-dashboard",
+    "defect": "In the stateless mode a GET on the MCP endpoint was answered by the catch-all page of the dashboard with 200 and HTML",
+    "fixedIn": "#744",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Mcp.Tests",
+      "test": "NetApiFlow.Mcp.Tests.McpGetWithoutAStreamTests.Get_InTheStatelessMode_AnswersThatTheMethodIsNotAllowed"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-7-duplicate-key-two-origins",
+    "defect": "A SaveChangesAsync that broke a unique key had two error origins, the service and the command",
+    "fixedIn": "#748",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.SqlClient.IntegrationTests",
+      "test": "NetApiFlow.SqlClient.IntegrationTests.ErrorOriginOfADatabaseCommandTests.L1_ASaveThatBreaksAUniqueKey_HasItsOriginOnlyInTheCommand"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-7-rethrown-instance-without-origin",
+    "defect": "The same exception instance thrown in a second request left the trace as Error with every step Success and no origin",
+    "fixedIn": "#748",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.ErrorOriginTests.L8_TheSameCachedExceptionInASecondRequest_HasItsStepAsTheOriginAgain"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-7-banner-on-a-handled-failure",
+    "defect": "The error origin banner pointed at a failure that had been handled, not at the one that brought the request down",
+    "fixedIn": "#748",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent points the error origin past a failure that was handled, at the one that brought the request down"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-7-controller-5xx-without-a-failed-step",
+    "defect": "A controller action that answered a 5xx without an exception left every step Success, with no origin",
+    "fixedIn": "#748",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.ErrorOriginOfAControllerTests.L13_AnActionThatAnswersAServerErrorWithoutAnException_HasTheControllerAsItsOrigin"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-3-per-signal-otlp-variables-ignored",
+    "defect": "AddNetApiFlowOtlpExport ignored the OTEL_EXPORTER_OTLP_TRACES_* variables, so an app that set only those sent nothing and said nothing",
+    "fixedIn": "#751",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.OpenTelemetry.Tests",
+      "test": "NetApiFlow.OpenTelemetry.Tests.OtlpTracesVariablesTests.Case2And3_TheVariableOfTheSignal_WinsAndGoesAsWritten"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-6-demo-check-under-a-base-path",
+    "defect": "verify-built-demo served the folder at the root, so the demo built for the site under its own base path answered 404 to everything",
+    "fixedIn": "#753",
+    "guard": {
+      "kind": "node-test",
+      "file": "scripts/verify-built-demo.test.mjs",
+      "test": "startStaticServer_UnderABasePath_AnswersOnlyBelowIt"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-8-save-fails-while-reading",
+    "defect": "a save whose error arrives while the result is read left the command as Success and the origin on the service",
+    "fixedIn": "#760",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.SqlClient.IntegrationTests",
+      "test": "NetApiFlow.SqlClient.IntegrationTests.ErrorWhileReadingTests.E1_ASaveThatFailsWhileReading_HasItsOriginInTheCommandWithTheMessageOfTheDatabase"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-8-query-fails-while-reading",
+    "defect": "a query that fails while it is read left the command as Success and the origin on the service",
+    "fixedIn": "#760",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.SqlClient.IntegrationTests",
+      "test": "NetApiFlow.SqlClient.IntegrationTests.ErrorWhileReadingTests.E3_AQueryThatFailsWhileReading_HasItsOriginInTheCommand"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-8-database-error-after-the-client-left",
+    "defect": "a database error that arrived while reading, after the client left, was not recorded on the command",
+    "fixedIn": "#760",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.SqlClient.IntegrationTests",
+      "test": "NetApiFlow.SqlClient.IntegrationTests.ErrorWhileReadingTests.O4_AnErrorOfTheDatabaseAfterTheClientLeft_IsStillAnError"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "82-8-postgres-thousandth-row",
+    "defect": "a PostgreSQL query that fails on a late row left the command as Success",
+    "fixedIn": "#760",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Npgsql.IntegrationTests",
+      "test": "NetApiFlow.Npgsql.IntegrationTests.ErrorOriginOfADatabaseCommandTests.E5_AQueryThatFailsOnTheThousandthRow_HasItsOriginOnlyInTheCommand"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "D84-legend-covers-the-first-step",
+    "defect": "The column legend of the flow graph covered the first steps when the graph was between 280 and about 390 px tall",
+    "fixedIn": "#767",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "graph-overlays-clear-of-steps"
+    },
+    "job": "built-demo"
+  },
+  {
+    "id": "D84-demo-without-a-failed-request",
+    "defect": "The demo had no failed request, although the origin of an error is the main feature it shows",
+    "fixedIn": "#771",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/core/demo-fixture-coverage.spec.ts",
+      "test": "the failed request of the recorded demo is listed in the first page of the history"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "D84-demo-step-opens-empty",
+    "defect": "Clicking a step of the demo opened empty details, because the span route fell back to the trace list recording",
+    "fixedIn": "#771",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "a-step-of-each-route-opens"
+    },
+    "job": "built-demo"
   }
 ]

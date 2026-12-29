@@ -45,7 +45,11 @@
     </div>
   </div>
 
-  @if (!selectedRoute()) {
+  @if (endpointsUnavailable()) {
+    <p class="architecture__status architecture__status--error" role="alert">
+      {{ 'architecture.error' | t }}
+    </p>
+  } @else if (!selectedRoute()) {
     <p class="architecture__status">{{ 'architecture.noRoute' | t }}</p>
   } @else if (loading()) {
     <p class="architecture__status" role="status">{{ 'architecture.loading' | t }}</p>

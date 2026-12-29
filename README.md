@@ -278,8 +278,8 @@ and `Limits.MaxTagValueLength` truncates a long value without dropping the tag. 
 > a user's data or a credential.
 
 Tags travel on `FlowSpan.Tags`: `GET /traces/{traceId}`, `Flow.GetRecentTrace`,
-`NetApiFlow.Mcp`'s `get_trace` and both storage packages all carry them. The dashboard UI does not
-display them in this version.
+`NetApiFlow.Mcp`'s `get_trace` and both storage packages all carry them. The dashboard shows the
+command text, the `sql` tag, in the details of a database step, and no other tag in this version.
 
 ## Asserting on flow in tests
 
@@ -402,7 +402,7 @@ black-and-white printout.
 | ▶ Running | Currently executing |
 | ✓ Completed | Finished without error, under the slow threshold |
 | ⚠ Slow | Finished without error, at or above the configured slow threshold |
-| ✕ Error | Finished with an exception, or a descendant step failed |
+| ✕ Error | Finished with an exception or answered a 5xx, or a descendant step failed |
 | ∅ Not executed | The blueprint expected this step, but the request finished without reaching it (e.g. an early return, a short-circuited branch) |
 | ⊘ Cancelled | The client aborted the request and the step stopped with an `OperationCanceledException`, or a step below it was cancelled. It is not counted as an error |
 
@@ -447,9 +447,10 @@ driver, so another client-side failure that happens after the client left, such 
 Cancelled. The number is read from `Exception.Data`, which is what the driver does today and not a promise of it. The trace
 of such a request ends as Cancelled too.
 
-The same seven states are listed in a fixed legend in the bottom-left corner of the canvas, so you
-never have to recall what an icon means. The bottom-right corner has zoom in, zoom out and "fit to
-screen" buttons plus the current zoom percentage. Wheel, drag and pinch keep working as before.
+The same seven states are always listed in a legend, a row at the bottom of the canvas, so you
+never have to recall what an icon means. The bottom-right corner (the top-right one in a window
+narrower than 768 px) has zoom in, zoom out and "fit to screen" buttons plus the current zoom
+percentage. Wheel, drag and pinch keep working as before.
 The buttons just make the same zoom reachable without a gesture.
 
 While a trace is still running, a "Pause live" button appears in the graph's header. Pausing
@@ -538,8 +539,17 @@ curl -X POST https://your-api.example.com/flow/api/deploys \
 The server assigns the timestamp; a client clock running a few seconds off never shifts a marker's
 position on the timeline. The marker shows up in `/history` as a full-width row, in chronological
 order among the executions around it, visible to everyone who opens the dashboard, not just the
-browser that created it. There's no UI to create one from the dashboard itself in this release,
-and no way to edit or delete a marker once saved.
+browser that created it. You can also mark one by hand with "Mark a deploy" on `/history`, which
+takes the current time of the server. The command above is still the better way, because nobody has
+to remember it. There is no way to edit or delete a marker once saved. The marker rows only show
+while the list has executions and is sorted by date.
+
+"Clear traces", on the same screen, deletes every stored trace after a confirmation. The filters of
+the screen do not apply, and deploy markers are kept. It clears the whole tables, so if another
+application or another instance writes to them, its traces go too. A request that is still running in
+the instance that receives the clearing is dropped and not saved. One that runs in another instance is
+saved. Traces that were still waiting to be saved are saved after the clearing and
+show up again. With a slow storage they can be many, and they keep arriving for a while.
 
 ## Dashboard preferences
 
@@ -606,6 +616,14 @@ builder.Services.AddNetApiFlow(options =>
 `Retention.MaxAge` is applied by a background pass that runs every 5 minutes, and the first pass comes 5
 minutes after the app starts. Until then, a trace older than `MaxAge` is still listed.
 
+With `CaptureSqlText` on, the dashboard shows the command in the details of a database step, and
+everyone who opens the dashboard reads it. A value written inside the command itself shows up with it:
+SQL built by joining strings, or an EF Core query that uses a `const` or a `static readonly`, which EF
+Core writes straight into the command. The filter that removes passwords, tokens and e-mail addresses
+from error messages does not run over the command text. Turning the option off does not erase what was
+already recorded: old traces keep showing the command until retention removes them or someone clears
+them.
+
 `OpenApiDocumentPath` tells the dashboard's "Try an endpoint" panel where your application serves
 its OpenAPI document. The default is what `MapOpenApi()` serves. Point it at
 `/swagger/v1/swagger.json` for Swashbuckle, or wherever else you serve it. The panel lists your
@@ -668,6 +686,11 @@ events only carry a readable payload from `Microsoft.Data.SqlClient` 6.0 on. If 
 pins an older driver, the flag is accepted but records nothing, and NetApiFlow logs that once at
 `Information` level naming the version requirement, rather than leaving you with an enabled
 feature and an empty flow.
+
+With `Microsoft.Data.SqlClient` or Npgsql used directly, an error that the database only sends while
+your code reads the rows does not mark the command. The command step stays `Success`, and the error
+origin is on the step that called it. Dapper over `Microsoft.Data.SqlClient` does the same in
+`QueryAsync`. With EF Core, the command is marked.
 
 Mounting the dashboard at a path other than the default, and protecting it:
 
@@ -757,12 +780,12 @@ measurements. To read them with OpenTelemetry, add the meter by its name: `metri
 | `netapiflow.traces.sampled_out` | Traces that tail sampling chose not to persist |
 | `netapiflow.events.dropped` | Events a listener missed because its queue of `Limits.EventQueueCapacity` was full |
 | `netapiflow.persistence.dropped` | Traces dropped because the queue of `Limits.PersistenceQueueCapacity` waiting to be persisted was full |
-| `netapiflow.persistence.failures` | Traces that failed to persist, and, in 0.8.0 only, the traces counted by `netapiflow.persistence.dropped` too |
+| `netapiflow.persistence.failures` | Traces that failed to persist |
 | `netapiflow.sse.clients.refused` | Dashboard stream clients refused with 503 because `Limits.MaxSseClients` were already connected |
 | `netapiflow.sse.events.dropped` | Events removed from the queue of a dashboard stream client that fell behind |
 
-In 0.9.0, `netapiflow.persistence.failures` counts only the traces that failed to persist. If you alert on the
-full queue, alert on `netapiflow.persistence.dropped`.
+Since 0.9.0, `netapiflow.persistence.failures` no longer counts the traces dropped by a full queue. If you alert on
+the full queue, alert on `netapiflow.persistence.dropped`.
 
 ### Paths under `UsePathBase`
 
@@ -790,9 +813,9 @@ on `MapHealthChecks()`, and it wins over `ExcludePaths`, `IncludePaths` and `Wit
 on the same endpoint. A controller marked by attribute has no equivalent.
 
 What was measured: Kestrel with and without `UsePathBase`, IIS Express with the ASP.NET Core Module
-v2, in-process and out-of-process, and nginx in front of Kestrel. Where the framework sets the
+v2, in-process and out-of-process, and nginx and YARP in front of Kestrel. Where the framework sets the
 `PathBase` before NetApiFlow runs (IIS) or the proxy cuts the prefix, the problem never existed: it
-came from `UsePathBase` called in your own code. What was not measured: the full IIS and YARP.
+came from `UsePathBase` called in your own code. What was not measured: the full IIS.
 
 ### Running without DDL permission
 
@@ -817,19 +840,20 @@ is missing and upgrades tables written by an earlier version, and it is safe to 
 separates its batches with `GO`, so run it with `sqlcmd`, SSMS or Azure Data Studio.
 
 While the tables are missing, the dashboard says so instead of failing in silence. Every route of the dashboard API
-that reads the saved traces (the History list, a finished trace, the metrics, the architecture map and the reference of the
+that reads the saved traces (the History list, a finished trace that has already left memory, the metrics, the architecture map and the reference of the
 flow) answers 503 with `application/problem+json`, with the type `urn:netapiflow:problem:storage-schema-missing` and the message
 "The trace storage has no tables yet. Turn on AutoCreateSchema, or run the schema script of the storage, as the README
 of the storage explains." The panel shows an alert with that sentence, the tools of the MCP server return it as their error,
-and `DELETE /flow/api/traces` answers the same 503. The live view keeps working. Nothing is remembered: once the
+and `DELETE /flow/api/traces` answers the same 503. The live view keeps working: a step of a trace that is still in memory opens, without the median of that step when the storage fails or takes more than 2 seconds to give it. Nothing is remembered: once the
 schema exists, the same routes answer 200 with no restart.
 
 Until the tables exist, the traces your application produces cannot be saved. A save that fails
 logs a warning with the type and the message of the exception, and the next trace is tried
 normally. After three failures in a row, the storage discards the traces that arrive for 30
 seconds and tries again, with one warning for each attempt that fails. The traces that were not
-saved are counted in `netapiflow.persistence.failures`. When a save works again it logs one line
-with how many traces were not saved. The same happens when the database is unreachable. The full
+saved are counted in `netapiflow.persistence.failures`. After such a pause, the first save that works
+logs one line with how many traces were not saved. After one or two failures there is no such line:
+each of them already logged its warning. The same happens when the database is unreachable. The full
 exception is logged at `Debug`.
 
 ## Dashboard security in production
@@ -843,17 +867,23 @@ exception is logged at `Debug`.
 >
 > - `.RequireAuthorization("YourPolicy")`, chained on `app.MapNetApiFlowDashboard(...)`.
 > - A custom `IFlowAccessFilter` registered in DI, checked on every request
->   regardless of environment.
+>   regardless of environment. A request it refuses gets a **403**, on the API and on the page.
 >
-> There is no "partially open" default. If neither is configured, production always 404s.
+> There is no "partially open" default. If neither is configured, production answers
+> 404 to every request that a route serves. A method that the route does not serve gets a **405**.
 >
-> **The same rule covers the two routes that write.** `DELETE /flow/api/traces` deletes every stored
-> trace, and `POST /flow/api/deploys` adds a deploy marker. Whoever can open the dashboard can call both,
-> unless you name an authorization policy in `options.DashboardWritePolicy` (or in the key
+> **The same rule covers the two routes that write.** `DELETE /flow/api/traces` deletes every stored trace,
+> and `POST /flow/api/deploys` adds a deploy marker. Whoever can open the dashboard can call both, unless
+> you name an authorization policy in `options.DashboardWritePolicy` (or in the key
 > `NetApiFlow:DashboardWritePolicy`). Then those two routes also evaluate that policy, a user that fails it
 > gets a 403 with a `problem+json`, and `GET /flow/api/config` answers `writeAllowed: false` to that user.
-> Reading stays as open as before. A registered `IFlowAccessFilter` still decides alone and the policy is
-> not read, so in that case put the same decision in the filter, which sees the method of every request.
+> Someone who fails it does not see the two buttons. Reading stays as open as before. A registered
+> `IFlowAccessFilter` still decides alone and the policy is not read, so in that case put the same decision
+> in the filter, which sees the method of every request. The dashboard cannot ask the filter about a write
+> in advance, so someone the filter lets only read still sees the two buttons, and the click shows that the
+> server refused. If the filter decides by the method, let two `POST` through for whoever can only read:
+> `/flow/mcp`, because MCP sends everything by `POST`, and `/flow/api/session`, the token exchange described
+> below.
 >
 > **An app with a `FallbackPolicy` that requires an authenticated user** (common in JWT APIs) gets
 > the challenge of its authentication scheme on the dashboard instead, in every environment: a
@@ -928,6 +958,10 @@ exception is logged at `Debug`.
 > - **With `DashboardWritePolicy`,** the writing routes read the user of the cookie, so the policy
 >   decides for the cookie like for a bearer token. A `DELETE` or a `POST` whose `Origin` does not match
 >   the dashboard is refused, as always.
+> - **With an `IFlowAccessFilter`,** keep `.RequireAuthorization(...)` with the policy that lists the
+>   cookie scheme. The filter then sees the user of the cookie. With `.AllowAnonymous()` in its place,
+>   the filter sees no user: the exchange answers 204, and a filter that asks for a user refuses every
+>   call after it with a 403.
 >
 > When the application starts with a `FallbackPolicy` and a dashboard that has neither
 > `.AllowAnonymous()` nor `.RequireAuthorization()`, NetApiFlow logs one warning that names the challenge
@@ -961,10 +995,28 @@ setting in its own host filtering, so once the list names specific hosts, keep `
 the application answers 400 to `localhost` itself.
 
 Behind a reverse proxy the application has to see the original `Host`. Otherwise the `Origin` the
-browser sends does not match it and a `DELETE` gets 403. Keep the `Host` in the proxy
-(`proxy_set_header Host $http_host;` in nginx), or call `UseForwardedHeaders` with
-`ForwardedHeaders.XForwardedHost` before the dashboard and let the proxy send `X-Forwarded-Host`.
+browser sends does not match it, the script of the page gets a 403, and the dashboard opens blank.
+Keep the `Host` in the proxy (`proxy_set_header Host $http_host;` in nginx), or call
+`UseForwardedHeaders` with `ForwardedHeaders.XForwardedHost` before the dashboard and let the proxy
+send `X-Forwarded-Host`. YARP replaces the `Host` by default and already sends that header, so there
+`ForwardedHeaders.XForwardedHost` in the application is enough.
 A proxy that ends TLS needs nothing for the scheme, because it is not compared.
+
+A proxy that cuts a prefix from the path, so that `/shop/flow` reaches the application as `/flow`, has
+to send `X-Forwarded-Prefix: /shop`, and the application needs `ForwardedHeaders.XForwardedPrefix` in
+`UseForwardedHeaders`, before the dashboard. Without it the dashboard looks for its files at the wrong
+path.
+
+In YARP, adding the header is not enough, because YARP has its own rule for it. Turn that rule off in
+the transforms of the route and set the header yourself:
+
+```json
+"Transforms": [
+  { "PathRemovePrefix": "/shop" },
+  { "X-Forwarded": "Set", "Prefix": "Off" },
+  { "RequestHeader": "X-Forwarded-Prefix", "Set": "/shop" }
+]
+```
 
 ### The trace id header
 
@@ -1059,9 +1111,10 @@ the case, and `route` ignores a trailing slash but not the case.
 > `.RequireAuthorization(...)` or a custom `IFlowAccessFilter`, exactly like
 > [Dashboard security in production](#dashboard-security-in-production). A method that the endpoint does
 > not serve responds **405**, which tells that the route exists. By default, with no session, the endpoint
-> serves only `POST`, so `GET`, `DELETE` and `PUT` answer 405. If your app keeps MCP sessions, the
-> endpoint serves `GET` and `DELETE` too, and only `PUT` answers 405. When the dashboard is mounted at
-> `/flow`, a `GET` on `/flow/mcp` is answered by the dashboard, and it is a 404 outside `Development`.
+> serves only `POST`, so `GET`, `HEAD`, `DELETE` and `PUT` answer 405. If your app keeps MCP sessions, the
+> endpoint serves `GET` and `DELETE` too, and `HEAD` and `PUT` answer 405. With no session, a `GET` from
+> someone without access gets the same answer as the `POST`: 404, the answer of your authorization
+> policy, or **403** when your `IFlowAccessFilter` refuses the request.
 > An AI agent reading trace data is the same exposure risk as the visual dashboard.
 >
 > The three tools exist only on the NetApiFlow endpoint. An app that hosts its own MCP server
@@ -1108,10 +1161,15 @@ exports the same `Activity` the dashboard reads from. The trace id that the back
 trace id, which the details of a trace in the dashboard list as "W3C trace". It is not the "Trace" field
 above it, which is NetApiFlow's own id for the request.
 
-With `CaptureSqlText` on, a SQL step that NetApiFlow opens (EF Core and `Microsoft.Data.SqlClient`) carries
-the command text under two attributes with the same value: `db.query.text`, the name of the OpenTelemetry
-semantic conventions, and `sql`, the name NetApiFlow used until now. Query and alert on `db.query.text`. The
-export stops sending `sql` in 0.9.0. The dashboard, the REST API and the MCP keep showing `sql`.
+With `CaptureSqlText` on, a SQL step that NetApiFlow opens (EF Core and `Microsoft.Data.SqlClient`) exports
+the command text under `db.query.text`, the name of the OpenTelemetry semantic conventions. Since 0.9.0 the
+export no longer sends it under `sql`. If you search or alert on `sql` in your backend, use `db.query.text`.
+The dashboard, the REST API, the live stream, the MCP, the storages and the exported trace file keep the
+tag `sql`.
+
+Some database errors only arrive after the command ended, and NetApiFlow then marks the step that was
+already closed. The default batch export carries that error. An exporter that sends each span as soon
+as it ends sends the command without it.
 
 **If your app already configures OpenTelemetry, use `AddNetApiFlowSource()` and not
 `AddNetApiFlowOtlpExport`.** `AddNetApiFlowOtlpExport` adds its exporter to the tracer provider of
@@ -1143,13 +1201,15 @@ builder.Services.AddNetApiFlowOtlpExport(options =>
 });
 ```
 
-> **The per-signal variables do not work with `AddNetApiFlowOtlpExport`.** Datadog tells you to
-> set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` and its siblings, such as `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` and
-> `OTEL_EXPORTER_OTLP_TRACES_HEADERS`. The export ignores them. The app starts, raises no error and sends
-> nothing. The reason is that `AddNetApiFlowOtlpExport` uses `AddOtlpExporter`, and the exporter reads the
-> per-signal variables only with `UseOtlpExporter`. Set the general variables instead:
-> `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_PROTOCOL` and `OTEL_EXPORTER_OTLP_HEADERS`. You can also set
-> the same values in `ConfigureOtlpExporter`, as above.
+The export reads the standard OTLP variables: the general ones, such as `OTEL_EXPORTER_OTLP_ENDPOINT`, and the
+ones for traces, `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `_PROTOCOL`, `_HEADERS`, `_TIMEOUT` and `_COMPRESSION`.
+From the weakest to the strongest: the default of the exporter, the general variable, the variable for traces, your
+own `services.Configure<OtlpExporterOptions>`, and `ConfigureOtlpExporter`. A value for traces that cannot be read is
+ignored with a warning that names the variable. An exporter you add yourself with `AddOtlpExporter` does not change.
+
+> **`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is used as written.** With `http/protobuf`, nothing appends `/v1/traces` to
+> it, so put the whole address there. A base address sends the traces to the wrong place, with no error. Before 0.9.0
+> the export ignored the variables for traces.
 
 > **`IncludeHttpClientSource` exports the outbound call from the runtime's own `Activity`, not from
 > the one NetApiFlow sanitizes.** Enabling it also observes the native `"System.Net.Http"`
@@ -1272,7 +1332,8 @@ NetApiFlow never captures, under any configuration:
 - Headers or query strings (routes are always recorded as templates, e.g. `/api/orders/{id}`,
   never the resolved URI).
 - SQL parameter values, even with `CaptureSqlText = true` (that flag only captures the command
-  text and the main table it touches).
+  text and the main table it touches). A value written inside the command itself is captured with
+  the command, and everyone who opens the dashboard reads it.
 - Query strings or fragments of outbound URLs, when `ExternalSources` is enabled (the call is
   recorded as `GET host[:port]/path`).
 - Connection string, database user or peer address, when `ExternalActivitySource.Npgsql` is
@@ -1307,6 +1368,10 @@ the limit leaves nothing behind.
 but it records the message of the exception that ends a step. If your code puts a value of the body in
 that message, the value is in the trace. `int.Parse` does it: with `{"quantity":"my-secret-value-9876"}`,
 the recorded message is `The input string 'my-secret-value-9876' was not in a correct format.` The
+database does the same, also with `CaptureSqlText` off. SQL Server puts the repeated value in the
+message of a duplicate key, as in `The duplicate key value is (...)`. Both databases put the value in
+the message of a conversion that fails, as in `invalid input syntax for type integer: "..."` in
+PostgreSQL. The
 sanitizer below removes the shapes it lists and nothing more. Keep request data out of exception
 messages.
 
@@ -1395,7 +1460,7 @@ and an enabled `Nested` request about 18 to 20 KB, against about 7 KB for a requ
 
 With more requests in flight, the enabled `Nested` request took about 33 μs per request with 16 on .NET 8 and about 58 μs
 on .NET 10. **With 16 and 64 requests in flight, the persistence queue dropped traces in some rounds**, from a few hundred to
-a few thousand in one run (the `persistence.failures` counter), and up to about 22 000 in 0.7.0 and about 18 000 in 0.6.0, in one round, for requests that no route matches. A
+a few thousand in one run (counted by `persistence.failures` in the version measured, and today by `persistence.dropped`), and up to about 22 000 in 0.7.0 and about 18 000 in 0.6.0, in one round, for requests that no route matches. A
 dropped trace is not written, so those rows leave out the cost of writing it. 0.6.0 drops traces the same way when the queue
 of 1000 traces is full.
 

@@ -105,6 +105,20 @@ describe('ArchitectureComponent', () => {
     },
   );
 
+  it('says that it failed when the list of endpoints cannot be read', async () => {
+    const fixture = TestBed.createComponent(ArchitectureComponent);
+    await fixture.whenStable();
+    httpMock
+      .expectOne((req) => req.url === 'api/endpoints')
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    httpMock.expectOne((req) => req.url === 'api/config').flush(CONFIG);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'Falha ao carregar o mapa de arquitetura.',
+    );
+  });
+
   it('prompts to select a route before any route is chosen', async () => {
     const fixture = TestBed.createComponent(ArchitectureComponent);
     await fixture.whenStable();

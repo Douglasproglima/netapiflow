@@ -45,7 +45,10 @@ Receita medida pela sessão que desenhou o board, em 30/11/2026.
 6. **O subtítulo cita o commit.** Cada idioma passa a citar o squash do `develop` que o board reflete, e os links para o
    código no subtítulo da sequência apontam para esse mesmo commit.
 7. **A prova é um print, não a leitura.** A leitura do SVG não prova o desenho. A prova é um print de cada idioma num navegador
-   sem login, pelo Playwright. Na Miro, a roda do mouse dá zoom, e arrastar o fundo move a tela. O Playwright grava em
+   sem login, pelo Playwright, numa janela anônima (`browser.newContext()`). O navegador normal do Playwright está logado na conta
+   da Miro, com a edição aberta: um print dele não prova que o board é público, e um clique muda o board. O endereço `https://miro.com/app/board/uXjVEIPM8uk=/?moveToWidget=<id do quadro>` abre direto no
+   quadro, com os ids da tabela de cima. A página leva uns 20 segundos para desenhar, e o título passa de "Miro" a "NetApiFlow - Miro"
+   quando o board carrega. Na Miro, a roda do mouse dá zoom, e arrastar o fundo move a tela. O Playwright grava em
    `.playwright-mcp/`, que é pasta compartilhada: apagar só os próprios arquivos, pelo nome.
 8. **Não mexer no compartilhamento.** Se o board voltar a ficar privado, o dono resolve em "Compartilhar". O link de "Copiar
    link de convite do time" exige conta e nunca vai para a documentação.

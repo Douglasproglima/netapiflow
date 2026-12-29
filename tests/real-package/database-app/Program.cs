@@ -2,8 +2,10 @@ using Npgsql;
 using NetApiFlow;
 using NetApiFlow.Dashboard;
 using NetApiFlow.Dashboard.Endpoints;
+using NetApiFlow.EntityFrameworkCore;
 using NetApiFlow.Storage.PostgreSql;
 using NetApiFlow.Storage.SqlServer;
+using Microsoft.EntityFrameworkCore;
 
 var settings = DatabaseSettings.FromEnvironment();
 await DatabasePreparation.PrepareAsync(settings);
@@ -20,6 +22,12 @@ builder.Services.AddNetApiFlow(options =>
     options.ExternalSources = settings.Kind == "postgres" ? ExternalActivitySource.Npgsql : ExternalActivitySource.SqlClient;
 });
 builder.Services.AddNetApiFlowDashboard();
+builder.Services.AddNetApiFlowEntityFrameworkCore();
+builder.Services.AddDbContext<DuplicateKeysDbContext>((services, options) =>
+{
+    _ = settings.Kind == "postgres" ? options.UseNpgsql(settings.ConnectionString) : options.UseSqlServer(settings.ConnectionString);
+    options.AddInterceptors(services.GetRequiredService<FlowDbCommandInterceptor>());
+});
 
 if (settings.Kind == "postgres")
 {
@@ -34,6 +42,9 @@ if (settings.Kind == "postgres")
 }
 else
 {
+    builder.Services.AddDbContext<SlowOrdersDbContext>((services, options) => options
+        .UseSqlServer(settings.ConnectionString)
+        .AddInterceptors(services.GetRequiredService<FlowDbCommandInterceptor>()));
     builder.Services.AddNetApiFlowSqlServerStorage(
         settings.ConnectionString,
         options =>

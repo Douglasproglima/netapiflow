@@ -163,6 +163,34 @@ describe('FlowPageComponent', () => {
     return button;
   }
 
+  it('points the error origin past a failure that was handled, at the one that brought the request down', async () => {
+    configure('t1');
+    const fixture = TestBed.createComponent(FlowPageComponent);
+    await fixture.whenStable();
+
+    flushAllConfigRequests();
+    const trace = makeTrace('t1');
+    const step = (spanId: string, parentSpanId: string | null, errorMessage: string) => ({
+      ...trace.spans[0],
+      spanId,
+      parentSpanId,
+      status: 'Error' as const,
+      errorType: 'System.InvalidOperationException',
+      errorMessage,
+      isErrorOrigin: parentSpanId !== null,
+    });
+    httpMock.expectOne('api/traces/t1').flush({
+      ...trace,
+      status: 'Error',
+      spans: [step('s1', null, 'repo'), step('cache', 's1', 'cache'), step('repo', 's1', 'repo')],
+    });
+    flushWorkspaceChildRequests();
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.errorOrigin()?.spanId).toBe('repo');
+    await flushLiveBlueprint(fixture);
+  });
+
   it('loads the trace from the ?trace= query param on mount', async () => {
     configure('t1');
     const fixture = TestBed.createComponent(FlowPageComponent);
@@ -680,7 +708,7 @@ describe('FlowPageComponent', () => {
     expect(fixture.componentInstance.trace()).toBeNull();
     expect(fixture.componentInstance.traceNotFound()).toBe(true);
     // pt-BR is the default language; must not show the generic empty-list state instead.
-    expect(fixture.nativeElement.textContent).toContain('Trace não encontrada.');
+    expect(fixture.nativeElement.textContent).toContain('Trace não encontrado.');
     expect(fixture.nativeElement.textContent).not.toContain('Nenhuma requisição em andamento');
   });
 
@@ -1570,5 +1598,64 @@ describe('FlowPageComponent', () => {
     await fixture.whenStable();
 
     expect(fixture.componentInstance.selectedSpanDetail()?.span.spanId).toBe('s2');
+  });
+
+  it('says the step no longer exists, without asking to click again, when its lookup answers 404', async () => {
+    configure('t1');
+    const fixture = TestBed.createComponent(FlowPageComponent);
+    await fixture.whenStable();
+
+    flushAllConfigRequests();
+    httpMock.expectOne('api/traces/t1').flush(makeTrace('t1'));
+    flushWorkspaceChildRequests();
+    await fixture.whenStable();
+    await flushLiveBlueprint(fixture);
+
+    fixture.componentInstance.onNodeSelected('s2');
+    httpMock
+      .expectOne('api/traces/t1/spans/s2')
+      .flush(null, { status: 404, statusText: 'Not Found' });
+    await fixture.whenStable();
+
+    const alert = (fixture.nativeElement as HTMLElement).querySelector(
+      'app-flow-details-panel [role="alert"]',
+    )?.textContent;
+    expect(alert).toContain('Este passo não existe mais.');
+    expect(alert).not.toContain('Clique');
+  });
+
+  it('opens a step again on the next click after the lookup of a step failed', async () => {
+    configure('t1');
+    const fixture = TestBed.createComponent(FlowPageComponent);
+    await fixture.whenStable();
+
+    flushAllConfigRequests();
+    httpMock.expectOne('api/traces/t1').flush(makeTrace('t1'));
+    flushWorkspaceChildRequests();
+    await fixture.whenStable();
+    await flushLiveBlueprint(fixture);
+    const page = fixture.nativeElement as HTMLElement;
+    const detail = { span: makeTrace('t1').spans[0], ancestors: [], children: [] };
+
+    fixture.componentInstance.onNodeSelected('s1');
+    httpMock.expectOne('api/traces/t1/spans/s1').flush(detail as never);
+    await fixture.whenStable();
+    fixture.componentInstance.onNodeSelected('s2');
+    httpMock
+      .expectOne('api/traces/t1/spans/s2')
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.selectedSpanDetail()).toBeNull();
+    expect(page.querySelector('app-flow-details-panel [role="alert"]')?.textContent).toContain(
+      'Não foi possível abrir este passo.',
+    );
+
+    fixture.componentInstance.onNodeSelected('s1');
+    httpMock.expectOne('api/traces/t1/spans/s1').flush(detail as never);
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.selectedSpanDetail()?.span.spanId).toBe('s1');
+    expect(page.querySelector('app-flow-details-panel [role="alert"]')).toBeNull();
   });
 });

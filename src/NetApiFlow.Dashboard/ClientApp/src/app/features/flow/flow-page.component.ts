@@ -61,6 +61,8 @@ import { buildLocalSpanDetail } from './details/local-span-detail';
 import { ownTimeOfEachStep } from './own-time';
 import { ImportedTraceService } from '../../core/imported-trace.service';
 import { catchAsResult } from '../../shared/observable-result';
+import { originBehindTheFailure } from './error-origin';
+import { FailedSpanLookup, spanFailureOf } from './span-failure';
 
 export const REPLAY_SPEEDS: readonly number[] = [0.25, 0.5, 1, 2, 4];
 
@@ -165,6 +167,11 @@ export class FlowPageComponent {
 
   readonly selectedNodeId = signal<string | null>(null);
   readonly selectedSpanDetail = signal<SpanDetail | null>(null);
+  private readonly failedSpanLookup = signal<FailedSpanLookup | null>(null);
+  readonly spanFailure = computed(() => {
+    const failed = this.failedSpanLookup();
+    return failed !== null && failed.nodeId === this.selectedNodeId() ? failed.failure : null;
+  });
   readonly slowThresholdMicros = signal<number | null>(null);
   readonly tailSamplingEnabled = signal(false);
   readonly componentStats = signal<readonly ComponentStat[] | null>(null);
@@ -266,10 +273,19 @@ export class FlowPageComponent {
     // moment a new one starts, so its response can never arrive after and overwrite it.
     this.spanSelection$
       .pipe(
-        switchMap(({ traceId, nodeId }) => this.api.getSpan(traceId, nodeId)),
+        switchMap(({ traceId, nodeId }) =>
+          catchAsResult(this.api.getSpan(traceId, nodeId)).pipe(
+            map((result) => ({ nodeId, result })),
+          ),
+        ),
         takeUntilDestroyed(),
       )
-      .subscribe((detail) => this.selectedSpanDetail.set(detail));
+      .subscribe(({ nodeId, result }) => {
+        this.failedSpanLookup.set(
+          result.ok ? null : { nodeId, failure: spanFailureOf(result.error) },
+        );
+        this.selectedSpanDetail.set(result.ok ? result.value : null);
+      });
 
     // Same `auditTime` coalescing as the topbar's in-progress count (M6): a burst of
     // TraceStarted/TraceCompleted events refreshes the list at most once per window, only while
@@ -493,7 +509,7 @@ export class FlowPageComponent {
   readonly errorOrigin = computed(() => {
     const trace = this.trace();
     return trace?.status === 'Error' || trace?.status === 'Timeout'
-      ? (trace.spans.find((span) => span.isErrorOrigin) ?? null)
+      ? originBehindTheFailure(trace.spans)
       : null;
   });
 
@@ -595,6 +611,7 @@ export class FlowPageComponent {
     }
 
     this.selectedNodeId.set(nodeId);
+    this.failedSpanLookup.set(null);
 
     if (isGhostNodeId(nodeId)) {
       this.selectedSpanDetail.set(null);

@@ -12,15 +12,16 @@ namespace NetApiFlow.EntityFrameworkCore;
 /// is only attached, without parameter values, when <see cref="NetApiFlowOptions.CaptureSqlText"/>
 /// is enabled. Parameter values are never recorded, under any configuration.
 /// </summary>
-public sealed partial class FlowDbCommandInterceptor(IOptions<NetApiFlowOptions> options) : DbCommandInterceptor
+public sealed partial class FlowDbCommandInterceptor(IOptions<NetApiFlowOptions> options) : DbCommandInterceptor, IDbCommandInterceptor
 {
-    private const string CapturedStatementTag = "sql";
     private const string QueryTextTag = "db.query.text";
 
     private readonly IOptions<NetApiFlowOptions> _options = options ?? throw new ArgumentNullException(nameof(options));
     private readonly ConcurrentDictionary<Guid, FlowStep> _steps = new();
 
     internal int OpenStepCount => _steps.Count;
+
+    internal CommandsBeingRead BeingRead { get; } = new();
 
     /// <inheritdoc />
     public override InterceptionResult<DbDataReader> ReaderExecuting(
@@ -41,7 +42,7 @@ public sealed partial class FlowDbCommandInterceptor(IOptions<NetApiFlowOptions>
     /// <inheritdoc />
     public override DbDataReader ReaderExecuted(DbCommand command, CommandExecutedEventData eventData, DbDataReader result)
     {
-        CompleteStep(eventData);
+        CompleteReaderStep(eventData, result);
         return result;
     }
 
@@ -49,8 +50,14 @@ public sealed partial class FlowDbCommandInterceptor(IOptions<NetApiFlowOptions>
     public override ValueTask<DbDataReader> ReaderExecutedAsync(
         DbCommand command, CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
     {
-        CompleteStep(eventData);
+        CompleteReaderStep(eventData, result);
         return ValueTask.FromResult(result);
+    }
+
+    InterceptionResult IDbCommandInterceptor.DataReaderDisposing(DbCommand command, DataReaderDisposingEventData eventData, InterceptionResult result)
+    {
+        BeingRead.Disposed(eventData.DataReader);
+        return result;
     }
 
     /// <inheritdoc />
@@ -141,10 +148,10 @@ public sealed partial class FlowDbCommandInterceptor(IOptions<NetApiFlowOptions>
             return;
         }
 
+        BeingRead.CommandStarted(eventData.Context);
         var step = Flow.Step("EntityFrameworkCore", DescribeCommand(command.CommandText), ComponentType.Database);
         if (_options.Value.CaptureSqlText)
         {
-            step.Tag(CapturedStatementTag, command.CommandText);
             step.Tag(QueryTextTag, command.CommandText);
         }
 
@@ -156,6 +163,18 @@ public sealed partial class FlowDbCommandInterceptor(IOptions<NetApiFlowOptions>
         if (_steps.TryRemove(eventData.CommandId, out var step))
         {
             step.Dispose();
+        }
+    }
+
+    private void CompleteReaderStep(CommandExecutedEventData eventData, DbDataReader reader)
+    {
+        if (_steps.TryRemove(eventData.CommandId, out var step))
+        {
+            step.Dispose();
+            if (step.Activity is { } closed)
+            {
+                BeingRead.Opened(eventData, closed, reader);
+            }
         }
     }
 

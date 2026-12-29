@@ -7,6 +7,39 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-29
+
+### Added
+
+- `NetApiFlow.Dashboard`: with `CaptureSqlText` on, the details of a database step show the SQL command, with a button to copy it. Everyone who opens the dashboard reads it, including a value written inside the command itself (SQL built by joining strings, or a `const` in an EF Core query).
+- `NetApiFlow.Dashboard`: two buttons on the History screen, to clear all traces and to mark a deploy. Both ask first, and are hidden from someone the `DashboardWritePolicy` refuses. The demo does not show them.
+
+### Changed
+
+- `NetApiFlow.OpenTelemetry`: `AddNetApiFlowOtlpExport` now reads `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `_PROTOCOL`, `_HEADERS`, `_TIMEOUT` and `_COMPRESSION`, which it ignored. If you have a general variable and the one for traces, the export now sends where the one for traces says. `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is used as written, without appending `/v1/traces`: with `http/protobuf` and a base address there, the traces go to the wrong place with no error. `services.Configure<OtlpExporterOptions>` and `ConfigureOtlpExporter` still win.
+- `NetApiFlow`: `netapiflow.persistence.failures` no longer counts the traces dropped because the persistence queue was full, as announced in 0.8.0. It still counts the traces that failed to persist, including the ones discarded while NetApiFlow waits to try a failing storage again. If you alert on the full queue, move the alert to `netapiflow.persistence.dropped`.
+
+### Removed
+
+- `NetApiFlow`: `NetApiFlowOptions.IncludePatterns` and `NetApiFlowOptions.ExcludePatterns`, obsolete since 0.8.0. Use `IncludedPaths` and `ExcludedPaths`, which return the same lists. Code that reads the old names no longer compiles. No configuration key changes.
+- `NetApiFlow`, `NetApiFlow.EntityFrameworkCore`: the OTLP export no longer sends the command text of a SQL step under the `sql` attribute, deprecated in 0.8.0. It is sent under `db.query.text`. Change the searches and alerts of your observability backend that use `sql`. The `sql` tag of the REST API, the SSE stream, the MCP, the storages and the exported trace file does not change.
+
+### Fixed
+
+- `NetApiFlow.Dashboard`: on the Flow screen, the rows of the requests still running follow the theme of the dashboard, instead of showing as plain browser buttons.
+- `NetApiFlow.Dashboard`: the legend of the flow graph no longer covers the first steps. It is a row at the bottom of the graph in every window size, always with the names of the states.
+- `NetApiFlow.Mcp`: with no MCP session, which is the default, and the dashboard mounted at `/flow`, a `GET` on `/flow/mcp` answered `200` with the HTML of the dashboard. It now answers `405` with `Allow: POST`, as the MCP specification asks. A `GET` from someone without access gets the same answer as the `POST`: `404`, or the answer of your authorization policy.
+- `NetApiFlow`: the error origin now is the step where the exception was thrown. A wrapped exception (your own wrapper, the `DbUpdateException` of `SaveChangesAsync`, an `AggregateException`), an `HttpClient` call that got no response and a failed Npgsql command had two or three origins, and now have one per failure, in `isErrorOrigin` of the REST API, the SSE stream, the MCP and the storages.
+- `NetApiFlow`: an exception instance thrown again, by a cached `Lazy<T>` or a failed static initializer for example, left the trace as `Error` with every step `Success`. Each step that throws it is now `Error` and an origin, so the error count of those components goes up.
+- `NetApiFlow`: a controller action that answered a 5xx without an exception, with `Problem()`, `StatusCode(503)` or `Results.Problem()`, recorded its step as `Success`. The step is now `Error` and the origin, as in Minimal API, so the error count of the controller goes up.
+- `NetApiFlow`: in the OTLP export, `netapiflow.error.origin` is now `True` only on the step that threw the exception. When what failed is an `HttpClient` call or a command your code sent straight through Npgsql, no exported span has it, because that span belongs to the library. If you search or alert on that tag, those requests no longer match.
+- `NetApiFlow.Dashboard`: the "Error origin" banner pointed at the first origin of the trace, even when that failure had been handled. It now points at the one behind the failure that brought the request down.
+- `NetApiFlow`: a step of your own that had both a `sql` tag and a `db.query.text` tag lost `db.query.text` in the dashboard API, the SSE stream, the MCP and the storages. Both tags are now kept as you wrote them.
+- `NetApiFlow`: with SQL Server and EF Core, a request the client abandoned during a `SaveChangesAsync` ended as `Error`. It now ends as `Cancelled`. In the same case, and when a query is abandoned while it runs, the steps above the command (your services and the endpoint) ended as `Error`. They now end as `Cancelled`, so the error count of those components goes down. A command timeout, a failure with the client still connected and an exception your own code throws still end as `Error`.
+- `NetApiFlow.Dashboard`: a step of a trace that was still in memory could not be opened while the trace storage was failing, for example before its tables existed. It now opens. When the storage fails or takes more than 2 seconds to give the median of the step, the step opens without it and a warning is logged once. While a query that passed the 2 seconds is still running, no other one is started.
+- `NetApiFlow.Dashboard`: after one failure to open a step, clicking any step did nothing until the page was reloaded. The panel now says that the step could not be opened, and the next click asks again. The Architecture page also says when it cannot read the list of endpoints.
+- `NetApiFlow.EntityFrameworkCore`: an error that the database sends while the result is read, such as a unique key broken by a `SaveChangesAsync` on a table with an `IDENTITY` key, or a conversion that fails in the middle of a query, left the command step as `Success` and put the error origin on your service. The command step is now `Error` and the origin, also for the request the client abandoned during a save. So the error count of the `EntityFrameworkCore` component goes up, and on the live stream the step is published as completed and then as failed. The message of the database is now recorded where only the generic message of EF Core was: SQL Server includes the repeated value, as in `The duplicate key value is (...)`. The message filter removes an e-mail address and the other formats it knows, and a person's name stays. An exporter that sends each span as soon as it ends does not carry this error. One case stays as before: a query that fails while it is read with an error that the retry strategy repeats, when the retries run out, keeps its commands as `Success` and the origin on your service.
+
 ## [0.8.0] - 2026-12-22
 
 ### Added

@@ -1,12 +1,12 @@
 import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { extname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { delay, freePort } from './app-harness.mjs';
 import { findBrowser, openBrowser } from './browser-session.mjs';
 
 const MANIFEST_PATH = 'assets/demo-fixtures/manifest.json';
-export const CHECKS = { traces: 'traces-of-the-manifest', screens: 'screens' };
+export const CHECKS = { traces: 'traces-of-the-manifest', screens: 'screens', overlays: 'graph-overlays-clear-of-steps', steps: 'a-step-of-each-route-opens' };
 export const CHECK_IDS = Object.values(CHECKS);
 const TRACE_ID_ROUTE = /^api\/traces\/([0-9a-f]{32})$/;
 const READY_TIMEOUT_MS = 20_000;
@@ -14,7 +14,25 @@ const QUIET_MS = 600;
 const QUIET_TIMEOUT_MS = 10_000;
 const POLL_MS = 100;
 const VIEWPORT = { width: 1280, height: 800 };
+const OVERLAY_VIEWPORTS = [
+  { width: 1440, height: 900 },
+  { width: 1600, height: 900 },
+  { width: 390, height: 844 },
+];
+const SPANS_OF_THE_OVERLAY_TRACE = 3;
+const READ_OVERLAY_LAYOUT = `(() => {
+  const box = (element) => { const { left, top, right, bottom } = element.getBoundingClientRect(); return { left, top, right, bottom }; };
+  const one = (selector) => { const element = document.querySelector(selector); return element ? box(element) : null; };
+  return {
+    width: innerWidth,
+    legend: one('.flow-graph__legend'),
+    zoom: one('.flow-graph__zoom-controls'),
+    steps: [...document.querySelectorAll('.flow-graph__node')].map(box),
+  };
+})()`;
 
+const READ_LAST_STEP_NAME = "[...document.querySelectorAll('.flow-waterfall__label')].at(-1).title";
+const CLICK_LAST_STEP = "[...document.querySelectorAll('.flow-waterfall__select')].at(-1).click()";
 const TRACE_READY = "document.querySelectorAll('.flow-graph__node').length > 0";
 const CHOOSE_FIRST_ARCHITECTURE_ROUTE =
   "(() => { const select = document.querySelector('app-architecture select'); select.value = select.options[1].value; select.dispatchEvent(new Event('change', { bubbles: true })); })()";
@@ -114,6 +132,25 @@ export function createPageWatcher() {
   };
 }
 
+function intersects(first, second) {
+  return first.left < second.right && second.left < first.right && first.top < second.bottom && second.top < first.bottom;
+}
+
+export function overlayProblems(layout, requestedWidth) {
+  if (layout.width !== requestedWidth) {
+    return [`the page is ${layout.width} px wide, and ${requestedWidth} px was asked for`];
+  }
+
+  if (!layout.legend || !layout.zoom || layout.steps.length === 0) {
+    return ['the legend, the zoom controls or the steps are not on the page'];
+  }
+
+  const covered = ['legend', 'zoom'].flatMap((name) =>
+    layout.steps.flatMap((step, index) => (intersects(layout[name], step) ? [`the ${name} covers step ${index + 1}`] : [])),
+  );
+  return intersects(layout.legend, layout.zoom) ? [...covered, 'the legend and the zoom controls overlap'] : covered;
+}
+
 async function untilTrue(browser, expression, description) {
   const deadline = Date.now() + READY_TIMEOUT_MS;
   while (Date.now() < deadline) {
@@ -151,9 +188,23 @@ async function visit(browser, url, ready, followUps = []) {
   return [...watcher.problems, ...watcher.unanswered(), ...outcomes.filter((outcome) => outcome !== true)];
 }
 
-export async function startStaticServer(directory) {
+export function baseHrefProblem(indexHtml, basePath) {
+  const baseHref = /<base href="([^"]*)"/.exec(indexHtml)?.[1];
+  return baseHref === basePath
+    ? undefined
+    : `The demo was built with the base href "${baseHref}", and --base-path is "${basePath}". Pass the same value in both.`;
+}
+
+export async function startStaticServer(directory, basePath = '/') {
   const server = createServer(async (request, response) => {
-    const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    const fullPath = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    if (!fullPath.startsWith(basePath)) {
+      response.writeHead(404, { 'Cache-Control': 'no-store' });
+      response.end();
+      return;
+    }
+
+    const pathname = fullPath.slice(basePath.length - 1);
     const requested = join(directory, pathname);
     const isFile = await stat(requested).then((entry) => entry.isFile(), () => false);
     const isRoute = extname(pathname) === '';
@@ -176,6 +227,49 @@ export function summarize(results, expected) {
   return clean === expected ? `0 errors in ${clean} of ${expected}` : `errors found: only ${clean} of ${expected} are clean`;
 }
 
+async function oneTraceOfEachRoute(directory, manifest, traceIds) {
+  const byRoute = new Map();
+  for (const traceId of traceIds) {
+    const fixture = join(directory, dirname(MANIFEST_PATH), manifest.routes[`api/traces/${traceId}`]);
+    const { method, routeTemplate } = JSON.parse(await readFile(fixture, 'utf8'));
+    byRoute.set(`${method} ${routeTemplate}`, traceId);
+  }
+
+  return byRoute;
+}
+
+async function openTheLastStep(browser, url) {
+  const watcher = createPageWatcher();
+  browser.onEvent((message) => watcher.onEvent(message));
+  await browser.send('Page.navigate', { url });
+  const drawn = await untilTrue(browser, "document.querySelectorAll('.flow-waterfall__select').length > 0", 'the steps of the trace were not listed');
+  if (drawn !== true) {
+    return [...watcher.problems, drawn];
+  }
+
+  await untilQuiet(watcher);
+  const name = await browser.evaluate(READ_LAST_STEP_NAME);
+  await browser.evaluate(CLICK_LAST_STEP);
+  const opened = await untilTrue(
+    browser,
+    `document.querySelector('.flow-details h2')?.textContent.trim() === ${JSON.stringify(name)}`,
+    `the details of the step "${name}" did not open`,
+  );
+  await untilQuiet(watcher);
+  return [...watcher.problems, ...watcher.unanswered(), ...(opened === true ? [] : [opened])];
+}
+
+async function traceWithSpans(directory, manifest, traceIds, spanCount) {
+  for (const traceId of traceIds) {
+    const fixture = join(directory, dirname(MANIFEST_PATH), manifest.routes[`api/traces/${traceId}`]);
+    if (JSON.parse(await readFile(fixture, 'utf8')).spans.length === spanCount) {
+      return traceId;
+    }
+  }
+
+  throw new Error(`The manifest ${MANIFEST_PATH} has no trace of ${spanCount} steps, so there is nothing to measure.`);
+}
+
 async function main() {
   const options = parseArguments(process.argv.slice(2));
   const manifest = JSON.parse(await readFile(join(options.directory, MANIFEST_PATH), 'utf8'));
@@ -184,7 +278,14 @@ async function main() {
     throw new Error(`The manifest ${MANIFEST_PATH} lists no trace, so there is nothing to open.`);
   }
 
-  const server = await startStaticServer(options.directory);
+  const problem = baseHrefProblem(await readFile(join(options.directory, 'index.html'), 'utf8'), options.basePath);
+  if (problem !== undefined) {
+    throw new Error(problem);
+  }
+
+  const overlayTraceId = await traceWithSpans(options.directory, manifest, traceIds, SPANS_OF_THE_OVERLAY_TRACE);
+  const server = await startStaticServer(options.directory, options.basePath);
+  const demoUrl = `${server.url}${options.basePath.slice(0, -1)}`;
   const browser = await openBrowser({
     executablePath: options.browser ?? (await findBrowser()),
     port: await freePort(),
@@ -194,6 +295,9 @@ async function main() {
 
   const traces = [];
   const screens = [];
+  const overlays = [];
+  const steps = [];
+  const routes = await oneTraceOfEachRoute(options.directory, manifest, traceIds);
   try {
     await browser.send('Runtime.enable');
     await browser.send('Log.enable');
@@ -204,16 +308,31 @@ async function main() {
     await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
 
     for (const traceId of traceIds) {
-      const problems = await visit(browser, `${server.url}/?trace=${traceId}`, TRACE_READY);
+      const problems = await visit(browser, `${demoUrl}/?trace=${traceId}`, TRACE_READY);
       traces.push({ name: `trace ${traceId}`, problems });
       console.log(`${problems.length === 0 ? 'OK  ' : 'FAIL'} trace ${traceId}${problems.length > 0 ? `\n       ${problems.join('\n       ')}` : ''}`);
     }
 
     for (const screen of SCREENS) {
       const name = screen.name ?? screen.path;
-      const problems = await visit(browser, `${server.url}${screen.path}`, screen.ready, screen.followUps);
+      const problems = await visit(browser, `${demoUrl}${screen.path}`, screen.ready, screen.followUps);
       screens.push({ name, problems });
       console.log(`${problems.length === 0 ? 'OK  ' : 'FAIL'} screen ${name}${problems.length > 0 ? `\n       ${problems.join('\n       ')}` : ''}`);
+    }
+
+    for (const [route, traceId] of routes) {
+      const problems = await openTheLastStep(browser, `${demoUrl}/?trace=${traceId}`);
+      steps.push({ name: route, problems });
+      console.log(`${problems.length === 0 ? 'OK  ' : 'FAIL'} step of ${route}${problems.length > 0 ? `\n       ${problems.join('\n       ')}` : ''}`);
+    }
+
+    for (const viewport of OVERLAY_VIEWPORTS) {
+      await browser.send('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1, mobile: false });
+      const problems = await visit(browser, `${demoUrl}/?trace=${overlayTraceId}`, TRACE_READY);
+      problems.push(...overlayProblems(await browser.evaluate(READ_OVERLAY_LAYOUT), viewport.width));
+      const name = `graph overlays at ${viewport.width}x${viewport.height}`;
+      overlays.push({ name, problems });
+      console.log(`${problems.length === 0 ? 'OK  ' : 'FAIL'} ${name}${problems.length > 0 ? `\n       ${problems.join('\n       ')}` : ''}`);
     }
   } finally {
     await browser.close();
@@ -222,16 +341,18 @@ async function main() {
 
   console.log(`\n${CHECKS.traces}: ${summarize(traces, traceIds.length)}`);
   console.log(`${CHECKS.screens}: ${summarize(screens, SCREENS.length)}`);
+  console.log(`${CHECKS.overlays}: ${summarize(overlays, OVERLAY_VIEWPORTS.length)}`);
+  console.log(`${CHECKS.steps}: ${summarize(steps, routes.size)}`);
 
   const visitedEveryTrace = traces.length === traceIds.length;
-  const failed = [...traces, ...screens].some((result) => result.problems.length > 0);
+  const failed = [...traces, ...screens, ...overlays, ...steps].some((result) => result.problems.length > 0);
   if (!visitedEveryTrace || failed) {
     process.exit(1);
   }
 }
 
 function parseArguments(argumentList) {
-  const options = { sandbox: false };
+  const options = { sandbox: false, basePath: '/' };
   for (let index = 0; index < argumentList.length; index++) {
     const name = argumentList[index];
     if (name === '--sandbox') {
@@ -242,12 +363,14 @@ function parseArguments(argumentList) {
     const value = argumentList[++index];
     if (name === '--directory') {
       options.directory = resolve(value);
+    } else if (name === '--base-path') {
+      options.basePath = value.endsWith('/') ? value : `${value}/`;
     } else if (name === '--browser') {
       options.browser = value;
     } else if (name === '--profile-directory') {
       options.profileDirectory = resolve(value);
     } else {
-      throw new Error(`Unknown argument "${name}". Use --directory <dist/demo/browser> [--browser <path>] [--profile-directory <folder>] [--sandbox].`);
+      throw new Error(`Unknown argument "${name}". Use --directory <dist/demo/browser> [--base-path <path>] [--browser <path>] [--profile-directory <folder>] [--sandbox].`);
     }
   }
 

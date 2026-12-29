@@ -163,6 +163,10 @@ export const SCENARIOS = [
       expectStatus(accepted, 200, 'POST /flow/mcp initialize with the host of the app');
       expectSecurityHeaders(accepted, 'the answer of /flow/mcp');
 
+      const stream = await app.get('/flow/mcp', { accept: 'text/event-stream' });
+      expectStatus(stream, 405, 'GET /flow/mcp with the dashboard mounted');
+      expect(stream.headers.allow === 'POST', `the 405 of GET /flow/mcp has Allow "${stream.headers.allow}", expected POST`);
+
       const foreignOrigin = await app.postMcp({ origin: HOSTILE_ORIGIN });
       expectStatus(foreignOrigin, 403, `POST /flow/mcp initialize with Origin: ${HOSTILE_ORIGIN}`);
       expectSecurityHeaders(foreignOrigin, `the 403 of /flow/mcp for Origin: ${HOSTILE_ORIGIN}`);

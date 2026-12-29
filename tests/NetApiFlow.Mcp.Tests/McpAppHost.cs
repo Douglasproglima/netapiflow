@@ -98,6 +98,8 @@ internal sealed record McpAppSetup
     public bool NetApiFlowRegisteredFirst { get; init; }
 
     public bool LegacySse { get; init; }
+
+    public bool CatchAllPageBelowFlow { get; init; }
 }
 
 internal sealed class McpAppHost : IAsyncDisposable
@@ -174,6 +176,11 @@ internal sealed class McpAppHost : IAsyncDisposable
                     app.UseRouting();
                     app.UseEndpoints(endpoints =>
                     {
+                        if (setup.CatchAllPageBelowFlow)
+                        {
+                            endpoints.MapGet("/flow/{**path}", () => Results.Content("<html></html>", "text/html"));
+                        }
+
                         foreach (var pattern in setup.AppPatterns)
                         {
                             endpoints.MapMcp(pattern);

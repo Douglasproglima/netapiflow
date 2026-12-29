@@ -2,15 +2,29 @@
 <!-- https://learn.microsoft.com/dotnet/fundamentals/package-validation/diagnostic-ids -->
 <Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <Suppression>
-    <DiagnosticId>CP0001</DiagnosticId>
-    <Target>T:NetApiFlow.NetApiFlow</Target>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:NetApiFlow.NetApiFlowOptions.get_ExcludePatterns</Target>
     <Left>lib/net10.0/NetApiFlow.dll</Left>
     <Right>lib/net10.0/NetApiFlow.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
-    <DiagnosticId>CP0001</DiagnosticId>
-    <Target>T:NetApiFlow.NetApiFlow</Target>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:NetApiFlow.NetApiFlowOptions.get_IncludePatterns</Target>
+    <Left>lib/net10.0/NetApiFlow.dll</Left>
+    <Right>lib/net10.0/NetApiFlow.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:NetApiFlow.NetApiFlowOptions.get_ExcludePatterns</Target>
+    <Left>lib/net8.0/NetApiFlow.dll</Left>
+    <Right>lib/net8.0/NetApiFlow.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:NetApiFlow.NetApiFlowOptions.get_IncludePatterns</Target>
     <Left>lib/net8.0/NetApiFlow.dll</Left>
     <Right>lib/net8.0/NetApiFlow.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>

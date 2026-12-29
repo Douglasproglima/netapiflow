@@ -227,7 +227,16 @@ const en = {
   'details.span.nPlusOne': 'Suspected N+1: {count} queries with this same shape in this trace.',
   'details.span.nPlusOneJump': 'Jump to the first one',
   'details.backToSummary': 'Back to trace summary',
+  'details.span.unavailable': 'This step could not be opened. Click it again to retry.',
+  'details.span.gone': 'This step no longer exists.',
   'details.summary.aria': 'Request summary',
+  'details.span.aria': 'Span details',
+  'details.sql.title': 'SQL command',
+  'details.sql.copy': 'Copy command',
+  'details.sql.copied': 'Command copied.',
+  'details.sql.copyFailed': 'Could not copy. Select the text and copy it by hand.',
+  'details.sql.length':
+    '{count} characters. A command longer than the configured limit may show up cut.',
   'details.unexplainedTime':
     '{percent}% of the time ({unexplained} of {total}) is not covered by any recorded step.',
   'details.explanation.title': 'Where the time went',
@@ -346,6 +355,28 @@ const en = {
   'history.filter.slowOnly.label': 'Slow only',
   'history.filter.slowOnly.threshold': '≥ {value}',
   'history.filter.minDuration.label': 'Min duration',
+  'history.write.cancel': 'Cancel',
+  'history.write.refused': 'The server refused the request.',
+  'history.write.unconfirmed':
+    'Could not confirm the result. It may have happened on the server. Check the list before you try again.',
+  'history.clear.open': 'Clear traces',
+  'history.clear.title': 'Clear all traces?',
+  'history.clear.everything':
+    'This deletes every trace, for everyone who uses this dashboard, including the ones in the database. If another application or another instance writes to the same tables, its traces are deleted too. It cannot be undone.',
+  'history.clear.filtersDoNotApply': 'The filters of this page do not apply.',
+  'history.clear.markersStay': 'Deploy markers are kept.',
+  'history.clear.inFlight':
+    'A request that is still running is dropped and not saved. Traces still waiting to be saved show up again, and with a slow storage they can be many.',
+  'history.clear.confirm': 'Delete all traces',
+  'history.clear.done': 'All traces were cleared.',
+  'history.mark.open': 'Mark a deploy',
+  'history.mark.title': 'Mark a deploy',
+  'history.mark.label': 'Deploy name',
+  'history.mark.serverTime':
+    'The marker takes the current time of the server. An earlier deploy cannot be marked.',
+  'history.mark.permanent': 'A marker cannot be edited or deleted.',
+  'history.mark.confirm': 'Mark deploy',
+  'history.mark.done': 'Deploy {label} marked at {time}.',
   'history.results.title': 'Executions',
   'history.results.count.one': '{n} result',
   'history.results.count.many': '{n} results',
@@ -527,8 +558,8 @@ const ptBr: Record<keyof typeof en, string> = {
   'graph.empty.title': 'Nenhuma requisição em andamento no momento.',
   'graph.empty.hint':
     'Envie uma requisição usando "Testar um endpoint" ou chame sua API diretamente.',
-  'graph.notFound.title': 'Trace não encontrada.',
-  'graph.notFound.hint': 'Ela pode ter expirado do buffer em memória, ou o id na URL é inválido.',
+  'graph.notFound.title': 'Trace não encontrado.',
+  'graph.notFound.hint': 'Ele pode ter expirado do buffer em memória, ou o id na URL é inválido.',
   'graph.unmatched.title': 'A requisição foi gravada, mas não casou com nenhuma rota.',
   'graph.unmatched.hint':
     'Não há endpoint para marcar. Um 404, um arquivo estático ou um caminho que nada responde não tem etapa para desenhar.',
@@ -623,7 +654,16 @@ const ptBr: Record<keyof typeof en, string> = {
   'details.span.nPlusOne': 'Possível N+1: {count} consultas com esse mesmo formato neste trace.',
   'details.span.nPlusOneJump': 'Pular para a primeira',
   'details.backToSummary': 'Voltar ao resumo do trace',
+  'details.span.unavailable': 'Não foi possível abrir este passo. Clique nele de novo para tentar.',
+  'details.span.gone': 'Este passo não existe mais.',
   'details.summary.aria': 'Resumo da requisição',
+  'details.span.aria': 'Detalhes do passo',
+  'details.sql.title': 'Comando SQL',
+  'details.sql.copy': 'Copiar comando',
+  'details.sql.copied': 'Comando copiado.',
+  'details.sql.copyFailed': 'Não deu para copiar. Selecione o texto e copie à mão.',
+  'details.sql.length':
+    '{count} caracteres. Um comando maior que o limite configurado pode aparecer cortado.',
   'details.unexplainedTime':
     '{percent}% do tempo ({unexplained} de {total}) não está coberto por nenhuma etapa registrada.',
   'details.explanation.title': 'Onde o tempo foi',
@@ -634,7 +674,7 @@ const ptBr: Record<keyof typeof en, string> = {
   'details.explanation.noHistory':
     'Ainda não há histórico para comparar esta etapa ({runs} de {minimum} execuções).',
   'details.explanation.sampled':
-    'Os tempos de sempre vêm de uma amostra das traces, porque o tail sampling está ligado.',
+    'Os tempos de sempre vêm de uma amostra dos traces, porque o tail sampling está ligado.',
   'details.explanation.here': 'aqui',
 
   'recent.title': 'Execuções recentes',
@@ -742,6 +782,28 @@ const ptBr: Record<keyof typeof en, string> = {
   'history.filter.slowOnly.label': 'Só lentas',
   'history.filter.slowOnly.threshold': '≥ {value}',
   'history.filter.minDuration.label': 'Duração mínima',
+  'history.write.cancel': 'Cancelar',
+  'history.write.refused': 'O servidor recusou o pedido.',
+  'history.write.unconfirmed':
+    'Não deu para confirmar o resultado. A ação pode ter acontecido no servidor. Confira a lista antes de tentar de novo.',
+  'history.clear.open': 'Limpar traces',
+  'history.clear.title': 'Limpar todos os traces?',
+  'history.clear.everything':
+    'Isto apaga todos os traces, para todo mundo que usa este painel, também os do banco. Se outra aplicação ou outra instância grava nas mesmas tabelas, os traces dela também somem. Não dá para desfazer.',
+  'history.clear.filtersDoNotApply': 'Os filtros desta tela não valem aqui.',
+  'history.clear.markersStay': 'Os marcos de deploy ficam.',
+  'history.clear.inFlight':
+    'Uma requisição em andamento é descartada e não é gravada. Os traces que ainda esperavam para ser gravados aparecem de novo, e com um storage lento podem ser muitos.',
+  'history.clear.confirm': 'Apagar todos os traces',
+  'history.clear.done': 'Todos os traces foram apagados.',
+  'history.mark.open': 'Marcar deploy',
+  'history.mark.title': 'Marcar um deploy',
+  'history.mark.label': 'Nome do deploy',
+  'history.mark.serverTime':
+    'O marco usa a hora de agora, a do servidor. Não dá para marcar um deploy antigo.',
+  'history.mark.permanent': 'O marco não se edita nem se apaga.',
+  'history.mark.confirm': 'Marcar deploy',
+  'history.mark.done': 'Deploy {label} marcado em {time}.',
   'history.results.title': 'Execuções',
   'history.results.count.one': '{n} resultado',
   'history.results.count.many': '{n} resultados',

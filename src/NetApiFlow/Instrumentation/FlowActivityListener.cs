@@ -68,6 +68,20 @@ internal sealed partial class FlowActivityListener : IDisposable
 #endif
     }
 
+    public void CorrectClosedStep(Activity step, Exception exception)
+    {
+        var request = FlowTraceResolver.ForActivity(step);
+        if (request is null
+            || (request.ClientAbortedTheRequest && DriverCancellation.IsReportedBy(exception))
+            || _recorder.GetActiveTrace(request.TraceId)?.FindSpan(step.SpanId.ToString()) is null)
+        {
+            return;
+        }
+
+        new FlowStep(step).MarkError(exception);
+        SafeOnActivityStopped(step);
+    }
+
     private bool SafeShouldListenTo(ActivitySource source)
     {
         try
@@ -313,34 +327,35 @@ internal sealed partial class FlowActivityListener : IDisposable
             ErrorType = activity.GetTagItem(FlowTagNames.ErrorType) as string,
             ErrorMessage = ErrorMessageSanitizer.Sanitize(activity.GetTagItem(FlowTagNames.ErrorMessage) as string, MaxErrorMessageLength),
             IsErrorOrigin = isErrorOrigin,
-            Tags = BuildFlowSpanTags(activity, existing.Tags),
+            Tags = BuildFlowSpanTags(activity, existing),
         };
 
         return (updated, isErrorOrigin);
     }
 
-    /// <summary>
-    /// Copies every tag <c>FlowStep.Tag(...)</c> attached during the span's lifetime, since
-    /// a tag can be set at any point between <see cref="OnActivityStarted"/> and
-    /// <see cref="OnActivityStopped"/>. Reserved <see cref="FlowTagNames"/> are skipped: they are
-    /// already first-class <see cref="FlowSpan"/> properties, copying them again would duplicate
-    /// the same data in two places. Lazily allocates so the common case, a span with no custom
-    /// tag, keeps reusing <paramref name="existingTags"/> instead of paying for an empty
-    /// <see cref="Dictionary{TKey, TValue}"/>.
-    /// </summary>
-    private IReadOnlyDictionary<string, string> BuildFlowSpanTags(Activity activity, IReadOnlyDictionary<string, string> existingTags)
+    private IReadOnlyDictionary<string, string> BuildFlowSpanTags(Activity activity, FlowSpan existing)
     {
         var limits = _options.Value.Limits;
+        var opensTheStatement = IsSqlStepOfNetApiFlow(existing);
         Dictionary<string, string>? tags = null;
         var droppedCount = 0;
 
-        foreach (var (key, value) in activity.Tags)
+        foreach (var (activityKey, value) in activity.Tags)
         {
-            if (value is null
-                || key.StartsWith(FlowTagNames.ReservedPrefix, StringComparison.Ordinal)
-                || RepeatsTheCapturedStatement(activity, key))
+            var key = activityKey;
+            if (value is null || key.StartsWith(FlowTagNames.ReservedPrefix, StringComparison.Ordinal))
             {
                 continue;
+            }
+
+            if (opensTheStatement && key == SqlTagNames.QueryText)
+            {
+                if (activity.GetTagItem(SqlTagNames.CapturedStatement) is not null)
+                {
+                    continue;
+                }
+
+                key = SqlTagNames.CapturedStatement;
             }
 
             if ((tags?.Count ?? 0) >= limits.MaxTagsPerSpan)
@@ -358,11 +373,13 @@ internal sealed partial class FlowActivityListener : IDisposable
             _metrics.DroppedTags.Add(droppedCount);
         }
 
-        return tags ?? existingTags;
+        return tags ?? existing.Tags;
     }
 
-    private static bool RepeatsTheCapturedStatement(Activity activity, string key) =>
-        key == SqlTagNames.QueryText && activity.GetTagItem(SqlTagNames.CapturedStatement) is not null;
+    private bool IsSqlStepOfNetApiFlow(FlowSpan span) =>
+        _options.Value.CaptureSqlText
+        && span.Type == ComponentType.Database
+        && span.Component is SqlTagNames.EntityFrameworkCoreComponent or SqlClientDiagnosticNames.Component;
 
     /// <summary>
     /// Maps the outbound call's method, status code and error onto the span. The URL is reduced
@@ -384,6 +401,10 @@ internal sealed partial class FlowActivityListener : IDisposable
         var status = isErrorOrigin || statusCode is >= 400
             ? FlowStatus.Error
             : cancelled ? FlowStatus.Cancelled : FlowStatus.Success;
+        if (isErrorOrigin)
+        {
+            FailuresBelow.Report(activity, candidate => candidate is HttpRequestException { StatusCode: null } or OperationCanceledException);
+        }
 
         var updated = existing with
         {
@@ -413,6 +434,11 @@ internal sealed partial class FlowActivityListener : IDisposable
         var failure = NpgsqlCommandFailure.From(activity);
         var cancelled = failure is not null && IsCancellationTypeAbortedByTheClient(activity, failure.Type);
         var isErrorOrigin = failure is not null && !cancelled;
+        if (isErrorOrigin && failure is { Type: { } failureType })
+        {
+            var failureMessage = failure.Message;
+            FailuresBelow.Report(activity, candidate => candidate.GetType().FullName == failureType && candidate.Message == failureMessage);
+        }
 
         var updated = existing with
         {

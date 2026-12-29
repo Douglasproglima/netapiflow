@@ -1,5 +1,7 @@
 # O release da `0.8.0`: a checklist, passo a passo (D-394)
 
+**Estado em 22/12/2026: o release está fechado, do passo 1 ao 20 (D-426 e D-427).** A tag `v0.8.0` está no `996deef`. O back-merge é a #716, o site saiu no `netapiflow-site#6`, e o passo 20 é a #717.
+
 **Estado em 19/12/2026: aprovada pela auditoria, com quatro ajustes (D-395).** Ela leu o rascunho inteiro e decidiu o custo, o
 `visual-quality` na `main`, a regra da tag e o anexo das matrizes.
 A auditoria pediu o rascunho em 19/12/2026, com cinco pontos: o passo do site com o merge da PR da 80.11, o núcleo fixo do

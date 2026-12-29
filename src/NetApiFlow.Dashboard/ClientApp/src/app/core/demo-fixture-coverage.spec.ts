@@ -236,3 +236,60 @@ describe('the choice of another reference in the recorded demo', () => {
     },
   );
 });
+
+interface RecordedStep {
+  type: string;
+  status: string;
+  isErrorOrigin: boolean;
+  errorType: string | null;
+  errorMessage: string | null;
+  tags: Record<string, string>;
+}
+
+function fixture<T>(route: string): T {
+  return fixtureContents[`../../assets/demo-fixtures/${manifest.routes[route]}`] as T;
+}
+
+function recordedStepsOf(traceId: string): RecordedStep[] {
+  return fixture<{ spans: RecordedStep[] }>(`api/traces/${traceId}`).spans;
+}
+
+describe('the failed request of the recorded demo', () => {
+  const firstPage = fixture<{ items: { traceId: string; status: string }[] }>('api/traces').items;
+  const failed = firstPage.find((trace) => trace.status === 'Error');
+
+  it('is listed in the first page of the history', () => {
+    expect(failed).toBeDefined();
+  });
+
+  it('has one origin, the service step, after the repository step succeeded', () => {
+    const steps = failed ? recordedStepsOf(failed.traceId) : [];
+
+    const origins = steps.filter((step) => step.isErrorOrigin);
+
+    expect(origins.map((step) => step.type)).toEqual(['Service']);
+    expect(origins[0].errorType).toBeTruthy();
+    expect(origins[0].errorMessage).toBeTruthy();
+    expect(steps.find((step) => step.type === 'Repository')?.status).toBe('Success');
+  });
+
+  it('is counted by the metrics', () => {
+    expect(fixture<{ errorCount: number }>('api/metrics').errorCount).toBeGreaterThan(0);
+  });
+});
+
+describe('the SQL commands of the recorded demo', () => {
+  const commands = recordedTraces.flatMap((trace) =>
+    (trace as RecordedTrace & { spans: RecordedStep[] }).spans
+      .filter((step) => step.type === 'Database')
+      .map((step) => step.tags['sql']),
+  );
+
+  it('are recorded for the database steps', () => {
+    expect(commands.filter(Boolean).length).toBeGreaterThan(0);
+  });
+
+  it('carry no literal value written into the text', () => {
+    expect(commands.filter((command) => command?.includes("'"))).toEqual([]);
+  });
+});

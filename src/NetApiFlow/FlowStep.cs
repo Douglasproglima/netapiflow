@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using NetApiFlow.Instrumentation;
 using NetApiFlow.Sanitization;
 
@@ -9,10 +8,6 @@ namespace NetApiFlow;
 /// <summary>A tracked step opened by <see cref="Flow.Step"/>. Dispose it to close the span.</summary>
 public readonly struct FlowStep : IDisposable
 {
-    private static readonly ConditionalWeakTable<Exception, object> OriginClaimedExceptions = new();
-
-    private static readonly object OriginClaimed = new();
-
     private readonly Activity? _activity;
 
     internal FlowStep(Activity? activity)
@@ -23,6 +18,8 @@ public readonly struct FlowStep : IDisposable
     /// <summary>Whether this step is backed by no <see cref="Activity"/>, because its trace was not
     /// being tracked when it was opened. Every member is then a no-op.</summary>
     internal bool IsNoOp => _activity is null;
+
+    internal Activity? Activity => _activity;
 
     /// <summary>Attaches an explicit tag to the step. A null key or value is ignored, and a warning is logged.</summary>
     public void Tag(string key, string value)
@@ -78,19 +75,34 @@ public readonly struct FlowStep : IDisposable
             return;
         }
 
-        var isOrigin = OriginClaimedExceptions.TryAdd(exception, OriginClaimed);
+        var isOrigin = !FailuresBelow.Explains(_activity, exception);
 
         _activity.SetTag(FlowTagNames.ErrorType, exception.GetType().FullName);
-        var maxLength = FlowTraceResolver.ForActivity(_activity)?.MaxErrorMessageLength ?? ErrorMessageSanitizer.DefaultLength;
+        var request = FlowTraceResolver.ForActivity(_activity);
+        var maxLength = request?.MaxErrorMessageLength ?? ErrorMessageSanitizer.DefaultLength;
         _activity.SetTag(FlowTagNames.ErrorMessage, ErrorMessageSanitizer.Sanitize(exception.Message, maxLength));
         _activity.SetTag(FlowTagNames.ErrorOrigin, isOrigin ? bool.TrueString : bool.FalseString);
-        if (exception is OperationCanceledException)
+        var isCancellation = exception is OperationCanceledException
+            || (request?.ClientAbortedTheRequest == true && DriverCancellation.IsReportedBy(exception));
+        if (isCancellation)
         {
             _activity.SetTag(FlowTagNames.ErrorIsCancellation, bool.TrueString);
         }
 
         _activity.SetStatus(ActivityStatusCode.Error);
+        var endsAsCancelled = isCancellation && request?.ClientAbortedTheRequest == true;
+        if (!endsAsCancelled)
+        {
+            FailuresBelow.Report(_activity, candidate => ReferenceEquals(candidate, exception));
+            if (isCancellation && IsEntityFrameworkCommand(_activity))
+            {
+                FailuresBelow.Report(_activity, candidate => candidate is OperationCanceledException || DriverCancellation.IsReportedBy(candidate));
+            }
+        }
     }
+
+    private static bool IsEntityFrameworkCommand(Activity step) =>
+        step.GetTagItem(FlowTagNames.Component) as string == SqlTagNames.EntityFrameworkCoreComponent;
 
     internal void MarkCancelledByTheClient()
     {

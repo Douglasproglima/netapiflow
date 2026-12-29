@@ -308,7 +308,7 @@ public class FlowActivityListenerTests
     [InlineData("db.query.text", "sql")]
     public void Sample_WithTheStatementUnderBothNames_KeepsOnlyTheSqlTagOnTheSpan(string firstTag, string secondTag)
     {
-        var (recorder, subject, traceId, root) = Arrange();
+        var (recorder, subject, traceId, root) = Arrange(new NetApiFlowOptions { CaptureSqlText = true });
         using var _ = subject;
         using var __ = root;
         const string statement = "SELECT Id FROM Orders";
@@ -322,6 +322,105 @@ public class FlowActivityListenerTests
         var span = recorder.GetActiveTrace(traceId)!.Spans.ShouldHaveSingleItem();
         span.Tags["sql"].ShouldBe(statement);
         span.Tags.Keys.ShouldNotContain("db.query.text");
+    }
+
+    [Theory]
+    [InlineData("EntityFrameworkCore")]
+    [InlineData("SqlClient")]
+    public void Sample_OfASqlStepWithTheStatementOnlyUnderDbQueryText_ShowsItAsTheSqlTag(string component)
+    {
+        var (recorder, subject, traceId, root) = Arrange(new NetApiFlowOptions { CaptureSqlText = true });
+        using var _ = subject;
+        using var __ = root;
+
+        using (var step = Flow.Step(component, "SELECT Orders", ComponentType.Database))
+        {
+            step.Tag("db.query.text", "SELECT Id FROM Orders");
+        }
+
+        var span = recorder.GetActiveTrace(traceId)!.Spans.ShouldHaveSingleItem();
+        span.Tags.Keys.ShouldBe(["sql"]);
+        span.Tags["sql"].ShouldBe("SELECT Id FROM Orders");
+    }
+
+    [Fact]
+    public void Sample_OfASqlStepWithTheStatementLongerThanTheLimits_CountsItAsOneTagAndTruncatesIt()
+    {
+        var (recorder, subject, traceId, root) = Arrange(new NetApiFlowOptions
+        {
+            CaptureSqlText = true,
+            Limits = { MaxTagValueLength = 6, MaxTagsPerSpan = 1 },
+        });
+        using var _ = subject;
+        using var __ = root;
+
+        using (var step = Flow.Step("EntityFrameworkCore", "SELECT Orders", ComponentType.Database))
+        {
+            step.Tag("db.query.text", "SELECT Id FROM Orders");
+        }
+
+        var span = recorder.GetActiveTrace(traceId)!.Spans.ShouldHaveSingleItem();
+        span.Tags.Keys.ShouldBe(["sql"]);
+        span.Tags["sql"].ShouldBe("SELECT");
+    }
+
+    [Theory]
+    [InlineData(ComponentType.Service)]
+    [InlineData(ComponentType.Database)]
+    public void Sample_OfAStepOfTheUserWithTheSqlTag_KeepsOnlyThatTag(ComponentType type)
+    {
+        var (recorder, subject, traceId, root) = Arrange(new NetApiFlowOptions { CaptureSqlText = true });
+        using var _ = subject;
+        using var __ = root;
+
+        using (var step = Flow.Step("Billing", "Build", type))
+        {
+            step.Tag("sql", "mine");
+        }
+
+        var span = recorder.GetActiveTrace(traceId)!.Spans.ShouldHaveSingleItem();
+        span.Tags.Keys.ShouldBe(["sql"]);
+        span.Tags["sql"].ShouldBe("mine");
+    }
+
+    [Theory]
+    [InlineData(ComponentType.Service)]
+    [InlineData(ComponentType.Database)]
+    public void Sample_OfAStepOfTheUserWithTheQueryTextTag_DoesNotRenameIt(ComponentType type)
+    {
+        var (recorder, subject, traceId, root) = Arrange(new NetApiFlowOptions { CaptureSqlText = true });
+        using var _ = subject;
+        using var __ = root;
+
+        using (var step = Flow.Step("Billing", "Build", type))
+        {
+            step.Tag("db.query.text", "mine");
+        }
+
+        var span = recorder.GetActiveTrace(traceId)!.Spans.ShouldHaveSingleItem();
+        span.Tags.Keys.ShouldBe(["db.query.text"]);
+        span.Tags["db.query.text"].ShouldBe("mine");
+    }
+
+    [Theory]
+    [InlineData(ComponentType.Service)]
+    [InlineData(ComponentType.Database)]
+    public void Sample_OfAStepOfTheUserWithBothTagsOfDifferentValues_KeepsBoth(ComponentType type)
+    {
+        var (recorder, subject, traceId, root) = Arrange(new NetApiFlowOptions { CaptureSqlText = true });
+        using var _ = subject;
+        using var __ = root;
+
+        using (var step = Flow.Step("Billing", "Build", type))
+        {
+            step.Tag("sql", "mine-sql");
+            step.Tag("db.query.text", "mine-query");
+        }
+
+        var span = recorder.GetActiveTrace(traceId)!.Spans.ShouldHaveSingleItem();
+        span.Tags.Count.ShouldBe(2);
+        span.Tags["sql"].ShouldBe("mine-sql");
+        span.Tags["db.query.text"].ShouldBe("mine-query");
     }
 
     [Fact]

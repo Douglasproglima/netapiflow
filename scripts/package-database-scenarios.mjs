@@ -30,7 +30,9 @@ export const SCENARIOS = [
   { id: 'filters', title: 'the list of traces filters by status and by a route written without the constraint the trace was saved with' },
   { id: 'restart', title: 'the traces recorded before a restart of the host are listed again, with their steps' },
   { id: 'schema-script', title: 'the script that GetSchemaScript returns is enough for AutoCreateSchema = false', onlyFor: 'new' },
+  { id: 'duplicate-key', title: 'a save that breaks a unique key has one error origin, the command', onlyFor: 'new' },
   { id: 'client-aborts-a-command', title: 'a command the client aborts ends as Cancelled, in its step and in its trace', onlyFor: 'new', onlyKind: 'sqlserver' },
+  { id: 'client-aborts-a-save', title: 'a SaveChangesAsync the client aborts leaves every step and the trace Cancelled', onlyFor: 'new', onlyKind: 'sqlserver' },
   { id: 'minimal-api-client-aborts-a-command', title: 'the Endpoint step of a Minimal API request is kept when the client aborts its command', onlyFor: 'new', onlyKind: 'sqlserver' },
 ];
 
@@ -123,6 +125,20 @@ function commandsOf(detail, kind) {
   return detail.spans.filter((span) => span.component === KINDS[kind].component).sort((first, second) => first.sequence - second.sequence);
 }
 
+function checkStatements(commands, kind) {
+  const expectedSql = TABLES_IN_ORDER.map((table) => `SELECT count(*) FROM ${KINDS[kind].tableQualifier}${table}`);
+  expect(
+    JSON.stringify(commands.map((command) => command.tags?.sql)) === JSON.stringify(expectedSql),
+    `the SQL of the steps is [${commands.map((command) => command.tags?.sql).join(' | ')}], expected [${expectedSql.join(' | ')}]`,
+  );
+}
+
+export function checkStoredCommands(detail, kind) {
+  const commands = commandsOf(detail, kind);
+  expect(commands.length === EXPECTED_COMMANDS.length, 'the steps of the trace did not come back after the restart');
+  checkStatements(commands, kind);
+}
+
 export function checkSeveralCommands(detail, kind, body) {
   const controller = detail.spans.find((span) => span.type === 'Controller');
   expect(controller !== undefined, `the trace has no Controller step, its steps are: ${detail.spans.map((span) => `${span.component}/${span.type}`).join(', ')}`);
@@ -136,11 +152,7 @@ export function checkSeveralCommands(detail, kind, body) {
     commands.every((command) => command.parentSpanId === controller.spanId && command.status === 'Success'),
     'a command step is not a successful child of the controller step',
   );
-  const expectedSql = TABLES_IN_ORDER.map((table) => `SELECT count(*) FROM ${KINDS[kind].tableQualifier}${table}`);
-  expect(
-    JSON.stringify(commands.map((command) => command.tags?.sql)) === JSON.stringify(expectedSql),
-    `the SQL of the steps is [${commands.map((command) => command.tags?.sql).join(' | ')}], expected [${expectedSql.join(' | ')}]`,
-  );
+  checkStatements(commands, kind);
 
   const service = detail.spans.find((span) => span.component === 'Service');
   expect(service?.parentSpanId === controller.spanId, 'the step opened after the commands is not a child of the controller step');
@@ -170,6 +182,32 @@ export function checkClientAbortedCommand(detail, trace, kind) {
   expect(trace.status === 'Cancelled', `the trace is ${trace.status}, expected Cancelled`);
 }
 
+export function checkClientAbortedSave(detail, trace) {
+  const steps = () => detail.spans.map((span) => `${span.component}/${span.type}/${span.status}`).join(', ');
+  const commands = detail.spans.filter((span) => span.component === 'EntityFrameworkCore');
+  expect(commands.length === 1, `the trace has ${commands.length} EntityFrameworkCore steps, expected the one command the client aborted: ${steps()}`);
+  expect(detail.spans.every((span) => span.status === 'Cancelled'), `every step should be Cancelled, the steps are: ${steps()}`);
+  expect(trace.status === 'Cancelled', `the trace is ${trace.status}, expected Cancelled`);
+}
+
+export function checkDuplicateKey(detail, trace) {
+  const steps = () => detail.spans.map((span) => `${span.component}/${span.status}${span.isErrorOrigin ? '/origin' : ''}`).join(', ');
+  const origins = detail.spans.filter((span) => span.isErrorOrigin);
+  expect(origins.length === 1 && origins[0].component === 'EntityFrameworkCore', `the one error origin should be the EntityFrameworkCore step: ${steps()}`);
+  const controller = detail.spans.find((span) => span.type === 'Controller');
+  expect(controller?.status === 'Error', `the Controller step is ${controller?.status}, expected Error: ${steps()}`);
+  expect(trace.status === 'Error', `the trace is ${trace.status}, expected Error`);
+}
+
+async function checkDuplicateKeyHasOneOrigin(app, kind) {
+  const { traceId } = await callAndGetTraceId(app, `/db/${kind}/duplicate-key`, 500);
+  const detail = await untilTraceStored(app, traceId, 2);
+  await untilListed(app, [traceId]);
+  const [stored] = (await listTraces(app, '&status=Error')).filter((item) => item.traceId === traceId);
+  expect(Boolean(stored), `the trace ${traceId} is not listed with status Error`);
+  checkDuplicateKey(detail, stored);
+}
+
 async function untilAbortedTraceStored(app, route) {
   const deadline = Date.now() + STORED_TIMEOUT_MS;
   while (Date.now() < deadline) {
@@ -196,6 +234,11 @@ async function abortTheCommandOf(app, route, waitRoute) {
 async function checkClientAbortsACommand(app, kind) {
   const stored = await abortTheCommandOf(app, `/db/${kind}/waits`, `/db/${kind}/waits-until-the-command-is-sent`);
   checkClientAbortedCommand(await untilTraceStored(app, stored.traceId, 2), stored, kind);
+}
+
+async function checkClientAbortsASave(app, kind) {
+  const stored = await abortTheCommandOf(app, `/db/${kind}/saves`, `/db/${kind}/saves-until-the-command-is-sent`);
+  checkClientAbortedSave(await untilTraceStored(app, stored.traceId, 2), stored);
 }
 
 async function checkMinimalApiClientAbortsACommand(app, kind) {
@@ -271,7 +314,7 @@ async function runSession(context) {
       }
 
       const detail = await untilTraceStored(second.app, recorded.several, SEVERAL_COMMANDS_SPAN_COUNT);
-      expect(commandsOf(detail, kind).length === EXPECTED_COMMANDS.length, 'the steps of the trace did not come back after the restart');
+      checkStoredCommands(detail, kind);
     });
   } finally {
     await second.application.stop();
@@ -296,21 +339,18 @@ async function runSchemaScript(context) {
   }
 }
 
-async function runClientAbort(context) {
-  const { kind, dll, connection } = context;
-  const host = await startHost(dll, variablesFor(kind, connection, `a${randomBytes(4).toString('hex')}_`));
-  try {
-    await checkClientAbortsACommand(host.app, kind);
-  } finally {
-    await host.application.stop();
-  }
-}
+const OWN_HOST_SCENARIOS = [
+  { id: 'duplicate-key', prefix: 'd', check: checkDuplicateKeyHasOneOrigin },
+  { id: 'client-aborts-a-command', prefix: 'a', check: checkClientAbortsACommand },
+  { id: 'client-aborts-a-save', prefix: 'v', check: checkClientAbortsASave },
+  { id: 'minimal-api-client-aborts-a-command', prefix: 'm', check: checkMinimalApiClientAbortsACommand },
+];
 
-async function runMinimalApiClientAbort(context) {
+async function runOnItsOwnHost(context, { prefix, check }) {
   const { kind, dll, connection } = context;
-  const host = await startHost(dll, variablesFor(kind, connection, `m${randomBytes(4).toString('hex')}_`));
+  const host = await startHost(dll, variablesFor(kind, connection, `${prefix}${randomBytes(4).toString('hex')}_`));
   try {
-    await checkMinimalApiClientAbortsACommand(host.app, kind);
+    await check(host.app, kind);
   } finally {
     await host.application.stop();
   }
@@ -330,21 +370,14 @@ export async function runBuild(label, dll, connections) {
       }
     }
 
-    if (applies(SCENARIOS.find((scenario) => scenario.id === 'client-aborts-a-command'), kind, label)) {
-      try {
-        await runClientAbort(context);
-        outcomes.set('client-aborts-a-command', undefined);
-      } catch (error) {
-        outcomes.set('client-aborts-a-command', error instanceof ScenarioFailure ? error.message : `${error.message}`);
-      }
-    }
-
-    if (applies(SCENARIOS.find((scenario) => scenario.id === 'minimal-api-client-aborts-a-command'), kind, label)) {
-      try {
-        await runMinimalApiClientAbort(context);
-        outcomes.set('minimal-api-client-aborts-a-command', undefined);
-      } catch (error) {
-        outcomes.set('minimal-api-client-aborts-a-command', error instanceof ScenarioFailure ? error.message : `${error.message}`);
+    for (const alone of OWN_HOST_SCENARIOS) {
+      if (applies(SCENARIOS.find((scenario) => scenario.id === alone.id), kind, label)) {
+        try {
+          await runOnItsOwnHost(context, alone);
+          outcomes.set(alone.id, undefined);
+        } catch (error) {
+          outcomes.set(alone.id, error.message);
+        }
       }
     }
 

@@ -40,9 +40,9 @@ The job `built-demo` of `ci.yml` builds the static demo (`npm run build:demo`) a
 Chrome, the one the runner already has, so no browser is downloaded and the scripts need no dependency.
 `verify-built-demo.mjs` serves `dist/demo/browser` with `Cache-Control: no-store`, so the browser cannot show
 an old build, opens the trace of **every** `api/traces/<id>` the manifest lists, and the screens `/history`,
-`/components` and `/runner`, and fails on any console error, any uncaught exception, any response with an
+`/components`, `/runner`, `/insights` and `/architecture` and the About dialog, and fails on any console error, any uncaught exception, any response with an
 error status, any request that never gets an answer and any page that does not draw what marks it as ready
-(the graph for a trace, the table, the cards or the form for a screen). It prints
+(the graph for a trace, the table, the cards, the form, the routes or the dialog for a screen). It prints
 `0 errors in N of N` for the traces and for the screens, and it also fails when it visited fewer traces than
 the manifest lists, so a loop that skips some cannot pass.
 
@@ -53,6 +53,15 @@ looks for `google-chrome`, `chromium` or Edge, or uses `CHROME_PATH`, and passes
 ```bash
 cd src/NetApiFlow.Dashboard/ClientApp && npm run build:demo && cd -
 node scripts/verify-built-demo.mjs --directory src/NetApiFlow.Dashboard/ClientApp/dist/demo/browser
+```
+
+A demo built with another `--base-href`, such as the one of the site, needs the same value in `--base-path`. The
+server then answers only below it, like GitHub Pages, and the script stops with both values when they differ. The
+default is `/`. In Git Bash on Windows, an argument that starts with `/` is rewritten to a Windows path, so set
+`MSYS_NO_PATHCONV=1`:
+
+```bash
+MSYS_NO_PATHCONV=1 node scripts/verify-built-demo.mjs --directory <dist/demo/browser> --base-path /netapiflow-site/demo/
 ```
 
 The demo answers a dashboard call that it has no recording for with a 404 that never leaves the browser, so
@@ -150,13 +159,16 @@ contract.
 Start the sample first, in `Development` (outside it the dashboard answers 404 by design):
 
 ```bash
-ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:60803 \
+ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:60803 NetApiFlow__CaptureSqlText=true \
   dotnet run --project samples/SampleApi.Controllers -f net10.0 --no-launch-profile
 
 node scripts/generate-demo-fixtures.mjs --base-url http://localhost:60803
 ```
 
-It exercises each demo scenario ten times, so every component has the ten runs the explanation of a slow trace needs, waits for the persistence queue to report them,
+It exercises each demo scenario ten times, so every component has the ten runs the explanation of a slow trace needs, and then
+`GET /api/orders/2/confirm` three times, which fails because that order is already shipped. It is the last one, so the failed
+request is on the first page of the history. The recorder stops with an error when no trace ended with `Error` or no database step
+has the `sql` tag, waits for the persistence queue to report them,
 then captures every route `ApiService` calls plus the host's own OpenAPI document.
 
 It also sends one `GET` to every route of the sample listed in that OpenAPI document and records

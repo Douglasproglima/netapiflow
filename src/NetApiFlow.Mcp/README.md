@@ -26,10 +26,10 @@ exposure risk as the visual dashboard.
 - **Outside `Development`**, every request that the endpoint serves answers `404`, unless you configure
   `.RequireAuthorization(...)` on the endpoint or register an `IFlowAccessFilter`. A method that the
   endpoint does not serve answers `405`, which tells that the route exists. By default, with no session,
-  the endpoint serves only `POST`, so `GET`, `DELETE` and `PUT` answer `405`. If your app keeps MCP
-  sessions, it serves `GET` and `DELETE` too, and only `PUT` answers `405`. When the dashboard is mounted
-  at `/flow`, a `GET` on `/flow/mcp` is answered by the dashboard, and it is a `404` outside
-  `Development`.
+  the endpoint serves only `POST`, so `GET`, `HEAD`, `DELETE` and `PUT` answer `405`. If your app keeps MCP
+  sessions, it serves `GET` and `DELETE` too, and `HEAD` and `PUT` answer `405`. With no session, a `GET` from
+  someone without access gets the same answer as the `POST`: `404`, the answer of your authorization
+  policy, or `403` when your `IFlowAccessFilter` refuses the request.
 - **`Host` and `Origin`.** The endpoint refuses a request whose `Host` or `Origin` is not its own, with a
   `403`. In `Development` the `Host` must be `localhost`, `127.0.0.1`, `[::1]` or a name declared in
   `AllowedHosts`. An MCP client that is not a browser, such as the MCP Inspector or the official C#
