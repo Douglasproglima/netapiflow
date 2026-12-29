@@ -266,10 +266,12 @@ node scripts/generate-demo-fixtures.mjs --base-url http://localhost:60803
 ```
 
 It exercises each demo scenario ten times, so every component has the ten runs the explanation of a slow trace needs, and then
-`GET /api/orders/2/confirm` three times, which fails because that order is already shipped. It is the last one, so the failed
-request is on the first page of the history. The recorder waits for the traces to reach the history, then captures every route
-`ApiService` calls plus the host's own OpenAPI document. It stops with an error when no captured trace ended with `Error` or no
-database step has the `sql` tag.
+`GET /api/orders/2/confirm` three times, which fails because that order is already shipped. The recorder waits for the traces
+to reach the history, then captures every route `ApiService` calls plus the host's own OpenAPI document. It follows every page of
+the history and records the steps of every trace, so the demo History lists the total the metrics count. It stops with an error
+when the recorded list does not hold that total, when no captured trace ended with `Error`, or when no database step has the `sql`
+tag. The recorder empties the fixture folder before it starts, so a stop leaves it half written: `git restore
+src/NetApiFlow.Dashboard/ClientApp/src/assets/demo-fixtures` brings back the recorded set.
 
 It also sends one `GET` to every route of the sample listed in that OpenAPI document and records
 the answer (status, content type, body) together with the `X-NetApiFlow-TraceId` the host

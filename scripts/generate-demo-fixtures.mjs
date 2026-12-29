@@ -10,6 +10,7 @@ const options = parseArguments(process.argv.slice(2));
 const apiRoot = `${options.baseUrl}${options.dashboardPath}/api`;
 
 const REFERENCE_CANDIDATES_LIMIT = 20;
+const HISTORY_PAGE_SIZE = 200;
 
 const SCENARIOS = [
   { path: '/api/orders/1', times: 10 },
@@ -57,7 +58,7 @@ async function main() {
   await capture(manifest, 'api/metrics');
   await capture(manifest, 'api/metrics/components');
   await capture(manifest, 'api/metrics/routes');
-  await capture(manifest, 'api/traces');
+  const summaries = await recordTheWholeHistory(manifest);
   await capture(manifest, 'api/traces/live');
   await capture(
     manifest,
@@ -65,11 +66,11 @@ async function main() {
     'api/deploys?from=2000-01-01T00:00:00Z&to=2100-01-01T00:00:00Z',
   );
 
-  const traces = await getJson('api/traces');
-  const summaries = traces?.items ?? [];
   if (summaries.length === 0) {
     throw new Error('The sample app returned no traces. Is it running, with NetApiFlow mounted?');
   }
+
+  await requireTheHistoryToHoldWhatTheMetricsCount(manifest, summaries);
 
   for (const summary of summaries) {
     await capture(manifest, `api/traces/${summary.traceId}`);
@@ -94,6 +95,33 @@ async function main() {
   await writeManifest(manifest);
 
   console.log(`Wrote ${Object.keys(manifest.routes).length} fixtures to ${outputDirectory}`);
+}
+
+async function recordTheWholeHistory(manifest) {
+  const items = [];
+  for (let page = 1; ; page++) {
+    const answer = await getJson(`api/traces?page=${page}&pageSize=${HISTORY_PAGE_SIZE}`);
+    items.push(...answer.items);
+    if (answer.items.length < HISTORY_PAGE_SIZE) {
+      await writeFixture(manifest, 'api/traces', { items, totalCount: answer.totalCount });
+      return items;
+    }
+  }
+}
+
+async function requireTheHistoryToHoldWhatTheMetricsCount(manifest, summaries) {
+  const recordedList = await readFixture(manifest, 'api/traces');
+  const metrics = await readFixture(manifest, 'api/metrics');
+  if (summaries.length !== recordedList.totalCount || recordedList.totalCount !== metrics.totalTraces) {
+    throw new Error(
+      `The history holds ${summaries.length} traces and says ${recordedList.totalCount}, and the metrics count ${metrics.totalTraces}. ` +
+        'Start the sample fresh and record again, with nothing else calling it.',
+    );
+  }
+}
+
+async function readFixture(manifest, requestKey) {
+  return JSON.parse(await readFile(join(outputDirectory, manifest.routes[requestKey]), 'utf8'));
 }
 
 async function requireAFailedRequestAndTheSqlText(manifest, summaries) {
@@ -401,6 +429,10 @@ async function capture(manifest, requestKey, fetchKey = requestKey) {
     return;
   }
 
+  await writeFixture(manifest, requestKey, body);
+}
+
+async function writeFixture(manifest, requestKey, body) {
   const fileName = `${requestKey.replace(/^api\//, '').replace(/[^a-zA-Z0-9.-]/g, '_')}.json`;
   await writeFile(join(outputDirectory, fileName), `${JSON.stringify(body, null, 2)}\n`, 'utf8');
   manifest.routes[requestKey] = fileName;
