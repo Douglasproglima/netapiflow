@@ -12,6 +12,7 @@ using NetApiFlow.Dashboard.Json;
 using NetApiFlow.Dashboard.Sse;
 using NetApiFlow.DependencyInjection;
 using NetApiFlow.Domain;
+using NetApiFlow.Middleware;
 using NetApiFlow.Recording;
 using NetApiFlow.Routing;
 using NetApiFlow.Storage;
@@ -294,7 +295,7 @@ internal static class DashboardApiEndpoints
 
         var descriptors = endpointDataSource.Endpoints
             .OfType<RouteEndpoint>()
-            .Where(e => e.RoutePattern.RawText is not null)
+            .Where(e => e.RoutePattern.RawText is not null && e.Metadata.GetMetadata<EndpointTracingExclusion>() is null)
             .Select(e => (
                 Methods: e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? (IReadOnlyList<string>)[],
                 RouteTemplate: RouteTemplateNormalizer.Normalize(e.RoutePattern.RawText!),

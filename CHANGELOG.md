@@ -24,6 +24,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `NetApiFlow.Dashboard`: a `from`, `to` or `before` date without a time zone is read as UTC. With PostgreSQL storage it answered 500.
+- `NetApiFlow.Mcp`: `get_component_stats` reads a date without a time zone as UTC and converts one with a time zone. It failed with PostgreSQL storage, failed with SQL Server when the date had an offset, and filtered by the wrong hour in memory.
+- `NetApiFlow.Dashboard`: `GET /flow/api/endpoints` no longer lists routes that are never traced, such as the ones marked with `WithoutNetApiFlowTracking()` and an MCP server mounted outside the dashboard path. They stayed as dead routes forever.
+- `NetApiFlow`: under `UsePathBase`, opening the dashboard of an app with no OpenAPI document no longer records its own 404.
 - `NetApiFlow.Dashboard`: the Runner no longer keeps the previous answer on the screen beside the message of an empty path parameter or an invalid body.
 - `NetApiFlow.Dashboard`: the text of a graph node stays inside the node, and the badge of a repeated query is as wide as its number.
 - `NetApiFlow.Dashboard`: the Waiting and Not executed steps have the contrast of a readable text in both themes.

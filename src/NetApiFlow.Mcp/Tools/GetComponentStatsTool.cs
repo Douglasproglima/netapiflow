@@ -19,11 +19,18 @@ internal static class GetComponentStatsTool
     [Description("Gets aggregated NetApiFlow statistics per component/operation pair, ordered by execution count.")]
     public static async Task<IReadOnlyList<ComponentStat>> GetComponentStats(
         ITraceStore store,
-        [Description("Only include spans from traces started at or after this UTC timestamp.")] DateTime? from = null,
-        [Description("Only include spans from traces started at or before this UTC timestamp.")] DateTime? to = null,
+        [Description("Only include spans from traces started at or after this timestamp. Read as UTC when it has no time zone.")] DateTime? from = null,
+        [Description("Only include spans from traces started at or before this timestamp. Read as UTC when it has no time zone.")] DateTime? to = null,
         CancellationToken cancellationToken = default)
     {
-        var stats = await StorageSchemaMissing.ReadAsync(() => store.GetComponentStatsAsync(new StatsQuery { From = from, To = to }, cancellationToken));
+        var stats = await StorageSchemaMissing.ReadAsync(() => store.GetComponentStatsAsync(new StatsQuery { From = AsUtc(from), To = AsUtc(to) }, cancellationToken));
         return [.. stats.OrderByDescending(s => s.ExecutionCount)];
     }
+
+    private static DateTime? AsUtc(DateTime? value) => value switch
+    {
+        { Kind: DateTimeKind.Local } local => local.ToUniversalTime(),
+        { } other => DateTime.SpecifyKind(other, DateTimeKind.Utc),
+        null => null,
+    };
 }

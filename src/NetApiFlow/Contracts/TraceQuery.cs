@@ -33,6 +33,6 @@ public sealed record TraceQuery
     /// <summary>Field to sort by. <see langword="null"/> keeps the default (<see cref="TraceSortField.StartedAt"/> descending).</summary>
     public TraceSortField? SortBy { get; init; }
 
-    /// <summary>Direction <see cref="SortBy"/> sorts in. Ignored when <see cref="SortBy"/> is <see langword="null"/>.</summary>
+    /// <summary>Direction of the sort. <see langword="null"/> means descending. With <see cref="SortBy"/> <see langword="null"/>, it applies to <see cref="TraceSortField.StartedAt"/>.</summary>
     public SortDirection? SortDirection { get; init; }
 }

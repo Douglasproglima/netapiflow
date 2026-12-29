@@ -3464,5 +3464,49 @@
       "test": "buildArchitectureGraph makes a node wide enough for the longest state name beside its component type"
     },
     "job": "build-test"
+  },
+  {
+    "id": "date-without-zone-answers-500-on-postgresql",
+    "defect": "A from date without a time zone answered 500 with PostgreSQL storage",
+    "fixedIn": "#783",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlDatesWithoutTimeZoneTests.ADateWithoutATimeZone_IsReadAsUtc"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "mcp-component-stats-reads-the-wrong-time-zone",
+    "defect": "get_component_stats failed or filtered by the wrong hour for a date without a time zone or with an offset",
+    "fixedIn": "#783",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlDatesWithoutTimeZoneTests.TheMcpComponentStats_ReadTheDateInItsTimeZone_AndAsUtcWithoutOne"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "endpoint-list-shows-untraced-routes",
+    "defect": "GET /flow/api/endpoints listed routes that are never traced, which stayed as dead routes",
+    "fixedIn": "#783",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.EndpointListTracingExclusionTests.GetEndpoints_LeavesOutWhatIsNeverTraced"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "dashboard-records-its-own-openapi-404",
+    "defect": "Under UsePathBase, the dashboard's own request for a missing OpenAPI document was recorded",
+    "fixedIn": "#783",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.PathBaseTracingTests.OpenApiDocumentPath_ThatNothingAnswers_IsNeverTraced"
+    },
+    "job": "build-test"
   }
 ]
