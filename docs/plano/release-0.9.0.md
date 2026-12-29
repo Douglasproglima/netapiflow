@@ -227,7 +227,7 @@ Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.15`, do `develop` em `0a
 | F8, F9 e F11 | Como cada linha diz, por HTTP. O clique na tela da F9, sem as tabelas, mostra "—" |
 | F10 | 2,02 s com o banco travado, 4 ms na segunda vez, a mediana de volta depois, e um aviso só |
 | F12 | O cliente desiste em 1 segundo, numa consulta e num `SaveChangesAsync`, no PostgreSQL 17 e no SQL Server (LocalDB 2025): a trace e todos os passos `Cancelled`. O `CommandTimeout` continua `Error`, com o comando como origem |
-| F13 | A L4 à L12, a C1, a C2, a C4, a N1, a N3 e a N6 como a tabela da 82.7. Com o EF Core, nos dois bancos, a chave repetida, a tabela que não existe, a conversão e o `CommandTimeout` têm uma origem só, o comando. A N2, com e sem embrulho, e a N4, nos dois bancos, têm uma origem, o comando. Na N5, nos dois bancos, o comando fica `Cancelled` e a origem é o Repository. O item 120 saiu como a frase do README diz. **Completa** |
+| F13 | A L4 à L12, a C1, a C2, a C4, a N1, a N3 e a N6 como a tabela da 82.7. Com o EF Core, nos dois bancos, a chave repetida, a tabela que não existe, a conversão e o `CommandTimeout` têm uma origem só, o comando. A N2, com e sem embrulho, e a N4, nos dois bancos, têm uma origem, o comando. O status da trace na N4 depende do driver e de quem trata a exceção no app (item 118). Se o cancelamento chega antes de a conexão abrir, não há comando, e a origem é o passo de cima. Na N5, nos dois bancos, o comando fica `Cancelled` e a origem é o Repository. O item 120 saiu como a frase do README diz. **Completa** |
 | F14 | Como a linha diz |
 | F15 | Um arquivo da `0.8.0` e um da `0.9.0`, importados no painel novo: o passo abre com "—" na mediana, e a faixa aparece nos dois. No da `0.8.0`, ela aponta o serviço, como foi gravado |
 | F16 | Vale a medição do fechamento da Fase 82: o `src/NetApiFlow.OpenTelemetry` não mudou desde o `87d8824` |
@@ -241,7 +241,19 @@ Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.15`, do `develop` em `0a
 | Autorização, o `IFlowAccessFilter` que recusa | 403, na API e na página do painel, e no MCP |
 | Autorização, o proxy com a `Origin` errada | Não chega aos botões: o `main.js` leva 403, e a página abre em branco. Igual na `0.8.0`, em `Development` e em `Production`. O README passou a dizer isso |
 
-**Faltam:** a F21, depois da 84.1, o mapa do CI, o README frase a frase, as telas e a demo.
+**Faltam:** a F21, depois da 84.1, o mapa do CI, que vem com o CI do corte, e as telas com a demo, depois da 84.2.
+
+**O README frase a frase.** A auditoria leu o README em inglês inteiro contra o `CHANGELOG.md` da `0.9.0` e contra o que mediu. Os dois idiomas têm a mesma estrutura: 38 seções, 39 blocos, 7 tabelas e 51 itens de lista. O guia do Datadog confere. Dos
+READMEs dos pacotes, só o do `NetApiFlow.Mcp` mudou desde a `v0.8.0`, e a F17 o cobre. Quatro frases que não mudaram tocam em código que mudou, e foram medidas no `0.9.0-audit.15`, iguais em `net8.0` e `net10.0`:
+
+| A frase | Resultado |
+|---|---|
+| O que o `.WithNetApiFlowTracking()` não faz com um 5xx sem exceção | Com o `CaptureMinimalApiEndpoints` em `false`, o 503 deixa a trace em `Error` e o passo em `Success`. Certo |
+| Os filtros do MVC com o `CapturePrePipelineSteps` | `AuthorizationFilters`, `ResourceFilters` e `Controller`, um dentro do outro. Com o `StatusCode(503)`, a origem é o `Controller`. Certo |
+| O `IAsyncEnumerable` com o `AddFlowTracked` | O passo fica `Success`, e a falha fica no de cima. Certo |
+| O tail sampling com o `SuccessSampleRate` em 0 | Ficam só o erro e o lento. O sucesso rápido e o cliente que desiste saem. Certo |
+
+A frase das tags na tela, em "Tagging a step", muda na 84.1.
 
 **A matriz de autorização.** 21 pedidos em 9 montagens, no `0.9.0-audit.15`. O resultado é o mesmo sob `UsePathBase("/tools")`, em `net10.0`. As sete primeiras montagens deram respostas idênticas em `net8.0` e `net10.0`.
 

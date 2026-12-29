@@ -116,6 +116,9 @@ Com o `CaptureSqlText` ligado, o texto do comando já chega ao painel na tag `sq
 **Junto, um acerto de texto (D-452).** O README em português diz "o trace", no masculino, e as frases novas da tela dizem "a trace". A tela passa ao masculino em português, em todas as frases, na mesma PR. Os títulos dos
 botões que o README cita não mudam.
 
+**E uma frase do README, nos dois idiomas.** "Tagging a step" termina com "The dashboard UI does not display them in this version". Com o SQL na tela, isso deixa de ser verdade para a tag `sql` de um passo de banco. A frase passa a
+dizer que o painel mostra o texto do SQL e não mostra as outras tags. Sem isso, a tarefa não está pronta.
+
 ### Onde e quando aparece
 
 - **Nos detalhes do passo,** quando ele é do tipo `Database` e tem a tag `sql` com algum texto. Vale para qualquer passo assim, também um que o usuário
