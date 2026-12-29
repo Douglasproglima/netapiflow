@@ -1,11 +1,11 @@
 # Rascunho da página de Release da `0.9.0`
 
-**Estado (28/12/2026):** rascunho da Planejadora, em DRAFT. A auditoria confere cada frase, e o dono lê e aprova antes de qualquer merge na `main`.
+**Estado (29/12/2026):** rascunho da Planejadora, em DRAFT. A auditoria confere cada frase, e o dono lê e aprova antes de qualquer merge na `main`.
 
 O texto público é a parte em inglês, abaixo. Ela entra na página do GitHub no passo 17 do `release-0.9.0.md`, seguida da seção `[0.9.0]` do `CHANGELOG.md`.
 
-**Nenhuma frase espera mais código.** As que esperavam a 84.0 e a 84.1 perderam a marca em 28/12/2026, com as duas tarefas no `develop`. Se a Fase 84 mudar mais alguma coisa que a página deva dizer, a frase
-entra depois do merge.
+**Quatro frases esperam código, em 29/12/2026.** Cada uma se confere com o texto do `CHANGELOG.md` quando a PR dela entrar: o app que não sobe sem o registro do painel (#779), o serviço com
+método que recebe `Span`, as datas sem fuso com a lista de rotas, e os acertos do painel. A última ainda não está escrita, porque a PR não saiu.
 
 **Decidido pelo dono em 28/12/2026:** a mensagem do banco fica inteira, com o valor repetido, e a página avisa na lista "check these first". A auditoria mediu que a mensagem também vai para o backend de
 observabilidade, no envio em lote, e o aviso diz isso.
@@ -24,6 +24,8 @@ Este texto não vai para a página pública.
 - **Dois botões no Histórico:** limpar todos os traces e marcar um deploy. Os dois pedem confirmação.
 - **A legenda do gráfico não cobre mais os primeiros passos.**
 - **A lista das requisições em andamento,** na tela de Fluxo, segue o tema do painel. Antes, cada linha era um botão cinza do navegador.
+- **Esquecer uma linha de configuração do painel não derruba mais o app em silêncio.** Antes, ele subia e respondia erro em todas as rotas. Agora ele não sobe, e a mensagem diz qual linha falta.
+- **Um serviço com método que recebe `Span` volta a funcionar com o rastreamento automático.** Antes, ele respondia erro. Agora funciona, só que sem aparecer como etapa, e um aviso no log diz qual é.
 - **O cliente que desiste não conta mais como erro,** com o EF Core no SQL Server. No PostgreSQL já era assim.
 - **A demo do site** ganha uma requisição que falhou, e o clique num passo passa a abrir os detalhes, com o comando SQL no passo do banco. Antes, o clique abria vazio. O site recebe a demo nova no dia do release.
 
@@ -33,6 +35,7 @@ Este texto não vai para a página pública.
 - **O código que lê o `IncludePatterns` ou o `ExcludePatterns` não compila mais.** A troca é de nome, e a página mostra o antes e o depois.
 - **Quem abre o painel passa a ler os comandos SQL,** se a opção estiver ligada. O valor de um parâmetro não aparece. Um valor escrito dentro do comando aparece.
 - **A mensagem do banco pode trazer um dado, mesmo com a opção desligada.** No SQL Server, a chave repetida mostra o valor. O filtro tira um e-mail, e não um nome. Você decidiu manter a mensagem inteira e avisar.
+- **O app pode não subir depois da atualização,** se faltar a linha `AddNetApiFlow` ou `AddNetApiFlowDashboard`. Só acontece com quem já recebia erro em todas as rotas.
 - **As contagens de erro mudam.** Sobem onde a falha ficava escondida, e descem onde o cliente desistiu.
 - **As variáveis de ambiente do OpenTelemetry só para traces passam a valer.** Quem as tinha configurado, sem efeito, pode ver os traces irem para outro endereço.
 - **No Datadog e parecidos, a marca de origem do erro some em dois casos:** a chamada HTTP que não teve resposta, e o comando mandado direto pelo Npgsql. No painel, a origem continua.
@@ -44,10 +47,14 @@ Este texto não vai para a página pública.
 - **O cancelamento feito pela própria aplicação,** que sai como tempo esgotado ou como erro, conforme o banco e o app (item 118). A falha aparece nos dois casos.
 - **Limpar os traces não esvazia a fila de gravação** (item 123). Alguns voltam a aparecer. A confirmação do botão avisa.
 - **Quem usa um filtro de acesso próprio vê os botões mesmo sem poder usá-los** (item 124). O clique é recusado, e nada se apaga.
+- **As execuções que esperam para ser gravadas se perdem quando o app desliga** (item 132). É antigo, o README avisa, e mexer no desligamento agora é risco maior que o ganho.
+- **Dois jeitos raros de montar o painel não funcionam:** dentro de um grupo de rotas, e com o caminho escrito sem a barra (itens 133 e 134).
 - **O resumo por rota e por hora** (ADR-0032). Espera a sua leitura, depois do release.
 - **O código da demo que vai junto no pacote do painel,** sem nunca rodar (item 129). É só tamanho, e o ganho de tirá-lo não foi medido.
 
 **4. Os números, em 29/12/2026**
+
+São do primeiro corte. As PRs que ainda entram mudam as três primeiras linhas e a dos testes, e a tabela se refaz no fim.
 
 | O que | Quanto |
 |---|---|
@@ -59,7 +66,7 @@ Este texto não vai para a página pública.
 | Demo construída | 50 traces e 6 telas, sem erro, e um passo aberto em cada uma das 8 rotas |
 | Tamanho inicial do painel | 612 kB. O limite combinado é 650 |
 
-**O que falta antes da `main`:** a sua leitura da página abaixo e o seu ok. O código está pronto, e a auditoria terminou a conferência com o pacote feito dele. No dia do release, ela só repete as checagens curtas, como o CI, o CHANGELOG e os alertas de segurança.
+**O que falta antes da `main`:** as últimas correções do código, a conferência da auditoria com o pacote feito delas, o gif novo do README, que você vê antes, a sua leitura da página abaixo e o seu ok.
 
 ---
 
@@ -80,6 +87,7 @@ NetApiFlow 0.9.0 is about finding the failure. The dashboard now points at the s
   + var skipped = options.ExcludedPaths;
   ```
 
+- **Your app may stop at startup, if a registration is missing.** `MapNetApiFlowDashboard` now needs `AddNetApiFlow` and `AddNetApiFlowDashboard` before it, and the message says which one is missing. Before, the app started and answered 500 to every request, so an app that works today is not affected.
 - **Your SQL is now on the screen, if you use `CaptureSqlText`.** Anyone who can open the dashboard can read the commands. Parameter values are never captured, but a value written inside the command itself is part of the text. Turning the option off does not erase the commands already recorded. Check who has access.
 - **A value can appear in a database error, with `CaptureSqlText` off too.** With EF Core, an error that the database sends while the result is read, common on SQL Server, used to be recorded only as the general message of EF Core. Now the message of the database is recorded, and for a duplicate key on SQL Server it has the repeated value: `The duplicate key value is (...)`. If you use `AddNetApiFlowOtlpExport`, that message also goes to your observability backend, in the tag `netapiflow.error.message`. E-mail addresses and the other known formats are removed. A name is not.
 - **The trace-only OTLP variables now work.** `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` and its siblings used to be ignored by `AddNetApiFlowOtlpExport`. If you have them set, they now win over the general ones, so your traces may start going to another address. The endpoint is used exactly as you wrote it. With `http/protobuf`, no `/v1/traces` is added, so a base address there sends your traces to the wrong place, and nothing tells you. What you set in code still wins over both.
@@ -96,6 +104,8 @@ NetApiFlow 0.9.0 is about finding the failure. The dashboard now points at the s
 - **Two buttons in the History page:** clear all the traces and mark a deploy. Both ask first. Someone your `DashboardWritePolicy` refuses does not see them. Clearing removes the traces for everyone who uses the same tables, and it cannot be undone. Traces that were still waiting to be saved show up again.
 - **A graph legend that stays out of the way.** It is now a row at the bottom of the graph, always with the names, and it no longer covers the first steps when a trace opens.
 - **A client that gives up is not a failure.** With EF Core on SQL Server, an abandoned query or `SaveChangesAsync` now ends as `Cancelled` from the command up to the endpoint. PostgreSQL already did.
+- **A service that takes a `Span` works with automatic tracking.** `AddFlowTracked`, `DecorateFlowTracked` and `TrackFlowByConvention` broke a service with a method that .NET cannot proxy, such as one that takes a `Span<T>`, also with NetApiFlow turned off. That service now runs without a step, and a warning in the log names it.
+- **Dates without a time zone are read as UTC** in the REST API and in the MCP. With PostgreSQL, they used to answer 500. `GET /endpoints`, and so the list of dead routes, no longer shows a route you took out of tracing.
 - **The MCP endpoint answers 405 to a `GET` when it has no session,** as the MCP specification asks. With the dashboard mounted, it used to answer with an HTML page.
 
 The full list of changes follows.
