@@ -1,7 +1,7 @@
 # O release da `0.9.0`: a checklist, passo a passo
 
 **Estado em 28/12/2026: aprovada pela auditoria (D-434).** Escrita cedo, com só uma PR de código da versão aberta. As partes que
-dependem das Fases 81, 82 e 84 dizem isso. **As quatro fases fecharam até 29/12/2026 (D-456),** e a #772 é a última mudança de código prevista.
+dependem das Fases 81, 82 e 84 dizem isso. **As quatro fases fecharam até 29/12/2026 (D-456),** e a #772 é a última mudança de código prevista. A PR do release é a #776 (D-457).
 
 Quem segue é a auditoria, com a `DEV-0.9.0` como `EXECUTORA-RELEASE` nos passos de código (D-272, D-429). Esta página junta a skill `/release` com o
 que é próprio da `0.9.0`. Em conflito, vale a skill para o passo e esta página para o que a versão muda. O molde é o `release-0.8.0.md`, e o que não
@@ -42,15 +42,15 @@ de quem pediu.
 | # | Estado |
 |---|---|
 | 1 | Fechado, com a Fase 84 (D-456) |
-| 2 e 4 | O inventário está fechado, com as matrizes e o mapa do CI no `fb7b3be`. **O mapa se refaz no corte** |
-| 3 | Os blocos 1, 2, 3 e 6 refeitos com o `0.9.0-audit.19`, abaixo. O 4 e o 5 são jobs, verdes no `fb7b3be`, e se leem de novo no CI do corte |
+| 2 e 4 | O inventário está fechado, com as matrizes. O mapa do CI do corte, no run 52501554017 da #776, tem os mesmos números do `fb7b3be` |
+| 3 | Os blocos 1, 2, 3 e 6 refeitos com o `0.9.0-audit.19`, abaixo. O 4 e o 5 são jobs, verdes no `fb7b3be`, e com os mesmos números no CI do corte |
 | 5 | As três medições refeitas com o `0.9.0-audit.19`, abaixo. A auditoria decidiu que elas valem para o corte, se nenhuma mudança de código entrar antes dele |
-| 6 | Aberto. É do dono, e a auditoria pergunta junto com o pedido de ok do release |
-| 7 | Aberto. É da `EXECUTORA-RELEASE`, no corte |
-| 8 | Visto pela auditoria no `6e6649a`: o `[Unreleased]` cobria as doze PRs de comportamento. Depois disso só a #772 mudou o pacote de um jeito que se vê, com a linha dela em `### Fixed`, conferida pela auditoria no `fb7b3be`. **Repete-se no corte** |
-| 9 | Visto pela auditoria no `6e6649a`: nem o que está publicado nem o site falam da `0.9.0` no futuro. **Repete-se no corte** |
+| 6 | Fechado. O dono confirmou em 29/12/2026 que a política continua como na `0.8.0`, pelo relato da auditoria (D-457) |
+| 7 | Fechado no corte. O `develop` em `722a602` está verde (run 52501263969), e a `release/0.9.0` saiu dele. Os nove checks da #776 estão verdes no `7c81b3f` (run 52501554017). Depois disso, o gif do README e esta página entram na #776, e os checks rodam de novo no head final |
+| 8 | Visto pela auditoria no `6e6649a`: o `[Unreleased]` cobria as doze PRs de comportamento. Depois disso só a #772 mudou o pacote de um jeito que se vê, com a linha dela em `### Fixed`, conferida pela auditoria no `fb7b3be`. **Repetido no corte:** a seção `[0.9.0]` é a mesma, e só o título com a data é novo |
+| 9 | Visto pela auditoria no `6e6649a`: nem o que está publicado nem o site falam da `0.9.0` no futuro. **Repetido no corte,** com o mesmo resultado |
 | 10 | Fechado. A alocação por requisição não mudou além do ruído, abaixo |
-| 11 | Visto pela auditoria no `fb7b3be`: o único alerta aberto é o do `domutils`. **Repete-se no corte** |
+| 11 | Visto pela auditoria no `fb7b3be`: o único alerta aberto é o do `domutils`. **Repetido no corte,** com o mesmo resultado, e sem nenhum alerta de segredo |
 
 **O custo (portão 10).** A 82.7 (#748) lê o status em toda requisição de controller que dá certo, e por isso a auditoria mediu. É a alocação por requisição, a mediana de 5 lotes de 2.000, em três rodadas alternadas, em `net10.0`, com o TestServer, da `0.8.0` do
 nuget.org contra o `0.9.0-audit.19`:
@@ -293,7 +293,7 @@ Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.15`, do `develop` em `0a
 | Autorização, o `IFlowAccessFilter` que recusa | 403, na API e na página do painel, e no MCP |
 | Autorização, o proxy com a `Origin` errada | Não chega aos botões: o `main.js` leva 403, e a página abre em branco. Igual na `0.8.0`, em `Development` e em `Production`. O README passou a dizer isso |
 
-**Falta:** só refazer o mapa do CI com o CI do corte.
+**Não falta nada.** O mapa do CI com o CI do corte está abaixo.
 
 **A demo construída.** Medida pela auditoria no `96b81ac`, o head da #771. Uma vista é uma tela, um tema, um tamanho e um idioma.
 
@@ -379,7 +379,7 @@ cobertos. Nas 15 aberturas, o fim foi o certo. A `0.8.0` usa o mesmo cálculo da
 | O `SampleApi.MinimalMediatR`, em `net8.0` | Cinco cenários, com os passos como a tabela diz |
 | A troca do token junto de um `IFlowAccessFilter` | Está na matriz de autorização, abaixo |
 
-**O mapa do CI,** no run 52446409312 do `develop`, no `fb7b3be`, com os oito jobs verdes. O corte o refaz:
+**O mapa do CI,** no run 52446409312 do `develop`, no `fb7b3be`, com os oito jobs verdes. O run 52501554017, da #776 no `7c81b3f`, tem os mesmos números:
 
 | Job | O que mostrou |
 |---|---|

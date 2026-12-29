@@ -20,7 +20,7 @@ Este diretório é escrito e mantido só pela IA Planejadora. A IA Executora lê
 | `release-0.7.0.md` | A checklist do release da `0.7.0`, passo a passo, com os portões, o roteiro do núcleo fixo, o registro de cada passo e o anexo das matrizes do D-318 (D-337, D-365) |
 | `versao-0.7.0.md` | Rascunho da `0.7.0`: os itens do roadmap marcados `0.7.0` por tema, a recomendação da Planejadora e as perguntas ao dono e à auditoria. Não é plano até o dono responder (D-317) |
 | `versao-0.8.0.md` | O plano da `0.8.0`, a versão da API: o grupo B inteiro, mais o 75, o 77, o 11, o 76 e o 23, as Fases 77 a 80 em ordem e as respostas do dono (D-353). Aberta em 03/12/2026 (D-365) |
-| `versao-0.9.0.md` | O plano da `0.9.0`, aprovado pelo dono em 28/12/2026 (D-430): as três mudanças prometidas, o lote dos dez acertos, os botões do painel e a regressão entre deploys, nas Fases 81 a 84 |
+| `versao-0.9.0.md` | O plano da `0.9.0`, aprovado pelo dono em 28/12/2026 (D-430): as três mudanças prometidas, o lote dos dez acertos, os botões do painel e a regressão entre deploys, nas Fases 81 a 84. A regressão saiu da versão depois do desenho (D-432) |
 | `fase-0-fundacao.md` … `fase-19-npgsql-investigacao.md` | Tarefas de cada fase, uma por commit, com critério de pronto |
 
 ## Estado das fases
@@ -33,7 +33,7 @@ Este diretório é escrito e mantido só pela IA Planejadora. A IA Executora lê
 
 O plano dela é o `versao-0.8.0.md`, que o dono decidiu em 02/12/2026 (D-353), nas Fases 77 a 80, com a ordem na seção "Ordem de execução da `0.8.0`". Não há critério da `1.0` por enquanto.
 
-**A `0.9.0` está aberta desde 28/12/2026 (D-430),** com o escopo aprovado pelo dono e congelado. O plano é o `versao-0.9.0.md`. São as Fases 81 a 84, e a 81, a das promessas, é a primeira. A versão pode sair sem a regressão entre deploys, se o desenho dela não convencer. **As quatro fases estão fechadas desde 29/12/2026 (D-456),** e a regressão entre deploys ficou de fora (D-432). Faltam o que se refaz no corte e o release, no `release-0.9.0.md`.
+**A `0.9.0` está aberta desde 28/12/2026 (D-430),** com o escopo aprovado pelo dono e congelado. O plano é o `versao-0.9.0.md`. São as Fases 81 a 84, e a 81, a das promessas, é a primeira. A versão pode sair sem a regressão entre deploys, se o desenho dela não convencer. **As quatro fases estão fechadas desde 29/12/2026 (D-456),** e a regressão entre deploys ficou de fora (D-432). A PR do release é a #776, e o estado dela está no `release-0.9.0.md`.
 
 | Fase | Nome | Status | Observação |
 |---|---|---|---|
