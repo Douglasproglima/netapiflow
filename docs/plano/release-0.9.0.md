@@ -238,6 +238,23 @@ Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.15`, do `develop` em `0a
 
 **Faltam:** as telas com a demo, depois da 84.2, e refazer o mapa do CI com o CI do corte.
 
+**A lista da 84.3, a legenda do gráfico.** Medida pela auditoria com o `0.9.0-audit.18`, que é o head da #767 somado ao `develop` com a 84.1, num app novo, em memória, em `net10.0`. O mesmo roteiro, na `0.8.0` publicada, acusou a legenda por cima de um
+passo em 7 de 8 casos, e a legenda sem os nomes no replay.
+
+| Casos | Resultado |
+|---|---|
+| G1 e G2, em `1440x900`, com e sem falha, com e sem um passo aberto | Nada coberto. Os sete nomes estão lá, e a legenda (572 por 38 px) não cruza os botões de zoom |
+| G3, em `390x844` | Igual, em duas linhas (332 por 60 px), sem rolagem lateral |
+| G4 | Igual em português e em inglês, no claro e no escuro. **Nem todas as combinações foram feitas** |
+| G5, o replay em 1440 e em 390 | Igual, com o gráfico em 210 e em 199 px |
+| G6, `1280x800`, `1600x900` e `820x1180`, mais `768x1024` | Igual |
+| G7, 12 passos em fila e 40 em paralelo, em 1440, 1280 e 390 | Nada coberto |
+| G8 | Arrastar, a roda, os botões e o ajuste à tela funcionam, e o ajuste volta à posição de abertura |
+| G9, a Arquitetura em 1440 e em 390 | Os passos e o zoom nas mesmas posições da `0.8.0`, sem legenda |
+
+**Não é defeito, mas atrapalha uma medição:** ao abrir, a tela desenha uma vez sem saber o tamanho da legenda e se ajusta logo depois. Com o processador limitado a um quarto, o ajuste levou até 317 ms. Uma medida pegou esse instante, com 7 de 40 passos
+cobertos. Nas 15 aberturas, o fim foi o certo. A `0.8.0` usa o mesmo cálculo da margem.
+
 **A F21 e a lista de conferência da 84.1.** Medidas pela auditoria com o `0.9.0-audit.17`, do head `fcb4eda` da #766, num app novo com o PostgreSQL 17 e o LocalDB, em `net10.0`. O head do merge só mudou uma palavra da tela depois disso.
 
 | Casos | Resultado |
@@ -345,6 +362,7 @@ O inventário refaz as matrizes inteiras. Estas são as linhas em que o resultad
 | 82.8 | Nada | O EF Core ganha o erro na leitura, na escrita e na consulta, nos dois bancos, no EF Core 8, 9 e 10. O stream e o `IFlowEventListener` recebem dois eventos do mesmo passo. O banco guarda uma trace só, já corrigida. No OTLP, o lote e o que manda na hora podem diferir. O `get_component_stats` e o `ShouldHaveNoErrors` veem o erro. O `SqlClient` direto e o Dapper ficam como na `0.8.0` (item 120) | Nada | O `duplicate-key` usa a chave `IDENTITY` nos dois bancos. **O EF Core 8 e o 10 com o SQL Server não estão em nenhum job:** o `real-package` e o projeto do SqlClient usam o 9, e os outros dois só rodam com o SQLite e o PostgreSQL. A auditoria os mediu com o pacote, no fechamento da Fase 82 |
 | 84.0 | Os botões por cookie e por JWT, com a `DashboardWritePolicy`. Com o `IFlowAccessFilter`, quem ele só deixa ler vê os botões e recebe 403 no clique (item 124) | Os dois storages: a limpeza zera as tabelas para todas as instâncias, e a fila de gravação não se esvazia (item 123) | Nada. Atrás de um proxy que troca o `Host`, a página abre em branco | Os testes do painel. Nenhum job abre os botões, porque a demo não os mostra |
 | 84.1 | Quem lê o painel lê o comando, também quem só lê | Os dois bancos, pelo EF Core, pelo `SqlClient` e pelo Npgsql: a tela mostra a tag `sql` como está guardada. O REST, o stream, o MCP, os storages e o OTLP não mudam | Nada | Os testes do painel. Nenhum job abre um passo com o comando até a 84.2 |
+| 84.3 | Nada | Nada | Nada | O `built-demo` mede o retângulo da legenda, dos botões de zoom e dos passos em três tamanhos de janela |
 
 **O que o CI não prova em nenhuma das linhas acima, e o inventário faz à mão:**
 
@@ -448,3 +466,4 @@ confere com sonda onde precisar. **A lista cresce a cada merge.** PR só de docu
 | #763 | `3856310` | Nada | Nada | Nada | Só um teste: o do cliente que desiste durante a leitura cancela por um sinal, e não por tempo |
 | #764 | `13bbb8c` | Nada | Nada | Nada | O `secret-scan` roda em toda PR, também na que só muda documentação |
 | #766 | `fa64281` | Quem abre o painel passa a ler o comando do passo de banco, com o `CaptureSqlText` ligado | Nada no .NET. O painel mostra a tag `sql` que já existia | Nada | 11 testes novos no painel, um deles com um arquivo exportado pela `0.8.0` publicada |
+| #767 | `f910737` | Nada | Nada | Nada | O cenário `graph-overlays-clear-of-steps`, no `built-demo`, com a linha no `guards.json` |
