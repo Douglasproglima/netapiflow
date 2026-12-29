@@ -1,6 +1,6 @@
 # Fase 84: o painel (D-430, quarta fase da `0.9.0`)
 
-**Estado (29/12/2026): fechada** (D-456). Abriu em 28/12/2026 (D-449). A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450). A 84.0 (#761), a 84.4 (#763) e a 84.5 (#764) estão entregues (D-452), a 84.1 (#766) também (D-453), e a 84.3 (#767) também (D-454). A 84.2 (#771) e a 84.6 (#772), que entrou em 28/12/2026 por decisão do dono (D-455), fecharam a fase (D-456).
+**Estado (29/12/2026): fechada** (D-456). Abriu em 28/12/2026 (D-449). A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450). A 84.0 (#761), a 84.4 (#763) e a 84.5 (#764) estão entregues (D-452), a 84.1 (#766) também (D-453), e a 84.3 (#767) também (D-454). A 84.2 (#771) e a 84.6 (#772), que entrou em 28/12/2026 por decisão do dono (D-455), fecharam a fase (D-456). **Depois do fechamento, em 29/12/2026, o dono pôs mais duas tarefas na `0.9.0`: a 84.7 e a 84.8,** dos itens 136 e 137.
 
 | Tarefa | Item | O que faz | Classe (D-142) |
 |---|---|---|---|
@@ -486,6 +486,62 @@ que descreve os cenários. O `CHANGELOG.md` não muda, porque nada do pacote mud
 
 **Pronto quando:** a demo construída mostra o erro na primeira página do Histórico, o clique num passo abre os detalhes dele, o passo do
 banco mostra o comando, todas as traces dela abrem sem erro de rede, com o número dito, o teste novo está verde, e a PR diz o tamanho do pacote inicial do painel e o da demo, antes e depois.
+
+## Tarefa 84.7: o menu não para quando a sessão acaba (item 136)
+
+**Por decisão do dono,** em 29/12/2026. PR própria, ou junto da 84.8, em commits separados.
+
+**A causa.** As sete telas são carregadas por `loadComponent`, no `app.routes.ts`. Depois do logout com login por cookie, o pedido do arquivo da tela volta com a página de login. O `import` falha, a navegação é
+cancelada, e nada trata o erro. O clique não faz nada.
+
+**O conserto.** Um tratador de erro de navegação no `provideRouter` (`withNavigationErrorHandler`, no `app.config.ts`):
+
+1. Se a navegação que falhou **não é a primeira da página**, o painel faz um carregamento completo do endereço de destino, com a query (`?trace=`) e com o caminho base (`/loja/flow/history`, e não `/history`).
+   É o servidor que decide o que vem: a página de login, com o endereço de volta, ou a tela pedida.
+2. Se é **a primeira navegação** depois de um carregamento, não recarrega. É isso que impede o laço, sem guardar nada no navegador.
+3. **Antes de sair da página, confere se o servidor responde,** com um pedido ao mesmo endereço que não segue o redirecionamento. Se ele não responde, a página fica como está, e o aviso de conexão do topo
+   já diz o que houve. Sem isso, um clique durante o reinício do app trocaria os traces na tela pela página de erro do navegador.
+4. Não olhar o texto do erro, porque cada navegador escreve o seu. O painel não tem guarda nem resolver de rota, então um erro de navegação é sempre a tela que não carregou.
+
+**Um ponto a conferir.** A página do painel não manda `Cache-Control`. Depois de uma atualização do app, o carregamento completo tem de trazer a página nova, e não a do cache, que pede os arquivos antigos.
+Se vier a do cache, a página passa a mandar `Cache-Control: no-cache`, e a PR diz isso.
+
+**Os testes.** Três, no Vitest: a segunda navegação que falha carrega o destino inteiro, com o caminho base e a query; a primeira que falha não carrega nada; e o servidor que não responde deixa a página como está.
+O primeiro é visto falhando antes do conserto e ganha a linha no `guards.json` (D-266).
+
+**A prova da auditoria, no navegador, com o pacote real:** o logout em outra aba e um clique no menu, com e sem o `PathBase`; o app parado, um clique, e o app de volta; e **o app atualizado com a aba aberta,** que
+ninguém mediu ainda.
+
+**Consumidores:** o painel e a demo, que usa o mesmo código, com o `built-demo` verde. O `CHANGELOG.md` ganha uma linha em `### Fixed`. O README, a tradução, o MCP, a API REST, o SSE, os storages, a API pública, os
+samples e o board da Miro não são afetados. O app do usuário só recebe um pedido a mais quando a navegação falha.
+
+**Pronto quando:** depois do logout, o clique no menu leva ao login; com o app parado, a tela não se perde; nenhum caso entra em laço; o gate do front está limpo; e a PR diz o tamanho do pacote inicial, antes e
+depois. O limite continua em 650 kB.
+
+## Tarefa 84.8: abrir o painel não grava o próprio 404 (item 137)
+
+**Por decisão do dono,** em 29/12/2026.
+
+**A causa.** O painel pede o documento OpenAPI do app. Com `UsePathBase("/loja")` e sem o documento, nenhum endpoint responde. Nesse caso a decisão sai do caminho inteiro, `/loja/openapi/v1.json`, que não é igual
+ao `OpenApiDocumentPath`. O trace `(unmatched)` 404 é gravado.
+
+**O conserto.** No momento em que o roteamento falha (`OpenWhenRoutingFailed`, no `FlowRequestState`), o caminho já está relativo ao `PathBase`. Se ele é o `OpenApiDocumentPath`, a requisição não é rastreada.
+
+1. **Só o `OpenApiDocumentPath` ganha isso.** O `ExcludePaths` e o `IncludePaths` continuam comparando o caminho inteiro num 404, como o README diz. Mudar os dois mudaria a configuração de quem já escreveu o
+   prefixo.
+2. A resposta também não leva o `X-NetApiFlow-TraceId`, porque não há trace.
+3. A conta só roda quando o roteamento falha. A requisição que acha o endpoint não ganha trabalho novo, então não há medição de custo (D-396).
+4. **O limite, que fica:** uma requisição que nunca chega ao roteamento continua decidida pelo caminho inteiro.
+
+**Os textos, na mesma PR:** a seção "Paths under `UsePathBase`" dos dois READMEs e o comentário XML do `OpenApiDocumentPath` passam a dizer que esse caminho fica fora também quando nada responde nele.
+
+**Os testes.** Um de integração, com o `PathBase` e sem o documento: o pedido dá 404, não vira trace e não leva o cabeçalho. O controle, no mesmo teste, é outro caminho que dá 404 e que **vira** trace, para o zero
+querer dizer alguma coisa. Visto falhando antes, com a linha no `guards.json`. Os testes que já existem do `ExcludePaths` sob `PathBase` continuam como estão.
+
+**Consumidores:** o README nos dois idiomas, o painel, que perde o ruído no Histórico e nas contagens, e o `CHANGELOG.md`, com uma linha em `### Fixed`. O `comparison` não muda, porque nenhum cenário dele cai nesse caso. O MCP, os
+storages, a API pública, a demo, os samples e o board da Miro não são afetados: nenhum membro, rota ou diagrama muda.
+
+**Pronto quando:** abrir o painel num app com `PathBase` e sem OpenAPI não grava nada, nos dois .NET; outro 404 continua gravado; e os textos dizem a regra nova.
 
 ## O critério que vale para a fase inteira
 
