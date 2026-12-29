@@ -30,6 +30,7 @@ import {
 } from '../../core/models';
 import { HistoryRow, mergeTraceRowsWithDeployMarkers } from './deploy-timeline';
 import { copyToTheClipboard } from '../../shared/clipboard';
+import { nextRender } from '../../shared/next-render';
 import { formatDurationMicros } from '../../shared/duration-format';
 import { httpMethodTagClass } from '../../shared/http-method-style';
 import { NODE_STATE_PRESENTATION } from '../../shared/node-state-presentation';
@@ -714,7 +715,12 @@ export class HistoryComponent {
 
   async copyTraceId(traceId: string, event: Event): Promise<void> {
     event.stopPropagation();
-    const copied = await copyToTheClipboard(traceId);
+    const copying = copyToTheClipboard(traceId);
+    if (this.copyNotice() !== null) {
+      this.copyNotice.set(null);
+      await nextRender(this.injector);
+    }
+    const copied = await copying;
     this.copyNotice.set({ key: copied ? 'copyTraceId.copied' : 'copyTraceId.failed', traceId });
   }
 

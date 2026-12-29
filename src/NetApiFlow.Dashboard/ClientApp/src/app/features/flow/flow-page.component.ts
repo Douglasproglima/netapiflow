@@ -36,6 +36,7 @@ import { ReplayPlayerService } from './playback/replay-player.service';
 import { buildGraph, GraphResult, isGhostNodeId } from './graph/graph-builder';
 import { StepTextMeasure } from './graph/step-text';
 import { copyToTheClipboard } from '../../shared/clipboard';
+import { nextRender } from '../../shared/next-render';
 import { FlowGraphComponent } from './graph/flow-graph.component';
 import { rankdirHysteresis } from './graph/rankdir-hysteresis';
 import { FlowDetailsPanelComponent } from './details/flow-details-panel.component';
@@ -141,7 +142,7 @@ export class FlowPageComponent {
   });
 
   readonly traceIdCopyOutcome = linkedSignal<string | null, TranslationKey | null>({
-    source: this.traceId,
+    source: () => this.trace()?.traceId ?? null,
     computation: () => null,
   });
 
@@ -548,8 +549,13 @@ export class FlowPageComponent {
   }
 
   async copyTraceId(traceId: string): Promise<void> {
-    const copied = await copyToTheClipboard(traceId);
-    if (traceId === this.traceId()) {
+    const copying = copyToTheClipboard(traceId);
+    if (this.traceIdCopyOutcome() !== null) {
+      this.traceIdCopyOutcome.set(null);
+      await nextRender(this.injector);
+    }
+    const copied = await copying;
+    if (traceId === this.trace()?.traceId) {
       this.traceIdCopyOutcome.set(copied ? 'copyTraceId.copied' : 'copyTraceId.failed');
     }
   }

@@ -3815,5 +3815,27 @@
       "test": "the in-progress count of the topbar and the live list of the Flow page does not keep a failed answer"
     },
     "job": "build-test"
+  },
+  {
+    "id": "flow-copy-imported-trace-id-silent",
+    "defect": "Copying the trace id of an imported trace said nothing, neither copied nor failed, because the page compared it with the trace of the address, which the import clears",
+    "fixedIn": "#794",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent copying the trace ID says the ID of an imported trace was copied"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "copy-notice-not-announced-twice",
+    "defect": "A second copy with the same result left the text of the status region unchanged, so a screen reader did not announce it",
+    "fixedIn": "#794",
+    "guard": {
+      "kind": "vitest",
+      "file": "src/app/features/flow/flow-page.component.spec.ts",
+      "test": "FlowPageComponent copying the trace ID empties the notice before saying it again"
+    },
+    "job": "build-test"
   }
 ]
