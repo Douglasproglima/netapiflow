@@ -4,7 +4,7 @@
 
 O texto público é a parte em inglês, abaixo. Ela entra na página do GitHub no passo 17 do `release-0.9.0.md`, seguida da seção `[0.9.0]` do `CHANGELOG.md`.
 
-**Duas frases esperam código, em 29/12/2026.** Cada uma se confere com o texto do `CHANGELOG.md` quando a PR dela entrar: o 404 que o painel grava (84.8, na #783) e o menu depois do logout (84.7). As da #779, da #781 e da #782 já estão conferidas, e a das datas com a lista de rotas também, contra o `e8eb0f6` da #783.
+**Uma frase espera código, em 29/12/2026:** a do 404 que o painel grava (84.8, na #783). Ela se confere com o texto do `CHANGELOG.md` quando a PR entrar. As da #779, da #781 e da #782 já estão conferidas, e a das datas com a lista de rotas também, contra o `e8eb0f6` da #783. A do menu depois do logout (84.7) está conferida contra o `32926a6` da #784.
 
 **Decidido pelo dono em 28/12/2026:** a mensagem do banco fica inteira, com o valor repetido, e a página avisa na lista "check these first". A auditoria mediu que a mensagem também vai para o backend de
 observabilidade, no envio em lote, e o aviso diz isso.
