@@ -48,24 +48,6 @@ public class RouteConstraintComparisonIntegrationTests
             .Start();
     }
 
-    private static async Task<FlowTraceDetail> WaitForPersistedTraceAsync(ITraceStore store, string traceId)
-    {
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-        do
-        {
-            var persisted = await store.GetAsync(traceId, CancellationToken.None);
-            if (persisted is not null)
-            {
-                return persisted;
-            }
-
-            await Task.Delay(20);
-        }
-        while (DateTime.UtcNow < deadline);
-
-        throw new InvalidOperationException($"Trace {traceId} was never persisted.");
-    }
-
     [Theory]
     [InlineData("/api/widgets/{id}")]
     [InlineData("/api/widgets/{id:int}")]
@@ -78,7 +60,7 @@ public class RouteConstraintComparisonIntegrationTests
         var response = await client.GetAsync("/api/widgets/7");
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var traceId = response.Headers.GetValues("X-NetApiFlow-TraceId").Single();
-        var persisted = await WaitForPersistedTraceAsync(store, traceId);
+        var persisted = await store.WaitForPersistedTraceAsync(traceId);
         persisted.Trace.RouteTemplate.ShouldBe("/api/widgets/{id:int}");
 
         var encodedRoute = Uri.EscapeDataString(queriedRoute);
@@ -107,7 +89,7 @@ public class RouteConstraintComparisonIntegrationTests
         var response = await client.GetAsync("/api/widgets/7");
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var traceId = response.Headers.GetValues("X-NetApiFlow-TraceId").Single();
-        await WaitForPersistedTraceAsync(store, traceId);
+        await store.WaitForPersistedTraceAsync(traceId);
 
         var history = await client.GetAsync($"/flow/api/traces?route={Uri.EscapeDataString(queriedRoute)}");
 

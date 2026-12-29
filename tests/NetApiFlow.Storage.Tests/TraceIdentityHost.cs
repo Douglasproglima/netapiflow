@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NetApiFlow.Domain;
+using NetApiFlow.TestSupport;
 
 namespace NetApiFlow.Storage.Tests;
 
@@ -74,18 +75,10 @@ internal sealed class TraceIdentityHost : IAsyncDisposable
 
     public async Task<IReadOnlyList<FlowTraceSummary>> StoredTracesAsync(int expectedCount)
     {
-        var deadline = DateTime.UtcNow + StoreDeadline;
         IReadOnlyList<FlowTraceSummary> traces = [];
-        while (DateTime.UtcNow < deadline)
-        {
-            traces = (await Store.QueryAsync(new TraceQuery { PageSize = 50 }, CancellationToken.None)).Items;
-            if (traces.Count >= expectedCount)
-            {
-                break;
-            }
-
-            await Task.Delay(50);
-        }
+        await Eventually.TrueAsync(
+            async () => (traces = (await Store.QueryAsync(new TraceQuery { PageSize = 50 }, CancellationToken.None)).Items).Count >= expectedCount,
+            StoreDeadline);
 
         return traces;
     }

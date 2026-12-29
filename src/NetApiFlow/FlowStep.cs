@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using NetApiFlow.Instrumentation;
+using NetApiFlow.Middleware;
 using NetApiFlow.Sanitization;
 
 namespace NetApiFlow;
@@ -76,11 +77,8 @@ public readonly struct FlowStep : IDisposable
         }
 
         var isOrigin = !FailuresBelow.Explains(_activity, exception);
-
-        _activity.SetTag(FlowTagNames.ErrorType, exception.GetType().FullName);
         var request = FlowTraceResolver.ForActivity(_activity);
-        var maxLength = request?.MaxErrorMessageLength ?? ErrorMessageSanitizer.DefaultLength;
-        _activity.SetTag(FlowTagNames.ErrorMessage, ErrorMessageSanitizer.Sanitize(exception.Message, maxLength));
+        Describe(_activity, exception, request);
         _activity.SetTag(FlowTagNames.ErrorOrigin, isOrigin ? bool.TrueString : bool.FalseString);
         var isCancellation = exception is OperationCanceledException
             || (request?.ClientAbortedTheRequest == true && DriverCancellation.IsReportedBy(exception));
@@ -99,6 +97,25 @@ public readonly struct FlowStep : IDisposable
                 FailuresBelow.Report(_activity, candidate => candidate is OperationCanceledException || DriverCancellation.IsReportedBy(candidate));
             }
         }
+    }
+
+    internal void MarkErrorThatStaysInTheStep(Exception exception)
+    {
+        if (_activity is null)
+        {
+            return;
+        }
+
+        Describe(_activity, exception, FlowTraceResolver.ForActivity(_activity));
+        _activity.SetTag(FlowTagNames.ErrorStaysInTheStep, bool.TrueString);
+        _activity.SetStatus(ActivityStatusCode.Error);
+    }
+
+    private static void Describe(Activity step, Exception exception, FlowRequestState? request)
+    {
+        var maxLength = request?.MaxErrorMessageLength ?? ErrorMessageSanitizer.DefaultLength;
+        step.SetTag(FlowTagNames.ErrorType, exception.GetType().FullName);
+        step.SetTag(FlowTagNames.ErrorMessage, ErrorMessageSanitizer.Sanitize(exception.Message, maxLength));
     }
 
     private static bool IsEntityFrameworkCommand(Activity step) =>

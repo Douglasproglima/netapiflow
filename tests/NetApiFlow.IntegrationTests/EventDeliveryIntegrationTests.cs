@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -138,20 +139,7 @@ public class EventDeliveryIntegrationTests
             return ValueTask.CompletedTask;
         }
 
-        public async Task<bool> WaitForAsync(FlowEventType type)
-        {
-            var deadline = DateTime.UtcNow + ResponseLimit;
-            while (DateTime.UtcNow < deadline)
-            {
-                if (_received.Any(flowEvent => flowEvent.Type == type))
-                {
-                    return true;
-                }
-
-                await Task.Delay(20);
-            }
-
-            return false;
-        }
+        public Task<bool> WaitForAsync(FlowEventType type) =>
+            Eventually.TrueAsync(() => _received.Any(flowEvent => flowEvent.Type == type), ResponseLimit);
     }
 }

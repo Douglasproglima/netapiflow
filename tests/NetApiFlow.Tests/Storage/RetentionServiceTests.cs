@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NetApiFlow.Domain;
 using NetApiFlow.Storage;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -56,11 +57,7 @@ public class RetentionServiceTests
             logger);
 
         await service.StartAsync(CancellationToken.None);
-        var deadline = DateTime.UtcNow.AddSeconds(10);
-        while (logger.Entries.Count < 2 && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(20);
-        }
+        await Eventually.TrueAsync(() => logger.Entries.Count >= 2, TimeSpan.FromSeconds(10));
 
         await service.StopAsync(CancellationToken.None);
         logger.Entries.Count.ShouldBeGreaterThanOrEqualTo(2);

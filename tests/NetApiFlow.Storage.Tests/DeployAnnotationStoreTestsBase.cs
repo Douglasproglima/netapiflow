@@ -45,6 +45,46 @@ public abstract class DeployAnnotationStoreTestsBase
     }
 
     [Fact]
+    public async Task QueryAsync_BoundedByTheTimestampTheApiShows_FindsTheAnnotation()
+    {
+        var store = CreateStore();
+        var deployedAt = new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc).AddTicks(1_234_567);
+        await store.SaveAsync(MakeAnnotation("deploy-instant", deployedAt), CancellationToken.None);
+        var saved = (await store.QueryAsync(deployedAt.AddMinutes(-1), deployedAt.AddMinutes(1), CancellationToken.None)).ShouldHaveSingleItem().Timestamp;
+        var shownByTheApi = new DateTime(saved.Ticks - saved.Ticks % TimeSpan.TicksPerMicrosecond, DateTimeKind.Utc);
+
+        (await store.QueryAsync(shownByTheApi, shownByTheApi, CancellationToken.None)).ShouldHaveSingleItem();
+    }
+
+    [Theory]
+    [InlineData(DateTimeKind.Utc)]
+    [InlineData(DateTimeKind.Local)]
+    [InlineData(DateTimeKind.Unspecified)]
+    public async Task QueryAsync_WithDatesOfEveryKind_ReadsThemAsTheSameInstants(DateTimeKind kind)
+    {
+        var store = CreateStore();
+        var deployedAt = new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc);
+        await store.SaveAsync(MakeAnnotation("deploy-kind", deployedAt), CancellationToken.None);
+        DateTime AsKind(DateTime utc) => kind == DateTimeKind.Local ? utc.ToLocalTime() : DateTime.SpecifyKind(utc, kind);
+
+        (await store.QueryAsync(AsKind(deployedAt.AddMinutes(-1)), AsKind(deployedAt.AddMinutes(1)), CancellationToken.None)).ShouldHaveSingleItem();
+    }
+
+    [Theory]
+    [InlineData(DateTimeKind.Local)]
+    [InlineData(DateTimeKind.Unspecified)]
+    public async Task SaveAsync_WithATimestampOfAnyKind_KeepsTheInstant(DateTimeKind kind)
+    {
+        var store = CreateStore();
+        var deployedAt = new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc);
+        var given = kind == DateTimeKind.Local ? deployedAt.ToLocalTime() : DateTime.SpecifyKind(deployedAt, kind);
+
+        await store.SaveAsync(MakeAnnotation("deploy-saved-kind", given), CancellationToken.None);
+
+        (await store.QueryAsync(deployedAt.AddMinutes(-1), deployedAt.AddMinutes(1), CancellationToken.None)).ShouldHaveSingleItem();
+    }
+
+    [Fact]
     public async Task QueryAsync_OrdersResultsByTimestampAscending()
     {
         var store = CreateStore();

@@ -3,6 +3,8 @@ using NetApiFlow.Domain;
 namespace NetApiFlow;
 
 /// <summary>Persists and queries traces. Implemented by the in-memory default store and by the optional storage packages.</summary>
+/// <remarks>Every date of a query is UTC. The stores of NetApiFlow convert a <see cref="DateTimeKind.Local"/> value to UTC and
+/// read an <see cref="DateTimeKind.Unspecified"/> one as UTC, with the precision of a microsecond.</remarks>
 public interface ITraceStore
 {
     /// <summary>Saves a completed trace with its spans.</summary>
@@ -52,8 +54,7 @@ public interface ITraceStore
     /// </summary>
     /// <param name="method">The HTTP method of the endpoint.</param>
     /// <param name="routeKey">The route of the endpoint, in the same constraint-free shape as in the other members.</param>
-    /// <param name="before">A UTC date and time, normally the <c>StartedAt</c> of the trace being drawn. A store may
-    /// reject a value whose <see cref="DateTime.Kind"/> is not <see cref="DateTimeKind.Utc"/>, and the PostgreSQL store does.</param>
+    /// <param name="before">A UTC date and time, normally the <c>StartedAt</c> of the trace being drawn.</param>
     /// <param name="cancellationToken">A token to cancel the query.</param>
     /// <returns>The trace with its spans, or <see langword="null"/> when there is none.</returns>
     async ValueTask<FlowTraceDetail?> GetLastSuccessfulAsync(string method, string routeKey, DateTime before, CancellationToken cancellationToken)

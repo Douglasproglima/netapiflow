@@ -613,6 +613,85 @@ public abstract class TraceStoreTestsBase
         stats.Sum(s => s.ExecutionCount).ShouldBe(2);
     }
 
+    [Fact]
+    public async Task Queries_BoundedByTheStartTheApiShows_TreatTheTraceAsStartingExactlyThen()
+    {
+        var store = CreateStore();
+        var startedAt = new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc).AddTicks(1_234_567);
+        await store.SaveAsync(MakeTrace("instant-1", startedAt: startedAt), [MakeSpan("instant-1", "span-root", null, 0)], CancellationToken.None);
+        var saved = (await store.GetAsync("instant-1", CancellationToken.None)).ShouldNotBeNull().Trace.StartedAt;
+        var shownByTheApi = new DateTime(saved.Ticks - saved.Ticks % TimeSpan.TicksPerMicrosecond, DateTimeKind.Utc);
+        var window = new StatsQuery { From = shownByTheApi, To = shownByTheApi };
+
+        (await store.QueryAsync(new TraceQuery { From = shownByTheApi, To = shownByTheApi }, CancellationToken.None)).TotalCount.ShouldBe(1);
+        (await store.GetTraceStatsAsync(window, CancellationToken.None)).TotalTraces.ShouldBe(1);
+        (await store.GetComponentStatsAsync(window, CancellationToken.None)).ShouldHaveSingleItem();
+        (await store.GetRouteStatsAsync(window, CancellationToken.None)).ShouldHaveSingleItem();
+        (await store.GetArchitectureMapAsync("GET", "/api/orders/{id}", window, CancellationToken.None)).TotalExecutions.ShouldBe(1);
+        (await store.GetLastSuccessfulAsync("GET", "/api/orders/{id}", shownByTheApi, CancellationToken.None)).ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1700)]
+    public async Task Queries_BoundedByAVeryOldDate_Answer(int year)
+    {
+        var store = CreateStore();
+        await store.SaveAsync(MakeTrace("old-bound-1"), [MakeSpan("old-bound-1", "span-root", null, 0)], CancellationToken.None);
+        var veryOld = new DateTime(year, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var since = new StatsQuery { From = veryOld };
+
+        (await store.QueryAsync(new TraceQuery { From = veryOld }, CancellationToken.None)).TotalCount.ShouldBe(1);
+        (await store.QueryAsync(new TraceQuery { To = veryOld }, CancellationToken.None)).TotalCount.ShouldBe(0);
+        (await store.GetTraceStatsAsync(since, CancellationToken.None)).TotalTraces.ShouldBe(1);
+        (await store.GetComponentStatsAsync(since, CancellationToken.None)).ShouldHaveSingleItem();
+        (await store.GetRouteStatsAsync(since, CancellationToken.None)).ShouldHaveSingleItem();
+        (await store.GetArchitectureMapAsync("GET", "/api/orders/{id}", since, CancellationToken.None)).TotalExecutions.ShouldBe(1);
+        (await store.GetLastSuccessfulAsync("GET", "/api/orders/{id}", veryOld, CancellationToken.None)).ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(DateTimeKind.Utc)]
+    [InlineData(DateTimeKind.Local)]
+    [InlineData(DateTimeKind.Unspecified)]
+    public async Task Queries_WithDatesOfEveryKind_ReadThemAsTheSameInstants(DateTimeKind kind)
+    {
+        var store = CreateStore();
+        var startedAt = new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc);
+        await store.SaveAsync(MakeTrace("kind-1", startedAt: startedAt), [MakeSpan("kind-1", "span-root", null, 0)], CancellationToken.None);
+        var from = AsKind(startedAt.AddMinutes(-1), kind);
+        var to = AsKind(startedAt.AddMinutes(1), kind);
+        var window = new StatsQuery { From = from, To = to };
+
+        (await store.QueryAsync(new TraceQuery { From = from, To = to }, CancellationToken.None)).TotalCount.ShouldBe(1);
+        (await store.GetTraceStatsAsync(window, CancellationToken.None)).TotalTraces.ShouldBe(1);
+        (await store.GetComponentStatsAsync(window, CancellationToken.None)).ShouldHaveSingleItem();
+        (await store.GetRouteStatsAsync(window, CancellationToken.None)).ShouldHaveSingleItem();
+        (await store.GetArchitectureMapAsync("GET", "/api/orders/{id}", window, CancellationToken.None)).TotalExecutions.ShouldBe(1);
+        (await store.GetLastSuccessfulAsync("GET", "/api/orders/{id}", to, CancellationToken.None)).ShouldNotBeNull();
+        (await store.GetLastSuccessfulAsync("GET", "/api/orders/{id}", from, CancellationToken.None)).ShouldBeNull();
+    }
+
+    private static DateTime AsKind(DateTime utc, DateTimeKind kind) => kind switch
+    {
+        DateTimeKind.Local => utc.ToLocalTime(),
+        _ => DateTime.SpecifyKind(utc, kind),
+    };
+
+    [Theory]
+    [InlineData(50_000_000)]
+    [InlineData(int.MaxValue)]
+    public async Task QueryAsync_WithAPageFarBeyondTheEnd_ReturnsNoItemsAndTheRightTotal(int page)
+    {
+        var store = CreateStore();
+        await store.SaveAsync(MakeTrace("page-1"), [MakeSpan("page-1", "span-root", null, 0)], CancellationToken.None);
+
+        var result = await store.QueryAsync(new TraceQuery { Page = page, PageSize = 50 }, CancellationToken.None);
+
+        result.Items.ShouldBeEmpty();
+        result.TotalCount.ShouldBe(1);
+    }
+
     private static FlowTrace MakeRawTrace(string traceId, DateTime startedAt, string method = "GET", string route = "/api/orders/{id}", int? httpStatus = 200, long? durationMicros = 1_000) => new()
     {
         TraceId = traceId,

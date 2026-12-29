@@ -26,12 +26,13 @@ public static class NetApiFlowDashboardEndpointRouteBuilderExtensions
     /// <c>AllowAnonymous</c> together with <c>RequireAuthorization</c> authorizes nothing.
     /// </summary>
     /// <param name="endpoints">The route builder to add the dashboard to.</param>
-    /// <param name="basePath">The path the dashboard is served at.</param>
+    /// <param name="basePath">The path the dashboard is served at, with or without the leading and the trailing slash.</param>
     /// <returns>A builder that applies a convention to every dashboard route.</returns>
     public static IEndpointConventionBuilder MapNetApiFlowDashboard(this IEndpointRouteBuilder endpoints, string basePath = "/flow")
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         ArgumentNullException.ThrowIfNull(basePath);
+        basePath = WithALeadingSlashAndNoTrailingOne(basePath);
         var apiGroup = endpoints.MapNetApiFlowDashboardApi(basePath);
 
         var fileProvider = DashboardEmbeddedFiles.CreateFileProvider();
@@ -53,6 +54,12 @@ public static class NetApiFlowDashboardEndpointRouteBuilderExtensions
         }
 
         return new CompositeEndpointConventionBuilder(apiGroup, staticGroup);
+    }
+
+    private static string WithALeadingSlashAndNoTrailingOne(string basePath)
+    {
+        var segments = basePath.Trim('/');
+        return segments.Length == 0 ? basePath : "/" + segments;
     }
 
     private static bool IsUnderTheApiPath(string path) =>

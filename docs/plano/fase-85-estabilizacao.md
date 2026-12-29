@@ -60,11 +60,11 @@ Baixa é ruído, aparência ou custo pequeno.
 
 | Item | O que | Como se sabe | Gravidade | Lote |
 |---|---|---|---|---|
-| 142 | O NetApiFlow anula a amostragem do OpenTelemetry do usuário | MEDIDO, e confirmado pela auditoria | Alta | F |
-| 143 | Um método HTTP comprido cala o histórico por 30 s | MEDIDO no SQL Server e no PostgreSQL | Alta | F |
-| 144 | O storage em memória cresce sem teto entre as passadas da retenção | MEDIDO | Alta | F |
-| 145 | Um segredo no caminho da URL de saída é gravado | MEDIDO | Alta (o REVISOR pôs média) | F |
-| 167 | O que a máscara do 145 não pega: segredo só de letras, curto, no subdomínio ou numa mensagem, e o que ela mascara sem ser segredo | MEDIDO pela auditoria com o pacote real | Alta | F |
+| 142 | O NetApiFlow anula a amostragem do OpenTelemetry do usuário | Entregue (#798) | Alta | F |
+| 143 | Um método HTTP comprido cala o histórico por 30 s | Entregue (#790) | Alta | F |
+| 144 | O storage em memória cresce sem teto entre as passadas da retenção | Entregue (#790) | Alta | F |
+| 145 | Um segredo no caminho da URL de saída é gravado | Entregue (#790) | Alta (o REVISOR pôs média) | F |
+| 167 | O que a máscara do 145 não pega: segredo só de letras, curto, no subdomínio ou numa mensagem, e o que ela mascara sem ser segredo | Entregue (#800) | Alta | F |
 | 132 | As traces em andamento e na fila se perdem no desligamento, nas cinco montagens | MEDIDO | Média | A |
 | 126 | O passo do SqlClient direto às vezes fica `Running` | MEDIDO | Média | A |
 | 123 | O histórico volta depois da limpeza | MEDIDO | Média | A |
@@ -88,6 +88,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 172 | A spec de Componentes falha às vezes com o texto em inglês: o idioma vaza de outra spec | MEDIDO pela DEV2, uma falha em duas rodadas | Média | D |
 | 174 | Os testes de alocação falham às vezes: o zero e o limite fixo dependem de quando o JIT troca o código | MEDIDO no CI (run 52600010297) | Média | D, com o 28 |
 | 173 | Várias instâncias partindo juntas num banco vazio perdem gravações na criação do schema | MEDIDO pelo DEV3 no LocalDB | Média a alta, perda de dado, uma vez por banco | A |
+| 175 | Descartar o app sem `StopAsync` registra `BackgroundService failed`, com o cancelamento do `PersistenceWriter` | MEDIDO pela auditoria, no `develop` e na `0.8.0` | Baixa | A |
 | 116 | A falha que o app tratou pinta a rota de vermelho | MEDIDO | Média | E, escolha do dono |
 | 120 | O erro na leitura não marca o comando | MEDIDO | Média | E, escolha do dono |
 | 135 | O gRPC que falhou aparece como sucesso | MEDIDO | Média | E, escolha do dono |
@@ -112,9 +113,9 @@ Baixa é ruído, aparência ou custo pequeno.
 | 129 | O código da demo vai no pacote | MEDIDO | Baixa | C |
 | 140 | A largura do nó do grafo é uma conta pelo número de letras | CONFERIDO no código | Baixa | C |
 | 141 | A tela de Fluxo pede o `/traces/live` duas vezes | MEDIDO | Baixa | C |
-| 169 | Num app sem documento OpenAPI, o painel pede o `/openapi/v1.json` em toda carga da tela de Fluxo, e o navegador mostra um 404 | MEDIDO pela auditoria | Baixa | C |
-| 170 | A demo grava só a primeira página da lista: o Histórico mostra 50 traces, e as métricas dizem 113 | MEDIDO pela auditoria | Baixa | C |
-| 171 | A medida do texto do nó copia à mão as fontes do estilo e só foi provada no Chromium | LIDO pela auditoria, na revisão da #794 | Baixa | C |
+| 169 | Num app sem documento OpenAPI, o painel pede o `/openapi/v1.json` em toda carga da tela de Fluxo, e o navegador mostra um 404 | Entregue (#804) | Baixa | C |
+| 170 | A demo grava só a primeira página da lista: o Histórico mostra 50 traces, e as métricas dizem 113 | Entregue (#804) | Baixa | C |
+| 171 | A medida do texto do nó copia à mão as fontes do estilo e só foi provada no Chromium | Entregue (#804) | Baixa | C |
 | 155 | O `GeneratedRegex` com `NonBacktracking` não gera código | MEDIDO pela auditoria | Baixa | G |
 | 156 | O `ConcurrentDictionary.Count` a cada requisição | LIDO | Baixa | H |
 | 157 | O `CompleteTrace` copia os passos três vezes | LIDO | Baixa | H |
@@ -137,11 +138,11 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 | Lote | Quem | Itens | Começa quando |
 |---|---|---|---|
 | D, testes automáticos e CI | `DEV2-0.9.0` | D.1, matriz, 18, 19, 168 (entregues), 172, 174 (com o 28) | Faltam o 172 e o 174. Não muda o que o usuário vê |
-| F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Já pode começar (D-461). O 142 vem numa segunda PR e o 167 numa terceira, as duas aprovadas pelo dono (D-464) |
-| A, gravação e storage | `DEV3-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161, 173 | Já começou, da branch `bugfix/stabilization-batch-a` (`6d6956a`, com o 132 e o 126 da DEV), em paralelo com o F (D-466) |
-| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169, 170, 171 | Entregue na #794 (`833d167`), menos o 169, o 170 e o 171, que vêm numa PR pequena da DEV2 |
-| G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
-| B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 27 | O lote F entrar, sem esperar o A (D-466). O 133 e o 26 vêm depois do 139, do lote A |
+| F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Entregue: o 143, o 144 e o 145 na #790 (`c7b6997`), o 167 na #800 (`0022e7d`) e o 142 na #798 (`60cfc49`) |
+| A, gravação e storage | `DEV3-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161, 173, 175 | Já começou, da branch `bugfix/stabilization-batch-a` (`6d6956a`, com o 132 e o 126 da DEV), em paralelo com o F (D-466) |
+| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169, 170, 171 | Entregue na #794 (`833d167`), e o 169, o 170 e o 171 na #804 (`d6a6768`) |
+| G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar, e ele já entrou (#804) |
+| B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 27 | O lote F entrar, sem esperar o A (D-466). O F já entrou (#798). O 133 e o 26 vêm depois do 139, do lote A |
 | H, desempenho | `DEV2-0.9.0` | 151, 152, 153, 156, 157 | O desenho está fechado (D-466). Cada item começa quando os arquivos dele estiverem livres, pela tabela do lote |
 | E, mudança de comportamento | `DEV-0.9.0` | 135, 118, 116, 120 | O lote A entrar, porque os dois mexem no middleware. O dono já escolheu (D-461) |
 
@@ -306,6 +307,9 @@ falhas na PR. Se a falha não aparecer antes, a PR diz isso, e o conserto entra 
 **Pronto quando:** os seis usam a mesma medida, e o laço no Windows não acha falha.
 
 ## Lote F: os graves
+
+**Entregue.** O 143, o 144 e o 145 entraram na #790 (squash `c7b6997`), o 167 na #800 (`0022e7d`) e o 142 na #798
+(`60cfc49`). A #798 mudou a seção "Components" do `docs/architecture.md`, e por isso o board da Miro se sincroniza com o `60cfc49`.
 
 **142, a amostragem do usuário anulada.** O `Sample` do `FlowActivityListener` devolve `AllDataAndRecorded` para toda atividade de uma
 trace viva, e o .NET fica com a maior resposta entre os ouvintes. O REVISOR mediu com o OpenTelemetry a 10% (`ParentBased` com
@@ -525,11 +529,20 @@ Os testes, nas cinco montagens, com um storage lento: as traces das requisiçõe
 gravadas. Outro prova que um storage travado não segura a parada além do prazo, e outro, que um banco fora do ar não a atrasa. A sonda da
 DEV, com o LocalDB, vai no corpo da PR.
 
+**A prova com o pacote real**, da auditoria, na leitura da #807: com a parada logo depois da carga, a `0.8.0` gravou 0 de 2000 traces
+sem avisar, e a PR gravou ou avisou as 2000.
+
 **126, o comando que não fecha.** A DEV mediu com o driver `6.1.8`: de 2 a 5 passos `Running` em 9600 requisições. Com o `8.0.0`, nenhum. A
 duração que engolia código do app não se reproduziu, e saiu da lista. O conserto: uma requisição terminada nunca tem um passo do SqlClient
 `Running`. No fim da requisição, o passo de comando que ainda estiver aberto fecha, com a duração até ali, junto com os passos que o
-`CloseStepsLeftOpen` do middleware já fecha. O status segue a regra que ele já usa para os passos órfãos, e a PR diz qual. O aviso do driver
-que chega depois é ignorado. O teste força a ordem: termina a requisição antes de o `WriteCommandAfter` chegar.
+`CloseStepsLeftOpen` do middleware já fecha. O aviso do driver que chega depois é ignorado. O teste força a
+ordem: termina a requisição antes de o `WriteCommandAfter` chegar.
+
+**O status do comando que ficou aberto (D-467).** A auditoria decidiu na leitura da #807. O comando disparado sem `await` que ainda está
+aberto quando a requisição termina fecha `Error`, mas sem ser a origem do erro (`isErrorOrigin` falso). Assim ele não pinta o endpoint e
+não entra na taxa de erro de uma requisição que respondeu 200. Se o cliente desistiu, o passo segue o endpoint e fica `Cancelled`. O
+motivo é uma medida do REVISOR: com a regra dos passos órfãos, um `WAITFOR` sem `await`, que terminou bem 2 s depois, deixava o endpoint
+vermelho. A linha do `isErrorOrigin` no `contratos.md` ganha esse caso depois do merge.
 
 **123, o histórico que volta depois da limpeza.** O `DELETE` descarta o que está na fila da própria instância e espera a gravação em curso, antes de apagar. O teste usa um storage lento. A confirmação do botão e o README deixam de avisar disso e passam a
 falar só de outras instâncias.
@@ -645,6 +658,19 @@ de tipos (`pg_type`) com o 23505. Se reproduzir, o inicializador usa o `pg_advis
 número medido, e o PostgreSQL fica como está. O teste: N instâncias inicializando juntas num banco vazio, nos dois bancos, visto falhando
 antes, e nenhuma gravação perdida depois.
 
+**A prova com o pacote real**, da auditoria, na leitura da #807, no LocalDB: com quatro instâncias num banco vazio, a `0.8.0` perdeu de 4
+a 5 traces de 2000 por rodada, e a PR perdeu 0 em três rodadas.
+
+**175, a falha no log ao descartar o app sem parar.** A auditoria achou na leitura da #807, e não é da PR: acontece igual no `develop` e
+na `0.8.0`. Descartar o app sem o `StopAsync` registra `fail: Host[9] BackgroundService failed`, com a `OperationCanceledException` do
+`PersistenceWriter.ExecuteAsync`. No `develop`, ela nasce do `ReadAllAsync(stoppingToken)`. Quem usa o `WebApplicationFactory` sem parar o
+host, ou um teste, vê no log uma falha que não aconteceu.
+
+O conserto: o `ExecuteAsync` sai sem lançar quando o próprio `stoppingToken` foi cancelado. Uma `OperationCanceledException` com o
+`stoppingToken` ainda vivo continua sendo erro. O teste descarta o host sem `StopAsync` e confere que nenhum log de erro sai do host, e foi
+visto falhando antes. A PR diz também o que acontece com as traces que estavam na fila nesse caminho, porque o 132 promete que nenhuma
+some calada. Vem numa PR do lote A depois da #807, que mexe no mesmo `ExecuteAsync`.
+
 ## Lote B: rotas e registro
 
 **O B anda junto do A (D-466).** A DEV o faz logo depois do F, enquanto o DEV3 faz o A. Os dois lotes se cruzam em poucos arquivos, e só um
@@ -687,8 +713,8 @@ referência ao MediatR.
 
 ## Lote C: painel e demo
 
-**Entregue** na #794 (squash `833d167`), testada pela auditoria com o pacote real (`audit.34` contra o `audit.32`). Faltam o 169, o 170 e
-o 171, numa PR pequena da DEV2.
+**Entregue** na #794 (squash `833d167`), testada pela auditoria com o pacote real (`audit.34` contra o `audit.32`). O 169, o 170 e
+o 171 entraram depois, na #804 (squash `d6a6768`).
 
 **107, o período que a tela não cobre.** Insights diz de quando é a execução mais antiga que entrou na conta, quando ela é mais nova que o período escolhido. A frase "sem execução" fala desse intervalo real. Vale também para as outras telas que somam por período, se tiverem o mesmo texto.
 
@@ -729,11 +755,13 @@ calculado de um elemento com a mesma classe do texto do nó, e mede com um canva
 não há o que comparar. A estimativa por letra fica para quando não há canvas, como nos testes do `jsdom`. A prova é a do 140, que mede o
 texto no navegador e continua passando.
 
-O 169, o 170 e o 171 vêm juntos numa PR pequena da DEV2, depois do merge da #794, que a auditoria quis revisar sem crescer.
+O 169, o 170 e o 171 vieram juntos na #804 (squash `d6a6768`), depois do merge da #794, que a auditoria quis revisar sem crescer.
 
 **141, o pedido em dobro.** Na tela de Fluxo, cada evento faz sair dois `/traces/live` iguais, com 1 ms de diferença, um do `app.ts` e outro do `flow-page.component.ts`. Os dois passam a usar uma fonte só, compartilhada. O teste conta um pedido por evento.
 
 ## Lote G: instrumentação
+
+Vem em duas PRs da DEV2: a G1, com o 149, o 154, o 159 e o 158, e a G2, com o 150 e o 155.
 
 **149, os nomes que se confundem.** O passo do MediatR usa `typeof(TRequest).Name`. Dois comandos aninhados com o mesmo nome, como
 `CreateOrder.Command` e `CancelOrder.Command`, o padrão de quem organiza o código por funcionalidade, saem os dois como `Command`. O proxy
@@ -777,6 +805,14 @@ no `Flow.Step` e nos outros pontos que abrem uma atividade da fonte, com log lim
 deixar para trás a entrada que o `StartStep` já tinha posto na lista dos passos. O teste usa um ouvinte que lança no `ActivityStarted` e
 outro que lança no `ActivityStopped`, e confere que a chamada do usuário devolve o mesmo que sem o NetApiFlow. A PR mede o custo pela
 alocação. A frase do `tracing.md` muda antes, na PR das regras.
+
+**O desvio aceito no 158.** A auditoria aceitou, em 29/12/2026, uma mudança no desenho, pela medida da DEV2 no .NET 8 e no 10. Quando o
+ouvinte de outro pacote lança no início, os ouvintes registrados depois dele não recebem o início, e o `Activity.Current` já é a atividade
+nova. Se o passo fosse abandonado na hora, ficaria `Running` para sempre quando o nosso ouvinte roda primeiro. Então o passo segue aberto,
+com o `Current` nele, e o `Current` volta ao que era no `Dispose`. O teste confere, nos quatro casos (lança no início ou no fim, com o
+ouvinte antes ou depois do nosso), que o `Current` depois da chamada é o de antes. Além de pegar a exceção, o `FlowActivitySource` repassa
+ao `FlowActivityListener` o início ou o fim que o outro ouvinte cortou. O log novo, `AnotherListenerThrew` (849780006), sai no máximo uma
+vez a cada 30 s. A regra do `tracing.md` continua certa: depois da chamada, o `Current` é o de antes, e o passo não fica para trás.
 
 ## Lote H: desempenho
 

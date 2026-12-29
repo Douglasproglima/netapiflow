@@ -158,7 +158,7 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
             LIMIT @pageSize OFFSET @offset
             """;
         pageCommand.Parameters.AddWithValue("pageSize", query.PageSize);
-        pageCommand.Parameters.AddWithValue("offset", (page - 1) * query.PageSize);
+        pageCommand.Parameters.AddWithValue("offset", (page - 1L) * query.PageSize);
 
         var items = new List<FlowTraceSummary>();
         await using (var reader = await pageCommand.ExecuteReaderAsync(cancellationToken))
@@ -192,8 +192,8 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
             JOIN {_tracesTable} t ON s.trace_id = t.trace_id
             WHERE (@from::timestamptz IS NULL OR t.started_at >= @from) AND (@to::timestamptz IS NULL OR t.started_at <= @to)
             """, connection);
-        command.Parameters.AddWithValue("from", NpgsqlDbType.TimestampTz, (object?)query.From ?? DBNull.Value);
-        command.Parameters.AddWithValue("to", NpgsqlDbType.TimestampTz, (object?)query.To ?? DBNull.Value);
+        command.Parameters.AddWithValue("from", NpgsqlDbType.TimestampTz, (object?)StoredInstant.Of(query.From) ?? DBNull.Value);
+        command.Parameters.AddWithValue("to", NpgsqlDbType.TimestampTz, (object?)StoredInstant.Of(query.To) ?? DBNull.Value);
 
         var rows = new List<(string Component, string Operation, FlowStatus Status, long? Duration)>();
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
@@ -236,8 +236,8 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
             SELECT status, duration_micros FROM {_tracesTable}
             WHERE (@from::timestamptz IS NULL OR started_at >= @from) AND (@to::timestamptz IS NULL OR started_at <= @to)
             """, connection);
-        command.Parameters.AddWithValue("from", NpgsqlDbType.TimestampTz, (object?)query.From ?? DBNull.Value);
-        command.Parameters.AddWithValue("to", NpgsqlDbType.TimestampTz, (object?)query.To ?? DBNull.Value);
+        command.Parameters.AddWithValue("from", NpgsqlDbType.TimestampTz, (object?)StoredInstant.Of(query.From) ?? DBNull.Value);
+        command.Parameters.AddWithValue("to", NpgsqlDbType.TimestampTz, (object?)StoredInstant.Of(query.To) ?? DBNull.Value);
 
         var statuses = new List<FlowStatus>();
         var durations = new List<long>();
@@ -275,8 +275,8 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
             FROM {_tracesTable}
             WHERE (@from::timestamptz IS NULL OR started_at >= @from) AND (@to::timestamptz IS NULL OR started_at <= @to)
             """, connection);
-        command.Parameters.AddWithValue("from", NpgsqlDbType.TimestampTz, (object?)query.From ?? DBNull.Value);
-        command.Parameters.AddWithValue("to", NpgsqlDbType.TimestampTz, (object?)query.To ?? DBNull.Value);
+        command.Parameters.AddWithValue("from", NpgsqlDbType.TimestampTz, (object?)StoredInstant.Of(query.From) ?? DBNull.Value);
+        command.Parameters.AddWithValue("to", NpgsqlDbType.TimestampTz, (object?)StoredInstant.Of(query.To) ?? DBNull.Value);
 
         var rows = new List<(string Method, string RouteTemplate, FlowStatus Status, long? Duration)>();
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
@@ -324,8 +324,8 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
         totalCommand.Parameters.AddWithValue("methodUpper", method.ToUpperInvariant());
         totalCommand.Parameters.AddWithValue("methodLower", method.ToLowerInvariant());
         totalCommand.Parameters.AddWithValue("routeKey", routeKey);
-        totalCommand.Parameters.AddWithValue("from", NpgsqlDbType.TimestampTz, (object?)query.From ?? DBNull.Value);
-        totalCommand.Parameters.AddWithValue("to", NpgsqlDbType.TimestampTz, (object?)query.To ?? DBNull.Value);
+        totalCommand.Parameters.AddWithValue("from", NpgsqlDbType.TimestampTz, (object?)StoredInstant.Of(query.From) ?? DBNull.Value);
+        totalCommand.Parameters.AddWithValue("to", NpgsqlDbType.TimestampTz, (object?)StoredInstant.Of(query.To) ?? DBNull.Value);
         var totalExecutions = (int)(long)(await totalCommand.ExecuteScalarAsync(cancellationToken))!;
 
         await using var command = new NpgsqlCommand($"""
@@ -340,8 +340,8 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
         command.Parameters.AddWithValue("methodUpper", method.ToUpperInvariant());
         command.Parameters.AddWithValue("methodLower", method.ToLowerInvariant());
         command.Parameters.AddWithValue("routeKey", routeKey);
-        command.Parameters.AddWithValue("from", NpgsqlDbType.TimestampTz, (object?)query.From ?? DBNull.Value);
-        command.Parameters.AddWithValue("to", NpgsqlDbType.TimestampTz, (object?)query.To ?? DBNull.Value);
+        command.Parameters.AddWithValue("from", NpgsqlDbType.TimestampTz, (object?)StoredInstant.Of(query.From) ?? DBNull.Value);
+        command.Parameters.AddWithValue("to", NpgsqlDbType.TimestampTz, (object?)StoredInstant.Of(query.To) ?? DBNull.Value);
 
         var rows = new List<(string TraceId, string Component, string Operation, ComponentType Type, string? ParentComponent, string? ParentOperation)>();
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
@@ -385,7 +385,7 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
         command.Parameters.AddWithValue("routeKey", routeKey);
         if (before is not null)
         {
-            command.Parameters.AddWithValue("before", NpgsqlDbType.TimestampTz, before.Value);
+            command.Parameters.AddWithValue("before", NpgsqlDbType.TimestampTz, StoredInstant.Of(before.Value));
         }
 
         FlowTrace? trace;
@@ -459,13 +459,13 @@ internal sealed class PostgreSqlTraceStore : ITraceStore, IDisposable
         if (query.From is not null)
         {
             conditions.Add("started_at >= @from");
-            command.Parameters.AddWithValue("from", NpgsqlDbType.TimestampTz, query.From.Value);
+            command.Parameters.AddWithValue("from", NpgsqlDbType.TimestampTz, StoredInstant.Of(query.From.Value));
         }
 
         if (query.To is not null)
         {
             conditions.Add("started_at <= @to");
-            command.Parameters.AddWithValue("to", NpgsqlDbType.TimestampTz, query.To.Value);
+            command.Parameters.AddWithValue("to", NpgsqlDbType.TimestampTz, StoredInstant.Of(query.To.Value));
         }
 
         if (query.MinDurationMicros is not null)

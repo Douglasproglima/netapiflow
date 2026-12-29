@@ -4,19 +4,15 @@ using Xunit;
 
 namespace NetApiFlow.IntegrationTests;
 
-/// <summary>Verifies the Angular client's dist/ is embedded and resolvable.</summary>
 public class DashboardEmbeddedFilesTests
 {
     [Fact]
-    public void CreateFileProvider_ResolvesIndexHtmlFromTheCompiledAssembly()
+    public void CreateFileProvider_ForAnAssemblyBuiltWithoutTheAngularClient_SaysTheFolderAndTheTwoCommandsThatBuildIt()
     {
-        var provider = DashboardEmbeddedFiles.CreateFileProvider();
+        var exception = Should.Throw<InvalidOperationException>(() => DashboardEmbeddedFiles.CreateFileProvider(typeof(DashboardEmbeddedFilesTests).Assembly));
 
-        var file = provider.GetFileInfo("index.html");
-
-        file.Exists.ShouldBeTrue();
-        using var stream = file.CreateReadStream();
-        using var reader = new StreamReader(stream);
-        reader.ReadToEnd().ShouldContain("<app-root>");
+        exception.Message.ShouldContain("src/NetApiFlow.Dashboard/ClientApp");
+        exception.Message.ShouldContain("npm ci");
+        exception.Message.ShouldContain("npm run build");
     }
 }

@@ -147,7 +147,7 @@ Início rápido já tem. O `using NetApiFlow;` cobre `.WithNetApiFlowTracking()`
 | `AddFlowTracked<TInterface, TImpl>(...)` | Envolve toda chamada à implementação de uma interface numa etapa, via proxy dinâmico | Uma interface de repositório/serviço já registrada no DI |
 | `TrackFlowByConvention()` | Envolve em etapas as interfaces `*Service`, `*Repository` e `*Handler` do seu código, cada uma com o seu tipo de componente | Um app em camadas: uma linha depois dos seus registros |
 | `DecorateFlowTracked(predicate, ...)` | O mesmo de cima, aplicado em lote a todo registro que bater com um predicado | Muitas interfaces que seguem uma convenção de nome que você mesmo escolhe |
-| `NetApiFlow.MediatR` | Um pipeline behavior que envolve todo `IRequest` tratado pelo MediatR. Registre com `builder.Services.AddNetApiFlowMediatR()` (namespace `NetApiFlow.MediatR`), ao lado do seu `AddMediatR(...)`. Sem essa chamada, nenhuma etapa do MediatR é gravada | Projetos que já usam MediatR para comandos/queries |
+| `NetApiFlow.MediatR` | Um pipeline behavior que envolve todo `IRequest` tratado pelo MediatR. Registre com `builder.Services.AddNetApiFlowMediatR()` (namespace `NetApiFlow.MediatR`), ao lado do seu `AddMediatR(...)`. Sem essa chamada, nenhuma etapa do MediatR é gravada, e o app loga na partida uma linha em `Information` que diz a chamada | Projetos que já usam MediatR para comandos/queries |
 | `NetApiFlow.EntityFrameworkCore` | Um `DbCommandInterceptor` que marca cada comando SQL como uma etapa `Database` | Projetos que usam EF Core |
 
 Forma manual, usada explicitamente:
@@ -822,9 +822,10 @@ limite e o intervalo. O tamanho das filas é lido uma vez, quando a fila é cria
 
 O tamanho de uma URL de saída, 300 caracteres, não tem opção.
 
-Quando o app desliga, os traces que ainda esperam na fila de `Limits.PersistenceQueueCapacity` não são gravados, e
-nenhum log ou contador os registra. Com um banco que responde normalmente, a fila fica quase vazia. A perda é maior
-quando o app desliga logo depois de subir, ou quando o banco está lento.
+Quando o app desliga, o NetApiFlow grava os traces que ainda esperam na fila de `Limits.PersistenceQueueCapacity`,
+inclusive os das requisições que ainda estavam em andamento. Ele tem 5 segundos a partir do começo do desligamento, então
+o desligamento pode levar até 5 segundos a mais quando há traces na fila. Com o banco fora do ar, ele não espera. O que
+não for gravado a tempo é contado em `netapiflow.persistence.dropped` e sai num aviso, com o número.
 
 ### Métricas
 
@@ -841,7 +842,7 @@ ler os contadores com OpenTelemetry, acrescente o meter pelo nome: `metrics.AddM
 | `netapiflow.tags.dropped` | Tags descartadas porque a etapa chegou a `Limits.MaxTagsPerSpan` |
 | `netapiflow.traces.sampled_out` | Traces que o tail sampling escolheu não gravar |
 | `netapiflow.events.dropped` | Eventos que um listener perdeu porque a fila de `Limits.EventQueueCapacity` dele estava cheia |
-| `netapiflow.persistence.dropped` | Traces descartados porque a fila de `Limits.PersistenceQueueCapacity` esperando gravação estava cheia |
+| `netapiflow.persistence.dropped` | Traces descartados porque a fila de `Limits.PersistenceQueueCapacity` esperando gravação estava cheia, ou não gravados quando o app desligou |
 | `netapiflow.persistence.failures` | Traces que falharam ao gravar |
 | `netapiflow.sse.clients.refused` | Clientes do stream do painel recusados com 503 porque já havia `Limits.MaxSseClients` conectados |
 | `netapiflow.sse.events.dropped` | Eventos tirados da fila de um cliente do stream do painel que ficou para trás |
@@ -885,7 +886,9 @@ chamado no seu próprio código. O que não foi medido: o IIS completo.
 ### Rodando sem permissão de DDL
 
 Por padrão o storage cria e atualiza as próprias tabelas no primeiro uso, com um `CREATE TABLE`, um
-`ALTER TABLE` e um `UPDATE` no banco da sua aplicação. Se o usuário de banco da aplicação não pode
+`ALTER TABLE` e um `UPDATE` no banco da sua aplicação. Várias instâncias da sua app podem subir juntas contra um
+banco vazio, porque criam as tabelas uma de cada vez. Uma atualização apaga um índice da tabela de spans que repetia a
+chave primária. No SQL Server, um usuário sem permissão de alterar a tabela continua funcionando, e o índice fica até você rodar o script. Se o usuário de banco da aplicação não pode
 rodar DDL, desligue isso e crie as tabelas você mesmo (com o mesmo `using` de cima):
 
 ```csharp
@@ -952,11 +955,12 @@ comportamento.
 > avaliam essa política, quem falha nela recebe 403 com um `problem+json`, e o `GET /flow/api/config`
 > responde `writeAllowed: false` para esse usuário. Quem falha nela não vê os dois botões. A leitura
 > continua tão aberta quanto antes. Um `IFlowAccessFilter` registrado continua decidindo sozinho e a
-> política não é lida, então nesse caso ponha a mesma decisão no filtro, que enxerga o método de toda
-> requisição. O painel não consegue perguntar ao filtro antes, então quem ele só deixa ler ainda vê os dois
-> botões, e o clique mostra que o servidor recusou. Se o filtro decide pelo método, deixe passar dois `POST`
-> para quem só pode ler: o `/flow/mcp`, porque o MCP manda tudo por `POST`, e o `/flow/api/session`, a troca
-> do token descrita abaixo.
+> política não é lida. O `AuthorizeWriteAsync` dele decide as duas rotas que escrevem e o `writeAllowed` do
+> `GET /flow/api/config`, então quem ele só deixa ler não vê os dois botões. Um filtro que não o implementa
+> responde `true`, e quem o `AuthorizeAsync` admite pode escrever, como antes. Um filtro que recusa as escritas
+> no `AuthorizeAsync`, pelo método da requisição, continua funcionando, mas os dois botões aparecem. Se o seu
+> faz isso, deixe passar dois `POST` para quem só pode ler: o `/flow/mcp`, porque o MCP manda tudo por `POST`, e
+> o `/flow/api/session`, a troca do token descrita abaixo.
 >
 > **Uma aplicação com `FallbackPolicy` que exige usuário autenticado** (comum em API com JWT)
 > recebe no dashboard o desafio do esquema de autenticação dela, em qualquer ambiente: **401** com

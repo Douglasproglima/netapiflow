@@ -36,7 +36,7 @@ internal sealed class SqlServerDeployAnnotationStore : IDeployAnnotationStore, I
             INSERT INTO {_deployAnnotationsTable} (id, timestamp, label) VALUES (@id, @timestamp, @label)
             """, connection);
         command.Parameters.AddWithValue("id", annotation.Id);
-        command.Parameters.AddWithValue("timestamp", new DateTimeOffset(DateTime.SpecifyKind(annotation.Timestamp, DateTimeKind.Utc)));
+        command.Parameters.AddWithValue("timestamp", new DateTimeOffset(StoredInstant.Of(annotation.Timestamp)));
         command.Parameters.AddWithValue("label", annotation.Label);
 
         await command.ExecuteNonQueryAsync(cancellationToken);
@@ -51,8 +51,8 @@ internal sealed class SqlServerDeployAnnotationStore : IDeployAnnotationStore, I
             WHERE timestamp >= @from AND timestamp <= @until
             ORDER BY timestamp
             """, connection);
-        command.Parameters.AddWithValue("from", new DateTimeOffset(DateTime.SpecifyKind(from, DateTimeKind.Utc)));
-        command.Parameters.AddWithValue("until", new DateTimeOffset(DateTime.SpecifyKind(until, DateTimeKind.Utc)));
+        command.Parameters.AddWithValue("from", new DateTimeOffset(StoredInstant.Of(from)));
+        command.Parameters.AddWithValue("until", new DateTimeOffset(StoredInstant.Of(until)));
 
         var annotations = new List<DeployAnnotation>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);

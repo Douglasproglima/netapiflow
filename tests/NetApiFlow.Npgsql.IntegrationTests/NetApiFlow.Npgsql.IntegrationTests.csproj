@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\FlowTestRequest.cs" Link="Shared\FlowTestRequest.cs" />
+    <Compile Include="..\Shared\Eventually.cs" Link="Shared\Eventually.cs" />
   </ItemGroup>
 
   <ItemGroup>

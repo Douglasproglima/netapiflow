@@ -30,6 +30,7 @@
     <Compile Include="..\Shared\AuthorizationMatrix.cs" Link="Shared\AuthorizationMatrix.cs" />
     <Compile Include="..\Shared\HostConfigurationWatchersTests.cs" Link="Shared\HostConfigurationWatchersTests.cs" />
     <Compile Include="..\Shared\DisableConfigurationFileWatchers.cs" Link="Shared\DisableConfigurationFileWatchers.cs" />
+    <Compile Include="..\Shared\Eventually.cs" Link="Shared\Eventually.cs" />
   </ItemGroup>
 
   <ItemGroup>

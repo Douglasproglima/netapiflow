@@ -21,7 +21,7 @@ The schema script is inside this package. `new PostgreSqlStorageOptions { TableP
 returns it with your `TablePrefix` already in place, and you run the text it returns against the database.
 It is the `schema.sql` of the repository, at the tag of the version you installed:
 `https://github.com/Douglasproglima/netapiflow/tree/v<version>/src/NetApiFlow.Storage.PostgreSql`.
-It creates what is missing, upgrades tables written by an earlier version, and is safe to run again.
+It creates what is missing, upgrades tables written by an earlier version, drops the index of the spans table that repeated its primary key, and is safe to run again.
 
 The options also come from `services.Configure<PostgreSqlStorageOptions>` and from the section
 `NetApiFlow:Storage:PostgreSql` of the configuration, and a `TablePrefix` that is not a valid name stops the app when it starts.
