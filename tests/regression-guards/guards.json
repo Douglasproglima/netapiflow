@@ -3743,7 +3743,7 @@
   {
     "id": "secret-of-a-known-service-kept-whole",
     "defect": "The letters-only secret of a Slack webhook, the short secret of a Zapier catch hook and the token of a Discord webhook were recorded whole in the operation of an outbound step",
-    "fixedIn": "bugfix/mask-known-secret-shapes",
+    "fixedIn": "#800",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Tests",
@@ -3754,7 +3754,7 @@
   {
     "id": "outbound-path-masked-without-a-secret",
     "defect": "A slug or a file name with numbers, such as dotnet-10-whats-new and report-2024-12-29.pdf, and a Google method, such as 123456:translateText and v2:batch, were masked as secrets in the operation of an outbound step",
-    "fixedIn": "bugfix/mask-known-secret-shapes",
+    "fixedIn": "#800",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Tests",
@@ -3765,7 +3765,7 @@
   {
     "id": "secret-in-a-url-inside-an-error-message",
     "defect": "A URL with a secret in its path, inside an exception or log message, was recorded whole in the error message of the step",
-    "fixedIn": "bugfix/mask-known-secret-shapes",
+    "fixedIn": "#800",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Tests",
