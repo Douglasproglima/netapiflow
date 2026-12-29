@@ -4036,7 +4036,7 @@
   {
     "id": "dashboard-path-without-the-leading-slash",
     "defect": "MapNetApiFlowDashboard(\"flow\") or (\"/flow/\") served the page at /flow/ with a wrong base href, so the script of the dashboard answered 404",
-    "fixedIn": "bugfix/stabilization-batch-b",
+    "fixedIn": "#809",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.IntegrationTests",
@@ -4047,7 +4047,7 @@
   {
     "id": "read-only-filter-sees-the-buttons-that-write",
     "defect": "With an IFlowAccessFilter registered, writeAllowed was always true and the routes that write never asked the filter about a write, so someone it let only read saw the buttons to clear the traces and to mark a deploy",
-    "fixedIn": "bugfix/stabilization-batch-b",
+    "fixedIn": "#809",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.IntegrationTests",
@@ -4058,7 +4058,7 @@
   {
     "id": "mediatr-registered-without-add-netapiflow-mediatr-is-silent",
     "defect": "With MediatR registered and AddNetApiFlowMediatR() not called, the MediatR steps were missing and nothing at startup said which call was missing",
-    "fixedIn": "bugfix/stabilization-batch-b",
+    "fixedIn": "#809",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.IntegrationTests",
@@ -4069,7 +4069,7 @@
   {
     "id": "dashboard-without-the-angular-build-says-nothing-useful",
     "defect": "A dashboard built without ClientApp/dist failed with 'Could not load the embedded file manifest', which names neither the folder nor the commands that build it",
-    "fixedIn": "bugfix/stabilization-batch-b",
+    "fixedIn": "#809",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.IntegrationTests",
