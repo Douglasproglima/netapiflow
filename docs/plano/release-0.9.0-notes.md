@@ -13,7 +13,6 @@ observabilidade, no envio em lote, e o aviso diz isso.
 | Frase | Espera |
 |---|---|
 | O texto do SQL na tela, na abertura e nas duas listas | 84.1 |
-| Os botões de limpar as traces e de marcar um deploy | 84.0 |
 
 ---
 
@@ -47,7 +46,7 @@ NetApiFlow 0.9.0 is about finding the failure. The dashboard now points at the s
 - **The error origin is the step that failed.** A duplicate key in `SaveChangesAsync` points at the SQL command, not at the service above it, and a call that gets no connection points at the HTTP call. If your code handles one failure and then another one ends the request, the dashboard points at the second. A controller that returns a 5xx without an exception now shows its step as failed.
 - [pending] **The SQL command in the details of a step,** with a button to copy it. It is off until you turn on `CaptureSqlText`.
 - **A dashboard that keeps working when its database does not.** When the database fails or hangs, a step of a request that is still in memory still opens. You only lose the comparison with its usual time, after a wait of at most 2 seconds. After an error, the next click works again, with no reload.
-- [pending] **Two buttons in the History page:** clear the traces, with a confirmation, and mark a deploy. Only someone who can write sees them.
+- **Two buttons in the History page:** clear all the traces, with a confirmation, and mark a deploy. Someone your `DashboardWritePolicy` refuses does not see them. Clearing removes the traces for everyone who uses the same tables, and it cannot be undone. Traces that were still waiting to be saved show up again.
 - **A client that gives up is not a failure.** With EF Core on SQL Server, an abandoned query or `SaveChangesAsync` now ends as `Cancelled` from the command up to the endpoint. PostgreSQL already did.
 - **The MCP endpoint answers 405 to a `GET` when it has no session,** as the MCP specification asks. With the dashboard mounted, it used to answer with an HTML page.
 
