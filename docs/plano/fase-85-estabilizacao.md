@@ -587,6 +587,15 @@ resposta inteira e fechou a conexão enquanto um middleware ainda trabalhava dep
 O caso do middleware vira um controle, visto falhando na regra anterior, e o do endpoint também, se entrar. O parágrafo do `Cancelled`
 no `contratos.md` espera a regra final da PR.
 
+**O mecanismo, aceito pela auditoria (D-468).** A página de erro e o `UseExceptionHandler` engolem a exceção do cliente que saiu, sem
+deixar sinal no middleware. O núcleo passa a assinar o `AppDomain.CurrentDomain.FirstChanceException`, uma vez por processo, para ver
+uma `OperationCanceledException` ou uma `IOException` lançada na requisição. A auditoria mediu com o pacote real, no head `b13e609`: quem
+lê a resposta inteira e fecha fica `Success`, nos dois casos de cima, e a resposta cortada fica `Cancelled` nos três modos da tabela. O
+custo ficou no ruído: 20 mil exceções em 44,7 ms, contra 45,9 ms na `0.8.0`. As três condições do D-468 valem para a PR.
+
+**O resto aceito do 93.** Uma resposta cortada em que o app não lança nada continua `Success`, como na `0.8.0`. Sem exceção, o gancho
+não tem o que ver.
+
 **139, o descarte que finge um sucesso.** Num app com `UsePathBase`, uma rota excluída do rastreamento é publicada como `(unmatched)` e descartada em seguida, e o descarte manda um `TraceCompleted` com `Success`. A tela de Fluxo recarrega tudo a cada chamada dessas,
 como a de um health check. A auditoria mediu em 29/12/2026, sob `/loja`, com
 uma chamada por vez: seis pedidos na tela de Fluxo, o mesmo que uma requisição gravada de verdade, e quatro deles leem o storage (`/metrics`, `/metrics/components` e dois `/traces`). As outras telas fazem um, o `/traces/live`. Na raiz, zero. O `contratos.md` descreve esse evento como de propósito, então o contrato muda junto:
