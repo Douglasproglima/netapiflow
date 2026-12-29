@@ -1,0 +1,126 @@
+{
+  "traceId": "19fe40329730a1f1f1644552cf7439c5",
+  "method": "GET",
+  "routeTemplate": "/api/orders/sequential",
+  "httpStatus": 200,
+  "status": "Success",
+  "startedAt": "2026-12-29T19:24:37.729089Z",
+  "endedAt": "2026-12-29T19:24:37.731327Z",
+  "durationMicros": 2237,
+  "spanCount": 6,
+  "truncated": false,
+  "errorMessage": null,
+  "tags": {
+    "w3c.trace_id": "41a89930fbf31e87a7f1bf89acd97c8e"
+  },
+  "spans": [
+    {
+      "spanId": "ffa7d98d975c882e",
+      "parentSpanId": null,
+      "sequence": 1,
+      "component": "OrdersController",
+      "operation": "GetSequential",
+      "type": "Controller",
+      "startedAt": "2026-12-29T19:24:37.729377Z",
+      "endedAt": "2026-12-29T19:24:37.731258Z",
+      "durationMicros": 1881,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    },
+    {
+      "spanId": "b2bb1e1004d44f26",
+      "parentSpanId": "ffa7d98d975c882e",
+      "sequence": 2,
+      "component": "OrderService",
+      "operation": "GetManySequentiallyAsync",
+      "type": "Service",
+      "startedAt": "2026-12-29T19:24:37.729405Z",
+      "endedAt": "2026-12-29T19:24:37.731250Z",
+      "durationMicros": 1845,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    },
+    {
+      "spanId": "06f378d3398f6143",
+      "parentSpanId": "b2bb1e1004d44f26",
+      "sequence": 3,
+      "component": "OrderRepository",
+      "operation": "FindManyAsync",
+      "type": "Repository",
+      "startedAt": "2026-12-29T19:24:37.729634Z",
+      "endedAt": "2026-12-29T19:24:37.731245Z",
+      "durationMicros": 1610,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {},
+      "logs": []
+    },
+    {
+      "spanId": "1bd778c71b5ef5f0",
+      "parentSpanId": "06f378d3398f6143",
+      "sequence": 4,
+      "component": "EntityFrameworkCore",
+      "operation": "SELECT Orders",
+      "type": "Database",
+      "startedAt": "2026-12-29T19:24:37.730058Z",
+      "endedAt": "2026-12-29T19:24:37.730438Z",
+      "durationMicros": 380,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {
+        "sql": "SELECT o.\"Id\", o.\"Amount\", o.\"CustomerName\", o.\"Status\"\r\nFROM \"Orders\" AS o\r\nWHERE o.\"Id\" = @__id_0\r\nLIMIT 1"
+      },
+      "logs": []
+    },
+    {
+      "spanId": "84ca53d7f66f4fee",
+      "parentSpanId": "06f378d3398f6143",
+      "sequence": 5,
+      "component": "EntityFrameworkCore",
+      "operation": "SELECT Orders",
+      "type": "Database",
+      "startedAt": "2026-12-29T19:24:37.730603Z",
+      "endedAt": "2026-12-29T19:24:37.730837Z",
+      "durationMicros": 233,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {
+        "sql": "SELECT o.\"Id\", o.\"Amount\", o.\"CustomerName\", o.\"Status\"\r\nFROM \"Orders\" AS o\r\nWHERE o.\"Id\" = @__id_0\r\nLIMIT 1"
+      },
+      "logs": []
+    },
+    {
+      "spanId": "cdff9db22c31ea68",
+      "parentSpanId": "06f378d3398f6143",
+      "sequence": 6,
+      "component": "EntityFrameworkCore",
+      "operation": "SELECT Orders",
+      "type": "Database",
+      "startedAt": "2026-12-29T19:24:37.730983Z",
+      "endedAt": "2026-12-29T19:24:37.731178Z",
+      "durationMicros": 194,
+      "status": "Success",
+      "errorType": null,
+      "errorMessage": null,
+      "isErrorOrigin": false,
+      "tags": {
+        "sql": "SELECT o.\"Id\", o.\"Amount\", o.\"CustomerName\", o.\"Status\"\r\nFROM \"Orders\" AS o\r\nWHERE o.\"Id\" = @__id_0\r\nLIMIT 1"
+      },
+      "logs": []
+    }
+  ]
+}

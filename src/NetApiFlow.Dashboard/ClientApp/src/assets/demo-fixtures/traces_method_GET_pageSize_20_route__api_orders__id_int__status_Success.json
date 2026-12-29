@@ -1,15 +1,205 @@
 {
   "items": [
     {
-      "traceId": "9d307ffbd89b2ebe89d2127ee618d432",
+      "traceId": "0dfef51ed5666a7b6c4c098f9fe5e9eb",
       "method": "GET",
       "routeTemplate": "/api/orders/{id:int}",
       "httpStatus": 200,
       "status": "Success",
-      "startedAt": "2026-12-29T11:59:46.467140Z",
-      "durationMicros": 2166,
+      "startedAt": "2026-12-29T19:24:56.287016Z",
+      "durationMicros": 1074,
+      "truncated": false
+    },
+    {
+      "traceId": "c4812cbf07ce2303ec43fd12f6c32500",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 404,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:40.093602Z",
+      "durationMicros": 1024,
+      "truncated": false
+    },
+    {
+      "traceId": "651cd646681a68e131759e032f9e693e",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 404,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:39.839615Z",
+      "durationMicros": 253366,
+      "truncated": false
+    },
+    {
+      "traceId": "139eddea330b90ef564052fd03f860c4",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 404,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:39.838168Z",
+      "durationMicros": 1073,
+      "truncated": false
+    },
+    {
+      "traceId": "e4f8ff67c661f54e971a3cdb2bc28363",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 404,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:39.575585Z",
+      "durationMicros": 261955,
+      "truncated": false
+    },
+    {
+      "traceId": "3caeb120b20b74e4d82f7150030540f9",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 404,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:39.574150Z",
+      "durationMicros": 1100,
+      "truncated": false
+    },
+    {
+      "traceId": "a317d8894394f25e68c133dff5e4b5aa",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 404,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:39.309401Z",
+      "durationMicros": 263986,
+      "truncated": false
+    },
+    {
+      "traceId": "7e374880331f1c579885165a5ea6391a",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 404,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:39.307572Z",
+      "durationMicros": 1220,
+      "truncated": false
+    },
+    {
+      "traceId": "a002a264fa8b44a249bd1868685637be",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 404,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:39.053535Z",
+      "durationMicros": 253291,
+      "truncated": false
+    },
+    {
+      "traceId": "1820880d15a974fac9f77e30da9d0713",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 404,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:39.051936Z",
+      "durationMicros": 1127,
+      "truncated": false
+    },
+    {
+      "traceId": "2a6990c25afc9f1ab8cb7e943138535a",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 404,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:38.775756Z",
+      "durationMicros": 275456,
+      "truncated": false
+    },
+    {
+      "traceId": "0c8c215d2c2b5cad9353633865d4628d",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 200,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:36.071422Z",
+      "durationMicros": 1240,
+      "truncated": false
+    },
+    {
+      "traceId": "eaf60255ef563a1d3de787def365d58a",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 200,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:35.808223Z",
+      "durationMicros": 262107,
+      "truncated": false
+    },
+    {
+      "traceId": "67d1abf941ce794b62b90c61a93314d8",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 200,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:35.806133Z",
+      "durationMicros": 1178,
+      "truncated": false
+    },
+    {
+      "traceId": "145f9f3a1a59a1eb47ca44bdb0d42e02",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 200,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:35.556373Z",
+      "durationMicros": 248892,
+      "truncated": false
+    },
+    {
+      "traceId": "60e02348018a5c1f4733409698d8c332",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 200,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:35.554273Z",
+      "durationMicros": 1502,
+      "truncated": false
+    },
+    {
+      "traceId": "676b4b37fa37982f98526fb91611c406",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 200,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:35.293848Z",
+      "durationMicros": 259457,
+      "truncated": false
+    },
+    {
+      "traceId": "9956ac18499deab0fbe76e0a15003891",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 200,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:35.291584Z",
+      "durationMicros": 1241,
+      "truncated": false
+    },
+    {
+      "traceId": "d685659cba4d2637990279d4829fb7a0",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 200,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:35.033690Z",
+      "durationMicros": 256477,
+      "truncated": false
+    },
+    {
+      "traceId": "40442ef6757b1549f537dd36cc9ae7cc",
+      "method": "GET",
+      "routeTemplate": "/api/orders/{id:int}",
+      "httpStatus": 200,
+      "status": "Success",
+      "startedAt": "2026-12-29T19:24:34.979323Z",
+      "durationMicros": 52844,
       "truncated": false
     }
   ],
-  "totalCount": 1
+  "totalCount": 20
 }

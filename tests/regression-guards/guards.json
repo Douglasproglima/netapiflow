@@ -3881,5 +3881,15 @@
       "test": "FlowPageComponent asks for the OpenAPI document only when the action drawer opens"
     },
     "job": "build-test"
+  },
+  {
+    "id": "demo-records-only-the-first-history-page",
+    "defect": "The demo recorder kept only the first page of the history, so the demo History listed 50 traces while the metrics and Insights counted 113",
+    "fixedIn": "#PR",
+    "guard": {
+      "kind": "ci-scenario",
+      "scenario": "history-lists-what-the-metrics-count"
+    },
+    "job": "built-demo"
   }
 ]

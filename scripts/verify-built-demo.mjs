@@ -6,7 +6,7 @@ import { delay, freePort } from './app-harness.mjs';
 import { findBrowser, openBrowser } from './browser-session.mjs';
 
 const MANIFEST_PATH = 'assets/demo-fixtures/manifest.json';
-export const CHECKS = { traces: 'traces-of-the-manifest', screens: 'screens', overlays: 'graph-overlays-clear-of-steps', steps: 'a-step-of-each-route-opens', repeated: 'repeated-query-shows-its-badge', text: 'graph-text-inside-its-step' };
+export const CHECKS = { traces: 'traces-of-the-manifest', screens: 'screens', overlays: 'graph-overlays-clear-of-steps', steps: 'a-step-of-each-route-opens', repeated: 'repeated-query-shows-its-badge', text: 'graph-text-inside-its-step', historyTotal: 'history-lists-what-the-metrics-count' };
 export const CHECK_IDS = Object.values(CHECKS);
 const TRACE_ID_ROUTE = /^api\/traces\/([0-9a-f]{32})$/;
 const READY_TIMEOUT_MS = 20_000;
@@ -65,6 +65,8 @@ const TRACE_READY = "document.querySelectorAll('.flow-graph__node').length > 0";
 const CHOOSE_FIRST_ARCHITECTURE_ROUTE =
   "(() => { const select = document.querySelector('app-architecture select'); select.value = select.options[1].value; select.dispatchEvent(new Event('change', { bubbles: true })); })()";
 const OPEN_ABOUT_DIALOG = "document.querySelector('button.app-rail__item').click()";
+const HISTORY_COUNT_DRAWN = "document.querySelector('app-history .history__results-count') !== null";
+const READ_HISTORY_COUNT = "document.querySelector('app-history .history__results-count').textContent.trim()";
 
 const SCREENS = [
   { path: '/history', ready: "document.querySelectorAll('app-history tr').length > 1" },
@@ -341,6 +343,17 @@ async function stepTextOfEachArchitectureRoute(browser, url, language) {
   return results;
 }
 
+async function metricsTotal(directory, manifest) {
+  const metrics = JSON.parse(await readFile(join(directory, dirname(MANIFEST_PATH), manifest.routes['api/metrics']), 'utf8'));
+  return metrics.totalTraces;
+}
+
+function historyTotalProblems(historyCount, totalTraces) {
+  return Number(historyCount.replace(/\D/g, '')) === totalTraces
+    ? []
+    : [`the History says "${historyCount}" and the metrics count ${totalTraces} traces`];
+}
+
 async function traceWithSpans(directory, manifest, traceIds, spanCount) {
   for (const traceId of traceIds) {
     const fixture = join(directory, dirname(MANIFEST_PATH), manifest.routes[`api/traces/${traceId}`]);
@@ -395,7 +408,9 @@ async function main() {
   const steps = [];
   const repeated = [];
   const stepText = [];
+  const historyTotal = [];
   const routes = await oneTraceOfEachRoute(options.directory, manifest, traceIds);
+  const totalTraces = await metricsTotal(options.directory, manifest);
   try {
     await browser.send('Runtime.enable');
     await browser.send('Log.enable');
@@ -417,6 +432,11 @@ async function main() {
       screens.push({ name, problems });
       console.log(`${problems.length === 0 ? 'OK  ' : 'FAIL'} screen ${name}${problems.length > 0 ? `\n       ${problems.join('\n       ')}` : ''}`);
     }
+
+    const historyProblems = await visit(browser, `${demoUrl}/history`, HISTORY_COUNT_DRAWN);
+    historyProblems.push(...historyTotalProblems(await browser.evaluate(READ_HISTORY_COUNT), totalTraces));
+    historyTotal.push({ name: 'History total', problems: historyProblems });
+    console.log(`${historyProblems.length === 0 ? 'OK  ' : 'FAIL'} History total against the metrics${historyProblems.length > 0 ? `\n       ${historyProblems.join('\n       ')}` : ''}`);
 
     for (const [route, traceId] of routes) {
       const problems = await openTheLastStep(browser, `${demoUrl}/?trace=${traceId}`);
@@ -464,9 +484,10 @@ async function main() {
   console.log(`${CHECKS.repeated}: ${summarize(repeated, 1)}`);
   const expectedStepText = LANGUAGES.length * (traceIds.length + architectureRoutesOfManifest(manifest));
   console.log(`${CHECKS.text}: ${summarize(stepText, expectedStepText)}`);
+  console.log(`${CHECKS.historyTotal}: ${summarize(historyTotal, 1)}`);
 
   const visitedEveryTrace = traces.length === traceIds.length && stepText.length === expectedStepText;
-  const failed = [...traces, ...screens, ...overlays, ...steps, ...repeated, ...stepText].some((result) => result.problems.length > 0);
+  const failed = [...traces, ...screens, ...overlays, ...steps, ...repeated, ...stepText, ...historyTotal].some((result) => result.problems.length > 0);
   if (!visitedEveryTrace || failed) {
     process.exit(1);
   }
