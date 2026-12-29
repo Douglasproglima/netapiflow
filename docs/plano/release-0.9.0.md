@@ -211,7 +211,7 @@ As sete telas do painel no host vivo e as mesmas na demo construída, nos dois t
 | 6, o board da Miro | Aberto sem login em 29/12/2026. Os dois subtítulos citam o `8d6a87d`, e o `docs/architecture.md` não mudou desde ele. Nos dois idiomas, 18 nós e 22 setas no fluxograma, 11 participantes e 24 mensagens na sequência, iguais aos do Mermaid. As 24 setas da sequência foram lidas com os rótulos, nos dois idiomas, e batem com o Mermaid. **Depois disso,** a #778 mudou só a seção "Components", e os subtítulos passaram a citar o `ae2b13f` |
 
 **O que ninguém tinha medido antes,** pela auditoria, com o `0.9.0-audit.19`. Na convivência, o painel era o do `0.9.0-audit.20`. Ela refaz as
-três linhas com o `0.9.0-audit.21`, o pacote do código final. Não faz parte do núcleo fixo de hoje:
+três linhas com o pacote do código final. Não faz parte do núcleo fixo de hoje:
 
 | O que | Resultado |
 |---|---|

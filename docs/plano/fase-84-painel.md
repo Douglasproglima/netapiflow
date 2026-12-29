@@ -489,7 +489,7 @@ banco mostra o comando, todas as traces dela abrem sem erro de rede, com o núme
 
 ## Tarefa 84.7: o menu não para quando a sessão acaba (item 136)
 
-**Por decisão do dono,** em 29/12/2026. PR própria, ou junto da 84.8, em commits separados.
+**Por decisão do dono,** em 29/12/2026. PR própria, depois da 84.8, que entra na PR das datas.
 
 **A causa.** As sete telas são carregadas por `loadComponent`, no `app.routes.ts`. Depois do logout com login por cookie, o pedido do arquivo da tela volta com a página de login. O `import` falha, a navegação é
 cancelada, e nada trata o erro. O clique não faz nada.
@@ -499,14 +499,19 @@ cancelada, e nada trata o erro. O clique não faz nada.
 1. Se a navegação que falhou **não é a primeira da página**, o painel faz um carregamento completo do endereço de destino, com a query (`?trace=`) e com o caminho base (`/loja/flow/history`, e não `/history`).
    É o servidor que decide o que vem: a página de login, com o endereço de volta, ou a tela pedida.
 2. Se é **a primeira navegação** depois de um carregamento, não recarrega. É isso que impede o laço, sem guardar nada no navegador.
-3. **Antes de sair da página, confere se o servidor responde,** com um pedido ao mesmo endereço que não segue o redirecionamento. Se ele não responde, a página fica como está, e o aviso de conexão do topo
-   já diz o que houve. Sem isso, um clique durante o reinício do app trocaria os traces na tela pela página de erro do navegador.
+3. **Antes de sair da página, confere o que o servidor responde,** com um pedido ao mesmo endereço que não segue o redirecionamento. Um redirecionamento, um 2xx, um 401 ou um 403 seguem com o carregamento
+   completo. Sem resposta, ou com um 404 ou um 5xx, a página fica como está, e o aviso de conexão do topo já diz o que houve. Atrás de um proxy ou do IIS, o app reiniciando devolve 502 ou 503. Sem isso, um clique durante o reinício do app trocaria os traces na tela pela página de erro do navegador.
 4. Não olhar o texto do erro, porque cada navegador escreve o seu. O painel não tem guarda nem resolver de rota, então um erro de navegação é sempre a tela que não carregou.
 
-**Um ponto a conferir.** A página do painel não manda `Cache-Control`. Depois de uma atualização do app, o carregamento completo tem de trazer a página nova, e não a do cache, que pede os arquivos antigos.
-Se vier a do cache, a página passa a mandar `Cache-Control: no-cache`, e a PR diz isso.
+**O cache da página.** Depois de uma atualização do app, o carregamento completo tem de trazer a página nova, e não a do cache, que pede os arquivos antigos. A auditoria mediu em 29/12/2026, com o
+`0.9.0-audit.22`: o `GET /flow/` responde sem `Cache-Control`, `ETag` nem `Last-Modified`, e sem eles o navegador não tem com que considerar a página válida e a busca de novo. A prova final é a do app atualizado com a
+aba aberta. Se vier a página velha, ela passa a mandar `Cache-Control: no-cache`, e a PR diz isso.
 
-**Os testes.** Três, no Vitest: a segunda navegação que falha carrega o destino inteiro, com o caminho base e a query; a primeira que falha não carrega nada; e o servidor que não responde deixa a página como está.
+**Um limite aceito, na demo do site.** O GitHub Pages responde 404 num endereço interno da demo e só depois o `404.html` redireciona. Pela regra do ponto 3, se o site for atualizado com a demo aberta, o menu continua
+parado até a pessoa recarregar.
+
+**Os testes.** Quatro, no Vitest: a segunda navegação que falha carrega o destino inteiro, com o caminho base e a query; a primeira que falha não carrega nada; o servidor que não responde deixa a página como está; e
+o que responde 404 ou 5xx também.
 O primeiro é visto falhando antes do conserto e ganha a linha no `guards.json` (D-266).
 
 **A prova da auditoria, no navegador, com o pacote real:** o logout em outra aba e um clique no menu, com e sem o `PathBase`; o app parado, um clique, e o app de volta; e **o app atualizado com a aba aberta,** que
