@@ -224,6 +224,16 @@ três linhas com o pacote do código final. Não faz parte do núcleo fixo de ho
 `net8.0`, em português e no tema claro. Quem não entrou vai para o login, com o endereço de volta. Quem só lê não vê "Marcar deploy" nem "Limpar traces", e quem é admin
 vê os dois. O "Erros" sobe ao vivo, sem recarregar. **Limite:** falta o `net10.0`, que ela refaz com o pacote final. Dois achados baixos e antigos saíram daí, os itens 136 e 137, e o dono os pôs na `0.9.0`. Depois do conserto, essa prova se refaz.
 
+**O envio real ao Datadog,** pela auditoria, em 29/12/2026, com o `0.9.0-audit.22` e um app novo feito pelo guia, com o EF Core sobre o SQLite e o `CaptureSqlText` ligado. Ela conferiu na tela do Datadog:
+
+- `net10.0` e `net8.0` com as quatro variáveis gerais, e `net10.0` só com as `OTEL_EXPORTER_OTLP_TRACES_*`. Os três chegaram.
+- 44 spans, iguais aos enviados: 36 certos e 8 com erro, em quatro serviços. A etapa que falhou leva a mensagem, o tipo da exceção e a marca de origem.
+- A busca por `@netapiflow.trace_id` acha os três passos da requisição.
+- A métrica `netapiflow.spans.dropped`, com o limite em 2, dá um ponto de valor 3, o esperado.
+- O controle: com a chave errada, o Datadog responde 403, e nada daquele serviço aparece.
+
+O código da exportação não muda mais nesta versão, e por isso a auditoria decidiu que vale para o pacote final.
+
 ### 5. A comparação com a `0.8.0`
 
 O job `real-package / comparison` do run do corte. Toda diferença está no `expected-differences.json`, com a frase no `CHANGELOG.md`.
@@ -270,7 +280,7 @@ new webapi`, com o pacote `0.9.0-audit.<N>`. Cada frase se confere nos dois idio
 | F2 | "The traces that were not saved are counted in `netapiflow.persistence.failures`" | O que falha e o que se descarta na espera de 30 segundos somam nele | O storage sem tabelas, três requisições, e mais duas dentro dos 30 segundos | O `failures` conta as cinco |
 | F3 | OTLP, "exports the command text under `db.query.text`" e "no longer sends it under `sql`" | O export manda um atributo só | Um receptor OTLP/HTTP, `CaptureSqlText` ligado, um comando do EF Core e um do SqlClient direto | Os dois passos têm `db.query.text`, e nenhum tem `sql` |
 | F4 | OTLP, "keep the tag `sql`" | O REST, o SSE, o MCP, os storages e o arquivo exportado continuam com `sql` | `GET /flow/api/traces/{id}`, `curl -N /flow/api/stream`, o `get_trace` com o cliente oficial, a linha gravada no banco e o botão de exportar | Os cinco têm `sql`, e nenhum mostra `db.query.text` |
-| F5 | O guia do Datadog, o passo 5 | O texto sai em `db.query.text`, e o Datadog o mostra com outro nome | A primeira metade é a F3. A segunda pede uma conta: a de teste vai até 02/01/2027, e a chave foi revogada | A F3 passa. Sem conta, a segunda metade vale pela medição da 80.9, e o registro diz isso |
+| F5 | O guia do Datadog, o passo 5 | O texto sai em `db.query.text`, e o Datadog o mostra com outro nome | A primeira metade é a F3. A segunda pede uma conta: a de teste vai até 02/01/2027 | A F3 passa, e o texto aparece no Datadog como `db.statement.text` |
 | F6 | O guia do Datadog, "What it sends to Datadog" | O comando sai num atributo só, o `db.query.text`. A frase antiga, "under the two attributes above", saiu na 82.3 | A F3 | A frase e o que o receptor viu batem |
 | F7 | "Performance and overhead", o contador das traces descartadas | O contador é o `failures` na versão medida, e o `dropped` hoje | Leitura do código da versão medida, e a F1 | Os dois nomes batem |
 | F8 | "While the tables are missing", "a finished trace that has already left memory" | A trace em memória abre sem as tabelas, e a que saiu da memória dá 503 | PostgreSQL sem `AutoCreateSchema`, `Limits.MaxRecentlyCompletedTraces` igual a 1, e duas requisições | A segunda trace dá 200, e a primeira, 503 com o `type` do schema |
@@ -312,7 +322,7 @@ Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.15`, do `develop` em `0a
 | O Quick start num app novo, nos dois TFMs, num navegador | Três camadas, ao vivo, o Runner com as rotas, nenhum erro no console e nenhuma rota nossa no OpenAPI |
 | F1 e F2 | 34 traces no `persistence.dropped` e nenhuma no `failures`. Com o storage falhando, as cinco no `failures` |
 | F3, F4 e F6 | Com o EF Core e com o `SqlClient` direto: o REST, o stream, o MCP, o banco e o arquivo exportado têm `sql` e não têm `db.query.text`. O OTLP tem o contrário |
-| F5 | A primeira metade é a F3. A segunda, o nome `db.statement.text` no Datadog, vale pela medição da 80.9: as imagens do guia mostram o texto em `db`, `statement`, `text`. Não foi refeita, porque a chave da conta foi revogada |
+| F5 | A primeira metade é a F3. A segunda, o nome `db.statement.text` no Datadog, foi conferida na tela do Datadog em 29/12/2026, com uma chave nova do dono. O SQL chega em `db.statement.text`, com `@id` no lugar do valor e sem o atributo `sql` |
 | F7 | Os nomes batem. Na `v0.7.0`, que é a versão medida, o `PersistenceWriter.cs` soma no `PersistenceFailures` quando a fila está cheia (linha 73), e o `persistence.dropped` ainda não existia. Hoje a F1 mostra que só o `dropped` soma |
 | F8, F9 e F11 | Como cada linha diz, por HTTP. O clique na tela da F9, sem as tabelas, mostra "—" |
 | F10 | 2,02 s com o banco travado, 4 ms na segunda vez, a mediana de volta depois, e um aviso só |
