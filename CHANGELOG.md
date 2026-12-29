@@ -63,6 +63,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `NetApiFlow.Dashboard`: the logo of the menu is 40 px, the smallest size at which the brand keeps the rings and the center of the mark. It was 36 px.
 - `NetApiFlow.Dashboard`: the package no longer carries the code that answers the static demo from recorded files. The main script of the dashboard is 5,132 bytes smaller.
 - `NetApiFlow.Dashboard`: the graph measures the text of each step in its real font, in one place for the Flow and the Architecture pages, after the fonts load. A step no longer grows for an operation and then cuts it, as `GetShippingStatus` shown as `GetShippingStat…`.
+- `NetApiFlow.Dashboard`: the titles of the Insights cards are 14 px, the size the design guide sets for a card title. They were 16 px.
 
 ## [0.8.0] - 2026-12-22
 
