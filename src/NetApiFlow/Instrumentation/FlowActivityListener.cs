@@ -8,11 +8,6 @@ using NetApiFlow.Storage;
 
 namespace NetApiFlow.Instrumentation;
 
-/// <summary>
-/// Bridges <see cref="FlowActivitySource"/> activities into the <see cref="FlowRecorder"/>. Decides
-/// sampling eagerly: a span is only recorded when tracing is enabled and its trace is
-/// already tracked by the recorder.
-/// </summary>
 internal sealed partial class FlowActivityListener : IDisposable
 {
     private readonly FlowRecorder _recorder;
@@ -22,6 +17,7 @@ internal sealed partial class FlowActivityListener : IDisposable
     private readonly bool _registeredAsEnabled;
     private readonly ILogger<FlowActivityListener> _logger;
     private readonly IntervalLogLimiter _failureLog = new(TimeSpan.FromSeconds(30));
+    private readonly IDisposable? _liveHost;
     private int _disposed;
 #if NET8_0
     private readonly HttpClientActivityTagBackfill _httpClientActivityTagBackfill;
@@ -51,6 +47,10 @@ internal sealed partial class FlowActivityListener : IDisposable
 #if NET8_0
         _httpClientActivityTagBackfill = new HttpClientActivityTagBackfill(options, loggerFactory.CreateLogger<HttpClientActivityTagBackfill>());
 #endif
+        if (_registeredAsEnabled)
+        {
+            _liveHost = TrackedActivitySources.RegisterLiveHost(options.Value.ExternalSources, loggerFactory);
+        }
     }
 
     public void Dispose()
@@ -63,6 +63,7 @@ internal sealed partial class FlowActivityListener : IDisposable
         NullStepArgumentLog.Detach(_logger);
         FlowActivitySource.UnregisterListener(_registeredAsEnabled);
         _listener.Dispose();
+        _liveHost?.Dispose();
 #if NET8_0
         _httpClientActivityTagBackfill.Dispose();
 #endif
@@ -140,16 +141,11 @@ internal sealed partial class FlowActivityListener : IDisposable
         }
     }
 
-    private bool ShouldListenTo(ActivitySource source) =>
-        source.Name == FlowActivitySource.Name ||
-        (source.Name == HttpClientActivityTagNames.SourceName &&
-            _options.Value.ExternalSources.HasFlag(ExternalActivitySource.HttpClient)) ||
-        (source.Name == NpgsqlActivityTagNames.SourceName &&
-            _options.Value.ExternalSources.HasFlag(ExternalActivitySource.Npgsql));
+    private bool ShouldListenTo(ActivitySource source) => TrackedActivitySources.Includes(source.Name, _options.Value.ExternalSources);
 
     private ActivitySamplingResult Sample(ref ActivityCreationOptions<ActivityContext> options)
     {
-        if (!_options.Value.Enabled || IsDriverCommandAlreadyRecorded(options.Source.Name, Activity.Current))
+        if (!_options.Value.Enabled || TrackedActivitySources.IsDriverCommandAlreadyRecorded(options.Source.Name, Activity.Current))
         {
             return ActivitySamplingResult.None;
         }
@@ -157,15 +153,12 @@ internal sealed partial class FlowActivityListener : IDisposable
         var traceId = FlowTraceResolver.ForSampling(options.TraceId)?.TraceId;
         return traceId is null || _recorder.GetActiveTrace(traceId) is null
             ? ActivitySamplingResult.None
-            : ActivitySamplingResult.AllDataAndRecorded;
+            : ActivitySamplingResult.AllData;
     }
-
-    private static bool IsDriverCommandAlreadyRecorded(string sourceName, Activity? enclosing) =>
-        sourceName == NpgsqlActivityTagNames.SourceName && ExistingDatabaseStep.Covers(enclosing);
 
     private void OnActivityStarted(Activity activity)
     {
-        if (IsDriverCommandAlreadyRecorded(activity.Source.Name, activity.Parent)
+        if (TrackedActivitySources.IsDriverCommandAlreadyRecorded(activity.Source.Name, activity.Parent)
             || NpgsqlActivityTagNames.IsNamedLikeAConnectionOpen(activity))
         {
             return;
@@ -292,7 +285,7 @@ internal sealed partial class FlowActivityListener : IDisposable
     {
         if (!NpgsqlActivityTagNames.IsNamedLikeAConnectionOpen(activity)
             || NpgsqlActivityTagNames.StatementOf(activity) is null
-            || IsDriverCommandAlreadyRecorded(activity.Source.Name, activity.Parent))
+            || TrackedActivitySources.IsDriverCommandAlreadyRecorded(activity.Source.Name, activity.Parent))
         {
             return null;
         }
