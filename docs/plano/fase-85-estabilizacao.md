@@ -110,6 +110,8 @@ Baixa é ruído, aparência ou custo pequeno.
 | 140 | A largura do nó do grafo é uma conta pelo número de letras | CONFERIDO no código | Baixa | C |
 | 141 | A tela de Fluxo pede o `/traces/live` duas vezes | MEDIDO | Baixa | C |
 | 169 | Num app sem documento OpenAPI, o painel pede o `/openapi/v1.json` em toda carga da tela de Fluxo, e o navegador mostra um 404 | MEDIDO pela auditoria | Baixa | C |
+| 170 | A demo grava só a primeira página da lista: o Histórico mostra 50 traces, e as métricas dizem 113 | MEDIDO pela auditoria | Baixa | C |
+| 171 | A medida do texto do nó copia à mão as fontes do estilo e só foi provada no Chromium | LIDO pela auditoria, na revisão da #794 | Baixa | C |
 | 155 | O `GeneratedRegex` com `NonBacktracking` não gera código | MEDIDO pela auditoria | Baixa | G |
 | 156 | O `ConcurrentDictionary.Count` a cada requisição | LIDO | Baixa | H |
 | 157 | O `CompleteTrace` copia os passos três vezes | LIDO | Baixa | H |
@@ -134,7 +136,7 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 | D, testes automáticos e CI | `DEV2-0.9.0` | D.1 (entregue), matriz, 18, 19, 168 | Já começou. Não muda o que o usuário vê |
 | F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Já pode começar (D-461). O 142 vem numa segunda PR e o 167 numa terceira, as duas aprovadas pelo dono (D-464) |
 | A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161 | O lote F entrar |
-| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169 | Já pode começar (D-461). A DEV2 o faz depois do D |
+| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169, 170, 171 | Já pode começar (D-461). A DEV2 o faz depois do D |
 | G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
 | B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 28, 27 | O lote A entrar |
 | H, desempenho, com desenho antes | `DEV2-0.9.0` | 151, 152, 153, 156, 157 | O desenho de cada item fechar com a Planejadora, e os lotes A e G entrarem |
@@ -613,6 +615,23 @@ do Runner (`endpoint-form.component.ts`), que também mora na tela de Fluxo como
 fechado. O conserto: o formulário pede o documento só quando aparece, na tela do Runner ou com o diálogo aberto, e uma vez por carga da
 página. No Runner, o 404 continua aparecendo, porque ali a tela mostra o aviso de que o documento não carregou. O teste conta zero pedidos ao
 documento com a tela de Fluxo aberta e o diálogo fechado.
+
+**170, a demo com a lista pela metade.** A auditoria achou na revisão da #794. O `scripts/generate-demo-fixtures.mjs` grava o
+`api/traces` uma vez, sem página, e baixa o detalhe só das traces dessa primeira página. O `traces.json` da demo ficou com 50 itens e
+`totalCount` 113. Com o filtro do 108, o Histórico sem filtro passa a mostrar 50, enquanto o `metrics.json` diz 113 e cada rota do Insights
+diz 21 execuções. O conserto é no gravador: seguir as páginas até o fim e gravar o detalhe de todas. O `verify-built-demo` passa a comparar o
+total do Histórico com o total das métricas, que é a prova do "com o número dito" do D-251 e vale também para o site, que usa as mesmas
+fixtures.
+
+**171, a medida do texto do nó.** O `step-text.ts`, novo na #794 para o 140, copia à mão as famílias, os tamanhos e os pesos do
+`_tokens.scss` e do `flow-graph.component.scss`. Se um token mudar, a medida diverge sem aviso, e o texto volta a ser cortado ou a sobrar
+espaço. Ele também mede com `OffscreenCanvas`, provado só no Chromium, onde roda o `built-demo`. O conserto: a medida lê a fonte do estilo
+calculado de um elemento com a mesma classe do texto do nó, e mede com um canvas do documento, que existe em todo navegador. A cópia sai, e
+não há o que comparar. A estimativa por letra fica para quando não há canvas, como nos testes do `jsdom`. A prova é a do 140, que mede o
+texto no navegador e continua passando.
+
+O 170 e o 171 cabem na própria #794, que voltou para a DEV2. Se ela já estiver pronta sem eles, vêm numa PR pequena depois, junto do 169. A
+auditoria decide.
 
 **141, o pedido em dobro.** Na tela de Fluxo, cada evento faz sair dois `/traces/live` iguais, com 1 ms de diferença, um do `app.ts` e outro do `flow-page.component.ts`. Os dois passam a usar uma fonte só, compartilhada. O teste conta um pedido por evento.
 
