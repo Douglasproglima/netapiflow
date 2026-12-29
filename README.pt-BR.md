@@ -813,6 +813,9 @@ um 404, é decidida pelo caminho cheio, `PathBase` incluído, porque não há en
 o padrão com o prefixo: `ExcludePaths("/api/site.css")`. Um arquivo estático servido como endpoint,
 com `MapStaticAssets()`, é um endpoint e segue a primeira regra.
 
+O `OpenApiDocumentPath` também fica de fora quando nada responde nele. O painel pede o documento mesmo
+quando o seu app não serve nenhum, e esse 404 não é gravado, também sob um `PathBase`.
+
 As rotas do dashboard (as páginas, a API REST e o stream) e do servidor MCP nunca são rastreadas, com
 ou sem `PathBase`. Elas são reconhecidas pelo que são, não pelo texto. Marque as suas rotas do mesmo
 jeito, valham os padrões que valerem:

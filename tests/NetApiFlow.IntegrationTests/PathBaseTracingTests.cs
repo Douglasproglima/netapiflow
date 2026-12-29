@@ -10,6 +10,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
 using NetApiFlow.Domain;
+using NetApiFlow.Middleware;
 using Shouldly;
 using Xunit;
 
@@ -248,6 +249,21 @@ public class PathBaseTracingTests
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         ShouldHaveLeftNoTrace(app, response);
         (await app.RoutesInTheStoreAsync()).ShouldBe([PathBaseApp.ControlRoute]);
+    }
+
+    [Theory]
+    [MemberData(nameof(Hosts))]
+    public async Task OpenApiDocumentPath_ThatNothingAnswers_IsNeverTraced(string pathBase, string environment)
+    {
+        await using var app = await PathBaseApp.StartAsync(new PathBaseSetup { PathBase = pathBase, Environment = environment });
+
+        var document = await app.GetAsync("/openapi/v1.json");
+        var missing = await app.GetAsync("/missing");
+
+        document.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        document.Headers.Contains(PathBaseApp.TraceIdHeader).ShouldBeFalse();
+        missing.Headers.Contains(PathBaseApp.TraceIdHeader).ShouldBeTrue();
+        (await app.RoutesInTheStoreAsync()).ShouldBe([NetApiFlowMiddleware.UnmatchedRouteTemplate, PathBaseApp.ControlRoute], ignoreOrder: true);
     }
 
     [Theory]

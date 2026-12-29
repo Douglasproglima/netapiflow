@@ -28,6 +28,8 @@
     <ProjectReference Include="..\..\src\NetApiFlow\NetApiFlow.csproj" Aliases="global,core" />
     <ProjectReference Include="..\..\src\NetApiFlow.Storage.PostgreSql\NetApiFlow.Storage.PostgreSql.csproj" Aliases="global,pg" />
     <ProjectReference Include="..\..\src\NetApiFlow.Storage.SqlServer\NetApiFlow.Storage.SqlServer.csproj" Aliases="global,sql" />
+    <ProjectReference Include="..\..\src\NetApiFlow.Dashboard\NetApiFlow.Dashboard.csproj" />
+    <ProjectReference Include="..\..\src\NetApiFlow.Mcp\NetApiFlow.Mcp.csproj" />
   </ItemGroup>
 
 </Project>

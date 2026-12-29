@@ -86,6 +86,19 @@ internal sealed class FlowRequestState
             return;
         }
 
+        var path = _response.HttpContext.Request.Path;
+        if (IsTheOpenApiDocument(path))
+        {
+            _decided = true;
+            ReleaseReservation();
+            return;
+        }
+
+        if (MayBeOursUnderAPathBaseNotYetApplied(path))
+        {
+            return;
+        }
+
         _decided = true;
         try
         {
@@ -96,6 +109,19 @@ internal sealed class FlowRequestState
         {
             _decider.LogFailure(exception);
         }
+    }
+
+    private bool IsTheOpenApiDocument(PathString pathRelativeToPathBase) =>
+        string.Equals(pathRelativeToPathBase.Value, _options.OpenApiDocumentPath, StringComparison.OrdinalIgnoreCase);
+
+    private bool MayBeOursUnderAPathBaseNotYetApplied(PathString fullPath)
+    {
+        var path = fullPath.Value ?? string.Empty;
+        var dashboard = _options.DashboardBasePath.TrimEnd('/');
+        return path.EndsWith(_options.OpenApiDocumentPath, StringComparison.OrdinalIgnoreCase)
+            || (dashboard.Length > 0
+                && (path.EndsWith(dashboard, StringComparison.OrdinalIgnoreCase)
+                    || path.Contains(dashboard + "/", StringComparison.OrdinalIgnoreCase)));
     }
 
     public void OpenForTheMatchedEndpoint(HttpContext context)
