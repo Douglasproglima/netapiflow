@@ -1,5 +1,9 @@
 # Guia de UX/UI do dashboard: idioma e tema
 
+> **Especificação do projeto, escrita antes da implementação.** A tela mudou depois em vários pontos: o texto de
+> algumas mensagens, as unidades do Histórico e o lugar dos controles em tela estreita. O estado atual é o código e o README. Os
+> mockups são ilustrativos.
+
 Destino: IA Executora, quando o usuário abrir a fase que implementa D-35 e D-36. Roadmap pós
 `0.1.0`, não bloqueia a Fase 7 nem nenhuma tarefa atual.
 

@@ -25,14 +25,16 @@ version is released and the advisory is disclosed.
 ## Scope
 
 NetApiFlow is a diagnostic dashboard for ASP.NET Core applications. It never captures request
-bodies, method arguments, headers, query strings, or parameterized SQL (see
-[docs/adr/0007-nunca-capturar-payload.md](docs/adr/0007-nunca-capturar-payload.md)). By default,
+bodies, method arguments, headers, query strings, or the values of SQL parameters (see
+[docs/adr/0007-nunca-capturar-payload.md](docs/adr/0007-nunca-capturar-payload.md)). The text of a
+SQL command is recorded only when `CaptureSqlText` is on, and that option starts off. By default,
 the dashboard is only reachable in `Development` environments (see
 [docs/adr/0006-dashboard-restrito-a-development.md](docs/adr/0006-dashboard-restrito-a-development.md)).
-A report that the dashboard can be reached in another environment without explicit configuration
-is treated as a security issue.
+A report that the dashboard can be reached in another environment without explicit configuration is
+treated as a security issue.
 
 The MCP server (`NetApiFlow.Mcp`, at `/flow/mcp`) is in scope, with the same rule as the dashboard. A
 report that it answers, or serves trace data, outside `Development` without `.RequireAuthorization(...)`
-or an `IFlowAccessFilter`, or that it accepts a request with a `Host` or `Origin` that is not its own, is
-treated as a security issue.
+or an `IFlowAccessFilter`, or that it accepts a request with an `Origin` that does not match its `Host`, or,
+in `Development`, a `Host` that is neither a loopback name nor declared in `AllowedHosts`, is treated as a
+security issue.

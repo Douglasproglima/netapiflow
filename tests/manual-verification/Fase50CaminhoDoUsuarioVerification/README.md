@@ -6,6 +6,10 @@ real em `tests/NetApiFlow.IntegrationTests/OpenApiDocumentTracingIntegrationTest
 falhando antes. Nenhum teste de `NetApiFlow.slnx` cobre o que o navegador mostra, então isto roda
 à mão.
 
+> Esta página registra o que foi medido na época. Desde a `0.6.0`, um endpoint de Minimal API ganha a etapa
+> `Endpoint` sozinho, então `/plain` já não mostra o estado vazio. Para vê-lo, defina
+> `CaptureMinimalApiEndpoints = false` no host.
+
 ## O host
 
 `UnmarkedEndpointHost` referencia o núcleo e o dashboard por `ProjectReference` e mapeia duas

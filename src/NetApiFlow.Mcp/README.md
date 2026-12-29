@@ -30,10 +30,10 @@ exposure risk as the visual dashboard.
   sessions, it serves `GET` and `DELETE` too, and `HEAD` and `PUT` answer `405`. With no session, a `GET` from
   someone without access gets the same answer as the `POST`: `404`, the answer of your authorization
   policy, or `403` when your `IFlowAccessFilter` refuses the request.
-- **`Host` and `Origin`.** The endpoint refuses a request whose `Host` or `Origin` is not its own, with a
-  `403`. In `Development` the `Host` must be `localhost`, `127.0.0.1`, `[::1]` or a name declared in
-  `AllowedHosts`. An MCP client that is not a browser, such as the MCP Inspector or the official C#
-  client, sends no `Origin` and is not affected.
+- **`Host` and `Origin`.** The endpoint refuses, with a `403`, a request whose `Origin` does not match
+  the `Host` the application sees. In `Development` it refuses as well a `Host` that is not `localhost`,
+  `127.0.0.1`, `[::1]` or a name declared in `AllowedHosts`. An MCP client that is not a browser, such as
+  the MCP Inspector or the official C# client, sends no `Origin` and is not affected.
 
 Install it at the same version as `NetApiFlow`: this package asks for the core at exactly its own version.
 

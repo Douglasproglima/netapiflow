@@ -1,13 +1,16 @@
 # Manual verification
 
 Checks that need a project outside `NetApiFlow.slnx` to prove anything, so they are not part of
-`dotnet test NetApiFlow.slnx` and have to be run by hand.
+`dotnet test NetApiFlow.slnx`. Most have to be run by hand. The CI and the release publish
+`AotCoreVerification` and `AotCoreVerificationNet8` as native AOT, and run the second one.
 
 ## Dashboard package verification
 
-Proves the six packed `.nupkg` work standalone, the way a real consumer installs them: no
-`ProjectReference` into the rest of the repo, no NetApiFlow.slnx. `DashboardPackageVerification`
-is a runnable host calling `UseNetApiFlowDashboard` at `/flow` and at `/qualquer/caminho`; it pins NetApiFlow 0.1.0 on purpose, so it keeps the method name of that version;
+Proves that `NetApiFlow` and `NetApiFlow.Dashboard` work installed as packages, the way a real consumer
+installs them: no `ProjectReference` into the rest of the repo, no NetApiFlow.slnx. `DashboardPackageVerification`
+is a runnable host calling `UseNetApiFlowDashboard` at `/flow` and at `/qualquer/caminho`. It pins both packages to
+the published 0.1.0 on purpose, so it keeps the method name of that version and says nothing about a build you just
+packed. For that, use [Options set only in configuration](#options-set-only-in-configuration).
 `DashboardPackageVerification.Tests` checks both with `HttpClient`.
 
 ### Running it
@@ -15,7 +18,7 @@ is a runnable host calling `UseNetApiFlowDashboard` at `/flow` and at `/qualquer
 From the repo root:
 
 ```bash
-dotnet pack NetApiFlow.slnx -c Release -o tests/manual-verification/local-nuget-feed -p:Version=<next-version>-verify.<n>
+mkdir -p tests/manual-verification/local-nuget-feed
 cd tests/manual-verification
 dotnet test DashboardPackageVerification.Tests
 ```
@@ -36,7 +39,7 @@ nothing here rebuilds it automatically.
 A fake version number (never the real one) is never optional, on any `dotnet pack` under this
 folder. Packing with the real version number (the one that is about to be, or already was,
 published) occupies that exact slot in the machine-wide NuGet cache
-(`~/.nuget/packages/<id>/<versão>/`) with the local build. Every `dotnet add package`/restore
+(`~/.nuget/packages/<id>/<version>/`) with the local build. Every `dotnet add package`/restore
 afterward, on this machine, for that id and version, then resolves the local build instead of the
 real one on nuget.org, silently, even after the real one is published. Happened twice already
 (`0.4.0`, then the `0.4.2` hotfix verification), same cause both times. If a cache folder under
@@ -73,14 +76,18 @@ dotnet add package NetApiFlow.Dashboard --version <version> --source "<absolute-
 That compiles against either version, but an assembly built against the older signature cannot
 find the method at run time, so `FlowTrackingBehavior` threw `MissingMethodException` on the first
 request through the pipeline. A `ProjectReference` recompiles and never sees it;
-`MediatRPackageVerification.Tests` installs the packed `NetApiFlow.MediatR` from the local feed and
-pins `MediatR` above the version it was compiled against, which is what a consumer's restore does.
+`MediatRPackageVerification.Tests` installs `NetApiFlow.MediatR` as a package, with `MediatR` 12.5.0. It pins
+the published 0.4.2, the version that fixed the defect.
 
 ```bash
-dotnet pack NetApiFlow.slnx -c Release -o tests/manual-verification/local-nuget-feed -p:Version=<next-version>-verify.<n>
+mkdir -p tests/manual-verification/local-nuget-feed
 cd tests/manual-verification
 dotnet test MediatRPackageVerification.Tests
 ```
+
+To check a build of your own, pack it with
+`dotnet pack NetApiFlow.slnx -c Release -o tests/manual-verification/local-nuget-feed -p:Version=<next-version>-verify.<n>`
+from the repo root, and change the version of `NetApiFlow.MediatR` in the `.csproj` to that one first.
 
 ## Native AOT annotation verification
 
@@ -155,7 +162,7 @@ with SQL Server storage and `Microsoft.Data.SqlClient` 7.1.2 referenced by the a
 `OptionsFromConfigVerification` has a controller (pre-pipeline steps only exist in MVC), an
 authorization filter, and two endpoints: `/api/smoke` writes a warning inside a
 `Flow.Step(...)` and runs a `SqlCommand`, and `/mini/plain` runs a `SqlCommand` from a Minimal
-API endpoint outside any step.
+API endpoint with no `Flow.Step(...)` of its own.
 
 From the repo root, with `<n>` a number not used before for that version (never the real version
 number, and never `-p:VersionSuffix`, which this repository ignores):

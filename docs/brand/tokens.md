@@ -59,8 +59,8 @@ duas fontes, risco de divergência silenciosa). Escala densa, própria de dashbo
 | Métrica pequena, duração, rota, trace id, verbo | JetBrains Mono | 12 / 16, `tabular-nums` | 400 e 500 |
 | Badge de verbo | JetBrains Mono | 11 / 16, `letter-spacing: .04em` | 600 |
 
-Nenhum texto do dashboard fica abaixo de 11px. O texto dentro do nó do grafo fica no mínimo em
-12px **no zoom 100%**.
+Nenhum texto do dashboard fica abaixo de 11px. No nó do grafo, **no zoom 100%**, o nome do componente
+tem 12px, e o estado, o tipo, a operação e a duração têm 11px.
 
 ## Espaçamento (base 4)
 
@@ -111,6 +111,7 @@ de marca e de acessibilidade). Ícones em `docs/brand/node-states/`, 16×16, map
 | Erro | `error.svg` | `--naf-danger` |
 | Não executado | `skipped.svg` | `--naf-idle`, traço tracejado |
 | Cancelado | `cancelled.svg` | `--naf-idle`, traço contínuo: o cliente abortou, não é falha |
+| Tempo esgotado | `timeout.svg` | `--naf-danger`, só no Histórico e na comparação: um passo do grafo não tem esse estado |
 
 ## Ícones técnicos de fluxo
 

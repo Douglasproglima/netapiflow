@@ -18,10 +18,12 @@ across cards with generous whitespace. See `docs/design/flow-workspace/guide.md`
 
 ## Hard constraints that shape every screen
 
-- The dashboard answers 404 outside `Development` unless authorization is explicitly configured
-  (ADR-0006). Never design a screen that assumes it's reachable in production by default.
-- Never show a request/response payload, a header value, a query string, or a SQL parameter value
-  (ADR-0007). Every screen that renders request data renders a sanitized shape, not raw input.
+- The dashboard answers 404 outside `Development` unless authorization or an `IFlowAccessFilter` is
+  explicitly configured (ADR-0006). Never design a screen that assumes it's reachable in production by default.
+- Never record or show the payload, a header value, the query string, or a SQL parameter value of a
+  request the app received (ADR-0007). Every screen that renders request data renders a sanitized shape,
+  not raw input. The Runner is the one exception, for the request the developer sends from it: it shows the
+  response, and the credential only masked.
 - The brand palette (violet/purple, ADR-0009) and the interface font (Inter) are deliberate
   decisions, not unexamined defaults. See `DESIGN.md` and ADR-0014 for the reasoning kept on
   record for tools that would otherwise flag them.

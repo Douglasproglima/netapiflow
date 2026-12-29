@@ -98,7 +98,8 @@ MVC controllers and Minimal API endpoints become a step on their own, with nothi
 includes the default `dotnet new webapi` template. A Minimal API endpoint gets one `Endpoint` step
 for each traced request, from the moment routing picks it to the end of the request, so the step
 also counts the middleware that runs in between, such as authentication. That includes a handler with the
-signature of a `RequestDelegate`, such as `async (HttpContext context) => ...`. The endpoints that ASP.NET Core
+signature of a `RequestDelegate`, such as `async (HttpContext context) => ...`, when the route is mapped with an
+HTTP method, as `MapGet` does. The same handler on `app.Map(...)` gets no step. The endpoints that ASP.NET Core
 maps by itself, such as `MapFallbackToFile`, `MapHealthChecks` and the SignalR hubs, get no `Endpoint` step.
 A request that matches no route, a 404 or a static file for example, is still recorded and listed. It has no steps unless something it runs records one, such as an EF Core or
 `HttpClient` call in a terminal middleware (see the note on `(unmatched)` further down).
@@ -715,14 +716,15 @@ builder.Services.AddNetApiFlowPostgreSqlStorage(
 PostgreSQL has two more forms. `AddNetApiFlowPostgreSqlStorage(dataSource)` takes the `NpgsqlDataSource` of your
 app, so the storage shares its pool and never disposes it. `AddNetApiFlowPostgreSqlStorage()` with no connection string
 takes the `NpgsqlDataSource` you registered in DI, for example with `AddNpgsqlDataSource`, and its first use throws a
-message that says what to register if there is none. A literal `null` as the second argument no longer compiles
-(`CS0121`), because it could mean a connection string, a data source or no configure action. For both storages, the
+message that says what to register if there is none. A literal `null` in place of the connection string does not compile
+when another argument follows it (`CS0121`), because it could mean a connection string or a data source. A literal
+`null` alone means no configure action, so the storage takes the `NpgsqlDataSource` from DI. For both storages, the
 options (`TablePrefix` and `AutoCreateSchema`) also come from `services.Configure<...StorageOptions>` and from the
 configuration section `NetApiFlow:Storage:PostgreSql` or `NetApiFlow:Storage:SqlServer`. Calling the registration
 twice applies the configure of each call, in order, to one set of options, and a `TablePrefix` that is not a valid
 name stops the app when it starts, with a message that names the option and the value.
 
-That package depends on `Microsoft.Data.SqlClient` 5.2.2. With that version,
+`NetApiFlow.Storage.SqlServer` depends on `Microsoft.Data.SqlClient` 5.2.2. With that version,
 `ExternalActivitySource.SqlClient` records no SQL command: the driver reports its events in a form
 NetApiFlow cannot read, and the host logs that once at `Information`. To record SQL commands, add
 `Microsoft.Data.SqlClient` 6.0 or later to your own project (6.1.8 was tested).
@@ -762,6 +764,10 @@ names the limit and its range. The queue sizes are read once, when the queue is 
 | Events queued for each connected client | `Limits.SseClientQueueCapacity` | 5000 |
 
 The length of an outbound URL, 300 characters, has no option.
+
+When the app stops, the traces still waiting in the queue of `Limits.PersistenceQueueCapacity` are not saved, and no
+log entry or counter records them. With a database that answers normally the queue is almost empty. You lose more when
+the app stops right after it starts, or when the database is slow.
 
 ### Metrics
 
@@ -1128,9 +1134,9 @@ the case, and `route` ignores a trailing slash but not the case.
 > no endpoint, `/flow/mcp` answers 404, and the app logs one warning at startup that says so. Set
 > `PerSessionExecutionContext = false`, or use the stateless mode, to get them back.
 >
-> The endpoint also refuses a request whose `Host` or `Origin` is not its own, with a **403**. In
-> Development the `Host` must be `localhost`, `127.0.0.1`, `[::1]` or a name declared in
-> `AllowedHosts`, and an `Origin` must match the `Host` the application sees. An MCP client that is
+> The endpoint also refuses, with a **403**, a request whose `Origin` does not match the `Host` the
+> application sees. In Development it refuses as well a `Host` that is not `localhost`, `127.0.0.1`,
+> `[::1]` or a name declared in `AllowedHosts`. An MCP client that is
 > not a browser, such as the MCP Inspector or the official C# client, sends no `Origin`, so it is
 > not affected. The details, and what to set behind a reverse proxy, are in
 > [Which `Host` and `Origin` are accepted](#which-host-and-origin-are-accepted). Its responses carry
@@ -1220,9 +1226,17 @@ ignored with a warning that names the variable. An exporter you add yourself wit
 > fragment were not exported on either. Another runtime version may behave differently, so the default
 > stays `false`.
 
-> **What is exported follows what NetApiFlow records.** With `Enabled = false`, or for a path that
-> `ExcludePaths` leaves out, nothing is exported. The sampler of your own OpenTelemetry setup does not
-> apply to these spans: with an `AlwaysOffSampler` on the host, the NetApiFlow span is still exported.
+> **The export can send more than the dashboard shows.** With `Enabled = false`, or for a path that
+> `ExcludePaths` leaves out, nothing is exported. The exporter reads every other step on its
+> own, so what limits the dashboard does not limit the export. These reach your backend too:
+>
+> - **The traces that tail sampling leaves out.** [Tail sampling](#tail-sampling) chooses what goes to the
+>   history of the dashboard. It does not reduce what your backend receives.
+> - The steps above `Limits.MaxSpansPerTrace`, which the dashboard drops.
+> - A `Flow.Step` opened outside a request, in a background job for example, which the dashboard does not show.
+>
+> The sampler of your own OpenTelemetry setup does not apply to these spans: with an `AlwaysOffSampler` on
+> the host, the NetApiFlow span is still exported.
 
 **The exported trace has no `SERVER` span.** NetApiFlow exports its own steps. The request itself, the
 `SERVER` span that ASP.NET Core opens, is not one of them, so the first step of each trace points at a
@@ -1277,7 +1291,8 @@ Enabled, the decision is made once, when a trace is ready to persist, before it 
 
 > **The live view never changes.** `GET /traces/live` and the SSE stream read from the in-memory
 > recorder, not from the store, so a sampled-out trace still shows up while it runs. Only the
-> persisted history is affected.
+> persisted history is affected. The OTLP export does not change either: a sampled-out trace is still
+> sent to your backend.
 
 > **`/blueprint`, `/architecture` and the aggregated metrics reflect the sample, not the real
 > traffic, once enabled.** A low `SuccessSampleRate` can leave `/blueprint` without a recent
@@ -1410,8 +1425,8 @@ What it does not touch, or touches only in part:
 - A password with a `@` that is not percent-encoded in a URL: `postgres://u:p@ss@host/db` leaves what
   follows the first `@`.
 
-The one exception is what you write yourself: a step's tags (see
-[Tagging a step](#tagging-a-step)) are stored and served exactly as given, with no sanitization.
+Two things are stored and served with no sanitization: the tags you write on a step (see
+[Tagging a step](#tagging-a-step)) and, with `CaptureSqlText` on, the text of the SQL command.
 
 ## Performance and overhead
 
