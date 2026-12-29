@@ -7,8 +7,8 @@ nada para quem usa.
 **O que mudou nesta versão do plano, na retomada de 29/12/2026:**
 
 - Entraram os 23 achados da leitura do `REVISOR-0.9.0`, feita no `develop` em `b2a8378`, como os itens 142 a 164.
-- O REVISOR leu depois o diff até `b56315d` (#783, #780 e #787) e mediu de novo, na memória e no SQL Server. Daí vieram o item 165, as
-  duas causas do 147 e dois fatos novos no 26.
+- O REVISOR leu depois o diff até `b56315d` (#783, #780 e #787) e mediu de novo, na memória e no SQL Server. Daí vieram os itens 165 e 166,
+  as duas causas do 147 e dois fatos novos no 26.
 - Os desenhos do 93, do 126 e do 132 mudaram com as medições da DEV.
 - O D.1 está entregue.
 - As escolhas e as sobras viraram perguntas numeradas, no fim do arquivo.
@@ -43,6 +43,8 @@ Conferida contra o `develop` em `b2a8378`, em 29/12/2026, e acertada depois da #
 - **142 a 164**, os 23 achados da leitura do `REVISOR-0.9.0`, que lê o código como um sênior purista. O número do item é o do achado mais
   141: o achado 1 é o item 142, e o achado 23 é o item 164. Entram no `roadmap-valor.md` quando o dono aprovar a lista.
 - **165**, o achado A do REVISOR, da leitura do diff até `b56315d`. É antigo e tem a mesma raiz do 147.
+- **166**, a parte do achado 21 que é defeito: os storages tratam o `Kind` da data cada um de um jeito. O REVISOR mediu. A outra parte do
+  achado 21, trocar o tipo na API pública, continua como o item 162 e é a pergunta P10.
 
 ## A lista única
 
@@ -66,6 +68,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 146 | Parâmetro `nvarchar` contra coluna `varchar` no SQL Server | MEDIDO | Média | A |
 | 147 | O filtro `to` perde a trace do próprio instante, no SQL Server e na memória | MEDIDO no SQL Server e na memória, LIDO no PostgreSQL | Média | A |
 | 148 | Uma página grande estoura o `int` | MEDIDO no SQL Server e na memória, LIDO no PostgreSQL | Média | A |
+| 166 | Os storages tratam o `Kind` da data cada um de um jeito, e uma data local dá zero resultado, calado | MEDIDO na memória e no SQL Server, LIDO no PostgreSQL | Média | A |
 | 107 | Insights fala de um período que os dados não cobrem | MEDIDO | Média | C |
 | 108 | Os filtros da demo não filtram | MEDIDO | Média | C |
 | 149 | Commands aninhados do MediatR e tipos genéricos com nomes confusos | MEDIDO | Média | G |
@@ -83,7 +86,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 93 | O cliente que desiste no meio da resposta fica `Success` | MEDIDO | Baixa | A |
 | 117 | O SQL Server recusa a gravação de várias instâncias numa tabela nova | MEDIDO | Baixa | A |
 | 111 | O SQL do Npgsql sem limite de tamanho | LIDO | Baixa | A |
-| 165 | Uma data muito antiga no `from` dá 500 no SQL Server | MEDIDO no SQL Server e na memória, LIDO no MCP | Baixa | A |
+| 165 | Uma data muito antiga no `from` dá 500 no SQL Server e erro sem explicação no MCP | MEDIDO no SQL Server, na memória e no MCP | Baixa | A |
 | 160 | Um índice repetido nos dois bancos | LIDO | Baixa | A |
 | 161 | O DDL em dois lugares em cada storage | LIDO | Baixa | A |
 | 133 | O painel dentro de um `MapGroup` perde o script | MEDIDO | Baixa | B |
@@ -107,7 +110,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 157 | O `CompleteTrace` copia os passos três vezes | LIDO | Baixa | H |
 | 19 | O EF Core 10 com o SQL Server fora do CI | LIDO | Baixa | D |
 | 24 | O aviso do Serilog sem `writeToProviders` | MEDIDO | Baixa | Fora, pergunta P7 |
-| 162 | `DateTime` e `LogEntry.Level` como texto na API pública | LIDO | Decisão | Fora, pergunta P10 |
+| 162 | `DateTime` e `LogEntry.Level` como texto na API pública | MEDIDO (a parte do `Kind` virou o 166) | Decisão | Fora, pergunta P10 |
 | 163 | `InternalsVisibleTo` do núcleo para o painel e o EF Core | LIDO | Decisão | Fora, pergunta P11 |
 | 164 | As extensões fora do namespace `Microsoft.Extensions.DependencyInjection` | LIDO | Decisão | Fora, pergunta P12 |
 
@@ -123,7 +126,7 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 |---|---|---|---|
 | D, testes automáticos e CI | `DEV2-0.9.0` | D.1 (entregue), matriz, 18, 19 | Já começou. Não muda o que o usuário vê |
 | F, os graves | `DEV-0.9.0` | 142, 143, 144, 145 | O dono aprovar a lista |
-| A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 148, 160, 161 | O lote F entrar |
+| A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161 | O lote F entrar |
 | C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141 | O dono aprovar a lista |
 | G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
 | B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 28, 27 | O lote A entrar |
@@ -340,23 +343,38 @@ API mostra, a trace volta em 20 de 40 vezes no SQL Server e em 5 de 40 na memór
 
 1. A API escreve o horário cortado em microssegundos, e o storage guarda o valor inteiro, em unidades de 100 ns. O `to` que a tela manda
    fica, então, um pouco antes do horário guardado.
-2. No SQL Server, o `AddWithValue` com um `DateTime` manda o tipo `datetime`, que arredonda o horário, e a coluna é `datetime2`.
+2. No SQL Server, o `AddWithValue` com um `DateTime` manda o tipo `datetime`, que arredonda o horário, e a coluna é `datetimeoffset`.
 
 O conserto precisa das duas. O horário de início é cortado em microssegundos já na gravação, então os três storages guardam o mesmo valor
-que a API mostra. E os parâmetros de data do `SqlServerTraceStore` passam a `SqlDbType.DateTime2`, como o parâmetro `before` já faz (o
-REVISOR citou as linhas 124, 168, 207, 256, 272, 390 e 396). O DEV mede o PostgreSQL também, que ninguém mediu. O teste, nos três
+que a API mostra. E os parâmetros de data do `SqlServerTraceStore` passam a `DateTimeOffset` em UTC, como a gravação já faz (o REVISOR
+citou as linhas 124, 168, 207, 256, 272, 390 e 396). O parâmetro `before`, que hoje é `DateTime2`, segue o mesmo tipo. O DEV mede o PostgreSQL também, que ninguém mediu. O teste, nos três
 storages, grava uma trace e a busca com o `to` igual ao `startedAt` que a API devolve.
 
 **165, a data muito antiga no `from`.** O REVISOR mediu no `b56315d`: `from=1700-01-01` e `from=0001-01-01` dão 500 no SQL Server, pelo
 estouro do `SqlDateTime`, e 200 na memória. É a mesma raiz do 147, o parâmetro `datetime`. O `datetime2` aceita essas datas, então o conserto
-do 147 deve resolver este também, e o resultado certo é o 200 dos outros storages. O teste pede as duas datas nos três storages. A ferramenta
-`get_component_stats` do MCP usa o mesmo parâmetro, pela leitura, e entra no teste.
+do 147 deve resolver este também, e o resultado certo é o 200 dos outros storages. Pelo MCP, no SQL Server, o `get_component_stats` com
+essas datas, ou com `to=1700-01-01`, volta `isError` só com "An error occurred invoking 'get_component_stats'.", e o log tem o estouro: o
+cliente não sabe o que está errado. Na memória funciona. O teste pede as datas nos três storages e pelo MCP.
+
+**166, o `Kind` da data.** O REVISOR mediu no `b56315d`, na memória e no SQL Server, numa máquina em UTC-3: os dois storages leem todo
+`DateTime` como UTC, sem olhar o `Kind`. O mesmo instante em quatro formas: `Utc`, e `Unspecified` com o relógio em UTC, acham as 10
+traces. `Local`, e `Unspecified` com o relógio local, dão zero, sem erro, porque a janela anda 3 horas. Foi igual nos seis métodos com data
+(`QueryAsync`, `GetTraceStatsAsync`, `GetComponentStatsAsync`, `GetRouteStatsAsync`, o `before` do `GetLastSuccessfulAsync` e o
+`QueryAsync` do `IDeployAnnotationStore`). O resumo XML do `ITraceStore` diz que um storage pode recusar a data que não é `Utc`, e que o
+PostgreSQL recusa. A linha da 78.0 no `contratos.md` diz "`Kind` conferido pelo storage". Os três storages divergem. A auditoria mede o
+PostgreSQL.
+
+O conserto: os três storages seguem a regra que a ferramenta `get_component_stats` do MCP já usa. `Local` é convertido para UTC, e
+`Unspecified` é lido como UTC, porque o contrato é UTC. Ninguém que funciona hoje passa a receber erro, e a data local passa a achar as
+traces. A regra tem poucas linhas e fica em cada storage, porque os storages não leem o que é interno do núcleo (ADR-0030). Um teste com os
+mesmos casos roda nos três, nos seis métodos. O resumo XML do `ITraceStore` e do `IDeployAnnotationStore` muda junto, e a Planejadora
+acerta a linha do `contratos.md` depois do merge.
 
 **148, a página que estoura o `int`.** A conta `(page - 1) * pageSize` passa do `int` com uma página grande. O REVISOR mediu no `b56315d`:
 `page=50000000` e `page=2147483647` dão 500 no SQL Server e a página 1 na memória. O `PostgreSqlTraceStore` faz a mesma conta, na linha
 145, pela leitura. A rota não tem teto para a página, pela leitura do `DashboardQuery`. O conserto: a conta é feita em `long` nos três
 storages, e uma página além do fim devolve a lista vazia com o total certo. O contrato da rota não muda. O teste, nos três storages, pede a
-página `int.MaxValue`. Se o MCP aceitar página, vale o mesmo para ele.
+página `int.MaxValue`. O MCP não tem página: o REVISOR mediu que o `limit` do `list_recent_traces` já recusa o que fica fora de 1 a 200.
 
 **160, o índice repetido.** Os dois bancos criam um índice que repete outro. O DEV confere qual, nos dois `schema.sql` e nos dois
 inicializadores. O conserto: a instalação nova não cria o repetido. Na que já existe, com `AutoCreateSchema = true`, o inicializador o
@@ -530,9 +548,8 @@ aceita essa sobra, se ela aparecer?
 **P9. 142, a amostragem.** Para respeitar a amostragem do usuário, os passos do próprio NetApiFlow que vão para o backend passam a seguir o
 amostrador dele. Hoje o README promete o contrário. Recomendação: sim, porque sem isso o defeito grave continua. O painel não muda.
 
-**P10. 162, `DateTime` e `LogEntry.Level` na API pública.** Pela leitura do REVISOR, o `SqlServerTraceStore` não confere o `Kind` da data,
-como a linha da 78.0 no `contratos.md` descreve. Ele vai medir. Se for defeito, entra no lote A como item próprio, e a pergunta abaixo fica
-só com a mudança de API. Trocar por `DateTimeOffset` e por um tipo próprio de nível quebra a API e muda
+**P10. 162, `DateTime` e `LogEntry.Level` na API pública.** A parte que é defeito, o `Kind` da data, virou o item 166, no lote A. A
+pergunta fica só com a mudança de API. Trocar por `DateTimeOffset` e por um tipo próprio de nível quebra a API e muda
 o formato da API REST, do stream, do MCP e da demo. É o resto do item 32, que a D-381 deixou de fora. Recomendação: fora da `0.9.0`, com um
 ADR antes da `1.0`, que é a janela para quebrar (ADR-0029). O senhor aceita como dívida com prazo, pelo nome?
 
