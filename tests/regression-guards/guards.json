@@ -3717,5 +3717,27 @@
       "test": "NetApiFlow.Storage.Tests.SqlServerStoredTextTests.SaveAsync_ACutThatWouldSplitAnEmojiInTwo_SavesTheTextUpToTheCharacterBeforeTheEmoji"
     },
     "job": "build-test"
+  },
+  {
+    "id": "traces-lost-at-shutdown",
+    "defect": "When the app stopped, the traces still in the persistence queue and the ones of the requests still running were lost with no log or count, in every way of setting up the host",
+    "fixedIn": "bugfix/stabilization-batch-a",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.ShutdownPersistenceTests.StopAsync_WithTracesInTheQueueAndRequestsInFlight_SavesAllOfThem"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "save-in-flight-cancelled-at-shutdown",
+    "defect": "The save running when the app stopped was cancelled by the stopping token, and its trace was lost",
+    "fixedIn": "bugfix/stabilization-batch-a",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Storage.PersistenceWriterShutdownTests.StopAsync_WithASaveInFlight_LetsTheSaveFinishInsteadOfCancellingIt"
+    },
+    "job": "build-test"
   }
 ]

@@ -29,6 +29,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `NetApiFlow`: when the app stops, the traces still in the persistence queue and the ones of the requests still running are saved. They were lost with no log or count: a stop with five requests running saved none of them, in every way of setting up the host. The save has 5 seconds from the start of the stop, and does not wait when the database is down. What is not saved in time is counted in `netapiflow.persistence.dropped`, with one warning. The stop can take up to 5 seconds more.
 - `NetApiFlow.Storage.PostgreSql`, `NetApiFlow.Storage.SqlServer`: a request with an HTTP method longer than 16 characters no longer stops the history. Its save failed, and three of them in a row made NetApiFlow discard every trace for 30 seconds, which anyone on the internet could repeat. The method is cut to 16 characters, and in SQL Server the route to 400. With PostgreSQL, a NUL character in an error message, a tag or a log line no longer makes the save fail: it is saved as `\uFFFD`.
 - `NetApiFlow`: the in-memory storage, the default one, keeps at most `Retention.MaxTraces` traces at every save. Between two retention passes, five minutes apart, it grew without limit, and an API under load could run out of memory.
 - `NetApiFlow.Dashboard`: under `UsePathBase`, the Flow page of an idle app no longer requests its own API over and over.

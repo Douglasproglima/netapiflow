@@ -35,6 +35,7 @@ public sealed class LoggerMessageEventIdTests
         new("PersistenceWriter.cs", 1471619021, "PersistenceFailureDetail"),
         new("PersistenceWriter.cs", 871829371, "PersistenceRecovered"),
         new("PersistenceWriter.cs", 1287364519, "PersistenceRejected"),
+        new("PersistenceWriter.cs", 686044111, "NotSavedAtShutdown"),
         new("RetentionService.cs", 222983440, "RetentionFailed"),
         new("DashboardWriteAccess.cs", 1893451027, "WritePolicyNotDeclared"),
         new("SpanMedianReader.cs", 2061384529, "SpanMedianUnavailable"),
