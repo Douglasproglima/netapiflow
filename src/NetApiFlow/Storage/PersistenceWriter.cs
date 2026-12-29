@@ -28,6 +28,7 @@ internal sealed partial class PersistenceWriter : BackgroundService, IHostedLife
     private readonly FlowMetrics _metrics;
     private readonly IntervalLogLimiter _refusedDataWarning;
     private readonly CancellationTokenSource _shutdownDeadlinePassed = new();
+    private readonly SemaphoreSlim _storing = new(1, 1);
     private readonly TimeSpan _shutdownSaveDeadline;
     private int _shutdownBegan;
     private int _stopped;
@@ -57,7 +58,7 @@ internal sealed partial class PersistenceWriter : BackgroundService, IHostedLife
             new BoundedChannelOptions(options.Value.Limits.PersistenceQueueCapacity)
             {
                 FullMode = BoundedChannelFullMode.Wait,
-                SingleReader = true,
+                SingleReader = false,
                 SingleWriter = false,
             });
         _logger = logger;
@@ -97,16 +98,48 @@ internal sealed partial class PersistenceWriter : BackgroundService, IHostedLife
         using var shutdownBeginsWithTheStop = stoppingToken.Register(BeginShutdown);
         while (await _channel.Reader.WaitToReadAsync(stoppingToken))
         {
-            while (!stoppingToken.IsCancellationRequested && _channel.Reader.TryRead(out var item))
+            while (!stoppingToken.IsCancellationRequested && _channel.Reader.Count > 0)
             {
-                if (IsWaitingToRetry())
-                {
-                    DiscardWhileWaiting();
-                    continue;
-                }
-
-                await TrySaveAsync(item.Trace, item.Spans, shutdownDeadline);
+                await SaveTheNextInTheQueueAsync(shutdownDeadline, stoppingToken);
             }
+        }
+    }
+
+    public async Task DiscardTheQueueAndDeleteAsync(Func<CancellationToken, ValueTask> delete, CancellationToken cancellationToken)
+    {
+        await _storing.WaitAsync(cancellationToken);
+        try
+        {
+            DiscardWhatIsLeftInTheQueue();
+            await delete(cancellationToken);
+        }
+        finally
+        {
+            _storing.Release();
+        }
+    }
+
+    private async Task SaveTheNextInTheQueueAsync(CancellationToken shutdownDeadline, CancellationToken stoppingToken)
+    {
+        await _storing.WaitAsync(stoppingToken);
+        try
+        {
+            if (!_channel.Reader.TryRead(out var item))
+            {
+                return;
+            }
+
+            if (IsWaitingToRetry())
+            {
+                DiscardWhileWaiting();
+                return;
+            }
+
+            await TrySaveAsync(item.Trace, item.Spans, shutdownDeadline);
+        }
+        finally
+        {
+            _storing.Release();
         }
     }
 

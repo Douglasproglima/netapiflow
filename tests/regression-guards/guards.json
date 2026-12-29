@@ -4373,5 +4373,16 @@
       "test": "LiveTracesService takes a discarded trace out of the live list without asking the server again"
     },
     "job": "build-test"
+  },
+  {
+    "id": "cleared-history-comes-back",
+    "defect": "Traces still in the persistence queue were saved after DELETE /traces and showed up again",
+    "fixedIn": "bugfix/stabilization-batch-a2",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.ClearingTracesWithASlowStoreTests.ClearingTraces_DiscardsTheQueueAndWaitsForTheSaveInProgress"
+    },
+    "job": "build-test"
   }
 ]

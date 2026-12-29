@@ -546,10 +546,10 @@ while the list has executions and is sorted by date.
 
 "Clear traces", on the same screen, deletes every stored trace after a confirmation. The filters of
 the screen do not apply, and deploy markers are kept. It clears the whole tables, so if another
-application or another instance writes to them, its traces go too. A request that is still running in
-the instance that receives the clearing is dropped and not saved. One that runs in another instance is
-saved. Traces that were still waiting to be saved are saved after the clearing and
-show up again. With a slow storage they can be many, and they keep arriving for a while.
+application or another instance writes to them, its traces go too. The instance that receives the
+clearing drops the requests still running and the traces still waiting to be saved, and waits for the
+save in progress before deleting. Another instance keeps saving its own, including the ones that were
+running or waiting there.
 
 ## Dashboard preferences
 
