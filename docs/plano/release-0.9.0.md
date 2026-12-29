@@ -79,11 +79,12 @@ O que falta, nesta ordem:
    - a #779, em que o `MapNetApiFlowDashboard` sem o registro dele falha na partida. **Já entrou,** no `c4c6d04`;
    - a dos métodos que o `DispatchProxy` não sabe chamar, como os que recebem `Span`. O serviço respondia 500, e passa a ficar sem etapa, com um aviso no log;
    - a das datas sem fuso, na REST e no MCP, e a do `/endpoints`, que listava rota nunca rastreada;
-   - a #781, do painel e dos textos que ficam no código;
+   - a #781, do painel e dos textos que ficam no código. **Já entrou,** no `96cee16`;
    - as Tarefas 84.7 e 84.8, que o dono pôs na versão em 29/12/2026: o menu que para depois do logout, e o 404 que o próprio painel grava num app com `PathBase`.
 2. **A segunda passada da `REVISOR-0.9.0`,** sobre o que entrou depois da primeira. Um achado dela é decidido antes de seguir: conserto agora, ou roadmap com o motivo.
 3. **O `develop` dentro da `release/0.9.0`,** por merge, sem reescrever a branch. Conferir que as linhas novas do `CHANGELOG.md` caíram na seção `[0.9.0]`,
-   e que o `[Unreleased]` ficou vazio.
+   e que o `[Unreleased]` ficou vazio. A #781 regravou as fixtures da demo, com a versão `0.8.0` do `develop`: conferir que
+   as da `release/0.9.0` dizem `0.9.0`.
 4. **O gif novo do README,** na mesma branch. **O dono vê o gif antes do merge.** O atual mostra a `0.3.0`.
 5. **O pacote novo e o que ele refaz.** O que o `0.9.0-audit.19` provou vale para a árvore do `fb7b3be`, e não para a do release. A auditoria decide o que
    se refaz, conforme o que as PRs tocaram: o núcleo fixo (portão 3), as três medições (portão 5) e os portões 7, 8, 9 e 11.
@@ -609,3 +610,5 @@ confere com sonda onde precisar. **A lista cresce a cada merge.** PR só de docu
 | #767 | `f910737` | Nada | Nada | Nada | O cenário `graph-overlays-clear-of-steps`, no `built-demo`, com a linha no `guards.json` |
 | #771 | `35e8648` | Nada | Nada no .NET. A demo ganha uma requisição que falhou, o comando SQL e os detalhes do passo. O código do interceptador vai também no pacote do painel, sem ser ligado: 0,82 kB | Nada | O cenário `a-step-of-each-route-opens`, no `built-demo`, e os testes das fixtures. Guardas novas: `D84-demo-without-a-failed-request` e `D84-demo-step-opens-empty` |
 | #772 | `fb7b3be` | Nada | Nada. Só o estilo da linha de uma execução em andamento | Nada | Nada. Sem guarda, porque um teste de unidade não vê estilo |
+| #779 | `c4c6d04` | Nada | O `MapNetApiFlowDashboard` sem o `AddNetApiFlow` ou o `AddNetApiFlowDashboard` falha na partida, com a chamada que falta na mensagem. Antes, o app subia e respondia 500 em tudo | Nada | Testes novos da chamada que falta, com linha no `guards.json` |
+| #781 | `96cee16` | Nada | Nada no .NET, fora dois comentários XML: o do `FlowDbCommandInterceptor` e o do `AddNetApiFlowOtlpExport`. No painel, o texto e o selo do nó, o contraste de "Aguardando" e "Não executado", os cortes em janela menor, e a resposta antiga do Executor. As fixtures da demo foram regravadas | Nada | O `built-demo` passa a exigir o selo da consulta repetida. Guardas novas do nó, do selo e do Executor. O que é só estilo não tem guarda |
