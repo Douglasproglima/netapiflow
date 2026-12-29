@@ -144,7 +144,7 @@ sincroniza o board depois do merge dela. As outras tarefas não o mudam. A audit
 O roteiro é o da D-409, que está inteiro no `release-0.8.0.md`: as quatro matrizes, a API pública por pacote, o README frase a frase nos dois idiomas, as telas
 clicando tudo e as superfícies fora da tela. Ele é feito pelo sistema inteiro, e não pelo que mudou. Abaixo, só o que a `0.9.0` acrescenta.
 
-1. **Autorização.** O botão de limpar e o de marcar deploy, pela tela, com um usuário que escreve, um que só lê e um atrás de proxy com a `Origin` errada.
+1. **Autorização.** O botão de limpar e o de marcar deploy, pela tela, com um usuário que escreve, um que só lê e um atrás de proxy com a `Origin` errada, em que a página abre em branco.
    O `GET` em `/flow/mcp`, sem sessão, responde 405 a quem tem acesso. Quem não tem recebe a resposta do portão: 404, ou a da política (82.4).
 2. **Integrações.** O cliente que desiste no EF Core, numa leitura e num `SaveChangesAsync`, nos dois bancos (82.1). As variáveis OTLP do sinal contra um
    receptor (82.3). A origem do erro em cada integração (82.7), e o erro que o banco só manda na leitura (82.8).
@@ -229,8 +229,11 @@ Medido pela auditoria em 28/12/2026, com o `0.9.0-audit.15`, do `develop` em `0a
 | F18 | Uma falha não gera a linha da volta. Três geram uma, com o número certo |
 | F19 | YARP `2.3.0`. Sem a receita, o CSS e o JS dão 404, e a tela fica vazia. Com ela, a tela abre, fica ao vivo, e um `POST` de deploy feito pela página responde 201. O `ExcludePaths("/health")` vale nos dois casos. O README ganhou o ajuste próprio do YARP. **O IIS completo continua sem medição** |
 | F22 | Na Minimal API, o 500 e o 503 em `Error`, e o 400 e o 404 em `Success`. **Falta o controller** |
+| F20, no `0.9.0-audit.16`, do head `ff990c0` da #761, em `net10.0`, com o PostgreSQL 17 | Com a `DashboardWritePolicy`, quem só lê não vê os botões e quem escreve vê, por cookie e por JWT. A limpeza zera o banco, visto pelas duas instâncias, e os marcos ficam. A requisição em andamento na instância que limpou não é gravada, e a que roda na outra é. Uma trace na memória da outra instância continua abrindo nela |
+| Autorização, o `IFlowAccessFilter` que recusa | 403, na API e na página do painel, e no MCP |
+| Autorização, o proxy com a `Origin` errada | Não chega aos botões: o `main.js` leva 403, e a página abre em branco. Igual na `0.8.0`, em `Development` e em `Production`. O README passou a dizer isso |
 
-**Faltam:** F3 a F7, F12, F13, F15, F20, F21, F23 a F25, as matrizes, as telas e a demo.
+**Faltam:** F3 a F7, F12, F13, F15, F21, F23 a F25, o resto das matrizes, as telas e a demo.
 
 ### As linhas das matrizes que mudam
 
