@@ -510,8 +510,24 @@ observando a fonte `"NetApiFlow"` (a mesma `ActivitySource` do núcleo, ADR-0002
 `AddOtlpExporter`. Não lê nem reescreve `FlowSpan`/`ITraceStore`: exporta a `Activity` nativa
 diretamente, sem depender do pipeline do dashboard. ADR-0016. Formalizado na revisão da Fase 13.
 
-`AddNetApiFlowSource` só faz `AddSource("NetApiFlow")`: nenhum exportador e nenhuma outra fonte. É a forma para quem **já**
-configura o OpenTelemetry, e os spans do NetApiFlow vão só para os exportadores do app (Fase 66, B7, D-276).
+`AddNetApiFlowSource` faz `AddSource("NetApiFlow")`, sem exportador e sem outra fonte. É a forma para quem **já** configura o
+OpenTelemetry, e os spans do NetApiFlow vão só para os exportadores do app (Fase 66, B7, D-276).
+
+Desde a `0.9.0`, ele registra também um processador no provider (item 142, D-464). O processador liga, uma vez por processo, um
+`ActivityListener` das fontes que o núcleo rastreia (`NetApiFlow`, `System.Net.Http` e `Npgsql`), e esse ouvinte decide o bit `Recorded`
+só quando ninguém decidiu a requisição. Ninguém decidiu quando a `Activity` local mais alta é a do servidor
+(`Microsoft.AspNetCore.Hosting.HttpRequestIn`), sem `traceparent` e com o `Source.Name` vazio, que é o sinal de que nenhum ouvinte da fonte
+`Microsoft.AspNetCore` a criou. Aí ele responde `AllDataAndRecorded`. Em qualquer outro caso, não participa:
+
+- Um ouvinte da fonte `Microsoft.AspNetCore` que cria a `Activity` (a instrumentação do ASP.NET Core, um `TracerProvider`, outro agente)
+  decidiu, e os passos seguem o pai. Um ouvinte cru que responde `None` não a cria, e conta como ninguém decidiu.
+- Um `traceparent` que chega decidiu, e os passos seguem o pai.
+- Sem `Activity` do servidor (`Logging.ClearProviders()`), o passo é a raiz, e o amostrador do app decide. Um `-00` que chega não é lido
+  por ninguém.
+
+O ouvinte só responde enquanto houver um provider vivo com o processador. Na primeira vez em que decide, um log `Information` diz que o app
+exporta os passos de toda requisição rastreada. O pacote não ouve a fonte `Microsoft.AspNetCore` e não exporta o span `SERVER`. O núcleo
+responde `AllData`, e não mais `AllDataAndRecorded`, então sem o pacote nenhuma chamada de saída leva `-01` por causa do NetApiFlow.
 `AddNetApiFlowOtlpExport` não mudou o que exporta: num app com OpenTelemetry próprio, ele manda **todas** as fontes do app para o
 endpoint do NetApiFlow, e o README avisa disso. Ele usa `AddNetApiFlowSource` para a fonte `"NetApiFlow"`, e
 `IncludeHttpClientSource` passa a ser lido quando o provider é montado, não na chamada.

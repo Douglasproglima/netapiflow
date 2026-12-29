@@ -283,8 +283,11 @@ termina antes do `SERVER`.
 
 1. **No núcleo, o `Sample` devolve `AllData`,** como no primeiro desenho. O núcleo nunca liga a marca de gravado. Sem o pacote, nenhum
    `-01` sai por causa do NetApiFlow.
-2. **O pacote decide a raiz só quando ninguém decidiu.** O `NetApiFlow.OpenTelemetry` registra um `ActivityListener` próprio na fonte
-   `NetApiFlow`, pelas duas entradas (`AddNetApiFlowOtlpExport` e `AddNetApiFlowSource`), uma vez por processo. No `Sample` de um passo, ele
+2. **O pacote decide a raiz só quando ninguém decidiu.** O `NetApiFlow.OpenTelemetry` registra um `ActivityListener` próprio nas fontes
+   que o núcleo rastreia (`NetApiFlow`, `System.Net.Http` e `Npgsql`), pelas duas entradas (`AddNetApiFlowOtlpExport` e
+   `AddNetApiFlowSource`), uma vez por processo. A auditoria mediu na #798 o que acontece quando ele ouve só a `NetApiFlow`: sem a
+   instrumentação, a chamada de saída fora de um passo (um endpoint `RequestDelegate`) deixou de ser exportada (20 de 40, contra 40 da
+   `0.8.0`), e o serviço chamado perdeu os passos (40, contra 60). No `Sample` de um passo, ele
    olha a `Activity` do servidor da requisição. Se ela chegou com `traceparent`, o serviço anterior decidiu. Se algum ouvinte escuta a fonte
    `Microsoft.AspNetCore` (a instrumentação do ASP.NET Core do usuário, um `TracerProvider` separado, outro agente), quem decidiu foi ele.
    Nos dois casos o pacote não participa, e o passo segue a decisão. Só quando não há `traceparent` e ninguém ouve a fonte do servidor, o
@@ -316,6 +319,7 @@ O que se espera em cada montagem:
 | Só o `AddNetApiFlowOtlpExport` | 40 passos e 20 `HttpClient`, órfãos. Nada do painel, do `ExcludePaths` e do 404 | Igual |
 | O mesmo, com um `traceparent` `-00` chegando | Tudo exportado, e sai `-01` | Nada exportado, e sai `-00` |
 | `AddNetApiFlowSource()` sem a instrumentação | 40 passos, órfãos | Igual |
+| Chamada de saída fora de um passo (endpoint `RequestDelegate`), sem a instrumentação | 40 `HttpClient` exportados, e o serviço chamado grava 60 passos | Igual |
 | `AddNetApiFlowSource()` com a instrumentação e o amostrador a 10% | Todos os passos, e `-01` em toda requisição rastreada | Só as requisições que o amostrador escolheu, com o `SERVER` e nenhum órfão |
 | A receita do README: `AddNetApiFlowOtlpExport` com a instrumentação e o `Filter` | O `SERVER`, os passos e o `HttpClient` | Igual, e o amostrador passa a valer |
 | Um `TracerProvider` separado com a instrumentação | Cada exportador com o seu | Igual, e os passos seguem a decisão da raiz |
