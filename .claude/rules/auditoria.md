@@ -19,10 +19,14 @@ O erro não foi falta de teste. Foi testar tarde, testar cada coisa sozinha e co
 1. **Levantar tudo antes de corrigir.** Uma passada inteira, sem parar em cada achado. O que aparecer vai para uma lista só. Param a
    passada apenas a perda de dado, a exposição de dado e a API derrubada.
 2. **O dono aprova a lista antes da correção.** Cada item diz, em uma frase simples, o que acontece com quem usa.
-3. **Corrigir em lote e repetir a passada inteira.** O release só é proposto quando uma passada completa não acha nada novo.
+3. **Corrigir em lote e repetir a passada inteira.** O release só é proposto quando uma passada completa não acha defeito
+   nem dívida. Função nova que a passada sugerir vai para o roadmap e não impede o release. Quem classifica é a auditoria, e na dúvida
+   o dono decide.
 4. **Defeito conhecido não vai para a versão seguinte.** O roadmap separa defeito, dívida técnica e função nova. Uma versão não sai com
    defeito ou dívida em aberto, a menos que o dono aceite aquele item, pelo nome. O critério de hotfix do `planning.md` (D-205) vale para o
    que já foi publicado, e não serve para adiar o que se achou antes de publicar.
+   O suspeito se mede antes de se classificar: o que se reproduz é defeito, e o que não se reproduz fica no roadmap como suspeita, com o
+   que foi tentado (D-141).
 5. **Data não é argumento.** Nenhuma sessão propõe cortar correção para cumprir prazo. Quem muda o prazo ou o escopo é o dono.
 6. **O teste pesado começa na primeira PR do ciclo.** O pacote real, no navegador e com banco, roda na PR que mexe naquela parte, e não na
    véspera do release.
@@ -46,7 +50,7 @@ próxima sessão.
 
 ## Como medir sem se enganar
 
-- **Todo teste tem um controle que falha.** Rodar a mesma sonda no código com o defeito ou na versão publicada. Uma sonda dessa manhã deu
+- **Todo teste tem um controle que falha.** Rodar a mesma sonda no código com o defeito ou na versão publicada. Uma sonda daquela manhã deu
   zero no código com o defeito, porque seis abas esgotavam as conexões do navegador. Sem o controle, o zero passaria por aprovação.
 - **Montar o app do jeito comum.** A primeira correção do 404 passou nos testes e falhou num `WebApplication` só com `UsePathBase`, que é
   a forma mais simples de montar o app.
@@ -58,6 +62,17 @@ próxima sessão.
 
 A decisão de gravar uma requisição (`FlowRequestState`) já tinha sete commits quando recebeu mais duas correções no mesmo dia. No terceiro
 conserto do mesmo trecho, para-se e revê-se o desenho, em vez de somar mais um caso.
+
+## Ritmo
+
+Em 29/12/2026, cada rodada do CI numa PR de código levou de 8 a 12 minutos, e uma PR só fez três. O tempo foi gasto na fila, e não em
+escrever código.
+
+- **Corrigir em lote por área.** Uma PR com cinco ou seis correções da mesma parte, em commits separados, e não uma PR para cada.
+- **Dois executores só em áreas que não se cruzam,** como o código .NET e o painel. No `CHANGELOG.md` e no `guards.json`, cada um escreve
+  numa ponta da lista, porque o conflito custa outra rodada.
+- **A auditoria testa o pacote enquanto o CI roda,** e devolve todos os achados daquela PR de uma vez.
+- **Um recado por entrega,** e não por passo.
 
 ## Com o dono
 
