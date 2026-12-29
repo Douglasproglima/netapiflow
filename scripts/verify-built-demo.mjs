@@ -1,12 +1,12 @@
 import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { extname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { delay, freePort } from './app-harness.mjs';
 import { findBrowser, openBrowser } from './browser-session.mjs';
 
 const MANIFEST_PATH = 'assets/demo-fixtures/manifest.json';
-export const CHECKS = { traces: 'traces-of-the-manifest', screens: 'screens' };
+export const CHECKS = { traces: 'traces-of-the-manifest', screens: 'screens', overlays: 'graph-overlays-clear-of-steps' };
 export const CHECK_IDS = Object.values(CHECKS);
 const TRACE_ID_ROUTE = /^api\/traces\/([0-9a-f]{32})$/;
 const READY_TIMEOUT_MS = 20_000;
@@ -14,6 +14,22 @@ const QUIET_MS = 600;
 const QUIET_TIMEOUT_MS = 10_000;
 const POLL_MS = 100;
 const VIEWPORT = { width: 1280, height: 800 };
+const OVERLAY_VIEWPORTS = [
+  { width: 1440, height: 900 },
+  { width: 1600, height: 900 },
+  { width: 390, height: 844 },
+];
+const SPANS_OF_THE_OVERLAY_TRACE = 3;
+const READ_OVERLAY_LAYOUT = `(() => {
+  const box = (element) => { const { left, top, right, bottom } = element.getBoundingClientRect(); return { left, top, right, bottom }; };
+  const one = (selector) => { const element = document.querySelector(selector); return element ? box(element) : null; };
+  return {
+    width: innerWidth,
+    legend: one('.flow-graph__legend'),
+    zoom: one('.flow-graph__zoom-controls'),
+    steps: [...document.querySelectorAll('.flow-graph__node')].map(box),
+  };
+})()`;
 
 const TRACE_READY = "document.querySelectorAll('.flow-graph__node').length > 0";
 const CHOOSE_FIRST_ARCHITECTURE_ROUTE =
@@ -114,6 +130,25 @@ export function createPageWatcher() {
   };
 }
 
+function intersects(first, second) {
+  return first.left < second.right && second.left < first.right && first.top < second.bottom && second.top < first.bottom;
+}
+
+export function overlayProblems(layout, requestedWidth) {
+  if (layout.width !== requestedWidth) {
+    return [`the page is ${layout.width} px wide, and ${requestedWidth} px was asked for`];
+  }
+
+  if (!layout.legend || !layout.zoom || layout.steps.length === 0) {
+    return ['the legend, the zoom controls or the steps are not on the page'];
+  }
+
+  const covered = ['legend', 'zoom'].flatMap((name) =>
+    layout.steps.flatMap((step, index) => (intersects(layout[name], step) ? [`the ${name} covers step ${index + 1}`] : [])),
+  );
+  return intersects(layout.legend, layout.zoom) ? [...covered, 'the legend and the zoom controls overlap'] : covered;
+}
+
 async function untilTrue(browser, expression, description) {
   const deadline = Date.now() + READY_TIMEOUT_MS;
   while (Date.now() < deadline) {
@@ -190,6 +225,17 @@ export function summarize(results, expected) {
   return clean === expected ? `0 errors in ${clean} of ${expected}` : `errors found: only ${clean} of ${expected} are clean`;
 }
 
+async function traceWithSpans(directory, manifest, traceIds, spanCount) {
+  for (const traceId of traceIds) {
+    const fixture = join(directory, dirname(MANIFEST_PATH), manifest.routes[`api/traces/${traceId}`]);
+    if (JSON.parse(await readFile(fixture, 'utf8')).spans.length === spanCount) {
+      return traceId;
+    }
+  }
+
+  throw new Error(`The manifest ${MANIFEST_PATH} has no trace of ${spanCount} steps, so there is nothing to measure.`);
+}
+
 async function main() {
   const options = parseArguments(process.argv.slice(2));
   const manifest = JSON.parse(await readFile(join(options.directory, MANIFEST_PATH), 'utf8'));
@@ -203,6 +249,7 @@ async function main() {
     throw new Error(problem);
   }
 
+  const overlayTraceId = await traceWithSpans(options.directory, manifest, traceIds, SPANS_OF_THE_OVERLAY_TRACE);
   const server = await startStaticServer(options.directory, options.basePath);
   const demoUrl = `${server.url}${options.basePath.slice(0, -1)}`;
   const browser = await openBrowser({
@@ -214,6 +261,7 @@ async function main() {
 
   const traces = [];
   const screens = [];
+  const overlays = [];
   try {
     await browser.send('Runtime.enable');
     await browser.send('Log.enable');
@@ -235,6 +283,15 @@ async function main() {
       screens.push({ name, problems });
       console.log(`${problems.length === 0 ? 'OK  ' : 'FAIL'} screen ${name}${problems.length > 0 ? `\n       ${problems.join('\n       ')}` : ''}`);
     }
+
+    for (const viewport of OVERLAY_VIEWPORTS) {
+      await browser.send('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1, mobile: false });
+      const problems = await visit(browser, `${demoUrl}/?trace=${overlayTraceId}`, TRACE_READY);
+      problems.push(...overlayProblems(await browser.evaluate(READ_OVERLAY_LAYOUT), viewport.width));
+      const name = `graph overlays at ${viewport.width}x${viewport.height}`;
+      overlays.push({ name, problems });
+      console.log(`${problems.length === 0 ? 'OK  ' : 'FAIL'} ${name}${problems.length > 0 ? `\n       ${problems.join('\n       ')}` : ''}`);
+    }
   } finally {
     await browser.close();
     await server.close();
@@ -242,9 +299,10 @@ async function main() {
 
   console.log(`\n${CHECKS.traces}: ${summarize(traces, traceIds.length)}`);
   console.log(`${CHECKS.screens}: ${summarize(screens, SCREENS.length)}`);
+  console.log(`${CHECKS.overlays}: ${summarize(overlays, OVERLAY_VIEWPORTS.length)}`);
 
   const visitedEveryTrace = traces.length === traceIds.length;
-  const failed = [...traces, ...screens].some((result) => result.problems.length > 0);
+  const failed = [...traces, ...screens, ...overlays].some((result) => result.problems.length > 0);
   if (!visitedEveryTrace || failed) {
     process.exit(1);
   }
