@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using NetApiFlow.Domain;
 using NetApiFlow.Recording;
 using NetApiFlow.Storage;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -141,14 +142,6 @@ public class PersistenceWriterTests
         store.Saved.Select(trace => trace.TraceId).ShouldBe(["error-trace", "slow-trace"], ignoreOrder: true);
     }
 
-    private static async Task WaitUntilAsync(Func<bool> condition, TimeSpan timeout)
-    {
-        var deadline = DateTime.UtcNow + timeout;
-        while (!condition() && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(10);
-        }
-
-        condition().ShouldBeTrue();
-    }
+    private static async Task WaitUntilAsync(Func<bool> condition, TimeSpan timeout) =>
+        (await Eventually.TrueAsync(condition, timeout)).ShouldBeTrue();
 }

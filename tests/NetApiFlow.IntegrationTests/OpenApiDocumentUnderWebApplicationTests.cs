@@ -10,6 +10,7 @@ using NetApiFlow.Dashboard.Endpoints;
 using NetApiFlow.Middleware;
 using NetApiFlow.Recording;
 using NetApiFlow.Storage;
+using NetApiFlow.TestSupport;
 using Shouldly;
 
 namespace NetApiFlow.IntegrationTests;
@@ -158,11 +159,7 @@ public sealed class OpenApiDocumentUnderWebApplicationTests
     private static async Task<IReadOnlyList<string>> StoredTracesAsync(IServiceProvider services, string expected)
     {
         var store = services.GetRequiredService<ITraceStore>();
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
-        while (await store.GetAsync(expected, CancellationToken.None) is null && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(10);
-        }
+        await Eventually.TrueAsync(async () => await store.GetAsync(expected, CancellationToken.None) is not null, TimeSpan.FromSeconds(30));
 
         var page = await store.QueryAsync(new TraceQuery(), CancellationToken.None);
         return [.. page.Items.Select(trace => trace.TraceId)];

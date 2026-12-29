@@ -59,24 +59,6 @@ public class RouteTemplateNormalizationIntegrationTests
             .Start();
     }
 
-    private static async Task<FlowTraceDetail> WaitForPersistedTraceAsync(ITraceStore store, string traceId)
-    {
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
-        do
-        {
-            var persisted = await store.GetAsync(traceId, CancellationToken.None);
-            if (persisted is not null)
-            {
-                return persisted;
-            }
-
-            await Task.Delay(20);
-        }
-        while (DateTime.UtcNow < deadline);
-
-        throw new InvalidOperationException($"Trace {traceId} was never persisted.");
-    }
-
     [Theory]
     [InlineData("/api/widgets/7", "/api/widgets/{id}")]
     [InlineData("/api/gadgets/7", "/api/gadgets/{id}")]
@@ -90,7 +72,7 @@ public class RouteTemplateNormalizationIntegrationTests
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var traceId = response.Headers.GetValues("X-NetApiFlow-TraceId").Single();
-        var persisted = await WaitForPersistedTraceAsync(store, traceId);
+        var persisted = await store.WaitForPersistedTraceAsync(traceId);
 
         persisted.Trace.RouteTemplate.ShouldBe(expectedRouteTemplate);
     }
@@ -108,7 +90,7 @@ public class RouteTemplateNormalizationIntegrationTests
         var response = await client.GetAsync(requestPath);
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var traceId = response.Headers.GetValues("X-NetApiFlow-TraceId").Single();
-        await WaitForPersistedTraceAsync(store, traceId);
+        await store.WaitForPersistedTraceAsync(traceId);
 
         var encodedRoute = Uri.EscapeDataString(queriedRouteTemplate);
 

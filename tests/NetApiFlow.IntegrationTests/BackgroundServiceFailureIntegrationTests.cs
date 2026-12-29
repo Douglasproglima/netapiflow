@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using NetApiFlow.Domain;
 using NetApiFlow.Recording;
 using NetApiFlow.Storage;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -157,21 +158,7 @@ public class BackgroundServiceFailureIntegrationTests
             .StartAsync();
     }
 
-    private static async Task<bool> WaitUntilAsync(Func<bool> condition)
-    {
-        var deadline = DateTime.UtcNow + WaitLimit;
-        while (DateTime.UtcNow < deadline)
-        {
-            if (condition())
-            {
-                return true;
-            }
-
-            await Task.Delay(10);
-        }
-
-        return condition();
-    }
+    private static Task<bool> WaitUntilAsync(Func<bool> condition) => Eventually.TrueAsync(condition, WaitLimit);
 
     private sealed class FaultyTraceStore(
         Func<int, CancellationToken, Task>? onRetention = null,

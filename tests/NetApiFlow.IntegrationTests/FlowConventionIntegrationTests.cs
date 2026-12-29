@@ -12,6 +12,7 @@ using NetApiFlow.Domain;
 using NetApiFlow.Marking;
 using NetApiFlow.MediatR;
 using NetApiFlow.Recording;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 using SampleData = SampleApi.Controllers.Data;
@@ -309,11 +310,7 @@ public sealed class FlowConventionIntegrationTests
             var before = _completed.Count;
             using var response = await Host.GetTestServer().CreateClient().GetAsync(path);
             response.EnsureSuccessStatusCode();
-            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
-            while (_completed.Count <= before && DateTime.UtcNow < deadline)
-            {
-                await Task.Delay(10);
-            }
+            await Eventually.TrueAsync(() => _completed.Count > before, TimeSpan.FromSeconds(30));
 
             var trace = _completed.ElementAt(before);
             return Flow.GetRecentTrace(Host.Services, trace.TraceId)!;

@@ -120,15 +120,9 @@ public sealed class GetTraceResultsForEveryCase : IAsyncLifetime, IDisposable
 
     private static async Task WaitUntilPersistedAsync(ITraceStore store, string traceId)
     {
-        var deadline = DateTime.UtcNow + Patience;
-        while (await store.GetAsync(traceId, CancellationToken.None) is null)
+        if (!await Eventually.TrueAsync(async () => await store.GetAsync(traceId, CancellationToken.None) is not null, Patience))
         {
-            if (DateTime.UtcNow > deadline)
-            {
-                throw new TimeoutException($"Trace {traceId} was never persisted.");
-            }
-
-            await Task.Delay(20);
+            throw new TimeoutException($"Trace {traceId} was never persisted.");
         }
     }
 

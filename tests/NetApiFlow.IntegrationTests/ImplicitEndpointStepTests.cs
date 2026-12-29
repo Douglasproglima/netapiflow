@@ -14,6 +14,7 @@ using Microsoft.Extensions.Hosting;
 using NetApiFlow.Domain;
 using NetApiFlow.Instrumentation;
 using NetApiFlow.Recording;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -531,11 +532,7 @@ public sealed class ImplicitEndpointStepTests
             {
                 using var response = await _host.GetTestServer().CreateClient().GetAsync(path);
             }));
-            var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
-            while (_completedTraces.Count - before < paths.Count && DateTime.UtcNow < deadline)
-            {
-                await Task.Delay(10);
-            }
+            await Eventually.TrueAsync(() => _completedTraces.Count - before >= paths.Count, TimeSpan.FromSeconds(30));
 
             return _completedTraces.Skip(before).Select(DetailOf).ToList();
         }
