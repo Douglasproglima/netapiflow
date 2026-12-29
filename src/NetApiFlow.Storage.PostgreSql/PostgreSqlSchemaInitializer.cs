@@ -52,7 +52,7 @@ internal static class PostgreSqlSchemaInitializer
                 PRIMARY KEY (trace_id, span_id)
             );
 
-            CREATE INDEX IF NOT EXISTS ix_{spansTable}_trace_id ON {spansTable} (trace_id);
+            DROP INDEX IF EXISTS ix_{spansTable}_trace_id;
             """;
 
         await using var command = new NpgsqlCommand(sql, connection);

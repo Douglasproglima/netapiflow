@@ -143,6 +143,27 @@ public sealed class SqlServerSchemaScriptTests(MsSqlContainerFixture fixture)
         (await ReadRouteKeyAsync(tablePrefix, "old-1")).ShouldBe(keyAfterFirstRun);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Schema_OfAnEarlierVersionWithTheRepeatedIndexOfTheSpans_LosesThatIndex(bool throughTheStore)
+    {
+        var tablePrefix = NewPrefix("i");
+        await RunScriptAsync(StorageSchemaScripts.SqlServer(tablePrefix));
+        await RunAsync($"CREATE INDEX ix_{tablePrefix}spans_trace_id ON dbo.{tablePrefix}spans (trace_id)");
+
+        if (throughTheStore)
+        {
+            await BuildStores(tablePrefix, autoCreateSchema: true).Traces.GetAsync("warm-up", CancellationToken.None);
+        }
+        else
+        {
+            await RunScriptAsync(StorageSchemaScripts.SqlServer(tablePrefix));
+        }
+
+        (await ReadCatalogAsync(tablePrefix)).ShouldNotContain(line => line.Contains("spans_trace_id", StringComparison.Ordinal));
+    }
+
     public static IEnumerable<object[]> RouteTemplates() => SchemaScriptTestData.RouteTemplates();
 
     private static string NewPrefix(string letter) => $"{letter}{Guid.NewGuid():N}_";

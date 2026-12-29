@@ -143,6 +143,27 @@ public sealed class PostgreSqlSchemaScriptTests(PostgreSqlContainerFixture fixtu
         (await ReadRouteKeyAsync(tablePrefix, "old-1")).ShouldBe(keyAfterFirstRun);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Schema_OfAnEarlierVersionWithTheRepeatedIndexOfTheSpans_LosesThatIndex(bool throughTheStore)
+    {
+        var tablePrefix = NewPrefix("i");
+        await RunAsync(StorageSchemaScripts.PostgreSql(tablePrefix));
+        await RunAsync($"CREATE INDEX ix_{tablePrefix}spans_trace_id ON {tablePrefix}spans (trace_id)");
+
+        if (throughTheStore)
+        {
+            await BuildStores(tablePrefix, autoCreateSchema: true).Traces.GetAsync("warm-up", CancellationToken.None);
+        }
+        else
+        {
+            await RunAsync(StorageSchemaScripts.PostgreSql(tablePrefix));
+        }
+
+        (await ReadCatalogAsync(tablePrefix)).ShouldNotContain(line => line.Contains("spans_trace_id", StringComparison.Ordinal));
+    }
+
     public static IEnumerable<object[]> RouteTemplates() => SchemaScriptTestData.RouteTemplates();
 
     private static string NewPrefix(string letter) => $"{letter}{Guid.NewGuid():N}_";

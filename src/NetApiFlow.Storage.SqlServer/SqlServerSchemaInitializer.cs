@@ -65,8 +65,11 @@ internal static class SqlServerSchemaInitializer
                     CONSTRAINT fk_{SafeIndexName(spansTable)}_trace FOREIGN KEY (trace_id)
                         REFERENCES {tracesTable} (trace_id) ON DELETE CASCADE
                 );
+            END;
 
-                CREATE INDEX ix_{SafeIndexName(spansTable)}_trace_id ON {spansTable} (trace_id);
+            IF EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_{SafeIndexName(spansTable)}_trace_id' AND object_id = OBJECT_ID('{spansTable}'))
+            BEGIN
+                DROP INDEX ix_{SafeIndexName(spansTable)}_trace_id ON {spansTable};
             END;
             """;
 

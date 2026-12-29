@@ -3914,5 +3914,27 @@
       "test": "NetApiFlow.Storage.Tests.SqlServerDeadlockedSaveTests.SaveAsync_WhenTheWriteIsTheVictimOfADeadlock_WritesTheTraceAgain"
     },
     "job": "build-test"
+  },
+  {
+    "id": "repeated-span-index-sqlserver",
+    "defect": "The spans table of SQL Server had an index on trace_id that repeated the first column of the primary key",
+    "fixedIn": "bugfix/stabilization-batch-a",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.SqlServerSchemaScriptTests.Schema_OfAnEarlierVersionWithTheRepeatedIndexOfTheSpans_LosesThatIndex"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "repeated-span-index-postgresql",
+    "defect": "The spans table of PostgreSQL had an index on trace_id that repeated the first column of the primary key",
+    "fixedIn": "bugfix/stabilization-batch-a",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Storage.Tests",
+      "test": "NetApiFlow.Storage.Tests.PostgreSqlSchemaScriptTests.Schema_OfAnEarlierVersionWithTheRepeatedIndexOfTheSpans_LosesThatIndex"
+    },
+    "job": "build-test"
   }
 ]
