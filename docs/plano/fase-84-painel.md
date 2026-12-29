@@ -1,10 +1,10 @@
 # Fase 84: o painel (D-430, quarta fase da `0.9.0`)
 
-**Estado (28/12/2026):** aberta (D-449). A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450).
+**Estado (28/12/2026):** aberta (D-449). A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450). A 84.0 está entregue (#761, D-452).
 
 | Tarefa | Item | O que faz | Classe (D-142) |
 |---|---|---|---|
-| 84.0 | 98 | Os botões de limpar as traces e de marcar um deploy | Mecânica, com um ponto de parada |
+| 84.0 | 98 | Os botões de limpar as traces e de marcar um deploy | Mecânica. **Entregue** (#761, D-452). O ponto de parada não foi atingido |
 | 84.1 | 106 | O texto do SQL nos detalhes do passo | Mecânica, com um ponto de parada |
 | 84.3 | 121 | A legenda do gráfico não cobre mais o primeiro passo | Mecânica, com um ponto de parada |
 | 84.4 | 122 | Um teste da 82.8 deixa de cancelar por tempo fixo | Mecânica, só teste. PR própria, logo depois de abrir a da 84.0 |
@@ -112,6 +112,9 @@ de 650 kB.
 ## Tarefa 84.1: o texto do SQL nos detalhes do passo (item 106)
 
 Com o `CaptureSqlText` ligado, o texto do comando já chega ao painel na tag `sql` do passo, e nenhuma tela o mostra.
+
+**Junto, um acerto de texto (D-452).** O README em português diz "o trace", no masculino, e as frases novas da tela dizem "a trace". A tela passa ao masculino em português, em todas as frases, na mesma PR. Os títulos dos
+botões que o README cita não mudam.
 
 ### Onde e quando aparece
 
