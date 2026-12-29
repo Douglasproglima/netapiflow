@@ -27,6 +27,7 @@
     <Compile Include="..\NetApiFlow.SqlClient.IntegrationTests\ErrorWhileReadingTests.cs" Link="ErrorWhileReadingTests.cs" />
     <Compile Include="..\NetApiFlow.SqlClient.IntegrationTests\SqlClientCommandCancelledByTheClientIntegrationTests.cs" Link="SqlClientCommandCancelledByTheClientIntegrationTests.cs" />
     <Compile Include="..\NetApiFlow.SqlClient.IntegrationTests\EndpointStepWhenTheClientAbortsIntegrationTests.cs" Link="EndpointStepWhenTheClientAbortsIntegrationTests.cs" />
+    <Compile Include="..\Shared\Eventually.cs" Link="Shared\Eventually.cs" />
   </ItemGroup>
 
   <ItemGroup>

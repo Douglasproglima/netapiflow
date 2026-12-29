@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NetApiFlow.Domain;
 using NetApiFlow.EntityFrameworkCore;
+using NetApiFlow.TestSupport;
 using Shouldly;
 
 namespace NetApiFlow.SqlClient.IntegrationTests;
@@ -202,6 +203,8 @@ public sealed class SlowOrdersDbContext(DbContextOptions<SlowOrdersDbContext> op
 [Collection(SqlServerTestGroup.Name)]
 public sealed class SqlClientCommandCancelledByTheClientIntegrationTests(SqlServerContainerFixture fixture)
 {
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
+
     private async Task<(IHost Host, HttpClient Client, RequestInsideTheCommand Inside)> StartHostAsync(bool developerExceptionPage = false)
     {
         var inside = new RequestInsideTheCommand();
@@ -249,20 +252,9 @@ public sealed class SqlClientCommandCancelledByTheClientIntegrationTests(SqlServ
         return (host, new HttpClient { BaseAddress = new Uri(address) }, inside);
     }
 
-    private static async Task<FlowTraceDetail> CompletedTraceAsync(IHost host, string traceId)
-    {
-        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-        while (true)
-        {
-            var trace = Flow.GetRecentTrace(host.Services, traceId);
-            if (trace is not null)
-            {
-                return trace;
-            }
-
-            await Task.Delay(50, patience.Token);
-        }
-    }
+    private static async Task<FlowTraceDetail> CompletedTraceAsync(IHost host, string traceId) =>
+        await Eventually.ValueAsync(() => Flow.GetRecentTrace(host.Services, traceId), Patience)
+        ?? throw new TimeoutException($"The trace {traceId} did not complete in {Patience.TotalSeconds} seconds.");
 
     private async Task<FlowTraceDetail> RunAsync(string path, bool clientLeavesWhileTheCommandRuns, bool developerExceptionPage = false)
     {
@@ -293,19 +285,17 @@ public sealed class SqlClientCommandCancelledByTheClientIntegrationTests(SqlServ
 
     private async Task WaitUntilTheServerRunsTheWaitAsync()
     {
-        using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        using var patience = new CancellationTokenSource(Patience);
         await using var connection = new SqlConnection(fixture.ConnectionString);
         await connection.OpenAsync(patience.Token);
-        while (true)
-        {
-            await using var command = new SqlCommand("SELECT count(*) FROM sys.dm_exec_requests WHERE wait_type = 'WAITFOR'", connection);
-            if ((int)(await command.ExecuteScalarAsync(patience.Token))! > 0)
+        var waiting = await Eventually.TrueAsync(
+            async () =>
             {
-                return;
-            }
-
-            await Task.Delay(50, patience.Token);
-        }
+                await using var command = new SqlCommand("SELECT count(*) FROM sys.dm_exec_requests WHERE wait_type = 'WAITFOR'", connection);
+                return (int)(await command.ExecuteScalarAsync(patience.Token))! > 0;
+            },
+            Patience);
+        waiting.ShouldBeTrue("the server never ran the WAITFOR");
     }
 
     private static FlowSpan Command(FlowTraceDetail trace) => trace.Spans.Single(span => span.Component == "SqlClient");

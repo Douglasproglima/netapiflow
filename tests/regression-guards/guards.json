@@ -4034,6 +4034,61 @@
     "job": "build-test"
   },
   {
+    "id": "dashboard-path-without-the-leading-slash",
+    "defect": "MapNetApiFlowDashboard(\"flow\") or (\"/flow/\") served the page at /flow/ with a wrong base href, so the script of the dashboard answered 404",
+    "fixedIn": "#809",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardStaticFilesTests.MapNetApiFlowDashboard_WithOrWithoutTheSlashes_ServesTheShellAndTheApiAtTheSamePath"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "read-only-filter-sees-the-buttons-that-write",
+    "defect": "With an IFlowAccessFilter registered, writeAllowed was always true and the routes that write never asked the filter about a write, so someone it let only read saw the buttons to clear the traces and to mark a deploy",
+    "fixedIn": "#809",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardWritePolicyTests.WithAnAccessFilterThatLetsOnlyRead_TheWritingRoutesAnswer403AndWriteAllowedIsFalse"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "mediatr-registered-without-add-netapiflow-mediatr-is-silent",
+    "defect": "With MediatR registered and AddNetApiFlowMediatR() not called, the MediatR steps were missing and nothing at startup said which call was missing",
+    "fixedIn": "#809",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.MediatRRegistrationCheckTests.Start_WithMediatRRegistered_TellsOnceWhenAddNetApiFlowMediatRIsMissing"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "dashboard-without-the-angular-build-says-nothing-useful",
+    "defect": "A dashboard built without ClientApp/dist failed with 'Could not load the embedded file manifest', which names neither the folder nor the commands that build it",
+    "fixedIn": "#809",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardEmbeddedFilesTests.CreateFileProvider_ForAnAssemblyBuiltWithoutTheAngularClient_SaysTheFolderAndTheTwoCommandsThatBuildIt"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "throwing-write-check-takes-down-the-config",
+    "defect": "An IFlowAccessFilter whose AuthorizeWriteAsync threw made GET /flow/api/config answer 500, so the dashboard fell back to its default configuration, although the route only reads",
+    "fixedIn": "#809",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardWritePolicyTests.WithAnAccessFilterWhoseWriteCheckThrows_TheConfigStillAnswersAndTheWritingRoutesAnswer403"
+    },
+    "job": "build-test"
+  },
+  {
     "id": "traces-lost-at-shutdown",
     "defect": "When the app stopped, the traces still in the persistence queue and the ones of the requests still running were lost with no log or count, in every way of setting up the host",
     "fixedIn": "#807",

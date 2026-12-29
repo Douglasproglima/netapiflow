@@ -8,6 +8,7 @@ using NetApiFlow.Events;
 using NetApiFlow.Instrumentation;
 using NetApiFlow.Recording;
 using NetApiFlow.Storage;
+using NetApiFlow.TestSupport;
 using Shouldly;
 using Xunit;
 
@@ -70,21 +71,8 @@ public class FlowEventPublisherTests
 
         public Task<bool> WaitForAsync(Func<IReadOnlyList<FlowEvent>, bool> condition) => WaitForAsync(condition, WaitLimit);
 
-        public async Task<bool> WaitForAsync(Func<IReadOnlyList<FlowEvent>, bool> condition, TimeSpan limit)
-        {
-            var deadline = DateTime.UtcNow + limit;
-            while (DateTime.UtcNow < deadline)
-            {
-                if (condition(Received))
-                {
-                    return true;
-                }
-
-                await Task.Delay(10);
-            }
-
-            return condition(Received);
-        }
+        public Task<bool> WaitForAsync(Func<IReadOnlyList<FlowEvent>, bool> condition, TimeSpan limit) =>
+            Eventually.TrueAsync(() => condition(Received), limit);
     }
 
     private sealed class GatedListener : IFlowEventListener
