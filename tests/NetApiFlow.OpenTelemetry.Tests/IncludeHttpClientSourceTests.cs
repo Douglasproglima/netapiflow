@@ -9,12 +9,12 @@ namespace NetApiFlow.OpenTelemetry.Tests;
 
 public class IncludeHttpClientSourceTests
 {
-    private const string SensitiveUrl = "https://api.example.com/accounts?token=super-secret-value";
+    private const string UrlWrittenOnTheActivity = "https://api.example.com/accounts?token=super-secret-value";
 
     private static readonly ActivitySource HttpClientSource = new("System.Net.Http");
 
     [Fact]
-    public void OutboundCall_WithIncludeHttpClientSourceEnabled_ExportsFullUrlWithoutSanitization()
+    public void OutboundCall_WithIncludeHttpClientSourceEnabled_ExportsTheUrlAsTheRuntimeWroteIt()
     {
         var exportedItems = new List<Activity>();
 
@@ -27,13 +27,13 @@ public class IncludeHttpClientSourceTests
 
         using (var activity = HttpClientSource.StartActivity("HTTP GET"))
         {
-            activity?.SetTag("url.full", SensitiveUrl);
+            activity?.SetTag("url.full", UrlWrittenOnTheActivity);
         }
 
         tracerProvider.ForceFlush();
 
         var exported = exportedItems.ShouldHaveSingleItem();
-        exported.GetTagItem("url.full").ShouldBe(SensitiveUrl);
+        exported.GetTagItem("url.full").ShouldBe(UrlWrittenOnTheActivity);
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public class IncludeHttpClientSourceTests
 
         using (var activity = HttpClientSource.StartActivity("HTTP GET"))
         {
-            activity?.SetTag("url.full", SensitiveUrl);
+            activity?.SetTag("url.full", UrlWrittenOnTheActivity);
         }
 
         tracerProvider.ForceFlush();
