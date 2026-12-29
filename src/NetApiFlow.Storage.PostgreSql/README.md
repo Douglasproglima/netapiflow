@@ -12,8 +12,10 @@ builder.Services.AddNetApiFlowPostgreSqlStorage(connectionString);
 ```
 
 If your app already has an `NpgsqlDataSource`, pass it instead, or register it in DI and call the overload with no
-connection string. The storage then shares the pool of the app and never disposes the data source. A literal `null` as
-the second argument no longer compiles, because it could mean a connection string, a data source or no configure action.
+connection string. The storage then shares the pool of the app and never disposes the data source. A literal `null` in
+place of the connection string does not compile when another argument follows it, because it could mean a connection
+string or a data source. A literal `null` alone means no configure action, so the storage takes the `NpgsqlDataSource`
+from DI.
 
 The schema script is inside this package. `new PostgreSqlStorageOptions { TablePrefix = "..." }.GetSchemaScript()`
 returns it with your `TablePrefix` already in place, and you run the text it returns against the database.

@@ -168,8 +168,8 @@ it was drawn from. When the two disagree, this file is right.
   `GetLastSuccessfulAsync` take a `routeKey`, and both SQL stores index `(method, route_key)`.
 - **`NetApiFlow.OpenTelemetry`**: `AddNetApiFlowOtlpExport` registers a `TracerProvider` that
   observes the `"NetApiFlow"` `ActivitySource` (and `"System.Net.Http"` when asked) and exports it
-  over OTLP. The exporter reads each `Activity` as it ends, before `Limits.MaxSpansPerTrace` and tail
-  sampling apply, and also reads a `Flow.Step` opened outside a request, so the exported volume can
+  over OTLP. The exporter reads each `Activity` on its own, so neither `Limits.MaxSpansPerTrace` nor tail
+  sampling applies to it, and it also reads a `Flow.Step` opened outside a request. The exported volume can
   exceed what the dashboard shows. With `Enabled = false`, or for an excluded path, nothing is exported.
 - **`NetApiFlow.Testing`**: `GetFlowTrace` reads the `X-NetApiFlow-TraceId` header off a response
   and returns the trace from the recorder's recently-completed buffer, and assertions such as

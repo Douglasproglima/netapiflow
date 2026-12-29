@@ -724,8 +724,9 @@ builder.Services.AddNetApiFlowPostgreSqlStorage(
 O PostgreSQL tem mais duas formas. `AddNetApiFlowPostgreSqlStorage(dataSource)` recebe o `NpgsqlDataSource` do seu
 app, então o storage divide o pool dele e nunca o descarta. `AddNetApiFlowPostgreSqlStorage()` sem cadeia de
 conexão pega o `NpgsqlDataSource` que você registrou no DI, por exemplo com `AddNpgsqlDataSource`, e o primeiro uso
-lança uma mensagem que diz o que registrar se não houver. Um `null` literal como segundo argumento deixa de compilar
-(`CS0121`), porque poderia ser uma cadeia de conexão, um data source ou nenhuma ação de configuração. Nos dois
+lança uma mensagem que diz o que registrar se não houver. Um `null` literal no lugar da cadeia de conexão não compila
+quando outro argumento vem depois dele (`CS0121`), porque poderia ser uma cadeia de conexão ou um data source. Um `null`
+literal sozinho quer dizer nenhuma ação de configuração, então o storage pega o `NpgsqlDataSource` do DI. Nos dois
 storages, as opções (`TablePrefix` e `AutoCreateSchema`) também vêm de `services.Configure<...StorageOptions>` e da
 seção de configuração `NetApiFlow:Storage:PostgreSql` ou `NetApiFlow:Storage:SqlServer`. Chamar o registro duas
 vezes aplica o configure de cada chamada, na ordem, sobre um único conjunto de opções, e um `TablePrefix` que não é
@@ -1233,8 +1234,8 @@ ignorado, com um aviso que diz o nome da variável. Um exportador que você mesm
 > outro jeito, então o padrão continua `false`.
 
 > **A exportação pode mandar mais do que o dashboard mostra.** Com `Enabled = false`, ou para um caminho
-> que o `ExcludePaths` deixa de fora, nada é exportado. Todo o resto é exportado quando a etapa termina,
-> antes de o NetApiFlow decidir o que guardar. Então isto também chega ao seu backend:
+> que o `ExcludePaths` deixa de fora, nada é exportado. O exportador lê todas as outras etapas
+> por conta própria, então o que limita o dashboard não limita a exportação. Isto também chega ao seu backend:
 >
 > - **Os traces que a amostragem deixa de fora.** A [amostragem tail-based](#amostragem-tail-based) escolhe o
 >   que vai para o histórico do dashboard. Ela não diminui o que o seu backend recebe.

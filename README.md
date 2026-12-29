@@ -716,8 +716,9 @@ builder.Services.AddNetApiFlowPostgreSqlStorage(
 PostgreSQL has two more forms. `AddNetApiFlowPostgreSqlStorage(dataSource)` takes the `NpgsqlDataSource` of your
 app, so the storage shares its pool and never disposes it. `AddNetApiFlowPostgreSqlStorage()` with no connection string
 takes the `NpgsqlDataSource` you registered in DI, for example with `AddNpgsqlDataSource`, and its first use throws a
-message that says what to register if there is none. A literal `null` as the second argument no longer compiles
-(`CS0121`), because it could mean a connection string, a data source or no configure action. For both storages, the
+message that says what to register if there is none. A literal `null` in place of the connection string does not compile
+when another argument follows it (`CS0121`), because it could mean a connection string or a data source. A literal
+`null` alone means no configure action, so the storage takes the `NpgsqlDataSource` from DI. For both storages, the
 options (`TablePrefix` and `AutoCreateSchema`) also come from `services.Configure<...StorageOptions>` and from the
 configuration section `NetApiFlow:Storage:PostgreSql` or `NetApiFlow:Storage:SqlServer`. Calling the registration
 twice applies the configure of each call, in order, to one set of options, and a `TablePrefix` that is not a valid
@@ -1222,8 +1223,8 @@ ignored with a warning that names the variable. An exporter you add yourself wit
 > stays `false`.
 
 > **The export can send more than the dashboard shows.** With `Enabled = false`, or for a path that
-> `ExcludePaths` leaves out, nothing is exported. Everything else is exported as the step ends, before
-> NetApiFlow decides what to keep. So these reach your backend too:
+> `ExcludePaths` leaves out, nothing is exported. The exporter reads every other step on its
+> own, so what limits the dashboard does not limit the export. These reach your backend too:
 >
 > - **The traces that tail sampling leaves out.** [Tail sampling](#tail-sampling) chooses what goes to the
 >   history of the dashboard. It does not reduce what your backend receives.

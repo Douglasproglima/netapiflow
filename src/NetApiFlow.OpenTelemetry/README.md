@@ -26,9 +26,9 @@ Three things to know:
 - **The service name.** With nothing set, the backend shows `unknown_service:<process name>`. Set the
   `OTEL_SERVICE_NAME` environment variable.
 - **The export can send more than the dashboard shows.** With `Enabled = false`, or for a path that
-  `ExcludePaths` leaves out, nothing is exported. Everything else is exported as the step ends, before
-  NetApiFlow decides what to keep. So tail sampling (`TailSampling`) does not reduce what your backend
-  receives: a trace it leaves out of the history is still exported. The steps above
+  `ExcludePaths` leaves out, nothing is exported. The exporter reads every other step on its own, so
+  what limits the dashboard does not limit the export. Tail sampling (`TailSampling`) does not reduce what
+  your backend receives: a trace it leaves out of the history is still exported. The steps above
   `Limits.MaxSpansPerTrace`, and a `Flow.Step` opened outside a request, are exported too. The sampler of
   your own OpenTelemetry setup does not apply to these spans.
 
