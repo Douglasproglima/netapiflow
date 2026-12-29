@@ -50,8 +50,8 @@ Conferida contra o `develop` em `b2a8378`, em 29/12/2026, e acertada depois da #
 ## A lista única
 
 **Como se sabe:** MEDIDO quer dizer que alguém rodou e viu. CONFERIDO quer dizer que a auditoria leu no código ou no catálogo do
-banco, que é a prova dos itens de estrutura. LIDO quer dizer só leitura. Ficam como lidos o 18 e o 19 (a DEV2 mede no lote D), o 153, o
-155, o 156 e o 157 (lote H, com o desenho antes) e o 27 e o 130 (de leitura). Pela regra 6, cada um é medido ou conferido
+banco, que é a prova dos itens de estrutura. LIDO quer dizer só leitura. Ficam como lidos o 153, o 156 e
+o 157 (lote H, com o desenho antes) e o 27 e o 130 (de leitura). Pela regra 6, cada um é medido ou conferido
 antes de o lote dele começar.
 
 **Gravidade:** alta põe a API do usuário em risco, grava um segredo, muda o que sai do NetApiFlow para outros sistemas ou deixa qualquer
@@ -83,7 +83,7 @@ Baixa é ruído, aparência ou custo pequeno.
 | 152 | As estatísticas somam em C#, e cada clique num passo as pede | MEDIDO | Média | H |
 | 153 | Uma conexão e uma transação por trace, sem lote | LIDO | Média | H |
 | 29 | O MediatR sem registro não avisa | MEDIDO | Média | B |
-| 18 | Os pisos nunca medidos | LIDO | Média | D |
+| 18 | Os pisos nunca medidos | MEDIDO e entregue (#791) | Média | D |
 | 168 | O `.trx` do `net8.0` é sobrescrito pelo do `net10.0`, e o registro de guardas só vê o `net10.0` | MEDIDO pela DEV | Média | D |
 | 116 | A falha que o app tratou pinta a rota de vermelho | MEDIDO | Média | E, escolha do dono |
 | 120 | O erro na leitura não marca o comando | MEDIDO | Média | E, escolha do dono |
@@ -109,10 +109,11 @@ Baixa é ruído, aparência ou custo pequeno.
 | 129 | O código da demo vai no pacote | MEDIDO | Baixa | C |
 | 140 | A largura do nó do grafo é uma conta pelo número de letras | CONFERIDO no código | Baixa | C |
 | 141 | A tela de Fluxo pede o `/traces/live` duas vezes | MEDIDO | Baixa | C |
-| 155 | O `GeneratedRegex` com `NonBacktracking` não gera código | LIDO | Baixa | G |
+| 169 | Num app sem documento OpenAPI, o painel pede o `/openapi/v1.json` em toda carga da tela de Fluxo, e o navegador mostra um 404 | MEDIDO pela auditoria | Baixa | C |
+| 155 | O `GeneratedRegex` com `NonBacktracking` não gera código | MEDIDO pela auditoria | Baixa | G |
 | 156 | O `ConcurrentDictionary.Count` a cada requisição | LIDO | Baixa | H |
 | 157 | O `CompleteTrace` copia os passos três vezes | LIDO | Baixa | H |
-| 19 | O EF Core 10 com o SQL Server fora do CI | LIDO | Baixa | D |
+| 19 | O EF Core 10 com o SQL Server fora do CI | Entregue (#791) | Baixa | D |
 | 24 | O aviso do Serilog sem `writeToProviders` | MEDIDO | Baixa | Fora, aceito pelo nome (P7) |
 | 162 | `DateTime` e `LogEntry.Level` como texto na API pública | MEDIDO (a parte do `Kind` virou o 166) | Decisão | Fora, num ADR antes da `1.0` (P10) |
 | 163 | `InternalsVisibleTo` do núcleo para o EF Core | CONFERIDO no código, e medido pela DEV | Baixa | Fecha sem código (D-463) |
@@ -133,7 +134,7 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 | D, testes automáticos e CI | `DEV2-0.9.0` | D.1 (entregue), matriz, 18, 19, 168 | Já começou. Não muda o que o usuário vê |
 | F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Já pode começar (D-461). O 142 vem numa segunda PR e o 167 numa terceira, as duas aprovadas pelo dono (D-464) |
 | A, gravação e storage | `DEV-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161 | O lote F entrar |
-| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141 | Já pode começar (D-461). A DEV2 o faz depois do D |
+| C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169 | Já pode começar (D-461). A DEV2 o faz depois do D |
 | G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar |
 | B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 28, 27 | O lote A entrar |
 | H, desempenho, com desenho antes | `DEV2-0.9.0` | 151, 152, 153, 156, 157 | O desenho de cada item fechar com a Planejadora, e os lotes A e G entrarem |
@@ -166,6 +167,8 @@ próprio, em paralelo, só no Ubuntu, e a conferência do formato passou a rodar
 obrigatória, e isso é da auditoria.
 
 ### D.2. A matriz de combinações
+
+**Entregue** (#788).
 
 Um job novo, `matrix`, dentro do `real-package.yml`, em paralelo com os outros. Oito apps `WebApplication` com o pacote real, abertos num navegador:
 
@@ -206,6 +209,9 @@ Um job novo, `matrix`, dentro do `real-package.yml`, em paralelo com os outros. 
 
 ### D.3. Os pisos nunca medidos (item 18)
 
+**Entregue** (#791): o MCP desce para `2.2.0`, o `Npgsql` para `8.0.3` e o `FileProviders.Embedded` para `8.0.0` no `net8.0`. O
+OpenTelemetry fica em `1.20.1`, e a descida para `1.16.0` vai com o 142.
+
 Um por vez, no jeito do D-181: compilar contra a candidata, rodar a suíte daquele pacote e rodar `dotnet list package --vulnerable --include-transitive`. Os que faltam: `OpenTelemetry.Extensions.Hosting` e o exportador OTLP `1.20.1`,
 `ModelContextProtocol.AspNetCore` `2.3.1`, `Npgsql` `8.0.5`, `MediatR` `12.5.0` e `Microsoft.Extensions.FileProviders.Embedded` nos dois .NET.
 
@@ -214,6 +220,8 @@ Se um piso menor funciona e não tem vulnerabilidade, o piso desce. Se não, a t
 **Pronto quando:** cada piso tem uma linha na tabela, com a versão medida logo abaixo e o motivo de ela não servir.
 
 ### D.4. O EF Core 10 com o SQL Server (item 19)
+
+**Entregue** (#791).
 
 O PostgreSQL já roda com o EF Core 10 no CI. Falta o par com o SQL Server, em `net10.0`, com os testes de comando, de origem do erro e de cancelamento que já existem, ligados por link, como o `NetApiFlow.Npgsql10.IntegrationTests` faz.
 O projeto novo leva a linha própria no `Directory.Packages.props`, sem `VersionOverride`.
@@ -283,10 +291,18 @@ termina antes do `SERVER`.
    README, que existe desde a `0.6.0` e não muda: a instrumentação do ASP.NET Core, com o `Filter` do painel. Aí a raiz é decidida pelo
    amostrador do usuário, e os passos o seguem.
 
-**Antes de codar, o DEV mede como reconhecer que ninguém ouve a fonte do servidor,** no .NET 8, no 10 e no runtime 11, e mede junto a
-requisição rastreada sem `Activity` do servidor. A hipótese: sem
-ouvinte, o ASP.NET Core cria a `Activity` pelo construtor, e o `Source.Name` dela é vazio. O reconhecimento depende de o núcleo nunca ouvir a
-fonte `Microsoft.AspNetCore` (`tracing.md`), e um teste guarda isso. Se a hipótese falhar, o item volta para a Planejadora.
+**Como reconhecer que ninguém decidiu, medido pela DEV** no .NET 8.0.34, no 10.0.16 e no runtime 11.0.1. Sem ouvinte da fonte
+`Microsoft.AspNetCore`, o ASP.NET Core cria a `Activity` do servidor pelo construtor, e o `Source.Name` dela é vazio. Com a instrumentação ou
+um `TracerProvider`, é `Microsoft.AspNetCore`. A regra, no `Sample` do passo: subir até o ancestral local mais alto. Se ele for a
+`Microsoft.AspNetCore.Hosting.HttpRequestIn` com `ParentId`, o passo segue o pai. Sem `ParentId` e com o `Source.Name` preenchido, também
+segue. Sem `ParentId` e com o `Source.Name` vazio, o pacote responde `AllDataAndRecorded`. Sem esse ancestral, o passo é a raiz, e o
+amostrador do usuário decide. O reconhecimento depende de o núcleo nunca ouvir a fonte `Microsoft.AspNetCore` (`tracing.md`), e um teste
+guarda isso.
+
+Duas decisões da auditoria, dentro do desenho aprovado. Um ouvinte cru da fonte do servidor que responde `None` conta como "ninguém
+decidiu", porque o critério é o `Source.Name` da `Activity`, e não o `HasListeners`, que vale para o processo inteiro. E sem `Activity` do
+servidor, com o `Logging.ClearProviders()`, um `-00` que chega não é lido por ninguém: o passo é a raiz. É o limite que este plano já aceita,
+e o README diz.
 
 O que se espera em cada montagem:
 
@@ -591,6 +607,13 @@ linha 235), e o `tokens.md`, na linha 131, diz que abaixo de 40 px os anéis e o
 dois últimos, e a Planejadora, o primeiro. Foi ali que a #781 errou duas vezes. O texto passa a ser medido de verdade (`measureText` do canvas, com a fonte do nó), num
 lugar só, usado pelas duas telas. A fonte precisa estar carregada antes da medida. O teste usa os textos que já escaparam da caixa, em português e em inglês.
 
+**169, o documento OpenAPI pedido em toda carga da tela de Fluxo.** A auditoria achou no teste da #794, e já estava no `audit.29`. Num app sem documento
+OpenAPI, o painel pede o `/openapi/v1.json` a cada carga da tela de Fluxo, e o navegador mostra um 404 no console. Quem pede é o formulário
+do Runner (`endpoint-form.component.ts`), que também mora na tela de Fluxo como diálogo e carrega o documento no construtor, com o diálogo
+fechado. O conserto: o formulário pede o documento só quando aparece, na tela do Runner ou com o diálogo aberto, e uma vez por carga da
+página. No Runner, o 404 continua aparecendo, porque ali a tela mostra o aviso de que o documento não carregou. O teste conta zero pedidos ao
+documento com a tela de Fluxo aberta e o diálogo fechado.
+
 **141, o pedido em dobro.** Na tela de Fluxo, cada evento faz sair dois `/traces/live` iguais, com 1 ms de diferença, um do `app.ts` e outro do `flow-page.component.ts`. Os dois passam a usar uma fonte só, compartilhada. O teste conta um pedido por evento.
 
 ## Lote G: instrumentação
@@ -619,7 +642,9 @@ com as mesmas exceções da original, e o passo grava o tipo que o `await` de qu
 sem o proxy.
 
 **155, o `GeneratedRegex` que não gera código.** Com o `RegexOptions.NonBacktracking`, o gerador não escreve o código e só cria o `Regex`
-em tempo de execução. São 15 casos, pela leitura. O atributo promete o que não faz. O conserto: manter o `NonBacktracking`, porque o texto
+em tempo de execução. São 15 casos, medidos pela auditoria no `RegexGenerator.g.cs` do `net10.0`: 13 no núcleo (2 no `SqlCommandDescriber` e 11 no
+`ErrorMessageSanitizer`), todos com a nota de que o código não foi gerado por causa do `NonBacktracking`, e 2 no `FlowDbCommandInterceptor` do
+EF Core. O atributo promete o que não faz. O conserto: manter o `NonBacktracking`, porque o texto
 vem de fora (a mensagem de erro, a URL), e trocar o atributo por um campo `static readonly`. Nada muda para quem usa, e o item não tem
 guarda de teste.
 
