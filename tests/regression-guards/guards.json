@@ -3567,7 +3567,7 @@
   {
     "id": "in-memory-store-above-max-traces",
     "defect": "The in-memory storage applied Retention.MaxTraces only in the retention pass, every five minutes, and grew without limit in between",
-    "fixedIn": "#PR",
+    "fixedIn": "#790",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Storage.Tests",
@@ -3578,7 +3578,7 @@
   {
     "id": "secret-in-the-path-of-an-outbound-url",
     "defect": "A secret in the path of an outbound URL (a Telegram bot token, the secret of a Slack webhook) was recorded whole in the operation of the step and in its error message",
-    "fixedIn": "#PR",
+    "fixedIn": "#790",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Tests",
@@ -3589,7 +3589,7 @@
   {
     "id": "long-method-stops-the-history-postgresql",
     "defect": "In PostgreSQL, three requests with an HTTP method longer than the method column opened the persistence circuit, and no trace was saved for 30 seconds",
-    "fixedIn": "#PR",
+    "fixedIn": "#790",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Storage.Tests",
@@ -3600,7 +3600,7 @@
   {
     "id": "long-method-stops-the-history-sqlserver",
     "defect": "In SQL Server, three requests with an HTTP method longer than the method column opened the persistence circuit, and no trace was saved for 30 seconds",
-    "fixedIn": "#PR",
+    "fixedIn": "#790",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Storage.Tests",
@@ -3611,7 +3611,7 @@
   {
     "id": "text-longer-than-its-column-postgresql",
     "defect": "The PostgreSQL storage sent the method uncut, and the database refused the whole trace",
-    "fixedIn": "#PR",
+    "fixedIn": "#790",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Storage.Tests",
@@ -3622,7 +3622,7 @@
   {
     "id": "text-longer-than-its-column-sqlserver",
     "defect": "The SQL Server storage sent the method and the route uncut, and the whole trace was refused",
-    "fixedIn": "#PR",
+    "fixedIn": "#790",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Storage.Tests",
@@ -3633,7 +3633,7 @@
   {
     "id": "nul-character-refused-by-postgresql",
     "defect": "A NUL character in an error message, a tag or a log line made PostgreSQL refuse the whole trace",
-    "fixedIn": "#PR",
+    "fixedIn": "#790",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Storage.Tests",
@@ -3644,7 +3644,7 @@
   {
     "id": "data-refused-counts-as-an-outage-postgresql",
     "defect": "A data error of PostgreSQL counted as a database failure and moved the persistence circuit",
-    "fixedIn": "#PR",
+    "fixedIn": "#790",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Storage.Tests",
@@ -3655,7 +3655,7 @@
   {
     "id": "data-refused-counts-as-an-outage-sqlserver",
     "defect": "A data error of SQL Server counted as a database failure and moved the persistence circuit",
-    "fixedIn": "#PR",
+    "fixedIn": "#790",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Storage.Tests",
@@ -3666,7 +3666,7 @@
   {
     "id": "data-refused-opens-the-persistence-circuit",
     "defect": "Three traces whose data the database refused opened the circuit meant for a database that is down",
-    "fixedIn": "#PR",
+    "fixedIn": "#790",
     "guard": {
       "kind": "dotnet",
       "project": "NetApiFlow.Tests",
