@@ -29,6 +29,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `NetApiFlow.Dashboard`: `MapNetApiFlowDashboard("flow")`, with no leading slash, and `MapNetApiFlowDashboard("/flow/")`, with a trailing one, served a page whose script answered 404. The path now works with or without the two slashes.
 - `NetApiFlow.Storage.PostgreSql`, `NetApiFlow.Storage.SqlServer`: a request with an HTTP method longer than 16 characters no longer stops the history. Its save failed, and three of them in a row made NetApiFlow discard every trace for 30 seconds, which anyone on the internet could repeat. The method is cut to 16 characters, and in SQL Server the route to 400. With PostgreSQL, a NUL character in an error message, a tag or a log line no longer makes the save fail: it is saved as `\uFFFD`.
 - `NetApiFlow`: the in-memory storage, the default one, keeps at most `Retention.MaxTraces` traces at every save. Between two retention passes, five minutes apart, it grew without limit, and an API under load could run out of memory.
 - `NetApiFlow.Dashboard`: under `UsePathBase`, the Flow page of an idle app no longer requests its own API over and over.

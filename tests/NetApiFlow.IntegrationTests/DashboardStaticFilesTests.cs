@@ -70,6 +70,22 @@ public class DashboardStaticFilesTests
         html.ShouldContain("<base href=\"/flow/\">");
     }
 
+    [Theory]
+    [InlineData("flow")]
+    [InlineData("/flow")]
+    [InlineData("/flow/")]
+    public async Task MapNetApiFlowDashboard_WithOrWithoutTheSlashes_ServesTheShellAndTheApiAtTheSamePath(string dashboardPath)
+    {
+        using var host = CreateHost(dashboardPath);
+        var client = host.GetTestServer().CreateClient();
+
+        var html = await client.GetStringAsync("/flow/");
+        using var api = await client.GetAsync("/flow/api/traces");
+
+        html.ShouldContain("<base href=\"/flow/\">");
+        api.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
     [Fact]
     public async Task GetStaticAsset_ServesTheEmbeddedFileWithItsContentType()
     {

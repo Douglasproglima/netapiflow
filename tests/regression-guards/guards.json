@@ -3935,5 +3935,16 @@
       "test": "NetApiFlow.Tests.Sanitization.ErrorMessageSanitizerTests.Sanitize_AMessageWithAUrlThatCarriesASecretInItsPath_MasksItAsInTheOutboundPath"
     },
     "job": "build-test"
+  },
+  {
+    "id": "dashboard-path-without-the-leading-slash",
+    "defect": "MapNetApiFlowDashboard(\"flow\") or (\"/flow/\") served the page at /flow/ with a wrong base href, so the script of the dashboard answered 404",
+    "fixedIn": "bugfix/stabilization-batch-b",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.IntegrationTests",
+      "test": "NetApiFlow.IntegrationTests.DashboardStaticFilesTests.MapNetApiFlowDashboard_WithOrWithoutTheSlashes_ServesTheShellAndTheApiAtTheSamePath"
+    },
+    "job": "build-test"
   }
 ]
