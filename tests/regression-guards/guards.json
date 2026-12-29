@@ -4087,5 +4087,27 @@
       "test": "NetApiFlow.IntegrationTests.DashboardWritePolicyTests.WithAnAccessFilterWhoseWriteCheckThrows_TheConfigStillAnswersAndTheWritingRoutesAnswer403"
     },
     "job": "build-test"
+  },
+  {
+    "id": "mediatr-nested-requests-share-a-name",
+    "defect": "The MediatR step used Type.Name, so two nested requests such as CreateOrder.Command and CancelOrder.Command were both recorded as Command",
+    "fixedIn": "#PR",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.MediatR.FlowTrackingBehaviorTests.Handle_TwoNestedRequestsWithTheSameName_NamesEachStepWithItsOuterType"
+    },
+    "job": "build-test"
+  },
+  {
+    "id": "generic-step-named-with-its-arity",
+    "defect": "The proxy named the step of a generic implementation with Type.Name, as Repo`1 instead of Repo<Order>",
+    "fixedIn": "#PR",
+    "guard": {
+      "kind": "dotnet",
+      "project": "NetApiFlow.Tests",
+      "test": "NetApiFlow.Tests.Marking.FlowInterceptorProxyTests.Invoke_OnAGenericImplementation_NamesTheStepWithItsTypeArguments"
+    },
+    "job": "build-test"
   }
 ]

@@ -1,4 +1,5 @@
 using MediatR;
+using NetApiFlow.Instrumentation;
 
 namespace NetApiFlow.MediatR;
 
@@ -6,10 +7,12 @@ namespace NetApiFlow.MediatR;
 public sealed class FlowTrackingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
+    private static readonly string StepComponent = ReadableTypeName.Of(typeof(TRequest));
+
     /// <inheritdoc />
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
-        using var step = Flow.Step(typeof(TRequest).Name, "Handle", ComponentType.UseCase);
+        using var step = Flow.Step(StepComponent, "Handle", ComponentType.UseCase);
 
         try
         {

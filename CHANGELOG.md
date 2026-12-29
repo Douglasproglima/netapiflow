@@ -25,6 +25,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `NetApiFlow.Mcp`: the package asks for `ModelContextProtocol.AspNetCore` 2.2.0 or later, instead of 2.3.1. It builds against 2.2.0 and its tests pass there. An app that stays on 2.2 can now install it without moving the MCP SDK.
 - `NetApiFlow.Storage.PostgreSql`: the package asks for `Npgsql` 8.0.3 or later, instead of 8.0.5. 8.0.3 is the first version of the 8 line without [GHSA-x9vc-6hfv-hg8c](https://github.com/advisories/GHSA-x9vc-6hfv-hg8c), and the storage tests pass on it.
 - `NetApiFlow.Dashboard`: on `net8.0` the package asks for `Microsoft.Extensions.FileProviders.Embedded` 8.0.0 or later, instead of 8.0.34. The dashboard tests pass on 8.0.0.
+- `NetApiFlow`, `NetApiFlow.MediatR`: a step named after a type shows its outer type and its type arguments. Two nested requests such as `CreateOrder.Command` and `CancelOrder.Command` were both shown as `Command`, and a generic repository as ``Repo`1``. They now show `CreateOrder.Command`, `CancelOrder.Command` and `Repo<Order>`. This covers MediatR requests, tracked services, controllers, authorization filters and the class of a minimal API handler method. The first comparison with an older execution of the same route shows these steps as new.
 
 ### Removed
 

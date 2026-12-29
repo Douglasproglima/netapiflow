@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
+using NetApiFlow.Instrumentation;
 
 namespace NetApiFlow.Marking;
 
@@ -30,7 +31,7 @@ internal class FlowInterceptorProxy : DispatchProxy
         object proxyObject = Create<TInterface, FlowInterceptorProxy>()!;
         var proxy = (FlowInterceptorProxy)proxyObject;
         proxy._target = target;
-        proxy._component = typeof(TImplementation).Name;
+        proxy._component = ReadableTypeName.Of(typeof(TImplementation));
         proxy._componentType = componentType;
         return (TInterface)proxyObject;
     }

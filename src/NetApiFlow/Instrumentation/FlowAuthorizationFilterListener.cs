@@ -139,7 +139,7 @@ internal sealed partial class FlowAuthorizationFilterListener
 
         var traceId = request.TraceId;
 
-        var step = Flow.Step("AuthorizationFilters", data.Filter.GetType().Name, ComponentType.Service);
+        var step = Flow.Step("AuthorizationFilters", ReadableTypeName.Of(data.Filter.GetType()), ComponentType.Service);
         if (step.IsNoOp)
         {
             return;

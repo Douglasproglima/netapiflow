@@ -10,6 +10,20 @@ using Xunit;
 
 namespace NetApiFlow.Tests.Marking;
 
+public sealed record Order;
+
+public interface IRepo<T>
+{
+    void Save(T item);
+}
+
+public sealed class Repo<T> : IRepo<T>
+{
+    public void Save(T item)
+    {
+    }
+}
+
 public class FlowInterceptorProxyTests
 {
     public interface IWorker
@@ -97,8 +111,22 @@ public class FlowInterceptorProxyTests
 
         var span = recorder.GetActiveTrace(traceId)!.Spans.Single(s => s.Operation == nameof(IWorker.DoSync));
         span.Status.ShouldBe(FlowStatus.Success);
-        span.Component.ShouldBe(nameof(Worker));
+        span.Component.ShouldBe($"{nameof(FlowInterceptorProxyTests)}.{nameof(Worker)}");
         span.DurationMicros.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void Invoke_OnAGenericImplementation_NamesTheStepWithItsTypeArguments()
+    {
+        var (recorder, listener, traceId, root) = Arrange();
+        using var _ = listener;
+        using var __ = root;
+        var proxy = FlowInterceptorProxy.Create<IRepo<Order>, Repo<Order>>(new Repo<Order>(), ComponentType.Repository);
+
+        proxy.Save(new Order());
+
+        recorder.GetActiveTrace(traceId)!.Spans.Single(s => s.Operation == nameof(IRepo<Order>.Save)).Component
+            .ShouldBe("Repo<Order>");
     }
 
     [Fact]
