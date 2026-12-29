@@ -270,11 +270,16 @@ varying(16)", o circuito abre na terceira, e 100 requisições comuns nos 6 s se
    bancos, e o `route_template` e o `route_key` (400) no SQL Server. O teste percorre as colunas de texto de cada banco e grava em cada uma
    um valor com um caractere a mais. A coluna não cresce, porque crescer pede mudar tabela que já existe, e cortar resolve sem isso.
 2. **O circuito.** Um dado que o banco recusa não abre um circuito feito para banco fora do ar. O storage reconhece o erro de dado do
-   próprio banco (no SQL Server, o 8152 e o 2628 de texto truncado; no PostgreSQL, a classe `22` do `SqlState`) e avisa o núcleo com um
-   tipo de exceção público, como a `TraceStoreSchemaMissingException` já faz (ADR-0030). O gravador descarta essa trace, conta no
-   `netapiflow.persistence.failures`, registra no log, e o circuito não anda. É API pública nova, com a linha no `PublicAPI.Unshipped.txt`.
-3. O DEV mede também o caractere nulo numa mensagem de erro, que o PostgreSQL pode recusar em `text`. Se recusar, o corte do passo 1 o
-   troca.
+   próprio banco e avisa o núcleo com um tipo de exceção público. No PostgreSQL, é a classe `22` do `SqlState`. No SQL Server, o
+   `SqlServerTraceStore` grava pelo `SqlBulkCopy`, e não por `INSERT`, e a DEV mediu no LocalDB, no `develop`: o método de 20 letras dá a
+   `SqlException` 4815, "invalid column length from the bcp client", e não a 8152 nem a 2628. Uma rota de 401 caracteres nem chega ao
+   banco: o próprio `SqlBulkCopy` lança uma `InvalidOperationException`, sem número e com a mensagem no idioma da máquina. A auditoria
+   decidiu com a DEV: no SQL Server, o dado recusado é a `SqlException` 4815, 8152 ou 2628. A `InvalidOperationException` do cliente não
+   conta como dado recusado, porque o pool de conexões esgotado também a lança, e esse caso precisa abrir o circuito. O corte do passo 1
+   evita que ela aconteça por tamanho. O tipo de exceção público segue o exemplo da `TraceStoreSchemaMissingException` (ADR-0030). O
+   gravador descarta essa trace, conta no `netapiflow.persistence.failures`, registra no log, e o circuito não anda. É API pública nova, com a linha no `PublicAPI.Unshipped.txt`.
+3. O caractere nulo numa mensagem de erro: a DEV mediu que o SQL Server o grava igual. O DEV mede no PostgreSQL, que pode recusá-lo em
+   `text`. Se recusar, o corte do passo 1 o troca.
 
 O teste: três requisições com um método de 20 letras, e a quarta, comum, é gravada, nos dois bancos.
 
@@ -635,9 +640,11 @@ concorda?
 **P12. 164, o namespace das extensões.** O costume do .NET é pôr os `AddX` no namespace `Microsoft.Extensions.DependencyInjection`, e
 os `MapX` e `UseX` no `Microsoft.AspNetCore.Builder`, para ninguém precisar de `using`. Aqui, cada pacote tem o seu: `NetApiFlow.Dashboard`,
 `NetApiFlow.Dashboard.Endpoints` (o `MapNetApiFlowDashboard`), `NetApiFlow.EntityFrameworkCore`, `NetApiFlow.Mcp`, `NetApiFlow.MediatR`,
-`NetApiFlow.OpenTelemetry`, `NetApiFlow.Storage.PostgreSql` e `NetApiFlow.Storage.SqlServer`. O núcleo espalha as dele em três: o
-`AddNetApiFlow` em `NetApiFlow`, as de opções em `NetApiFlow.Configuration`, e o `AddFlowTracked` e o `TrackFlowByConvention` em
-`NetApiFlow.Marking`. Por isso o quick start do README abre com quatro `using`. A auditoria conferiu no código do `b56315d`.
+`NetApiFlow.OpenTelemetry`, `NetApiFlow.Storage.PostgreSql` e `NetApiFlow.Storage.SqlServer`. A API pública do núcleo usa três: o
+`NetApiFlow`, com o `AddNetApiFlow` e as classes de opção, o `NetApiFlow.Domain`, com o `FlowTrace` e o `FlowSpan`, e o
+`NetApiFlow.Marking`, com o `AddFlowTracked` e o `TrackFlowByConvention`. O `NetApiFlow.Configuration` só tem tipo interno. Por isso o
+quick start do README abre com quatro `using`. A auditoria conferiu no código do `b56315d`, e a Planejadora acertou o namespace das
+opções pelo `PublicAPI.Shipped.txt`, depois da resposta do dono, sem mudar a decisão.
 
 Manter quer dizer manter esses vários `using`, e não um só. Mudar quebra o binário e muda os blocos de código do README, nos dois idiomas.
 Recomendação: fora da `0.9.0`, no mesmo ADR da P10, antes da `1.0`, para a API pública quebrar uma vez só, e não duas. O senhor aceita como
