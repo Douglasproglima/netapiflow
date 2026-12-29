@@ -859,7 +859,8 @@ exception is logged at `Debug`.
 > - A custom `IFlowAccessFilter` registered in DI, checked on every request
 >   regardless of environment. A request it refuses gets a **403**, on the API and on the page.
 >
-> There is no "partially open" default. If neither is configured, production always 404s.
+> There is no "partially open" default. If neither is configured, production answers
+> 404 to every request that a route serves. A method that the route does not serve gets a **405**.
 >
 > **The same rule covers the two routes that write.** `DELETE /flow/api/traces` deletes every stored trace,
 > and `POST /flow/api/deploys` adds a deploy marker. Whoever can open the dashboard can call both, unless
@@ -870,7 +871,9 @@ exception is logged at `Debug`.
 > `IFlowAccessFilter` still decides alone and the policy is not read, so in that case put the same decision
 > in the filter, which sees the method of every request. The dashboard cannot ask the filter about a write
 > in advance, so someone the filter lets only read still sees the two buttons, and the click shows that the
-> server refused.
+> server refused. If the filter decides by the method, let two `POST` through for whoever can only read:
+> `/flow/mcp`, because MCP sends everything by `POST`, and `/flow/api/session`, the token exchange described
+> below.
 >
 > **An app with a `FallbackPolicy` that requires an authenticated user** (common in JWT APIs) gets
 > the challenge of its authentication scheme on the dashboard instead, in every environment: a
@@ -945,6 +948,10 @@ exception is logged at `Debug`.
 > - **With `DashboardWritePolicy`,** the writing routes read the user of the cookie, so the policy
 >   decides for the cookie like for a bearer token. A `DELETE` or a `POST` whose `Origin` does not match
 >   the dashboard is refused, as always.
+> - **With an `IFlowAccessFilter`,** keep `.RequireAuthorization(...)` with the policy that lists the
+>   cookie scheme. The filter then sees the user of the cookie. With `.AllowAnonymous()` in its place,
+>   the filter sees no user: the exchange answers 204, and a filter that asks for a user refuses every
+>   call after it with a 403.
 >
 > When the application starts with a `FallbackPolicy` and a dashboard that has neither
 > `.AllowAnonymous()` nor `.RequireAuthorization()`, NetApiFlow logs one warning that names the challenge
@@ -1350,8 +1357,9 @@ but it records the message of the exception that ends a step. If your code puts 
 that message, the value is in the trace. `int.Parse` does it: with `{"quantity":"my-secret-value-9876"}`,
 the recorded message is `The input string 'my-secret-value-9876' was not in a correct format.` The
 database does the same, also with `CaptureSqlText` off. SQL Server puts the repeated value in the
-message of a duplicate key, as in `The duplicate key value is (...)`. PostgreSQL puts the value in the
-message of a conversion that fails, as in `invalid input syntax for type integer: "..."`. The
+message of a duplicate key, as in `The duplicate key value is (...)`. Both databases put the value in
+the message of a conversion that fails, as in `invalid input syntax for type integer: "..."` in
+PostgreSQL. The
 sanitizer below removes the shapes it lists and nothing more. Keep request data out of exception
 messages.
 
