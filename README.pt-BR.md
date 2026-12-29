@@ -701,7 +701,8 @@ dessas não traz a chave de volta.
 A máscara é uma heurística, e não uma garantia. Num host que ela não conhece, deixa passar um segredo só
 com letras, um segredo com menos de 16 caracteres e um segredo no nome do host. Medido com 100 mil
 tokens aleatórios de cada tipo, ela deixou passar 1,7% dos tokens base64url de 24 caracteres e 0,4% dos
-de 32, todos sem nenhum dígito. Se uma chamada sua leva um segredo assim, deixe o `HttpClient` fora do
+de 32. Quase todos não tinham nenhum dígito. Os outros tinham `-` ou `_` separando pedaços só de letras
+ou só de dígitos. Se uma chamada sua leva um segredo assim, deixe o `HttpClient` fora do
 `ExternalSources`.
 
 `Npgsql` cobre comando SQL (ADR-0018), gravado como span `Database` nomeado pelo tipo do comando e

@@ -694,8 +694,9 @@ bring the key back.
 The mask is a heuristic, not a guarantee. On a host it does not know, it misses a secret made only of
 letters, a secret shorter than 16 characters and a secret in the host name. Measured with 100,000
 random tokens of each kind, it missed 1.7% of the 24-character base64url tokens and 0.4% of the
-32-character ones, all of them with no digit. If one of your calls carries a secret like these, leave
-`HttpClient` out of `ExternalSources`.
+32-character ones. Almost all of them had no digit. The rest had `-` or `_` splitting them into pieces
+of only letters or only digits. If one of your calls carries a secret like these, leave `HttpClient` out
+of `ExternalSources`.
 
 `Npgsql` covers SQL commands (ADR-0018), recorded as a `Database` span named after the command
 type and the main table it touches, for example `SELECT Users`. When you also use
