@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  # Detects documentation-only changes so build-test and secret-scan can report "skipped" (which
-  # satisfies a required status check) instead of never running at all. A workflow-level
+  # Detects documentation-only changes so build-test can report "skipped" (which satisfies a
+  # required status check) instead of never running at all. A workflow-level
   # `paths-ignore` would leave required checks permanently pending on a docs-only PR, since GitHub
   # branch protection waits for a status that a skipped *workflow* never reports.
   detect-changes:
@@ -305,8 +305,6 @@ jobs:
 
   secret-scan:
     name: secret-scan
-    needs: detect-changes
-    if: needs.detect-changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

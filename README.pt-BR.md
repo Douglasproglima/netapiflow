@@ -282,8 +282,8 @@ dois estão em [Configuração](#configuração).
 > nunca para corpo de requisição, dado de usuário ou credencial.
 
 As tags viajam em `FlowSpan.Tags`: `GET /traces/{traceId}`, `Flow.GetRecentTrace`, a tool
-`get_trace` do `NetApiFlow.Mcp` e os dois pacotes de storage carregam todas elas. A interface do
-dashboard não mostra tag nesta versão.
+`get_trace` do `NetApiFlow.Mcp` e os dois pacotes de storage carregam todas elas. O painel mostra o
+texto do comando, a tag `sql`, nos detalhes de um passo de banco, e nenhuma outra tag nesta versão.
 
 ## Asserção de fluxo em teste
 
@@ -450,7 +450,7 @@ comando com uma `SqlException`, e o NetApiFlow só a toma por cancelamento quand
 traz o número de erro 0 do driver, que é o que ele põe num comando cancelado pelo token. Um erro de banco, que tem número
 próprio, e o tempo esgotado do comando (número -2) continuam terminando como Erro. O número 0 é o erro genérico do lado do
 cliente no driver, então outra falha do lado do cliente que acontece depois de ele sair, como uma conexão que cai, também
-termina como Cancelado. O número é lido de `Exception.Data`, que é o que o driver faz hoje e não uma promessa dele. A trace
+termina como Cancelado. O número é lido de `Exception.Data`, que é o que o driver faz hoje e não uma promessa dele. O trace
 de uma requisição assim também termina como Cancelado.
 
 Esses sete estados aparecem numa legenda fixa no canto inferior esquerdo do canvas, para não
@@ -552,7 +552,7 @@ filtros da tela não valem, e os marcos de deploy ficam. A limpeza vale para as 
 se outra aplicação ou outra instância grava nelas, os traces dela também somem. Uma requisição em
 andamento na instância que recebe a limpeza é descartada e não é gravada. A que roda em outra
 instância é gravada. Os traces que ainda esperavam para ser gravados são gravados depois da limpeza
-e aparecem de novo. Com um storage lento podem ser muitas, e continuam chegando por um tempo.
+e aparecem de novo. Com um storage lento podem ser muitos, e continuam chegando por um tempo.
 
 ## Preferências do dashboard
 
@@ -694,9 +694,10 @@ um driver mais antigo, a flag é aceita mas não grava nada, e o NetApiFlow regi
 em nível `Information`, dizendo qual versão é necessária. Melhor que te deixar com a feature
 ligada e o fluxo vazio.
 
-Com o `Microsoft.Data.SqlClient` usado direto, um erro que o banco só manda enquanto o
-`ExecuteReader` lê as linhas não marca o comando. A etapa do comando fica `Success`, e a origem do
-erro aparece na etapa que o chamou. Com o EF Core, o comando é marcado.
+Com o `Microsoft.Data.SqlClient` ou o Npgsql direto, um erro que o banco só manda enquanto o seu código
+lê as linhas não marca o comando. A etapa do comando fica `Success`, e a origem do erro fica na etapa
+que o chamou. O Dapper sobre o `Microsoft.Data.SqlClient` faz o mesmo no `QueryAsync`. Com o EF Core, o
+comando é marcado.
 
 Montando o dashboard num caminho diferente do padrão, e protegendo-o:
 
@@ -781,17 +782,17 @@ ler os contadores com OpenTelemetry, acrescente o meter pelo nome: `metrics.AddM
 | Contador | Conta |
 |---|---|
 | `netapiflow.traces.dropped` | Traces não rastreados porque já havia `Limits.MaxActiveTraces` em andamento |
-| `netapiflow.spans.dropped` | Etapas descartadas porque a trace chegou a `Limits.MaxSpansPerTrace` |
+| `netapiflow.spans.dropped` | Etapas descartadas porque o trace chegou a `Limits.MaxSpansPerTrace` |
 | `netapiflow.logs.dropped` | Entradas de log descartadas porque a etapa chegou a `Limits.MaxLogEntriesPerSpan` |
 | `netapiflow.tags.dropped` | Tags descartadas porque a etapa chegou a `Limits.MaxTagsPerSpan` |
 | `netapiflow.traces.sampled_out` | Traces que o tail sampling escolheu não gravar |
 | `netapiflow.events.dropped` | Eventos que um listener perdeu porque a fila de `Limits.EventQueueCapacity` dele estava cheia |
-| `netapiflow.persistence.dropped` | Traces descartadas porque a fila de `Limits.PersistenceQueueCapacity` esperando gravação estava cheia |
+| `netapiflow.persistence.dropped` | Traces descartados porque a fila de `Limits.PersistenceQueueCapacity` esperando gravação estava cheia |
 | `netapiflow.persistence.failures` | Traces que falharam ao gravar |
 | `netapiflow.sse.clients.refused` | Clientes do stream do painel recusados com 503 porque já havia `Limits.MaxSseClients` conectados |
 | `netapiflow.sse.events.dropped` | Eventos tirados da fila de um cliente do stream do painel que ficou para trás |
 
-Desde a 0.9.0, o `netapiflow.persistence.failures` não conta mais as traces descartadas pela fila cheia. Se você
+Desde a 0.9.0, o `netapiflow.persistence.failures` não conta mais os traces descartados pela fila cheia. Se você
 alerta sobre a fila cheia, alerte pelo `netapiflow.persistence.dropped`.
 
 ### Caminhos sob `UsePathBase`
@@ -820,9 +821,9 @@ no `MapHealthChecks()`, e vence `ExcludePaths`, `IncludePaths` e `WithNetApiFlow
 endpoint. Controller marcado por atributo não tem equivalente.
 
 O que foi medido: Kestrel com e sem `UsePathBase`, IIS Express com o ASP.NET Core Module v2, in-process
-e out-of-process, e nginx na frente do Kestrel. Onde o framework define o `PathBase` antes de o
+e out-of-process, e nginx e YARP na frente do Kestrel. Onde o framework define o `PathBase` antes de o
 NetApiFlow rodar (IIS) ou o proxy corta o prefixo, o problema nunca existiu: ele vinha do `UsePathBase`
-chamado no seu próprio código. O que não foi medido: o IIS completo e o YARP.
+chamado no seu próprio código. O que não foi medido: o IIS completo.
 
 ### Rodando sem permissão de DDL
 
@@ -874,10 +875,10 @@ inalcançável. A exceção completa é registrada em `Debug`.
 >
 > - `.RequireAuthorization("SuaPolicy")`, encadeado em `app.MapNetApiFlowDashboard(...)`.
 > - Um `IFlowAccessFilter` próprio registrado no DI, checado em toda requisição,
->   independente do ambiente.
+>   independente do ambiente. A requisição que ele recusa recebe **403**, na API e na página.
 >
-> Não existe padrão "parcialmente aberto". Sem nenhum dos dois configurados, produção sempre
-> devolve 404.
+> Não existe padrão "parcialmente aberto". Sem nenhum dos dois configurados, produção
+> responde 404 a toda requisição que uma rota atende. Um método que a rota não atende recebe **405**.
 >
 > **A mesma regra vale para as duas rotas que escrevem.** `DELETE /flow/api/traces` apaga todos os traces
 > guardados, e `POST /flow/api/deploys` acrescenta uma marca de deploy. Quem consegue abrir o dashboard
@@ -888,7 +889,9 @@ inalcançável. A exceção completa é registrada em `Debug`.
 > continua tão aberta quanto antes. Um `IFlowAccessFilter` registrado continua decidindo sozinho e a
 > política não é lida, então nesse caso ponha a mesma decisão no filtro, que enxerga o método de toda
 > requisição. O painel não consegue perguntar ao filtro antes, então quem ele só deixa ler ainda vê os dois
-> botões, e o clique mostra que o servidor recusou.
+> botões, e o clique mostra que o servidor recusou. Se o filtro decide pelo método, deixe passar dois `POST`
+> para quem só pode ler: o `/flow/mcp`, porque o MCP manda tudo por `POST`, e o `/flow/api/session`, a troca
+> do token descrita abaixo.
 >
 > **Uma aplicação com `FallbackPolicy` que exige usuário autenticado** (comum em API com JWT)
 > recebe no dashboard o desafio do esquema de autenticação dela, em qualquer ambiente: **401** com
@@ -964,6 +967,10 @@ inalcançável. A exceção completa é registrada em `Debug`.
 > - **Com `DashboardWritePolicy`,** as rotas que escrevem leem o usuário do cookie, então a policy
 >   decide para o cookie como para um token bearer. Um `DELETE` ou um `POST` cuja `Origin` não bate com
 >   a do dashboard é recusado, como sempre.
+> - **Com um `IFlowAccessFilter`,** mantenha o `.RequireAuthorization(...)` com a policy que lista o
+>   esquema do cookie. Aí o filtro vê o usuário do cookie. Com o `.AllowAnonymous()` no lugar dele, o
+>   filtro não vê usuário nenhum: a troca responde 204, e um filtro que exige usuário recusa com 403
+>   toda chamada depois dela.
 >
 > Quando a aplicação sobe com um `FallbackPolicy` e um dashboard sem `.AllowAnonymous()` nem
 > `.RequireAuthorization()`, o NetApiFlow registra um aviso que nomeia o desafio e o caminho para
@@ -997,15 +1004,28 @@ configuração no próprio filtro de hosts, então, depois que a lista nomeia ho
 `localhost` nela, senão a aplicação responde 400 ao próprio `localhost`.
 
 Atrás de um proxy reverso a aplicação precisa enxergar o `Host` original. Senão a `Origin` que o
-navegador manda não casa com ele e um `DELETE` recebe 403. Mantenha o `Host` no proxy
-(`proxy_set_header Host $http_host;` no nginx), ou chame o `UseForwardedHeaders` com
-`ForwardedHeaders.XForwardedHost` antes do dashboard e deixe o proxy mandar o `X-Forwarded-Host`.
+navegador manda não casa com ele, o script da página recebe 403, e o dashboard abre em branco.
+Mantenha o `Host` no proxy (`proxy_set_header Host $http_host;` no nginx), ou chame o
+`UseForwardedHeaders` com `ForwardedHeaders.XForwardedHost` antes do dashboard e deixe o proxy mandar
+o `X-Forwarded-Host`. O YARP troca o `Host` por padrão e já manda esse cabeçalho, então nele basta o
+`ForwardedHeaders.XForwardedHost` na aplicação.
 
 Um proxy que termina o TLS não precisa de nada para o esquema, porque ele não é comparado.
 
 Um proxy que corta um prefixo do caminho, de modo que `/shop/flow` chega à aplicação como `/flow`,
 precisa mandar o `X-Forwarded-Prefix: /shop`, e a aplicação precisa do `ForwardedHeaders.XForwardedPrefix`
 no `UseForwardedHeaders`, antes do painel. Sem isso, o painel procura os arquivos no caminho errado.
+
+No YARP, só acrescentar o cabeçalho não basta, porque ele tem uma regra própria para esse cabeçalho.
+Desligue essa regra nos transforms da rota e defina o cabeçalho você mesmo:
+
+```json
+"Transforms": [
+  { "PathRemovePrefix": "/shop" },
+  { "X-Forwarded": "Set", "Prefix": "Off" },
+  { "RequestHeader": "X-Forwarded-Prefix", "Set": "/shop" }
+]
+```
 
 ### O cabeçalho com o trace id
 
@@ -1099,9 +1119,10 @@ caixa, e a `route` ignora a barra final, mas não a caixa.
 > `.RequireAuthorization(...)` ou um `IFlowAccessFilter` próprio, igual a
 > [Segurança do dashboard em produção](#segurança-do-dashboard-em-produção). Um método que o endpoint
 > não atende responde **405**, o que mostra que a rota existe. Por padrão, sem sessão, o endpoint atende
-> só `POST`, então `GET`, `DELETE` e `PUT` respondem 405. Se a sua aplicação mantém sessões de MCP, o
-> endpoint atende também `GET` e `DELETE`, e só o `PUT` responde 405. Sem sessão, um `GET` de quem não
-> tem acesso recebe a mesma resposta que o `POST`: 404, ou a resposta da sua política de autorização. Um
+> só `POST`, então `GET`, `HEAD`, `DELETE` e `PUT` respondem 405. Se a sua aplicação mantém sessões de MCP, o
+> endpoint atende também `GET` e `DELETE`, e o `HEAD` e o `PUT` respondem 405. Sem sessão, um `GET` de quem não
+> tem acesso recebe a mesma resposta que o `POST`: 404, a resposta da sua política de autorização, ou **403**
+> quando o seu `IFlowAccessFilter` recusa a requisição. Um
 > agente de IA lendo dado de trace tem o mesmo risco de exposição que o dashboard visual.
 >
 > As três tools só existem no endpoint do NetApiFlow. Uma aplicação que hospeda o próprio servidor
@@ -1352,7 +1373,7 @@ O NetApiFlow nunca captura, em nenhuma configuração:
 > estão mapeados lá: as requisições dele aparecem como `(unmatched)` por um instante, até o
 > roteamento do branch casar, e daí em diante com o template do endpoint do branch. Se esse endpoint estiver excluído com `WithoutNetApiFlowTracking()`,
 > a requisição pode aparecer como `(unmatched)` por um instante, entre os dois roteamentos, sem
-> nenhuma etapa dela. Ela nunca é gravada: a trace é descartada quando o roteamento do branch a casa.
+> nenhuma etapa dela. Ela nunca é gravada: o trace é descartado quando o roteamento do branch a casa.
 
 Mensagem de erro é sanitizada e depois truncada em `Limits.MaxErrorMessageLength` caracteres, 300 por padrão, em toda saída: o dashboard, as
 ferramentas do MCP, o trace gravado, o log correlacionado e a tag `netapiflow.error.message` da
@@ -1364,8 +1385,9 @@ corpo, mas grava a mensagem da exceção que encerra uma etapa. Se o seu código
 nessa mensagem, o valor fica no trace. O `int.Parse` faz isso: com `{"quantity":"my-secret-value-9876"}`,
 a mensagem gravada é `The input string 'my-secret-value-9876' was not in a correct format.` O banco
 faz o mesmo, também com o `CaptureSqlText` desligado. O SQL Server põe o valor repetido na mensagem da
-chave duplicada, como em `The duplicate key value is (...)`. O PostgreSQL põe o valor na mensagem de
-uma conversão que falha, como em `invalid input syntax for type integer: "..."`. O
+chave duplicada, como em `The duplicate key value is (...)`. Os dois bancos põem o valor na
+mensagem de uma conversão que falha, como em `invalid input syntax for type integer: "..."` no
+PostgreSQL. O
 sanitizador abaixo remove as formas que ele lista e nada além. Mantenha dados da requisição fora das
 mensagens de exceção.
 
@@ -1458,7 +1480,7 @@ quieta, com a ordem trocada, deu de 8,6 a 9,5 μs para o `Nested` desligado cont
 Com mais requisições ao mesmo tempo, a requisição `Nested` ligada levou cerca de 33 μs por requisição com 16 no .NET 8 e
 cerca de 58 μs no .NET 10. **Com 16 e 64 requisições ao mesmo tempo, a fila de persistência descartou traces em algumas
 rodadas**, de algumas centenas a alguns milhares numa execução (contados pelo `persistence.failures` na versão medida, e hoje pelo `persistence.dropped`), e até uns 22 000 na 0.7.0 e uns 18 000 na 0.6.0, numa rodada, nas
-requisições que nenhuma rota casa. Uma trace descartada não é gravada, então essas linhas deixam de fora o custo de gravá-la. A
+requisições que nenhuma rota casa. Um trace descartado não é gravado, então essas linhas deixam de fora o custo de gravá-la. A
 0.6.0 descarta do mesmo jeito quando a fila de 1000 traces enche.
 
 O `Flow.Step` em si, comparado com a 0.5.3 publicada na mesma máquina:
@@ -1467,7 +1489,7 @@ O `Flow.Step` em si, comparado com a 0.5.3 publicada na mesma máquina:
   232 bytes na 0.5.3 (medido para a 0.6.0, não repetido aqui).
 - Com `Enabled = true`, dentro de uma requisição rastreada, um passo aloca cerca de 1,4 a 1,6 KB e leva cerca de 1,8 a 2,3 μs
   numa requisição de 250 passos, nesta versão (medido para a 0.7.0). A 0.6.0 alocava cerca de 3,6 a 4 KB e levava cerca de 2,7 a 3,4 μs no mesmo
-  passo, porque copiava a lista de spans da trace a cada início e fim de passo, então o custo de um passo crescia com o número
+  passo, porque copiava a lista de spans do trace a cada início e fim de passo, então o custo de um passo crescia com o número
   de passos da requisição. Os 350 bytes publicados para a 0.6.0 deixavam de fora a gravação dos passos. Comparado com a 0.5.3
   na mesma requisição, com os passos gravados nas duas, esta versão é mais barata: a 0.5.3 alocava de 3,4 a 3,7 KB e levava de
   2,9 a 3,9 μs por passo. Os +41 ns da 0.6.0 sobre a 0.5.3 foram medidos sem a gravação e não são um custo em que se apoiar.

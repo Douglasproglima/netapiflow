@@ -1,13 +1,14 @@
 # Fase 84: o painel (D-430, quarta fase da `0.9.0`)
 
-**Estado (28/12/2026):** aberta (D-449). A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450).
+**Estado (28/12/2026):** aberta (D-449). A auditoria leu e aprovou as três primeiras tarefas (D-433). A 84.3 entrou depois, por decisão do dono, e a auditoria também a aprovou (D-450). A 84.0 (#761), a 84.4 (#763) e a 84.5 (#764) estão entregues (D-452). Faltam a 84.1, a 84.3 e a 84.2, nesta ordem.
 
 | Tarefa | Item | O que faz | Classe (D-142) |
 |---|---|---|---|
-| 84.0 | 98 | Os botões de limpar as traces e de marcar um deploy | Mecânica, com um ponto de parada |
+| 84.0 | 98 | Os botões de limpar as traces e de marcar um deploy | Mecânica. **Entregue** (#761, D-452). O ponto de parada não foi atingido |
 | 84.1 | 106 | O texto do SQL nos detalhes do passo | Mecânica, com um ponto de parada |
 | 84.3 | 121 | A legenda do gráfico não cobre mais o primeiro passo | Mecânica, com um ponto de parada |
-| 84.4 | 122 | Um teste da 82.8 deixa de cancelar por tempo fixo | Mecânica, só teste. PR própria, logo depois de abrir a da 84.0 |
+| 84.4 | 122 | Um teste da 82.8 deixa de cancelar por tempo fixo | Mecânica, só teste. **Entregue** (#763, D-452) |
+| 84.5 | 125 | A varredura de segredos roda em toda PR | Mecânica, só o CI. **Entregue** (#764, D-452) |
 | 84.2 | 100 e 110 | A demo mostra uma requisição que falhou, e o clique num passo funciona nela | Mecânica. É sempre a última da fase |
 
 O que este plano diz do código vem de leitura do `develop` em `eaf35b6`, sem rodar, salvo onde o texto diz outra coisa.
@@ -111,6 +112,12 @@ de 650 kB.
 ## Tarefa 84.1: o texto do SQL nos detalhes do passo (item 106)
 
 Com o `CaptureSqlText` ligado, o texto do comando já chega ao painel na tag `sql` do passo, e nenhuma tela o mostra.
+
+**Junto, um acerto de texto (D-452).** O README em português diz "o trace", no masculino, e as frases novas da tela dizem "a trace". A tela passa ao masculino em português, em todas as frases, na mesma PR. Os títulos dos
+botões que o README cita não mudam.
+
+**E uma frase do README, nos dois idiomas.** "Tagging a step" termina com "The dashboard UI does not display them in this version". Com o SQL na tela, isso deixa de ser verdade para a tag `sql` de um passo de banco. A frase passa a
+dizer que o painel mostra o texto do SQL e não mostra as outras tags. Sem isso, a tarefa não está pronta.
 
 ### Onde e quando aparece
 
@@ -364,6 +371,17 @@ A primeira é a preferida, porque o caso que se quer é o da leitura.
 **Pronto quando:** não há `Task.Delay` antes do cancelamento; a PR diz se o leitor estava aberto quando o cancelamento chegou, com o tempo medido; o teste passa a frio, sozinho, em cinco rodadas seguidas, nos dois
 TFMs; e o status esperado do comando não mudou.
 
+## Tarefa 84.5: a varredura de segredos roda sempre (item 125)
+
+Também não é do painel. Vai numa PR própria, depois da 84.4.
+
+No `ci.yml`, o job `secret-scan` só roda quando a mudança não é só de documentação. A condição sai. O comentário do `detect-changes` no mesmo arquivo, que cita o `secret-scan` entre os jobs pulados, muda junto.
+
+**Consumidores:** nenhum. Só muda o CI. O `CHANGELOG.md` não muda.
+
+**Pronto quando:** o `secret-scan` roda e passa na própria PR; na primeira PR só de documentação depois do merge, ele aparece como executado, e o `build-test` continua pulando o que já pulava; e o nome do job não muda, porque é um
+check obrigatório.
+
 ## Tarefa 84.2: a demo com uma requisição que falhou (itens 100 e 110)
 
 A demo é a vitrine, e a origem do erro é o recurso principal. Hoje ela tem 108 traces e nenhuma com erro: são 98 com sucesso e 10 canceladas.
@@ -460,7 +478,7 @@ exportado pela `0.8.0` aberto no painel, a legenda do gráfico nos tamanhos da 8
 
 ## Versionamento e fluxo
 
-- `0.9.0`, a partir do `develop`. Uma PR por tarefa, na ordem 84.0, 84.1, 84.3 e 84.2. A 84.4 é só de teste e entra logo depois de abrir a 84.0. **A 84.2 é a última da fase,** depois de tudo que muda a tela ou as respostas gravadas, para a demo
+- `0.9.0`, a partir do `develop`. Uma PR por tarefa, na ordem 84.0, 84.1, 84.3 e 84.2. A 84.4 é só de teste e entra logo depois de abrir a 84.0. A 84.5 é só do CI e vem depois da 84.4. **A 84.2 é a última da fase,** depois de tudo que muda a tela ou as respostas gravadas, para a demo
   ser regravada uma vez só.
 - A Executora abre a PR e para. O merge é da auditoria (D-198), e termina com a limpeza do ambiente.
 
@@ -479,5 +497,5 @@ exportado pela `0.8.0` aberto no painel, a legenda do gráfico nos tamanhos da 8
 
 ## Relatório final
 
-As cinco PRs com o squash, o que a medição da limpeza mostrou, os números novos da demo, os comandos SQL que vão para o site, as guardas novas com o vermelho, e
+As seis PRs com o squash, o que a medição da limpeza mostrou, os números novos da demo, os comandos SQL que vão para o site, as guardas novas com o vermelho, e
 o que ficou de fora, e por quê.
