@@ -84,13 +84,16 @@ export function startApplication(dll, { environment, variables }, port) {
     exited: () => exitCode !== null,
     logTail: () => lines.slice(-LOG_TAIL_LINES).join('\n'),
     stop: async () => {
-      if (exitCode === null) {
-        child.kill();
-        await Promise.race([new Promise((resolve) => child.once('exit', resolve)), delay(STOP_TIMEOUT_MS)]);
+      if (exitCode !== null) {
+        return;
       }
 
+      const exited = new Promise((resolve) => child.once('exit', resolve));
+      child.kill();
+      await Promise.race([exited, delay(STOP_TIMEOUT_MS)]);
       if (exitCode === null) {
         child.kill('SIGKILL');
+        await exited;
       }
     },
   };
