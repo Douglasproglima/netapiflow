@@ -300,4 +300,14 @@ public class ErrorMessageSanitizerTests
 
         stopwatch.ElapsedMilliseconds.ShouldBeLessThan(100);
     }
+
+    [Theory]
+    [InlineData("POST https://hooks.slack.com/services/" + "TEAM/CHANNEL/ZxkQmNpLvRtYwBcJaHgFdSeQ failed with 404", "POST https://hooks.slack.com/services/*/*/* failed with 404")]
+    [InlineData("Could not reach https://api.telegram.org/bot123456:" + "ABC-DEF1234ghIkl-zyx57W2v1u123ew11/getMe.", "Could not reach https://api.telegram.org/*/getMe.")]
+    [InlineData("Callback https://api.example.com/reset/Xq3-_k9ZpL2mN8vB4cR7tY1wE6uI0oPa?lang=pt expired", "Callback https://api.example.com/reset/*?lang=pt expired")]
+    [InlineData("GET https://api.example.com/orders/42 returned 500", "GET https://api.example.com/orders/42 returned 500")]
+    public void Sanitize_AMessageWithAUrlThatCarriesASecretInItsPath_MasksItAsInTheOutboundPath(string message, string expected)
+    {
+        ErrorMessageSanitizer.Sanitize(message, ErrorMessageSanitizer.LongestConfigurableLength).ShouldBe(expected);
+    }
 }
