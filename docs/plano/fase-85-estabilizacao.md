@@ -399,11 +399,20 @@ regra dos 16 caracteres pega slug e arquivo com número, como `dotnet-10-whats-n
 
 O conserto tem três partes.
 
-1. **Uma regra por serviço conhecido.** Onde o serviço põe a chave na URL, a regra sabe onde ela está e mascara sem adivinhar:
-   `hooks.slack.com/services/` (os três segmentos), `discord.com/api/webhooks/` e `discordapp.com/api/webhooks/` (o id e o token),
-   `api.telegram.org/bot` (o segmento `bot<token>`, e o método fica), `hooks.zapier.com/hooks/catch/` (a conta e o segredo) e
-   `*.m.pipedream.net` (o primeiro nome do host vira `*`). A lista fica num lugar só, e a PR diz de qual documentação do serviço veio cada
-   forma.
+1. **Uma regra por serviço conhecido.** Onde o serviço põe a chave na URL, a regra sabe onde ela está e mascara sem adivinhar. A lista,
+   lida pela DEV na documentação oficial de cada serviço (D-465):
+   - Slack: `hooks.slack.com/services/`, os três segmentos (docs.slack.dev, incoming webhooks).
+   - Discord: `/api/webhooks/{id}/{token}` e `/api/v{n}/webhooks/{id}/{token}`, o id e o token
+     (docs.discord.com/developers/resources/webhook), no `discord.com` e no `discordapp.com`. O domínio antigo ainda responde, e uma URL
+     antiga guardada na configuração aparece numa mensagem de erro.
+   - Telegram: `api.telegram.org/bot<token>/` e `api.telegram.org/file/bot<token>/`, o segmento `bot<token>`. O método e o caminho do
+     arquivo ficam (core.telegram.org/bots/api).
+   - Zapier: `/hooks/catch/{conta}/{segredo}/`, a conta e o segredo, que pode ter vírgulas, no `hooks.zapier.com` e no `zapier.com`
+     (help.zapier.com, artigo 8496288690317).
+
+   O Pipedream saiu da lista. Os Workflows dele foram descontinuados, estão fora do ar desde 04/12/2026, e não há documentação viva da forma
+   `<segredo>.m.pipedream.net`. Era a única regra que olhava o host, e com ela sai: um segredo no nome do host passa a ser sobra, como na
+   P17. A lista fica num lugar só, e a PR diz de qual documentação veio cada forma.
 2. **A regra genérica fica para o resto, com menos falso positivo.** Ela passa a medir o trecho contínuo de letras e dígitos, e não o
    segmento inteiro. Parece segredo o trecho de 16 ou mais caracteres que mistura letra e dígito. A forma `<número>:<texto>` sai da regra
    genérica e fica só na regra do Telegram. Quais caracteres separam um trecho do outro, o DEV decide por uma tabela medida: os falsos
@@ -416,8 +425,8 @@ máscara ali. As regras novas valem também ali. No .NET 10, quem escreve é o r
 `IncludeHttpClientSource`, sai como o runtime o escreveu. O NetApiFlow não muda a `Activity` de outro, pela mesma razão do 142. O README já
 avisa disso, e o padrão do `IncludeHttpClientSource` continua `false`.
 
-O que sobra é a pergunta P17: um segredo curto ou só de letras, num serviço que a lista não conhece, continua passando. Não há como
-reconhecer um segredo qualquer sem mascarar também o que não é.
+O que sobra é a pergunta P17: um segredo curto ou só de letras, num serviço que a lista não conhece, continua passando, e um segredo no nome
+do host também (D-465). Não há como reconhecer um segredo qualquer sem mascarar também o que não é.
 
 O teste usa uma tabela de URLs nos dois .NET: um caso por serviço conhecido, com o segredo só de letras do Slack e o curto do Zapier, os
 falsos positivos acima, os tokens de formato conhecido e uma mensagem de exceção com uma URL dentro. O README diz quais serviços a máscara
@@ -829,7 +838,8 @@ em nenhuma montagem medida.
 **P17. 167, a sobra da máscara.** Respondida em 29/12/2026: aceita pelo nome, como recomendado (D-464). A máscara passa a conhecer pela forma exata os serviços que põem a chave na URL: o Slack, o
 Discord, o Telegram, o Zapier e o Pipedream. O resto fica com a regra genérica. Um segredo curto ou só de letras, num serviço que a lista não
 conhece, continua passando, porque não há como reconhecer um segredo qualquer sem mascarar também o que não é. O README diz isso.
-Recomendação: aceitar pelo nome.
+Recomendação: aceitar pelo nome. Depois da resposta, o Pipedream saiu da lista, porque o serviço saiu do ar, e entraram as formas do Discord
+com a versão e do Zapier no `zapier.com` (D-465).
 
 ## Pronto quando
 
