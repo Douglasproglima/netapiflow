@@ -60,6 +60,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `NetApiFlow.Dashboard`: on the Flow screen, each request that starts or ends makes one `GET /flow/api/traces/live`. It made two, one for the count in the top bar and one for the list.
 - `NetApiFlow.Dashboard`: the buttons that copy the trace id, on the Flow screen and in History, say whether the copy worked. When the browser refuses it, or the page is served over HTTP on an address other than `localhost`, the message shows the whole id to copy by hand.
 - `NetApiFlow.Dashboard`: Insights says from when its numbers count when the oldest stored execution is well after the start of the window, as with the default retention of 24 hours and the window of 7 days. The dead routes then say "since" that date, and so does the Architecture page when a route has no execution.
+- `NetApiFlow.Dashboard`: the logo of the menu is 40 px, the smallest size at which the brand keeps the rings and the center of the mark. It was 36 px.
 
 ## [0.8.0] - 2026-12-22
 
