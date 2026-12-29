@@ -278,8 +278,8 @@ and `Limits.MaxTagValueLength` truncates a long value without dropping the tag. 
 > a user's data or a credential.
 
 Tags travel on `FlowSpan.Tags`: `GET /traces/{traceId}`, `Flow.GetRecentTrace`,
-`NetApiFlow.Mcp`'s `get_trace` and both storage packages all carry them. The dashboard UI does not
-display them in this version.
+`NetApiFlow.Mcp`'s `get_trace` and both storage packages all carry them. The dashboard shows the
+command text, the `sql` tag, in the details of a database step, and no other tag in this version.
 
 ## Asserting on flow in tests
 
@@ -614,6 +614,14 @@ builder.Services.AddNetApiFlow(options =>
 
 `Retention.MaxAge` is applied by a background pass that runs every 5 minutes, and the first pass comes 5
 minutes after the app starts. Until then, a trace older than `MaxAge` is still listed.
+
+With `CaptureSqlText` on, the dashboard shows the command in the details of a database step, and
+everyone who opens the dashboard reads it. A value written inside the command itself shows up with it:
+SQL built by joining strings, or an EF Core query that uses a `const` or a `static readonly`, which EF
+Core writes straight into the command. The filter that removes passwords, tokens and e-mail addresses
+from error messages does not run over the command text. Turning the option off does not erase what was
+already recorded: old traces keep showing the command until retention removes them or someone clears
+them.
 
 `OpenApiDocumentPath` tells the dashboard's "Try an endpoint" panel where your application serves
 its OpenAPI document. The default is what `MapOpenApi()` serves. Point it at
@@ -1155,7 +1163,8 @@ above it, which is NetApiFlow's own id for the request.
 With `CaptureSqlText` on, a SQL step that NetApiFlow opens (EF Core and `Microsoft.Data.SqlClient`) exports
 the command text under `db.query.text`, the name of the OpenTelemetry semantic conventions. Since 0.9.0 the
 export no longer sends it under `sql`. If you search or alert on `sql` in your backend, use `db.query.text`.
-The REST API, the live stream, the MCP, the storages and the exported trace file keep the tag `sql`.
+The dashboard, the REST API, the live stream, the MCP, the storages and the exported trace file keep the
+tag `sql`.
 
 Some database errors only arrive after the command ended, and NetApiFlow then marks the step that was
 already closed. The default batch export carries that error. An exporter that sends each span as soon
@@ -1322,7 +1331,8 @@ NetApiFlow never captures, under any configuration:
 - Headers or query strings (routes are always recorded as templates, e.g. `/api/orders/{id}`,
   never the resolved URI).
 - SQL parameter values, even with `CaptureSqlText = true` (that flag only captures the command
-  text and the main table it touches).
+  text and the main table it touches). A value written inside the command itself is captured with
+  the command, and everyone who opens the dashboard reads it.
 - Query strings or fragments of outbound URLs, when `ExternalSources` is enabled (the call is
   recorded as `GET host[:port]/path`).
 - Connection string, database user or peer address, when `ExternalActivitySource.Npgsql` is
