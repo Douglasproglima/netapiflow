@@ -34,5 +34,6 @@
     <Compile Include="..\Shared\ManualTimeProvider.cs" Link="Shared\ManualTimeProvider.cs" />
     <Compile Include="..\Shared\FlowTestRequest.cs" Link="Shared\FlowTestRequest.cs" />
     <Compile Include="..\Shared\MeterProbe.cs" Link="Shared\MeterProbe.cs" />
+    <Compile Include="..\Shared\AllocationRounds.cs" Link="Shared\AllocationRounds.cs" />
   </ItemGroup>
 </Project>
