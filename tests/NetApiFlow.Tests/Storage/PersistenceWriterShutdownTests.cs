@@ -156,6 +156,20 @@ public class PersistenceWriterShutdownTests
         harness.Warnings.Single().ShouldContain("2 traces still waiting to be saved were discarded");
     }
 
+    [Fact]
+    public async Task StoppedAsync_AfterADisposalWithoutAStop_WarnsOnlyOnce()
+    {
+        await using var harness = new Harness((_, token) => Task.Delay(Timeout.InfiniteTimeSpan, token));
+        await harness.Writer.StartAsync(CancellationToken.None);
+        harness.Complete("in-flight", "queued-1", "queued-2");
+        await WaitUntilAsync(() => harness.SaveCalls == 1);
+        harness.Writer.Dispose();
+
+        await harness.Writer.StoppedAsync(CancellationToken.None);
+
+        harness.Warnings.ShouldHaveSingleItem().ShouldContain("A save already in progress is not in this number");
+    }
+
     private static async Task WaitUntilAsync(Func<bool> condition) =>
         (await Eventually.TrueAsync(condition, WaitLimit)).ShouldBeTrue();
 

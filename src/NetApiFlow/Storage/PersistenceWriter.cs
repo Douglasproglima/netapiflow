@@ -313,7 +313,7 @@ internal sealed partial class PersistenceWriter : BackgroundService, IHostedLife
     {
         _recorder.TraceReadyForPersistence -= _onTraceReady;
         base.Dispose();
-        if (Volatile.Read(ref _stopped) == 0)
+        if (Interlocked.Exchange(ref _stopped, 1) == 0)
         {
             DiscardTheQueueOfAWriterThatWasNeverStopped();
         }
@@ -368,7 +368,7 @@ internal sealed partial class PersistenceWriter : BackgroundService, IHostedLife
             EventId = 552291421,
             EventName = "QueueDiscardedAtDisposal",
             Level = LogLevel.Warning,
-            Message = "NetApiFlow: the app was disposed without being stopped, so {DiscardedTraces} traces still waiting to be saved were discarded. The count is netapiflow.persistence.dropped.")]
+            Message = "NetApiFlow: the app was disposed without being stopped, so {DiscardedTraces} traces still waiting to be saved were discarded. A save already in progress is not in this number. The count is netapiflow.persistence.dropped.")]
         public static partial void QueueDiscardedAtDisposal(ILogger logger, int discardedTraces);
 
         [LoggerMessage(EventId = 871829371, EventName = "PersistenceRecovered", Level = LogLevel.Information, Message = "NetApiFlow: the store saves traces again. {NotSavedTraces} traces were not saved while it was failing.")]
