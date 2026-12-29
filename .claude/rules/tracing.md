@@ -43,6 +43,11 @@ pedir o contrário, o conflito é motivo para parar e relatar à Planejadora (se
   atividade da fonte `NetApiFlow` captura essa exceção, com log limitado, devolve o `Activity.Current`
   ao que era e não deixa para trás o passo que já tinha registrado. O item 158 da Fase 85 traz o código
   para esta regra.
+- **Um gancho no processo inteiro do usuário passa pela auditoria antes de entrar (D-468).** Um evento global, como o
+  `AppDomain.CurrentDomain.FirstChanceException` que o núcleo assina para ver o cliente que desistiu, roda para toda exceção do
+  processo, também fora do NetApiFlow. Ele só entra com três cuidados: o tratador inteiro num `try/catch` que engole, uma guarda de
+  reentrada por thread, porque uma exceção que escapa do evento o dispara de novo até estourar a pilha, e nenhum log de dentro dele.
+  A assinatura é uma vez por processo.
 - **Nenhum serviço de fundo deixa exceção escapar** do `ExecuteAsync`, do `StartAsync` ou do `StopAsync`. O padrão do host desde o .NET 6 é parar o processo (`BackgroundServiceExceptionBehavior.StopHost`), então uma exceção solta no `RetentionService` ou no `PersistenceWriter` derruba a API do usuário, e um banco de diagnóstico fora do ar por cinco minutos já fez isso. Cada iteração de um laço de fundo fica em `try/catch` com log. O filtro do `catch` é pelo token de parada (`when (!stoppingToken.IsCancellationRequested)`), nunca pelo tipo `OperationCanceledException`. O `HostOptions` do usuário não se toca.
 - Nenhum listener de evento roda na thread da requisição. O `FlowEventPublisher` só escreve, sem esperar, numa fila
   limitada de cada `IFlowEventListener` (5000, o mesmo limite da fila de SSE), e um consumidor por listener entrega na

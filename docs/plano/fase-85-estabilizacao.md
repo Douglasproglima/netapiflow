@@ -65,13 +65,13 @@ Baixa é ruído, aparência ou custo pequeno.
 | 144 | O storage em memória cresce sem teto entre as passadas da retenção | Entregue (#790) | Alta | F |
 | 145 | Um segredo no caminho da URL de saída é gravado | Entregue (#790) | Alta (o REVISOR pôs média) | F |
 | 167 | O que a máscara do 145 não pega: segredo só de letras, curto, no subdomínio ou numa mensagem, e o que ela mascara sem ser segredo | Entregue (#800) | Alta | F |
-| 132 | As traces em andamento e na fila se perdem no desligamento, nas cinco montagens | MEDIDO | Média | A |
-| 126 | O passo do SqlClient direto às vezes fica `Running` | MEDIDO | Média | A |
+| 132 | As traces em andamento e na fila se perdem no desligamento, nas cinco montagens | Entregue (#807) | Média | A |
+| 126 | O passo do SqlClient direto às vezes fica `Running` | Entregue (#807) | Média | A |
 | 123 | O histórico volta depois da limpeza | MEDIDO | Média | A |
 | 139 | O descarte de uma trace finge um `TraceCompleted` com sucesso | MEDIDO | Média | A |
-| 146 | Parâmetro `nvarchar` contra coluna `varchar` no SQL Server | MEDIDO | Média | A |
-| 147 | O filtro `to` perde a trace do próprio instante, no SQL Server e na memória | MEDIDO nos três. No PostgreSQL não acontece | Média | A |
-| 148 | Uma página grande estoura o `int` | MEDIDO nos três | Média | A |
+| 146 | Parâmetro `nvarchar` contra coluna `varchar` no SQL Server | Entregue (#807) | Média | A |
+| 147 | O filtro `to` perde a trace do próprio instante, no SQL Server e na memória | Entregue (#807) | Média | A |
+| 148 | Uma página grande estoura o `int` | Entregue (#807) | Média | A |
 | 111 | O SQL do Npgsql direto sem limite de tamanho, e o README promete o corte | MEDIDO | Média (o REVISOR pôs baixa) | A |
 | 107 | Insights fala de um período que os dados não cobrem | MEDIDO | Média | C |
 | 108 | Os filtros da demo não filtram | MEDIDO | Média | C |
@@ -87,17 +87,17 @@ Baixa é ruído, aparência ou custo pequeno.
 | 168 | O `.trx` do `net8.0` é sobrescrito pelo do `net10.0`, e o registro de guardas só vê o `net10.0` | Entregue (#795) | Média | D |
 | 172 | A spec de Componentes falha às vezes com o texto em inglês: o idioma vaza de outra spec | MEDIDO pela DEV2, uma falha em duas rodadas | Média | D |
 | 174 | Os testes de alocação falham às vezes: o zero e o limite fixo dependem de quando o JIT troca o código | MEDIDO no CI (run 52600010297) | Média | D, com o 28 |
-| 173 | Várias instâncias partindo juntas num banco vazio perdem gravações na criação do schema | MEDIDO pelo DEV3 no LocalDB | Média a alta, perda de dado, uma vez por banco | A |
+| 173 | Várias instâncias partindo juntas num banco vazio perdem gravações na criação do schema | Entregue (#807) | Média a alta, perda de dado, uma vez por banco | A |
 | 175 | Descartar o app sem `StopAsync` registra `BackgroundService failed`, com o cancelamento do `PersistenceWriter` | MEDIDO pela auditoria, no `develop` e na `0.8.0` | Baixa | A |
 | 116 | A falha que o app tratou pinta a rota de vermelho | MEDIDO | Média | E, escolha do dono |
 | 120 | O erro na leitura não marca o comando | MEDIDO | Média | E, escolha do dono |
 | 135 | O gRPC que falhou aparece como sucesso | MEDIDO | Média | E, escolha do dono |
 | 93 | O cliente que desiste no meio da resposta fica `Success` | MEDIDO | Baixa | A |
-| 117 | O SQL Server recusa a gravação de várias instâncias numa tabela nova | MEDIDO | Baixa | A |
-| 166 | Os storages tratam o `Kind` da data cada um de um jeito: dois aceitam tudo como UTC, calados, e o PostgreSQL lança | MEDIDO nos três | Baixa | A |
-| 165 | Uma data muito antiga no `from` dá 500 no SQL Server e erro sem explicação no MCP | MEDIDO nos três e no MCP. Só acontece no SQL Server | Baixa | A |
-| 160 | Um índice repetido nos dois bancos | CONFERIDO no catálogo do PostgreSQL, LIDO no SQL Server | Baixa | A |
-| 161 | O DDL em dois lugares em cada storage | CONFERIDO no código | Baixa | A |
+| 117 | O SQL Server recusa a gravação de várias instâncias numa tabela nova | Entregue (#807) | Baixa | A |
+| 166 | Os storages tratam o `Kind` da data cada um de um jeito: dois aceitam tudo como UTC, calados, e o PostgreSQL lança | Entregue (#807) | Baixa | A |
+| 165 | Uma data muito antiga no `from` dá 500 no SQL Server e erro sem explicação no MCP | Entregue (#807) | Baixa | A |
+| 160 | Um índice repetido nos dois bancos | Entregue (#807) | Baixa | A |
+| 161 | O DDL em dois lugares em cada storage | Entregue (#807) | Baixa | A |
 | 133 | O painel dentro de um `MapGroup` perde o script | MEDIDO | Baixa | B |
 | 134 | O caminho do painel sem a barra no começo | MEDIDO | Baixa | B |
 | 26 | A rota do OpenAPI na lista da Arquitetura, do Runner e da Insights | MEDIDO na memória e no SQL Server | Baixa | B |
@@ -139,12 +139,12 @@ Cada lote é uma PR, com um commit por item. Dois DEVs trabalham ao mesmo tempo,
 |---|---|---|---|
 | D, testes automáticos e CI | `DEV2-0.9.0` | D.1, matriz, 18, 19, 168 (entregues), 172, 174 (com o 28) | Faltam o 172 e o 174. Não muda o que o usuário vê |
 | F, os graves | `DEV-0.9.0` | 142, 143, 144, 145, 167 | Entregue: o 143, o 144 e o 145 na #790 (`c7b6997`), o 167 na #800 (`0022e7d`) e o 142 na #798 (`60cfc49`) |
-| A, gravação e storage | `DEV3-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161, 173, 175 | Já começou, da branch `bugfix/stabilization-batch-a` (`6d6956a`, com o 132 e o 126 da DEV), em paralelo com o F (D-466) |
+| A, gravação e storage | `DEV3-0.9.0` | 132, 126, 123, 117, 93, 111, 139, 146, 147, 165, 166, 148, 160, 161, 173, 175 | A PR1 entrou na #807 (`98f873b`), com o 132, o 126, o 117, o 146, o 160, o 161, o 173, o 147, o 165, o 166 e o 148. A PR2 traz o 139, o 123, o 93, o 111 e o 175 |
 | C, painel e demo | `DEV2-0.9.0` | 107, 128, 108, 131, 17, 129, 140, 141, 169, 170, 171 | Entregue na #794 (`833d167`), e o 169, o 170 e o 171 na #804 (`d6a6768`) |
-| G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar, e ele já entrou (#804) |
+| G, instrumentação | `DEV2-0.9.0` | 149, 150, 154, 155, 158, 159 | O lote C entrar, e ele já entrou (#804). A G1 é a #813, e a G2 anda em paralelo |
 | B, rotas e registro | `DEV-0.9.0` | 133, 134, 26, 124, 29, 25, 130, 27 | O lote F entrar, sem esperar o A (D-466). O F já entrou (#798). O 133 e o 26 vêm depois do 139, do lote A |
 | H, desempenho | `DEV2-0.9.0` | 151, 152, 153, 156, 157 | O desenho está fechado (D-466). Cada item começa quando os arquivos dele estiverem livres, pela tabela do lote |
-| E, mudança de comportamento | `DEV-0.9.0` | 135, 118, 116, 120 | O lote A entrar, porque os dois mexem no middleware. O dono já escolheu (D-461) |
+| E, mudança de comportamento | `DEV-0.9.0` | 135, 118, 116, 120 | O lote A entrar, porque os dois mexem no middleware. O dono já escolheu (D-461). A auditoria liberou depois da PR1 do A: a DEV confere antes se cada item toca os arquivos da PR2 |
 
 **A ordem do REVISOR.** Ele sugeriu os achados 1 a 3 na frente, 4 a 9 num lote só e 10 a 12 com desenho antes. O plano segue isso, com dois
 ajustes. O 145 (achado 4) vai para a frente, com os graves. O 146, o 147 e o 148 (achados 5 a 7) vão para o lote A, que já mexe no
@@ -497,6 +497,9 @@ conhece pela forma, e o CHANGELOG diz em `### Changed`.
 
 ## Lote A: gravação e storage
 
+**A PR1 entregue** na #807 (squash `98f873b`): o 132, o 126, o 117, o 146, o 160, o 161, o 173, o 147, o 165, o 166 e o 148. A PR2,
+do DEV3, traz o 139, o 123, o 93, o 111 e o 175.
+
 **132, as traces perdidas no desligamento.** A DEV mediu com um banco de verdade (LocalDB), nos dois .NET, em cinco montagens: o
 `WebApplication`, a classe `Startup`, o `web.ConfigureServices` e o `host.ConfigureServices` antes e depois do `ConfigureWebHostDefaults`.
 Nas cinco, as requisições em andamento na parada respondem 200, e só de 0 a 2 das 5 traces delas chegam ao banco. A causa vale para todas:
@@ -571,6 +574,27 @@ o sinal sozinho basta, e a trace é `Cancelled`. O HTTP gravado continua 200, qu
 2. O sinal não depende de passo nenhum. Vale também com o `CaptureMinimalApiEndpoints = false` e numa trace sem passo, então a sobra do
    desenho anterior deixa de existir, se a medição confirmar. É a pergunta P8.
 3. Os três casos da tabela, nos dois .NET, com controller e com Minimal API.
+
+**A condição que faltava, achada na revisão da #816.** O sinal sozinho não basta. A auditoria reproduziu um cliente que recebeu a
+resposta inteira e fechou a conexão enquanto um middleware ainda trabalhava depois do `next()`: 10 de 10 traces `Cancelled` na PR, e
+`Success` na `0.8.0`. A regra vale pelo resultado, e o mecanismo fica para a PR:
+
+- **`Success`** quando o cliente recebeu a resposta inteira. Vale com um middleware trabalhando depois do `next()`, e isso é obrigatório.
+  Vale também com o endpoint trabalhando depois de escrever a resposta inteira, com `Content-Length`, e isso é pedido: se só sair
+  embrulhando o corpo da resposta, ou com uma alocação nova por requisição, o DEV3 para, e a auditoria decide.
+- **`Cancelled`** quando a resposta foi cortada no meio.
+
+O caso do middleware vira um controle, visto falhando na regra anterior, e o do endpoint também, se entrar. O parágrafo do `Cancelled`
+no `contratos.md` espera a regra final da PR.
+
+**O mecanismo, aceito pela auditoria (D-468).** A página de erro e o `UseExceptionHandler` engolem a exceção do cliente que saiu, sem
+deixar sinal no middleware. O núcleo passa a assinar o `AppDomain.CurrentDomain.FirstChanceException`, uma vez por processo, para ver
+uma `OperationCanceledException` ou uma `IOException` lançada na requisição. A auditoria mediu com o pacote real, no head `b13e609`: quem
+lê a resposta inteira e fecha fica `Success`, nos dois casos de cima, e a resposta cortada fica `Cancelled` nos três modos da tabela. O
+custo ficou no ruído: 20 mil exceções em 44,7 ms, contra 45,9 ms na `0.8.0`. As três condições do D-468 valem para a PR.
+
+**O resto aceito do 93.** Uma resposta cortada em que o app não lança nada continua `Success`, como na `0.8.0`. Sem exceção, o gancho
+não tem o que ver.
 
 **139, o descarte que finge um sucesso.** Num app com `UsePathBase`, uma rota excluída do rastreamento é publicada como `(unmatched)` e descartada em seguida, e o descarte manda um `TraceCompleted` com `Success`. A tela de Fluxo recarrega tudo a cada chamada dessas,
 como a de um health check. A auditoria mediu em 29/12/2026, sob `/loja`, com

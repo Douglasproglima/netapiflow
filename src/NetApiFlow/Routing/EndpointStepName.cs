@@ -1,6 +1,7 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using NetApiFlow.Instrumentation;
 
 namespace NetApiFlow.Routing;
 
@@ -19,7 +20,7 @@ internal readonly record struct EndpointStepName(string Component, string Operat
         var namedMethod = NamedHandlerMethod(routeEndpoint);
         if (namedMethod is not null)
         {
-            return new EndpointStepName(namedMethod.DeclaringType!.Name, namedMethod.Name);
+            return new EndpointStepName(ReadableTypeName.Of(namedMethod.DeclaringType!), namedMethod.Name);
         }
 
         var endpointName = routeEndpoint.Metadata.GetMetadata<IEndpointNameMetadata>()?.EndpointName;
